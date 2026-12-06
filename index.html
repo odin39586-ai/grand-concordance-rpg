@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101827" />
+  <title>The Grand Concordance of Arcane Armies</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">✦</div>
+      <div class="brand-copy"><div class="eyebrow">THE SEVEN REALMS</div><h1>The Grand Concordance</h1><p>of Arcane Armies</p></div>
+      <div class="top-actions"><span class="save-status" id="saveStatus">● Saved locally</span><button class="button button-quiet" id="saveButton">Save</button></div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="profile-mini"><div class="avatar" id="avatarInitial">T</div><div><strong id="sideName">Terrafort Cadet</strong><span id="sideRank">Rank 50 · Terrafort Legion</span></div></div>
+        <nav id="mainNav" aria-label="Main navigation">
+          <button class="nav-item active" data-view="dashboard"><span>⌂</span> Command Hall</button>
+          <button class="nav-item" data-view="world"><span>◈</span> Seven Realms</button>
+          <button class="nav-item" data-view="career"><span>⚔</span> Military Career</button>
+          <button class="nav-item" data-view="quests"><span>✧</span> Missions & Quests</button>
+          <button class="nav-item" data-view="magic"><span>✺</span> Elemental Magic</button>
+          <button class="nav-item" data-view="combat"><span>⚡</span> Combat Arena</button>
+          <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
+          <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
+        </nav>
+        <div class="sidebar-bottom"><div class="local-tag">OFFLINE-READY BUILD</div><p>Your progress is stored on this computer in this browser.</p><button class="text-button" id="resetButton">Reset game data</button></div>
+      </aside>
+      <main class="main-content">
+        <section class="view active" id="view-dashboard">
+          <div class="welcome-row"><div><div class="eyebrow">GRAND MILITARY COMMAND</div><h2>Welcome back, Commander.</h2><p class="muted">The realms await your orders. Your next chapter begins here.</p></div><div class="date-chip">✦ &nbsp; THE CONCORDANCE</div></div>
+          <div class="hero-banner"><div class="hero-content"><div class="eyebrow gold">THE BALANCE IS FRACTURING</div><h3>Seven realms.<br/>One united destiny.</h3><p>Ancient forces stir beyond the borders. Explore the continent, complete your assignments, and strengthen the Concordance.</p><button class="button button-gold" data-go="world">Explore the realms <span>→</span></button></div><div class="hero-sigil">✧</div></div>
+          <div class="stat-grid" id="dashboardStats"></div>
+          <div class="two-column"><div class="panel"><div class="panel-heading"><div><div class="eyebrow">YOUR ORDERS</div><h3>Active assignments</h3></div><button class="text-button" data-go="quests">View all →</button></div><div id="dashboardQuests"></div></div><div class="panel"><div class="panel-heading"><div><div class="eyebrow">FIELD REPORT</div><h3>Recent activity</h3></div></div><div id="activityFeed" class="activity-feed"></div></div></div>
+        </section>
+        <section class="view" id="view-world"><div class="page-heading"><div class="eyebrow">CONTINENT OF AETHRA</div><h2>The Seven Realms</h2><p class="muted">Choose a destination. Restricted territories remain visible, but your military rank determines where you may enter.</p></div><div class="world-layout"><div class="map-panel"><div class="map-title">THE KNOWN WORLD <span>✦ North is above</span></div><div class="world-map" id="worldMap"><svg class="map-lines" viewBox="0 0 700 520" preserveAspectRatio="none" aria-hidden="true"><path d="M350 260 L350 90 M350 260 L535 160 M350 260 L555 370 M350 260 L350 455 M350 260 L155 370 M350 260 L145 155"/><path d="M350 260 L350 90 M145 155 L350 90 M535 160 L350 90 M555 370 L535 160 M155 370 L145 155 M350 455 L155 370 M350 455 L555 370" class="roads"/></svg><div class="map-compass">N<br/>✦</div><div class="map-node node-frost" data-realm="frost"><span>❄</span><b>Frostbound<br/>Marches</b><small>Glaciera</small></div><div class="map-node node-umbra" data-realm="umbra"><span>☾</span><b>Umbral<br/>Veil</b><small>Noctharrow</small></div><div class="map-node node-sky" data-realm="sky"><span>⚡</span><b>Skyrend<br/>Heights</b><small>Aurelion</small></div><div class="map-node node-aether" data-realm="aether"><span>✧</span><b>Aetherion<br/>Crown</b><small>Solspire</small></div><div class="map-node node-verdant" data-realm="verdant"><span>❧</span><b>Verdant<br/>Reach</b><small>Sylvaris</small></div><div class="map-node node-tide" data-realm="tide"><span>≈</span><b>Tidemarch<br/>Expanse</b><small>Nerathis</small></div><div class="map-node node-pyra" data-realm="pyra"><span>♨</span><b>Pyraxis<br/>Dominion</b><small>Cindervault</small></div></div><div class="map-legend"><span><i class="dot open"></i> Accessible</span><span><i class="dot locked"></i> Rank restricted</span><span><i class="dot road"></i> Trade route</span></div></div><div class="realm-detail panel" id="realmDetail"><div class="empty-state"><div class="empty-icon">◈</div><h3>Select a realm</h3><p>Choose one of the seven regions on the map to view its details and destinations.</p></div></div></div></section>
+        <section class="view" id="view-career"><div class="page-heading"><div class="eyebrow">SERVICE RECORD</div><h2>Military Career</h2><p class="muted">Your rank, branch, merit, and service record define your authority across the Concordance.</p></div><div class="career-hero panel"><div class="rank-emblem">✦<small>50</small></div><div class="career-main"><div class="eyebrow gold">CURRENT COMMISSION</div><h3 id="careerRank">Rank 50 — Grand Commander</h3><p id="careerBranch">Terrafort Legion · Human · Elemental Magic</p><div class="progress-track"><span style="width:100%"></span></div><small class="muted">Maximum rank reached in this prototype</small></div><div class="career-merit"><strong id="meritCount">0</strong><span>Merit Marks</span></div></div><div class="stat-grid" id="careerStats"></div><div class="panel"><div class="panel-heading"><div><div class="eyebrow">THE FIFTY RANKS</div><h3>Rank progression ladder</h3></div><span class="pill">50 ranks</span></div><div class="rank-ladder" id="rankLadder"></div></div><p class="notice">This first build uses a 50-rank framework. Promotion exams, branch-specific insignias, and full rank titles are planned for the next development pass. Rank changes are currently disabled so your starting service record is protected.</p></section>
+        <section class="view" id="view-quests"><div class="page-heading"><div class="eyebrow">ORDERS & OBJECTIVES</div><h2>Missions & Quests</h2><p class="muted">Accept assignments, complete objectives, and earn Merit Marks for the Legion.</p></div><div class="quest-tabs"><button class="tab active" data-quest-filter="all">All assignments</button><button class="tab" data-quest-filter="available">Available</button><button class="tab" data-quest-filter="complete">Completed</button></div><div class="quest-list" id="questList"></div></section>
+        <section class="view" id="view-magic"><div class="page-heading"><div class="eyebrow">ARCANE STUDIES</div><h2>Elemental Magic</h2><p class="muted">Channel the primal forces. Your elemental specialty is the foundation of your spellcraft.</p></div><div class="magic-overview panel"><div class="magic-orb">✺</div><div><div class="eyebrow gold">SPECIALTY</div><h3>Elemental Magic</h3><p class="muted">A balanced discipline drawing upon the forces of the natural world.</p><div class="mana-line"><span>Mana</span><strong id="manaValue">100 / 100</strong></div><div class="progress-track mana-track"><span id="manaBar" style="width:100%"></span></div></div></div><div class="spell-grid" id="spellGrid"></div><p class="notice">Spells use mana in combat. Mana is restored when you leave combat in this prototype.</p></section>
+        <section class="view" id="view-combat"><div class="page-heading"><div class="eyebrow">TACTICAL TRAINING GROUNDS</div><h2>Combat Arena</h2><p class="muted">Test your abilities against a training opponent. Combat is turn-based.</p></div><div id="combatArea" class="combat-area panel"></div></section>
+        <section class="view" id="view-inventory"><div class="page-heading"><div class="eyebrow">QUARTERMASTER'S STORES</div><h2>Inventory</h2><p class="muted">Review your equipment, field supplies, and collected artifacts.</p></div><div class="inventory-summary stat-grid" id="inventoryStats"></div><div class="panel"><div class="panel-heading"><div><div class="eyebrow">PERSONAL STORES</div><h3>Items carried</h3></div></div><div id="inventoryList" class="inventory-list"></div></div></section>
+        <section class="view" id="view-guilds"><div class="page-heading"><div class="eyebrow">ALLIANCES & FELLOWSHIP</div><h2>Guilds & Alliances</h2><p class="muted">The alliance network is reserved for a future online multiplayer update.</p></div><div class="panel future-panel"><div class="future-icon">♜</div><h3>Online alliances are coming</h3><p>Guild creation, invitations, shared objectives, competitions, and live leaderboards require an online service and player accounts. This offline version keeps the foundations separate so multiplayer can be added without replacing your single-player progress.</p><span class="pill">Planned development stage</span></div></section>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="game.js"></script>
+</body>
+</html>

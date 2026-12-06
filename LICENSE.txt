@@ -1,0 +1,46 @@
+THE GRAND CONCORDANCE OF ARCANE ARMIES
+PROPRIETARY GAME LICENSE — ALL RIGHTS RESERVED
+
+Copyright © 2026 [INSERT YOUR LEGAL NAME OR STUDIO NAME]. All rights reserved.
+
+IMPORTANT: Replace the bracketed copyright-owner text above before publishing or distributing this game.
+
+1. LICENSE GRANT
+Subject to this license, the copyright owner grants you a limited, personal, non-exclusive, non-transferable, revocable license to download, install, and run one copy of The Grand Concordance of Arcane Armies (the “Game”) for your own lawful, non-commercial entertainment.
+
+2. RESTRICTIONS
+Unless the copyright owner gives you prior written permission, you may not:
+- sell, rent, lease, sublicense, publish, or commercially exploit the Game or any part of it;
+- redistribute or publicly share copies of the Game or its source files;
+- copy, modify, adapt, translate, or create derivative versions of the Game;
+- remove or alter copyright, attribution, or other proprietary notices;
+- use the Game's name, logos, artwork, characters, story text, maps, or other assets in another product in a way that suggests endorsement or ownership; or
+- use the Game in an unlawful manner.
+
+Nothing in this license prohibits uses that applicable law does not permit the copyright owner to restrict.
+
+3. OWNERSHIP
+The Game is licensed, not sold. The copyright owner retains all rights, title, and interest that the owner holds in the Game. This license does not transfer ownership to the player. Copyright does not protect ideas, game mechanics, systems, or methods as such; protection, if available, applies to eligible original expression.
+
+4. THIRD-PARTY MATERIALS
+The Game may include or rely on third-party software, fonts, artwork, libraries, or other materials. Those materials are not covered by this license where their separate license terms apply. Their respective owners retain their rights. Any required third-party notices and license terms take precedence for those materials.
+
+5. NO WARRANTY
+To the maximum extent permitted by applicable law, the Game is provided “AS IS” and “AS AVAILABLE,” without warranties of any kind, express or implied. The copyright owner does not promise that the Game will be uninterrupted, error-free, or compatible with every device or browser.
+
+6. LIMITATION OF LIABILITY
+To the maximum extent permitted by applicable law, the copyright owner will not be liable for indirect, incidental, special, consequential, or punitive damages arising from use of, or inability to use, the Game. This section does not exclude liability that cannot legally be excluded.
+
+7. TERMINATION
+This license ends automatically if you materially violate its terms. When it ends, you must stop using the Game and delete copies you control, except where retention is required by law.
+
+8. PERMISSIONS AND CONTACT
+For permission to use, modify, distribute, or commercially license the Game, contact:
+[INSERT YOUR CONTACT EMAIL OR WEBSITE]
+
+9. GOVERNING LAW
+Any governing-law or dispute-resolution terms must be completed by the copyright owner with advice appropriate to the owner's jurisdiction. No governing jurisdiction is selected by this template.
+
+By downloading, installing, or using the Game, you agree to this license to the extent an agreement is enforceable under applicable law.
+
+END OF LICENSE
