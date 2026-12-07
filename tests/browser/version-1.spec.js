@@ -276,15 +276,13 @@ test('administrator sees staff controls but moderators cannot target staff or as
   const panel = page.locator('#gc-staff-panel');
   await expect(panel).toContainText('PlayerOne');
   await expect(panel).toContainText('ModOne');
-  const playerRow = panel.locator('.gc-staff-user').filter({ hasText: 'PlayerOne' });
-  await expect(playerRow.locator('[data-staff-action="kick"]')).toBeVisible();
-  await expect(playerRow.locator('[data-staff-action="ban"]')).toBeVisible();
-  await expect(playerRow.locator('[data-staff-action="timeban"]')).toBeVisible();
-  await expect(playerRow.locator('[data-staff-action="timeout"]')).toBeVisible();
-  const moderatorRow = panel.locator('.gc-staff-user').filter({ hasText: 'ModOne' });
-  await expect(moderatorRow.locator('[data-staff-action]')).toHaveCount(0);
-  const adminRow = panel.locator('.gc-staff-user').filter({ hasText: 'AdminTwo' });
-  await expect(adminRow.locator('[data-staff-action]')).toHaveCount(0);
+  const playerRow = panel.locator('.gc-staff-row').filter({ hasText: 'PlayerOne' });
+  for (const action of ['.gc-kick', '.gc-ban', '.gc-timeban', '.gc-timeout', '.gc-role-action']) await expect(playerRow.locator(action)).toBeVisible();
+  const moderatorRow = panel.locator('.gc-staff-row').filter({ hasText: 'ModOne' });
+  await expect(moderatorRow.locator('.gc-kick')).toBeVisible();
+  await expect(moderatorRow.locator('.gc-role-action')).toBeVisible();
+  const adminRow = panel.locator('.gc-staff-row').filter({ hasText: 'AdminTwo' });
+  await expect(adminRow.locator('.gc-staff-actions button')).toHaveCount(0);
 });
 
 test('moderator can act on players but has no role or other-staff controls', async ({ page }) => {
@@ -293,14 +291,12 @@ test('moderator can act on players but has no role or other-staff controls', asy
   await finishWelcomeAndTutorial(page);
   await page.evaluate(async () => { showView('command'); await loadStaffPanel(); });
   const panel = page.locator('#gc-staff-panel');
-  const playerRow = panel.locator('.gc-staff-user').filter({ hasText: 'PlayerOne' });
-  await expect(playerRow.locator('[data-staff-action="kick"]')).toBeVisible();
-  await expect(playerRow.locator('[data-staff-action="ban"]')).toBeVisible();
-  await expect(playerRow.locator('[data-staff-action="timeban"]')).toBeVisible();
-  await expect(playerRow.locator('[data-staff-action="timeout"]')).toBeVisible();
-  const moderatorRow = panel.locator('.gc-staff-user').filter({ hasText: 'ModOne' });
-  await expect(moderatorRow.locator('[data-staff-action]')).toHaveCount(0);
-  const adminRow = panel.locator('.gc-staff-user').filter({ hasText: 'AdminTwo' });
-  await expect(adminRow.locator('[data-staff-action]')).toHaveCount(0);
-  await expect(panel.locator('[data-staff-action="role"]')).toHaveCount(0);
+  const playerRow = panel.locator('.gc-staff-row').filter({ hasText: 'PlayerOne' });
+  for (const action of ['.gc-kick', '.gc-ban', '.gc-timeban', '.gc-timeout']) await expect(playerRow.locator(action)).toBeVisible();
+  await expect(playerRow.locator('.gc-role-action')).toHaveCount(0);
+  const moderatorRow = panel.locator('.gc-staff-row').filter({ hasText: 'ModOne' });
+  await expect(moderatorRow.locator('.gc-staff-actions button')).toHaveCount(0);
+  const adminRow = panel.locator('.gc-staff-row').filter({ hasText: 'AdminTwo' });
+  await expect(adminRow.locator('.gc-staff-actions button')).toHaveCount(0);
+  await expect(panel.locator('.gc-role-action')).toHaveCount(0);
 });
