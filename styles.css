@@ -31,3 +31,8 @@
 .profile-code-row input{min-width:180px;flex:1;padding:11px;border:1px solid #526078;border-radius:7px;background:#0c1726;color:#fff;letter-spacing:.2em}
 .profile-delete-status{min-height:20px;color:var(--gold2);font-size:11px}
 @media(max-width:700px){.profile-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-hero-panel{align-items:flex-start}.profile-corner-button span:last-child{display:none}.profile-code-row{flex-direction:column}.profile-code-row button{width:100%}}
+
+.profile-account-card{margin:16px 0}
+.profile-account-card h3{font:500 18px Cinzel,serif;margin:6px 0 12px}
+.profile-account-card .profile-record-row:first-child{border-top:0}
+.profile-account-card .profile-record-row strong{overflow-wrap:anywhere}
