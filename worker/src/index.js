@@ -189,10 +189,10 @@ export default {
     const branchPlayers=current?players.filter(x=>x.branch===current.branch):[];
     const worldRank=current?players.findIndex(x=>x.id===user.id)+1:null;
     const branchRank=current?branchPlayers.findIndex(x=>x.id===user.id)+1:null;
-    const visible=players.slice(0,100).map((p,i)=>({...p,worldRank:i+1,branchRank:players.filter(x=>x.branch===p.branch).findIndex(x=>x.id===p.id)+1,isCurrentUser:p.id===user.id}));
-    if(current&&worldRank>100)visible.push({...current,worldRank,branchRank,isCurrentUser:true});
+    const visible=players.slice(0,100).map((p,i)=>{const {id,...publicPlayer}=p;return {...publicPlayer,worldRank:i+1,branchRank:players.filter(x=>x.branch===p.branch).findIndex(x=>x.id===p.id)+1,isCurrentUser:p.id===user.id}});
+    if(current&&worldRank>100){const {id,...publicPlayer}=current;visible.push({...publicPlayer,worldRank,branchRank,isCurrentUser:true})}
     const worldLeaders=visible.slice(0,20);
-    const branchLeaders=branchPlayers.slice(0,20).map((p,i)=>({...p,branchRank:i+1,worldRank:players.findIndex(x=>x.id===p.id)+1,isCurrentUser:p.id===user.id}));
+    const branchLeaders=branchPlayers.slice(0,20).map((p,i)=>{const {id,...publicPlayer}=p;return {...publicPlayer,branchRank:i+1,worldRank:players.findIndex(x=>x.id===p.id)+1,isCurrentUser:p.id===user.id}});
     return json({players:visible,worldLeaders,branchLeaders,totalPlayers:players.length,currentUser:current?{worldRank,branchRank,power:current.power}:null},200,headers);
    }
    if (url.pathname === "/api/world-events" && request.method === "GET") {
