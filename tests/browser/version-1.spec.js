@@ -364,14 +364,17 @@ test('profile cosmetics, clan identity, and online world-event teams are availab
   await page.evaluate(() => showView('profile'));
   await page.locator('#gc-avatar-choice').selectOption('🐉');
   await page.locator('#gc-border-choice').selectOption('gold');
+  await page.locator('#gc-avatar-upload').setInputFiles({ name: 'commander.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/S3sAAAAASUVORK5CYII=', 'base64') });
+  await expect(page.locator('#toast')).toContainText('Profile picture updated');
   const profile = await page.evaluate(() => ({
     avatar: state.profileCosmetics.avatar,
     border: state.profileCosmetics.border,
     clan: state.clan,
     tag: state.clanProfile.tag,
-    motto: state.clanProfile.motto
+    motto: state.clanProfile.motto,
+    hasImage: state.profileCosmetics.image?.startsWith('data:image/png;base64,')
   }));
-  expect(profile).toEqual({ avatar: '🐉', border: 'gold', clan: 'Cinder Guard', tag: 'CGRD', motto: 'Together we stand' });
+  expect(profile).toEqual({ avatar: '🐉', border: 'gold', clan: 'Cinder Guard', tag: 'CGRD', motto: 'Together we stand', hasImage: true });
   await page.locator('#mainNav [data-view="achievements"]').click();
   const join = page.locator('#gc-world-alliance-panel [data-world-event]').first();
   await expect(join).toBeVisible();
