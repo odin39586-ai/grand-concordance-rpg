@@ -114,6 +114,10 @@ assert.equal(initialAchievementProgress.filter(x => x > 0).length, 0, 'Fresh acc
 
 assert.ok(game.includes('if(!state.accepted.includes(id))'), 'Quest completion must require an accepted assignment');
 assert.ok(game.includes('rankAllowed(state.character.rank,q.rank)'), 'Quest actions must enforce the quest rank');
+const discoverStart = game.indexOf('discoverPlace=function(realmId,index)');
+const discoverEnd = game.indexOf('const gcOriginalCompleteQuest', discoverStart);
+assert.ok(discoverStart >= 0 && discoverEnd > discoverStart && !game.slice(discoverStart, discoverEnd).includes('completed=true'), 'Discovering capitals must not bypass explicit chapter objectives');
+assert.ok(game.includes('if(chapters.length===7){progress.completed=true;'), 'A story tier must unlock only after all seven chapter objectives are recorded');
 assert.ok(game.includes('gcEventProgress(rec)'), 'Event rewards must be gated by mission progress');
 assert.ok(game.includes('rec.baseline={missions:state.completed.length'), 'Event difficulty must establish a progress baseline');
 assert.ok(game.includes('if(state.seasonalThemeMonth!==monthKey)'), 'Seasonal theme must refresh when the player returns in a new month');
