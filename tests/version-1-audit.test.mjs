@@ -75,13 +75,13 @@ assert.ok(overlap.some(x => x.def[0] === 'fathers') && overlap.some(x => x.def[0
 
 const reqContext = vm.createContext({});
 vm.runInContext(functionSource('gcEventRequirements'), reqContext);
-assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Easy'))), { missions: 1, battles: 0, discoveries: 0 });
-assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Medium'))), { missions: 2, battles: 1, discoveries: 1 });
-assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Hard'))), { missions: 3, battles: 2, discoveries: 2 });
-const progressContext = vm.createContext({ state: { completed: ['a','b'], stats: { wins: 1 }, discovered: ['a:1'] }, gcEventRequirements: reqContext.gcEventRequirements });
+assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Easy'))), { victories: 1 });
+assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Medium'))), { victories: 3 });
+assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Hard'))), { victories: 5 });
+const progressContext = vm.createContext({ state: { stats: { wins: 3 } }, gcEventRequirements: reqContext.gcEventRequirements });
 vm.runInContext(functionSource('gcEventProgress'), progressContext);
-const progress = progressContext.gcEventProgress({ difficulty: 'Medium', baseline: { missions: 0, battles: 0, discoveries: 0 } });
-assert.equal(progress.ready, true, 'Medium event objectives should complete at 2 missions, 1 win, 1 discovery');
+const progress = progressContext.gcEventProgress({ difficulty: 'Medium', baseline: { victories: 0 } });
+assert.equal(progress.ready, true, 'Medium event mission should complete after 3 repeatable victories');
 
 const rankContext = vm.createContext({});
 vm.runInContext(functionSource('rankAllowed'), rankContext);
@@ -119,7 +119,8 @@ const discoverEnd = game.indexOf('const gcOriginalCompleteQuest', discoverStart)
 assert.ok(discoverStart >= 0 && discoverEnd > discoverStart && !game.slice(discoverStart, discoverEnd).includes('completed=true'), 'Discovering capitals must not bypass explicit chapter objectives');
 assert.ok(game.includes('if(chapters.length===7){progress.completed=true;'), 'A story tier must unlock only after all seven chapter objectives are recorded');
 assert.ok(game.includes('gcEventProgress(rec)'), 'Event rewards must be gated by mission progress');
-assert.ok(game.includes('rec.baseline={missions:state.completed.length'), 'Event difficulty must establish a progress baseline');
+assert.ok(game.includes('Hard:{victories:5}'), 'Hard event missions must require five repeatable victories');
+assert.ok(game.includes('rec.baseline={victories:Number(state.stats?.wins)||0}'), 'Event difficulty must establish a repeatable victory baseline');
 assert.ok(game.includes('if(state.seasonalThemeMonth!==monthKey)'), 'Seasonal theme must refresh when the player returns in a new month');
 assert.ok(!game.includes("if(state.storyTier==='eclipse'&&state.hunger<=0){state.health=Math.max(1,(Number(state.health)||100)-5)}"), 'Hard-mode hunger must not damage health on every page reload');
 
