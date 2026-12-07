@@ -626,191 +626,7 @@ gcRenderPanels();
 
 /* Achievement/profile and overlapping annual-event integration */
 
-/* VERSION 1 FINAL SCOPE: Glaciera finale, rankings, cosmetics, and world-event alliances */
-const GC_FINAL_ENEMIES=[
- {name:'Umbral Vanguard',type:'Shadow Legion',hp:95,attack:12,desc:'A disciplined remnant of the enemy host.'},
- {name:'Titanwake Behemoth',type:'Ancient Beast',hp:115,attack:14,desc:'A colossal creature driven into the final conflict.'},
- {name:'Tempest Ravager',type:'Storm Drake',hp:105,attack:15,desc:'Aerial firepower descends upon the allied lines.'},
- {name:'Ironbound Colossus',type:'Siege Construct',hp:135,attack:16,desc:'A living fortress built to break the seven realms.'},
- {name:'The Eclipse Sovereign',type:'Final Warlord',hp:175,attack:19,desc:'The commander behind the fractured Concordance.'}
-];
-const GC_PROFILE_AVATARS=['✦','⚔','🐉','🦅','🐺','🔥','❖','♜'];
-const GC_PROFILE_BORDERS=['standard','gold','azure','verdant','crimson','violet'];
-function gcCalculatePower(){
- const c=state.character||{},s=state.stats||{},ach=Object.values(state.achievements||{}).filter(a=>Number(a?.level)>0||Number(a?.prestige)>0).length;
- return Math.max(0,Math.round((Number(c.rank)||0)*1000+(Number(s.wins)||0)*25+(Number(c.successfulMissions)||0)*40+(state.discovered||[]).length*100+ach*20+(state.secretCompleted||[]).length*75+(Number(state.endgameDispatchCount)||0)*50));
-}
-function gcEnsureFinalScopeState(){
- state.profileCosmetics=state.profileCosmetics||{avatar:'initial',border:'standard'};
- if(!GC_PROFILE_AVATARS.includes(state.profileCosmetics.avatar))state.profileCosmetics.avatar='initial';
- if(!GC_PROFILE_BORDERS.includes(state.profileCosmetics.border))state.profileCosmetics.border='standard';
- state.clanProfile=state.clanProfile||{tag:'',motto:'',color:'#c9a45c'};
- state.finalBattleWon=Boolean(state.finalBattleWon);
- state.finalBattle=state.finalBattle&&typeof state.finalBattle==='object'?state.finalBattle:null;
-}
-function gcFinalBattleReady(){
- const p=state.storyTierProgress?.eclipse,chapters=Array.isArray(p?.chapters)?p.chapters:[];
- return state.storyTier==='eclipse'&&chapterCapitalDiscovered(STORY_CHAPTERS[6])&&STORY_CHAPTERS.slice(0,6).every(ch=>chapters.includes(ch.realm))&&rankAllowed(state.character.rank,realmById('frost').rank);
-}
-function gcRenderFinalBattle(){
- const root=document.getElementById('gc-final-battle-panel');if(!root)return;
- const p=state.storyTierProgress?.eclipse||{},won=Boolean(p.finalBattleWon||state.finalBattleWon),battleState=state.finalBattle;
- if(won){root.innerHTML='<div class="eyebrow">GLACIERA · THE SEVEN REALMS UNITED</div><h3>The Eclipse Sovereign has fallen</h3><p>The final enemy host has been defeated. Peace is secured across the Seven Realms, and Peacekeeper Dispatches may now be undertaken.</p><span class="pill">Final battle won</span>';return}
- if(!gcFinalBattleReady()){root.innerHTML='<div class="eyebrow">GLACIERA · FINAL CONFRONTATION</div><h3>The Last Concordance</h3><p>Discover Glaciera and complete the first six Eclipse Chronicle chapters to assemble the allied forces for the final battle.</p><span class="pill">Final battle not yet available</span>';return}
- if(!battleState){root.innerHTML='<div class="eyebrow">GLACIERA · THE SEVEN REALMS UNITED</div><h3>The Final Battle</h3><p>Face five enemy forces in sequence: the Shadow Legion, an ancient beast, a storm drake, a siege construct, and the Eclipse Sovereign. Victory is required to complete the Eclipse Chronicle and unlock endgame dispatches.</p><button class="button button-gold" onclick="gcStartFinalBattle()">Begin the final battle</button>';return}
- const enemy=GC_FINAL_ENEMIES[battleState.wave],hp=Math.max(0,Number(battleState.playerHp)||0),ehp=Math.max(0,Number(battleState.enemyHp)||0);
- root.innerHTML='<div class="eyebrow">FINAL BATTLE · WAVE '+(battleState.wave+1)+' OF '+GC_FINAL_ENEMIES.length+'</div><h3>'+escapeHtml(enemy.name)+'</h3><p>'+escapeHtml(enemy.desc)+'</p><div class="gc-final-health"><span>Your health: '+hp+'/100</span><span>Enemy health: '+ehp+'/'+enemy.hp+'</span></div><div class="gc-final-actions"><button class="button button-gold" onclick="gcFinalBattleAction(\'strike\')">Strike</button><button class="button" onclick="gcFinalBattleAction(\'guard\')">Defend</button><button class="button" onclick="gcFinalBattleAction(\'heal\')">Use healing art</button><button class="button" onclick="gcFinalBattleAction(\'spell\')">Arcane strike</button></div><div class="gc-final-log">'+(battleState.log||[]).slice(-6).map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+'</div><button class="button" onclick="gcAbandonFinalBattle()">Withdraw from battle</button>';
-}
-function gcStartFinalBattle(){
- gcEnsureFinalScopeState();if(!gcFinalBattleReady()||state.finalBattleWon||state.storyTierProgress?.eclipse?.finalBattleWon){toast('The final battle is not ready yet.');return}
- state.finalBattle={wave:0,playerHp:100,enemyHp:GC_FINAL_ENEMIES[0].hp,guard:false,log:['The allied forces of all seven realms advance together. The first enemy formation approaches.']};
- saveState();gcRenderFinalBattle();
-}
-function gcAbandonFinalBattle(){state.finalBattle=null;saveState();gcRenderFinalBattle();toast('You withdrew from the final battle. Your progress is safe.')}
-function gcFinalBattleAction(action){
- const b=state.finalBattle;if(!b)return;
- const enemy=GC_FINAL_ENEMIES[b.wave];let damage=0,message='';
- if(action==='strike'){damage=18+Math.floor(Math.random()*13);message='You strike '+enemy.name+' for '+damage+' damage.'}
- else if(action==='guard'){b.guard=true;message='You take a defensive stance and brace for the counterattack.'}
- else if(action==='heal'){const healed=Math.min(30,100-b.playerHp);b.playerHp+=healed;message='Your healing art restores '+healed+' health.'}
- else if(action==='spell'){damage=25+Math.floor(Math.random()*11);message='Your arcane assault deals '+damage+' damage.'}
- else return;
- b.enemyHp=Math.max(0,b.enemyHp-damage);b.log.push(message);
- if(b.enemyHp<=0){
-  b.log.push(enemy.name+' has been defeated.');
-  if(b.wave===GC_FINAL_ENEMIES.length-1){
-   state.finalBattle=null;state.finalBattleWon=true;
-   state.storyTierProgress=state.storyTierProgress||{};
-   const p=state.storyTierProgress.eclipse||(state.storyTierProgress.eclipse={chapters:[],completed:false});
-   p.finalBattleWon=true;
-   if(!Array.isArray(p.chapters))p.chapters=[];
-   if(!p.chapters.includes('frost'))p.chapters.push('frost');
-   p.completed=p.chapters.length>=7;
-   state.coins=(Number(state.coins)||0)+500;state.rareCoins=(Number(state.rareCoins)||0)+3;
-   state.stats=state.stats||{};state.stats.battles=(Number(state.stats.battles)||0)+1;state.stats.wins=(Number(state.stats.wins)||0)+1;
-   state.activity.unshift('Won the final battle at Glaciera and ended the war across the Seven Realms.');
-   saveState();gcRenderCampaign();gcRenderEndgame();gcRenderAchievements();gcRenderEconomy();renderDashboard();
-   toast('Victory! The Seven Realms are at peace. +500 coins and 3 rare seals.');
-   return;
-  }
-  b.wave++;b.enemyHp=GC_FINAL_ENEMIES[b.wave].hp;b.log.push('The next enemy force enters the field: '+GC_FINAL_ENEMIES[b.wave].name+'.');
- }
- if(!b.guard){
-  const incoming=enemy.attack+Math.floor(Math.random()*7);b.playerHp=Math.max(0,b.playerHp-incoming);b.log.push(enemy.name+' counters for '+incoming+' damage.');
- }else{b.guard=false;b.log.push('Your defence absorbs the enemy counterattack.')}
- if(b.playerHp<=0){state.finalBattle=null;state.health=100;saveState();gcRenderFinalBattle();toast('Your forces withdrew. Regroup and try the final battle again.');return}
- state.health=b.playerHp;saveState();gcRenderFinalBattle();
-}
-const gcPreviousCompleteTierChapterFinal=gcCompleteTierChapter;
-gcCompleteTierChapter=function(realmId){
- if(realmId==='frost'&&state.storyTier==='eclipse'&&!state.storyTierProgress?.eclipse?.finalBattleWon){toast('Defeat all five enemy forces in the Glaciera final battle before recording the final chapter.');return}
- return gcPreviousCompleteTierChapterFinal(realmId);
-};
-const gcPreviousRenderCampaignFinal=gcRenderCampaign;
-gcRenderCampaign=function(){
- gcPreviousRenderCampaignFinal();
- const root=document.getElementById('gc-campaign-panel');if(!root)return;
- let panel=document.getElementById('gc-final-battle-panel');
- if(!panel){panel=document.createElement('section');panel.id='gc-final-battle-panel';panel.className='gc-final-battle panel';root.appendChild(panel)}
- if(state.storyTier==='eclipse'){
-  const finalRow=root.querySelector('.gc-tier-chapters .gc-story-tier-chapter:last-child button');
-  if(finalRow&&!state.storyTierProgress?.eclipse?.finalBattleWon){finalRow.textContent='Final battle required';finalRow.disabled=true}
- }
- gcRenderFinalBattle();
-};
-const gcPreviousRenderEndgameFinal=gcRenderEndgame;
-gcRenderEndgame=function(){
- gcEnsureFinalScopeState();
- const p=state.storyTierProgress?.eclipse||{};
- if(!p.completed||!p.finalBattleWon){
-  const root=document.getElementById('gc-endgame-panel');if(root)root.innerHTML='<div class="eyebrow">AFTER THE FINAL CHRONICLE</div><h3>The Concordance Endgame</h3><p class="muted">Defeat all five enemy forces at Glaciera and complete the Eclipse Chronicle to unlock Peacekeeper Dispatches.</p><span class="pill">Locked · Final battle victory required</span>';
-  return;
- }
- gcPreviousRenderEndgameFinal();
-};
-const gcPreviousEnsureFinal=gcEnsureState;
-gcEnsureState=function(){gcPreviousEnsureFinal();gcEnsureFinalScopeState()};
-function gcSetProfileAvatar(value){
- if(value!=='initial'&&!GC_PROFILE_AVATARS.includes(value))return;
- state.profileCosmetics.avatar=value;saveState();renderProfile();
-}
-function gcSetProfileBorder(value){
- if(!GC_PROFILE_BORDERS.includes(value))return;
- state.profileCosmetics.border=value;saveState();renderProfile();
-}
-function gcRenderProfileCosmetics(){
- const avatar=document.getElementById('profileAvatar');if(avatar){
-  avatar.textContent=state.profileCosmetics.avatar==='initial'?(String(state.character.name||'C').trim()[0]||'C').toUpperCase():state.profileCosmetics.avatar;
-  avatar.dataset.border=state.profileCosmetics.border;
- }
- const root=document.getElementById('gc-profile-customization');if(!root)return;
- root.innerHTML='<div class="eyebrow">PROFILE CUSTOMIZATION</div><h3>Commander insignia</h3><p class="muted">Choose an avatar symbol and profile frame. Your selections are saved with your character.</p><div class="gc-cosmetic-options"><label>Avatar<select id="gc-avatar-choice"><option value="initial">Character initial</option>'+GC_PROFILE_AVATARS.map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'</select></label><label>Profile border<select id="gc-border-choice">'+GC_PROFILE_BORDERS.map(x=>'<option value="'+x+'">'+x.charAt(0).toUpperCase()+x.slice(1)+'</option>').join('')+'</select></label></div>';
- const a=root.querySelector('#gc-avatar-choice'),b=root.querySelector('#gc-border-choice');if(a){a.value=state.profileCosmetics.avatar;a.onchange=()=>gcSetProfileAvatar(a.value)}if(b){b.value=state.profileCosmetics.border;b.onchange=()=>gcSetProfileBorder(b.value)}
-}
-function gcCustomizeClan(){
- if(!state.clan){toast('Create a clan first.');return}
- const motto=prompt('Set your clan motto (up to 80 characters):',state.clanProfile.motto||'');
- if(motto===null)return;
- const tag=prompt('Set a short clan tag (2–6 characters):',state.clanProfile.tag||'');
- if(tag===null)return;
- const color=prompt('Set your clan accent color as a hex code:',state.clanProfile.color||'#c9a45c');
- if(color===null)return;
- if(motto.length>80||!/^[A-Za-z0-9]{2,6}$/.test(tag.trim())||!/^#[0-9a-fA-F]{6}$/.test(color.trim())){toast('Please use a motto up to 80 characters, a 2–6 character tag, and a valid hex color.');return}
- state.clanProfile={motto,tag:tag.trim().toUpperCase(),color:color.trim()};saveState();gcRenderEconomy();renderProfile();toast('Clan identity updated.');
-}
-const gcPreviousRenderEconomyFinal=gcRenderEconomy;
-gcRenderEconomy=function(){
- gcPreviousRenderEconomyFinal();
- const root=document.getElementById('gc-shop-content');if(!root)return;
- let panel=root.querySelector('#gc-clan-customization');if(!panel){panel=document.createElement('div');panel.id='gc-clan-customization';panel.className='gc-clan-panel';root.appendChild(panel)}
- panel.innerHTML=state.clan?'<h3>Clan identity</h3><p><strong style="color:'+escapeHtml(state.clanProfile.color)+'">'+escapeHtml(state.clanProfile.tag||'CLAN')+'</strong> · '+escapeHtml(state.clan)+'</p><p class="muted">'+escapeHtml(state.clanProfile.motto||'No clan motto set.')+'</p><button class="button" onclick="gcCustomizeClan()">Customize clan identity</button>':'<p class="muted">Create a clan to unlock its tag, motto, and accent color customization.</p>';
-};
-const gcPreviousRenderProfileFinal=renderProfile;
-renderProfile=async function(){
- gcEnsureFinalScopeState();
- await gcPreviousRenderProfileFinal();
- gcRenderProfileCosmetics();
- const c=state.character||{},stats=state.stats||{},power=gcCalculatePower();
- const statEl=document.getElementById('profileStats');
- if(statEl){
-  const cards=statEl.querySelectorAll('.stat-card');
-  if(cards[0]){cards[0].querySelector('strong').textContent=power.toLocaleString();cards[0].querySelector('small').textContent='calculated service power'}
-  if(cards[1])cards[1].querySelector('strong').textContent='Loading…';
-  if(cards[2])cards[2].querySelector('strong').textContent='Loading…';
- }
- try{
-  const data=await cloudRequest('/api/leaderboards');
-  const mine=(data.players||[]).find(x=>x.isCurrentUser);
-  if(statEl&&mine){const cards=statEl.querySelectorAll('.stat-card');if(cards[1]){cards[1].querySelector('strong').textContent='#'+mine.worldRank;cards[1].querySelector('small').textContent='global player ranking'}if(cards[2]){cards[2].querySelector('strong').textContent=mine.branchRank?'#'+mine.branchRank:'Unranked';cards[2].querySelector('small').textContent='within '+(c.branch||'your branch')}}
- }catch(error){if(statEl){const cards=statEl.querySelectorAll('.stat-card');if(cards[1]){cards[1].querySelector('strong').textContent='Offline';cards[1].querySelector('small').textContent='online leaderboard unavailable'}if(cards[2]){cards[2].querySelector('strong').textContent='Offline';cards[2].querySelector('small').textContent='online leaderboard unavailable'}}}
-};
-function gcRenderWorldAlliance(){
- const root=document.getElementById('gc-event-calendar');if(!root)return;
- let panel=document.getElementById('gc-world-alliance-panel');if(!panel){panel=document.createElement('section');panel.id='gc-world-alliance-panel';panel.className='gc-world-alliance panel';root.appendChild(panel)}
- const active=typeof gcActiveEvents==='function'?gcActiveEvents(new Date()):[];
- if(!cloudToken()){panel.innerHTML='<div class="eyebrow">WORLD EVENT ALLIANCES</div><h3>Join forces across servers</h3><p class="muted">Sign in to join shared event servers. Each server supports up to ten players.</p>';return}
- panel.innerHTML='<div class="eyebrow">WORLD EVENT ALLIANCES</div><h3>Cross-server event teams</h3><p class="muted">Players from different servers can join the same event team. Each team has a strict ten-player limit.</p>'+(active.length?active.map(x=>'<button class="button button-gold" data-world-event="'+escapeHtml(x.def[0]+'-'+x.year)+'">Join '+escapeHtml(x.def[1])+' alliance</button>').join(''):'<p class="muted">No annual event is active right now. Alliance rooms open when an event begins.</p>')+'<div id="gc-world-alliance-status">Checking your event teams…</div>';
- panel.querySelectorAll('[data-world-event]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{const result=await cloudRequest('/api/world-events/join',{method:'POST',body:JSON.stringify({eventId:button.dataset.worldEvent})});gcRenderWorldAlliance();toast('Joined event team · '+result.playerCount+'/10 players.')}catch(error){toast(error.message||'Could not join the event team.')}finally{button.disabled=false}});
- cloudRequest('/api/world-events').then(data=>{
-  const status=document.getElementById('gc-world-alliance-status');if(!status)return;
-  const rooms=data.rooms||[];
-  status.innerHTML=rooms.length?rooms.map(r=>'<div class="gc-world-room"><strong>'+escapeHtml(r.eventId)+'</strong><span>'+r.playerCount+'/10 players</span><small>'+r.players.map(escapeHtml).join(', ')+'</small><button class="button" data-leave-room="'+escapeHtml(r.eventId)+'">Leave team</button></div>').join(''):'<p class="muted">You have not joined an event team.</p>';
-  status.querySelectorAll('[data-leave-room]').forEach(b=>b.onclick=async()=>{try{await cloudRequest('/api/world-events/leave',{method:'POST',body:JSON.stringify({eventId:b.dataset.leaveRoom})});gcRenderWorldAlliance()}catch(error){toast(error.message)}});
- }).catch(()=>{const status=document.getElementById('gc-world-alliance-status');if(status)status.textContent='World event teams require the latest account-service deployment.'});
-}
-const gcPreviousRenderEventsFinal=gcRenderEvents;
-gcRenderEvents=function(){gcPreviousRenderEventsFinal();gcRenderWorldAlliance()};
-const gcPreviousShowViewFinal=showView;
-showView=function(name){gcPreviousShowViewFinal(name);if(name==='achievements')gcRenderWorldAlliance()};
-const gcPreviousAddPanelsFinal=gcAddPanels;
-gcAddPanels=function(){
- gcPreviousAddPanelsFinal();
- const profile=document.getElementById('view-profile');
- if(profile&&!document.getElementById('gc-profile-customization')){const panel=document.createElement('div');panel.id='gc-profile-customization';panel.className='panel gc-profile-customization';const hero=profile.querySelector('.profile-hero-panel');if(hero)hero.insertAdjacentElement('afterend',panel);else profile.prepend(panel)}
-};
-gcEnsureFinalScopeState();
-gcAddPanels();
-gcRenderCampaign();gcRenderEndgame();gcRenderEconomy();gcRenderProfileCosmetics();
+
 
 gcEnsureState=function(){
  state.storyTier=state.storyTier||'wayfarer';state.storyTierProgress=state.storyTierProgress||{};state.secretItems=Array.isArray(state.secretItems)?state.secretItems:[];state.secretCompleted=Array.isArray(state.secretCompleted)?state.secretCompleted:[];
@@ -1235,3 +1051,189 @@ function gcApplyDailySurvivalTick(){
  if(changed){saveState();gcRenderSurvival()}
  return changed;
 }
+
+/* VERSION 1 FINAL SCOPE: Glaciera finale, rankings, cosmetics, and world-event alliances */
+const GC_FINAL_ENEMIES=[
+ {name:'Umbral Vanguard',type:'Shadow Legion',hp:95,attack:12,desc:'A disciplined remnant of the enemy host.'},
+ {name:'Titanwake Behemoth',type:'Ancient Beast',hp:115,attack:14,desc:'A colossal creature driven into the final conflict.'},
+ {name:'Tempest Ravager',type:'Storm Drake',hp:105,attack:15,desc:'Aerial firepower descends upon the allied lines.'},
+ {name:'Ironbound Colossus',type:'Siege Construct',hp:135,attack:16,desc:'A living fortress built to break the seven realms.'},
+ {name:'The Eclipse Sovereign',type:'Final Warlord',hp:175,attack:19,desc:'The commander behind the fractured Concordance.'}
+];
+const GC_PROFILE_AVATARS=['✦','⚔','🐉','🦅','🐺','🔥','❖','♜'];
+const GC_PROFILE_BORDERS=['standard','gold','azure','verdant','crimson','violet'];
+function gcCalculatePower(){
+ const c=state.character||{},s=state.stats||{},ach=Object.values(state.achievements||{}).filter(a=>Number(a?.level)>0||Number(a?.prestige)>0).length;
+ return Math.max(0,Math.round((Number(c.rank)||0)*1000+(Number(s.wins)||0)*25+(Number(c.successfulMissions)||0)*40+(state.discovered||[]).length*100+ach*20+(state.secretCompleted||[]).length*75+(Number(state.endgameDispatchCount)||0)*50));
+}
+function gcEnsureFinalScopeState(){
+ state.profileCosmetics=state.profileCosmetics||{avatar:'initial',border:'standard'};
+ if(!GC_PROFILE_AVATARS.includes(state.profileCosmetics.avatar))state.profileCosmetics.avatar='initial';
+ if(!GC_PROFILE_BORDERS.includes(state.profileCosmetics.border))state.profileCosmetics.border='standard';
+ state.clanProfile=state.clanProfile||{tag:'',motto:'',color:'#c9a45c'};
+ state.finalBattleWon=Boolean(state.finalBattleWon);
+ state.finalBattle=state.finalBattle&&typeof state.finalBattle==='object'?state.finalBattle:null;
+}
+function gcFinalBattleReady(){
+ const p=state.storyTierProgress?.eclipse,chapters=Array.isArray(p?.chapters)?p.chapters:[];
+ return state.storyTier==='eclipse'&&chapterCapitalDiscovered(STORY_CHAPTERS[6])&&STORY_CHAPTERS.slice(0,6).every(ch=>chapters.includes(ch.realm))&&rankAllowed(state.character.rank,realmById('frost').rank);
+}
+function gcRenderFinalBattle(){
+ const root=document.getElementById('gc-final-battle-panel');if(!root)return;
+ const p=state.storyTierProgress?.eclipse||{},won=Boolean(p.finalBattleWon||state.finalBattleWon),battleState=state.finalBattle;
+ if(won){root.innerHTML='<div class="eyebrow">GLACIERA · THE SEVEN REALMS UNITED</div><h3>The Eclipse Sovereign has fallen</h3><p>The final enemy host has been defeated. Peace is secured across the Seven Realms, and Peacekeeper Dispatches may now be undertaken.</p><span class="pill">Final battle won</span>';return}
+ if(!gcFinalBattleReady()){root.innerHTML='<div class="eyebrow">GLACIERA · FINAL CONFRONTATION</div><h3>The Last Concordance</h3><p>Discover Glaciera and complete the first six Eclipse Chronicle chapters to assemble the allied forces for the final battle.</p><span class="pill">Final battle not yet available</span>';return}
+ if(!battleState){root.innerHTML='<div class="eyebrow">GLACIERA · THE SEVEN REALMS UNITED</div><h3>The Final Battle</h3><p>Face five enemy forces in sequence: the Shadow Legion, an ancient beast, a storm drake, a siege construct, and the Eclipse Sovereign. Victory is required to complete the Eclipse Chronicle and unlock endgame dispatches.</p><button class="button button-gold" onclick="gcStartFinalBattle()">Begin the final battle</button>';return}
+ const enemy=GC_FINAL_ENEMIES[battleState.wave],hp=Math.max(0,Number(battleState.playerHp)||0),ehp=Math.max(0,Number(battleState.enemyHp)||0);
+ root.innerHTML='<div class="eyebrow">FINAL BATTLE · WAVE '+(battleState.wave+1)+' OF '+GC_FINAL_ENEMIES.length+'</div><h3>'+escapeHtml(enemy.name)+'</h3><p>'+escapeHtml(enemy.desc)+'</p><div class="gc-final-health"><span>Your health: '+hp+'/100</span><span>Enemy health: '+ehp+'/'+enemy.hp+'</span></div><div class="gc-final-actions"><button class="button button-gold" onclick="gcFinalBattleAction(\'strike\')">Strike</button><button class="button" onclick="gcFinalBattleAction(\'guard\')">Defend</button><button class="button" onclick="gcFinalBattleAction(\'heal\')">Use healing art</button><button class="button" onclick="gcFinalBattleAction(\'spell\')">Arcane strike</button></div><div class="gc-final-log">'+(battleState.log||[]).slice(-6).map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+'</div><button class="button" onclick="gcAbandonFinalBattle()">Withdraw from battle</button>';
+}
+function gcStartFinalBattle(){
+ gcEnsureFinalScopeState();if(!gcFinalBattleReady()||state.finalBattleWon||state.storyTierProgress?.eclipse?.finalBattleWon){toast('The final battle is not ready yet.');return}
+ state.finalBattle={wave:0,playerHp:100,enemyHp:GC_FINAL_ENEMIES[0].hp,guard:false,log:['The allied forces of all seven realms advance together. The first enemy formation approaches.']};
+ saveState();gcRenderFinalBattle();
+}
+function gcAbandonFinalBattle(){state.finalBattle=null;saveState();gcRenderFinalBattle();toast('You withdrew from the final battle. Your progress is safe.')}
+function gcFinalBattleAction(action){
+ const b=state.finalBattle;if(!b)return;
+ const enemy=GC_FINAL_ENEMIES[b.wave];let damage=0,message='';
+ if(action==='strike'){damage=18+Math.floor(Math.random()*13);message='You strike '+enemy.name+' for '+damage+' damage.'}
+ else if(action==='guard'){b.guard=true;message='You take a defensive stance and brace for the counterattack.'}
+ else if(action==='heal'){const healed=Math.min(30,100-b.playerHp);b.playerHp+=healed;message='Your healing art restores '+healed+' health.'}
+ else if(action==='spell'){damage=25+Math.floor(Math.random()*11);message='Your arcane assault deals '+damage+' damage.'}
+ else return;
+ b.enemyHp=Math.max(0,b.enemyHp-damage);b.log.push(message);
+ if(b.enemyHp<=0){
+  b.log.push(enemy.name+' has been defeated.');
+  if(b.wave===GC_FINAL_ENEMIES.length-1){
+   state.finalBattle=null;state.finalBattleWon=true;
+   state.storyTierProgress=state.storyTierProgress||{};
+   const p=state.storyTierProgress.eclipse||(state.storyTierProgress.eclipse={chapters:[],completed:false});
+   p.finalBattleWon=true;
+   if(!Array.isArray(p.chapters))p.chapters=[];
+   if(!p.chapters.includes('frost'))p.chapters.push('frost');
+   p.completed=p.chapters.length>=7;
+   state.coins=(Number(state.coins)||0)+500;state.rareCoins=(Number(state.rareCoins)||0)+3;
+   state.stats=state.stats||{};state.stats.battles=(Number(state.stats.battles)||0)+1;state.stats.wins=(Number(state.stats.wins)||0)+1;
+   state.activity.unshift('Won the final battle at Glaciera and ended the war across the Seven Realms.');
+   saveState();gcRenderCampaign();gcRenderEndgame();gcRenderAchievements();gcRenderEconomy();renderDashboard();
+   toast('Victory! The Seven Realms are at peace. +500 coins and 3 rare seals.');
+   return;
+  }
+  b.wave++;b.enemyHp=GC_FINAL_ENEMIES[b.wave].hp;b.log.push('The next enemy force enters the field: '+GC_FINAL_ENEMIES[b.wave].name+'.');
+ }
+ if(!b.guard){
+  const incoming=enemy.attack+Math.floor(Math.random()*7);b.playerHp=Math.max(0,b.playerHp-incoming);b.log.push(enemy.name+' counters for '+incoming+' damage.');
+ }else{b.guard=false;b.log.push('Your defence absorbs the enemy counterattack.')}
+ if(b.playerHp<=0){state.finalBattle=null;state.health=100;saveState();gcRenderFinalBattle();toast('Your forces withdrew. Regroup and try the final battle again.');return}
+ state.health=b.playerHp;saveState();gcRenderFinalBattle();
+}
+const gcPreviousCompleteTierChapterFinal=gcCompleteTierChapter;
+gcCompleteTierChapter=function(realmId){
+ if(realmId==='frost'&&state.storyTier==='eclipse'&&!state.storyTierProgress?.eclipse?.finalBattleWon){toast('Defeat all five enemy forces in the Glaciera final battle before recording the final chapter.');return}
+ return gcPreviousCompleteTierChapterFinal(realmId);
+};
+const gcPreviousRenderCampaignFinal=gcRenderCampaign;
+gcRenderCampaign=function(){
+ gcPreviousRenderCampaignFinal();
+ const root=document.getElementById('gc-campaign-panel');if(!root)return;
+ let panel=document.getElementById('gc-final-battle-panel');
+ if(!panel){panel=document.createElement('section');panel.id='gc-final-battle-panel';panel.className='gc-final-battle panel';root.appendChild(panel)}
+ if(state.storyTier==='eclipse'){
+  const finalRow=root.querySelector('.gc-tier-chapters .gc-story-tier-chapter:last-child button');
+  if(finalRow&&!state.storyTierProgress?.eclipse?.finalBattleWon){finalRow.textContent='Final battle required';finalRow.disabled=true}
+ }
+ gcRenderFinalBattle();
+};
+const gcPreviousRenderEndgameFinal=gcRenderEndgame;
+gcRenderEndgame=function(){
+ gcEnsureFinalScopeState();
+ const p=state.storyTierProgress?.eclipse||{};
+ if(!p.completed||!p.finalBattleWon){
+  const root=document.getElementById('gc-endgame-panel');if(root)root.innerHTML='<div class="eyebrow">AFTER THE FINAL CHRONICLE</div><h3>The Concordance Endgame</h3><p class="muted">Defeat all five enemy forces at Glaciera and complete the Eclipse Chronicle to unlock Peacekeeper Dispatches.</p><span class="pill">Locked · Final battle victory required</span>';
+  return;
+ }
+ gcPreviousRenderEndgameFinal();
+};
+const gcPreviousEnsureFinal=gcEnsureState;
+gcEnsureState=function(){gcPreviousEnsureFinal();gcEnsureFinalScopeState()};
+function gcSetProfileAvatar(value){
+ if(value!=='initial'&&!GC_PROFILE_AVATARS.includes(value))return;
+ state.profileCosmetics.avatar=value;saveState();renderProfile();
+}
+function gcSetProfileBorder(value){
+ if(!GC_PROFILE_BORDERS.includes(value))return;
+ state.profileCosmetics.border=value;saveState();renderProfile();
+}
+function gcRenderProfileCosmetics(){
+ const avatar=document.getElementById('profileAvatar');if(avatar){
+  avatar.textContent=state.profileCosmetics.avatar==='initial'?(String(state.character.name||'C').trim()[0]||'C').toUpperCase():state.profileCosmetics.avatar;
+  avatar.dataset.border=state.profileCosmetics.border;
+ }
+ const root=document.getElementById('gc-profile-customization');if(!root)return;
+ root.innerHTML='<div class="eyebrow">PROFILE CUSTOMIZATION</div><h3>Commander insignia</h3><p class="muted">Choose an avatar symbol and profile frame. Your selections are saved with your character.</p><div class="gc-cosmetic-options"><label>Avatar<select id="gc-avatar-choice"><option value="initial">Character initial</option>'+GC_PROFILE_AVATARS.map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'</select></label><label>Profile border<select id="gc-border-choice">'+GC_PROFILE_BORDERS.map(x=>'<option value="'+x+'">'+x.charAt(0).toUpperCase()+x.slice(1)+'</option>').join('')+'</select></label></div>';
+ const a=root.querySelector('#gc-avatar-choice'),b=root.querySelector('#gc-border-choice');if(a){a.value=state.profileCosmetics.avatar;a.onchange=()=>gcSetProfileAvatar(a.value)}if(b){b.value=state.profileCosmetics.border;b.onchange=()=>gcSetProfileBorder(b.value)}
+}
+function gcCustomizeClan(){
+ if(!state.clan){toast('Create a clan first.');return}
+ const motto=prompt('Set your clan motto (up to 80 characters):',state.clanProfile.motto||'');
+ if(motto===null)return;
+ const tag=prompt('Set a short clan tag (2–6 characters):',state.clanProfile.tag||'');
+ if(tag===null)return;
+ const color=prompt('Set your clan accent color as a hex code:',state.clanProfile.color||'#c9a45c');
+ if(color===null)return;
+ if(motto.length>80||!/^[A-Za-z0-9]{2,6}$/.test(tag.trim())||!/^#[0-9a-fA-F]{6}$/.test(color.trim())){toast('Please use a motto up to 80 characters, a 2–6 character tag, and a valid hex color.');return}
+ state.clanProfile={motto,tag:tag.trim().toUpperCase(),color:color.trim()};saveState();gcRenderEconomy();renderProfile();toast('Clan identity updated.');
+}
+const gcPreviousRenderEconomyFinal=gcRenderEconomy;
+gcRenderEconomy=function(){
+ gcPreviousRenderEconomyFinal();
+ const root=document.getElementById('gc-shop-content');if(!root)return;
+ let panel=root.querySelector('#gc-clan-customization');if(!panel){panel=document.createElement('div');panel.id='gc-clan-customization';panel.className='gc-clan-panel';root.appendChild(panel)}
+ panel.innerHTML=state.clan?'<h3>Clan identity</h3><p><strong style="color:'+escapeHtml(state.clanProfile.color)+'">'+escapeHtml(state.clanProfile.tag||'CLAN')+'</strong> · '+escapeHtml(state.clan)+'</p><p class="muted">'+escapeHtml(state.clanProfile.motto||'No clan motto set.')+'</p><button class="button" onclick="gcCustomizeClan()">Customize clan identity</button>':'<p class="muted">Create a clan to unlock its tag, motto, and accent color customization.</p>';
+};
+const gcPreviousRenderProfileFinal=renderProfile;
+renderProfile=async function(){
+ gcEnsureFinalScopeState();
+ await gcPreviousRenderProfileFinal();
+ gcRenderProfileCosmetics();
+ const c=state.character||{},stats=state.stats||{},power=gcCalculatePower();
+ const statEl=document.getElementById('profileStats');
+ if(statEl){
+  const cards=statEl.querySelectorAll('.stat-card');
+  if(cards[0]){cards[0].querySelector('strong').textContent=power.toLocaleString();cards[0].querySelector('small').textContent='calculated service power'}
+  if(cards[1])cards[1].querySelector('strong').textContent='Loading…';
+  if(cards[2])cards[2].querySelector('strong').textContent='Loading…';
+ }
+ try{
+  const data=await cloudRequest('/api/leaderboards');
+  const mine=(data.players||[]).find(x=>x.isCurrentUser);
+  if(statEl&&mine){const cards=statEl.querySelectorAll('.stat-card');if(cards[1]){cards[1].querySelector('strong').textContent='#'+mine.worldRank;cards[1].querySelector('small').textContent='global player ranking'}if(cards[2]){cards[2].querySelector('strong').textContent=mine.branchRank?'#'+mine.branchRank:'Unranked';cards[2].querySelector('small').textContent='within '+(c.branch||'your branch')}}
+ }catch(error){if(statEl){const cards=statEl.querySelectorAll('.stat-card');if(cards[1]){cards[1].querySelector('strong').textContent='Offline';cards[1].querySelector('small').textContent='online leaderboard unavailable'}if(cards[2]){cards[2].querySelector('strong').textContent='Offline';cards[2].querySelector('small').textContent='online leaderboard unavailable'}}}
+};
+function gcRenderWorldAlliance(){
+ const root=document.getElementById('gc-event-calendar');if(!root)return;
+ let panel=document.getElementById('gc-world-alliance-panel');if(!panel){panel=document.createElement('section');panel.id='gc-world-alliance-panel';panel.className='gc-world-alliance panel';root.appendChild(panel)}
+ const active=typeof gcActiveEvents==='function'?gcActiveEvents(new Date()):[];
+ if(!cloudToken()){panel.innerHTML='<div class="eyebrow">WORLD EVENT ALLIANCES</div><h3>Join forces across servers</h3><p class="muted">Sign in to join shared event servers. Each server supports up to ten players.</p>';return}
+ panel.innerHTML='<div class="eyebrow">WORLD EVENT ALLIANCES</div><h3>Cross-server event teams</h3><p class="muted">Players from different servers can join the same event team. Each team has a strict ten-player limit.</p>'+(active.length?active.map(x=>'<button class="button button-gold" data-world-event="'+escapeHtml(x.def[0]+'-'+x.year)+'">Join '+escapeHtml(x.def[1])+' alliance</button>').join(''):'<p class="muted">No annual event is active right now. Alliance rooms open when an event begins.</p>')+'<div id="gc-world-alliance-status">Checking your event teams…</div>';
+ panel.querySelectorAll('[data-world-event]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{const result=await cloudRequest('/api/world-events/join',{method:'POST',body:JSON.stringify({eventId:button.dataset.worldEvent})});gcRenderWorldAlliance();toast('Joined event team · '+result.playerCount+'/10 players.')}catch(error){toast(error.message||'Could not join the event team.')}finally{button.disabled=false}});
+ cloudRequest('/api/world-events').then(data=>{
+  const status=document.getElementById('gc-world-alliance-status');if(!status)return;
+  const rooms=data.rooms||[];
+  status.innerHTML=rooms.length?rooms.map(r=>'<div class="gc-world-room"><strong>'+escapeHtml(r.eventId)+'</strong><span>'+r.playerCount+'/10 players</span><small>'+r.players.map(escapeHtml).join(', ')+'</small><button class="button" data-leave-room="'+escapeHtml(r.eventId)+'">Leave team</button></div>').join(''):'<p class="muted">You have not joined an event team.</p>';
+  status.querySelectorAll('[data-leave-room]').forEach(b=>b.onclick=async()=>{try{await cloudRequest('/api/world-events/leave',{method:'POST',body:JSON.stringify({eventId:b.dataset.leaveRoom})});gcRenderWorldAlliance()}catch(error){toast(error.message)}});
+ }).catch(()=>{const status=document.getElementById('gc-world-alliance-status');if(status)status.textContent='World event teams require the latest account-service deployment.'});
+}
+const gcPreviousRenderEventsFinal=gcRenderEvents;
+gcRenderEvents=function(){gcPreviousRenderEventsFinal();gcRenderWorldAlliance()};
+const gcPreviousShowViewFinal=showView;
+showView=function(name){gcPreviousShowViewFinal(name);if(name==='achievements')gcRenderWorldAlliance()};
+const gcPreviousAddPanelsFinal=gcAddPanels;
+gcAddPanels=function(){
+ gcPreviousAddPanelsFinal();
+ const profile=document.getElementById('view-profile');
+ if(profile&&!document.getElementById('gc-profile-customization')){const panel=document.createElement('div');panel.id='gc-profile-customization';panel.className='panel gc-profile-customization';const hero=profile.querySelector('.profile-hero-panel');if(hero)hero.insertAdjacentElement('afterend',panel);else profile.prepend(panel)}
+};
+gcEnsureFinalScopeState();
+gcAddPanels();
+gcRenderCampaign();gcRenderEndgame();gcRenderEconomy();gcRenderProfileCosmetics();
