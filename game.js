@@ -938,7 +938,7 @@ gcRenderEvents=function(){
  }else{
   root.innerHTML='<div class="eyebrow">ANNUAL EVENT CALENDAR</div><h3>'+active.length+' active celebration'+(active.length===1?'':'s')+'</h3>'+active.map(a=>{
    const key=gcEventKey(a);state.eventRecords[key]=state.eventRecords[key]||{difficulty:null,claimed:false};const rec=state.eventRecords[key];
-   if(rec.difficulty&&!rec.baseline)rec.baseline={victories:Number(state.stats?.wins)||0};
+   if(rec.difficulty&&(!rec.baseline||!Number.isFinite(Number(rec.baseline.victories))))rec.baseline={victories:Number(state.stats?.wins)||0};
    const progress=gcEventProgress(rec),req=progress.req,items=['Festival Crest','Event Cloak','Commemorative Token','Seasonal Companion Treat','Limited Banner'];
    const objective=rec.difficulty?'<p class="gc-event-progress">Event mission victories: '+progress.victories+'/'+req.victories+'</p>':'<p>Choose a difficulty to begin this event’s mission.</p>';
    const choose=rec.difficulty?'<p>Mission difficulty: <strong>'+rec.difficulty+'</strong> · locked for this recurrence.</p>':'<label class="gc-field">Choose event mission difficulty<select id="gc-event-difficulty-'+key+'"><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select></label><button class="button button-gold" onclick="gcChooseEventDifficulty(\''+key+'\')">Confirm event difficulty</button>';
