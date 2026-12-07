@@ -128,6 +128,7 @@ Implemented on the combined Version 1 Stage 9–10 branch:
 - Moderator actions are limited to standard player accounts. Moderators cannot moderate themselves, the administrator, or another moderator. Moderator permissions do not include role assignment or unban; those remain administrator-only.
 - Added the Command & Staff directory actions and distinct administrator/moderator/player badge styling. Temporary restriction status and expiry are shown in the staff directory.
 - Added `account_restrictions` to the Worker’s automatic schema initialization and `worker/schema.sql`.
+- **Deployment prerequisite:** configure the Worker variable `ADMIN_EMAIL` to the administrator account’s exact login email before expecting the admin badge and controls to appear. Account-deletion email also continues to require `RESEND_API_KEY` and a Resend-verified `MAIL_FROM` sender.
 
 ## Stage 10 — Presentation and endgame expansion
 
