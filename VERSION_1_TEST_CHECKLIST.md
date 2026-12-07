@@ -152,7 +152,7 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 - [ ] Fight all five final enemy forces; confirm defeat/withdrawal does not unlock the ending.
 - [ ] Win the final battle; confirm the seventh chapter completes and Peacekeeper Dispatches unlock.
 - [ ] Confirm endgame dispatches remain locked on old saves that have not recorded final-battle victory.
-- [ ] Change profile avatar and border; reload and confirm both persist in the save.
+- [ ] Choose a profile avatar, upload a PNG/JPEG/WebP profile picture (maximum 100 KB), and set a border; reload and confirm all persist.
 - [ ] Create a clan, set tag/motto/accent color, reload and confirm the clan identity persists.
 - [ ] Confirm power score calculation and online world/branch ranking with multiple real accounts.
 - [ ] Join a shared event room from different accounts; verify no room exceeds ten members, and verify leave/rejoin behavior.
