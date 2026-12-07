@@ -29,6 +29,11 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS player_presence (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_seen INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_restrictions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, restriction_type TEXT NOT NULL CHECK(restriction_type IN ('timeban','timeout')), reason TEXT NOT NULL, expires_at INTEGER NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_requests (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_rooms (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_members (room_id TEXT NOT NULL REFERENCES world_event_rooms(id) ON DELETE CASCADE, event_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, joined_at INTEGER NOT NULL, PRIMARY KEY(room_id,user_id), UNIQUE(event_id,user_id))").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS world_event_rooms_event_idx ON world_event_rooms(event_id,created_at)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS world_event_members_user_idx ON world_event_members(user_id)").run();
+  await env.DB.prepare("CREATE TRIGGER IF NOT EXISTS world_event_room_capacity BEFORE INSERT ON world_event_members BEGIN SELECT CASE WHEN (SELECT COUNT(*) FROM world_event_members WHERE room_id=NEW.room_id)>=10 THEN RAISE(ABORT,'Event server is full') END; END").run();
 }
 async function accountRole(user, env) {
   if ((user.email || "").toLowerCase() === (env.ADMIN_EMAIL || "").toLowerCase() && env.ADMIN_EMAIL) return "admin";
@@ -168,6 +173,73 @@ export default {
     }
     await env.DB.prepare("DELETE FROM users WHERE id=?").bind(user.id).run();
     return json({ok:true,deleted:true},200,headers);
+   }
+   if (url.pathname === "/api/leaderboards" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const rows = await env.DB.prepare("SELECT users.id,users.username,player_saves.save_json FROM users JOIN player_saves ON player_saves.user_id=users.id").all();
+    const players=(rows.results||[]).map(row=>{
+      let save={};try{save=JSON.parse(row.save_json)||{}}catch(e){}
+      const c=save.character||{},s=save.stats||{},ach=Object.values(save.achievements||{}).filter(a=>Number(a?.level)>0||Number(a?.prestige)>0).length;
+      const power=Math.max(0,Math.round((Number(c.rank)||0)*1000+(Number(s.wins)||0)*25+(Number(c.successfulMissions)||0)*40+(Array.isArray(save.discovered)?save.discovered.length:0)*100+ach*20+(Array.isArray(save.secretCompleted)?save.secretCompleted.length:0)*75+(Number(save.endgameDispatchCount)||0)*50));
+      return {id:row.id,username:row.username,branch:String(c.branch||"Unassigned"),rank:Number(c.rank)||0,power};
+    }).sort((a,b)=>b.power-a.power||b.rank-a.rank||a.username.localeCompare(b.username));
+    const current=players.find(x=>x.id===user.id);
+    const branchPlayers=current?players.filter(x=>x.branch===current.branch):[];
+    const worldRank=current?players.findIndex(x=>x.id===user.id)+1:null;
+    const branchRank=current?branchPlayers.findIndex(x=>x.id===user.id)+1:null;
+    const visible=players.slice(0,100).map((p,i)=>({...p,worldRank:i+1,branchRank:players.filter(x=>x.branch===p.branch).findIndex(x=>x.id===p.id)+1,isCurrentUser:p.id===user.id}));
+    if(current&&worldRank>100)visible.push({...current,worldRank,branchRank,isCurrentUser:true});
+    return json({players:visible,totalPlayers:players.length,currentUser:current?{worldRank,branchRank,power:current.power}:null},200,headers);
+   }
+   if (url.pathname === "/api/world-events" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const rows=await env.DB.prepare("SELECT world_event_rooms.id,world_event_rooms.event_id,world_event_rooms.created_at,COUNT(world_event_members.user_id) AS player_count FROM world_event_members JOIN world_event_rooms ON world_event_rooms.id=world_event_members.room_id WHERE world_event_members.user_id=? GROUP BY world_event_rooms.id").bind(user.id).all();
+    const rooms=[];
+    for(const room of rows.results||[]){
+      const members=await env.DB.prepare("SELECT users.username FROM world_event_members JOIN users ON users.id=world_event_members.user_id WHERE world_event_members.room_id=? ORDER BY world_event_members.joined_at").bind(room.id).all();
+      rooms.push({eventId:room.event_id,roomId:room.id,playerCount:room.player_count,players:(members.results||[]).map(x=>x.username)});
+    }
+    return json({rooms},200,headers);
+   }
+   if (url.pathname === "/api/world-events/join" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body=await request.json(),eventId=String(body.eventId||"");
+    if(!/^[A-Za-z0-9_-]{1,48}$/.test(eventId))return json({error:"Invalid event identifier."},400,headers);
+    const existing=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE event_id=? AND user_id=?").bind(eventId,user.id).first();
+    if(existing){
+      const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM world_event_members WHERE room_id=?").bind(existing.room_id).first();
+      return json({ok:true,roomId:existing.room_id,playerCount:count?.n||1},200,headers);
+    }
+    const candidates=await env.DB.prepare("SELECT id FROM world_event_rooms WHERE event_id=? ORDER BY created_at ASC LIMIT 100").bind(eventId).all();
+    let roomId=null;
+    for(const room of candidates.results||[]){
+      try{
+        const result=await env.DB.prepare("INSERT INTO world_event_members (room_id,event_id,user_id,joined_at) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM world_event_members WHERE room_id=?)<10").bind(room.id,eventId,user.id,Date.now(),room.id).run();
+        if(Number(result.meta?.changes)>0){roomId=room.id;break}
+      }catch(e){if(!String(e?.message||"").includes("full"))throw e}
+    }
+    if(!roomId){
+      roomId=crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO world_event_rooms (id,event_id,created_at) VALUES (?,?,?)").bind(roomId,eventId,Date.now()).run();
+      await env.DB.prepare("INSERT INTO world_event_members (room_id,event_id,user_id,joined_at) VALUES (?,?,?,?)").bind(roomId,eventId,user.id,Date.now()).run();
+    }
+    const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM world_event_members WHERE room_id=?").bind(roomId).first();
+    return json({ok:true,roomId,playerCount:count?.n||1,capacity:10},200,headers);
+   }
+   if (url.pathname === "/api/world-events/leave" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body=await request.json(),eventId=String(body.eventId||"");
+    if(!/^[A-Za-z0-9_-]{1,48}$/.test(eventId))return json({error:"Invalid event identifier."},400,headers);
+    const room=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE event_id=? AND user_id=?").bind(eventId,user.id).first();
+    if(room){
+      await env.DB.prepare("DELETE FROM world_event_members WHERE event_id=? AND user_id=?").bind(eventId,user.id).run();
+      await env.DB.prepare("DELETE FROM world_event_rooms WHERE id=? AND NOT EXISTS (SELECT 1 FROM world_event_members WHERE room_id=?)").bind(room.room_id,room.room_id).run();
+    }
+    return json({ok:true,left:Boolean(room)},200,headers);
    }
    if (url.pathname === "/api/presence" && request.method === "POST") {
     const user = await sessionUser(request,env);
