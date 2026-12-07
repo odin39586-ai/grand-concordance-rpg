@@ -121,6 +121,7 @@ assert.ok(game.includes('if(chapters.length===7){progress.completed=true;'), 'A 
 assert.ok(game.includes('gcEventProgress(rec)'), 'Event rewards must be gated by mission progress');
 assert.ok(game.includes('Hard:{victories:5}'), 'Hard event missions must require five repeatable victories');
 assert.ok(game.includes('rec.baseline={victories:Number(state.stats?.wins)||0}'), 'Event difficulty must establish a repeatable victory baseline');
+assert.ok(game.includes('!Number.isFinite(Number(rec.baseline.victories))'), 'Older event records must migrate to the repeatable victory baseline');
 assert.ok(game.includes('if(state.seasonalThemeMonth!==monthKey)'), 'Seasonal theme must refresh when the player returns in a new month');
 assert.ok(!game.includes("if(state.storyTier==='eclipse'&&state.hunger<=0){state.health=Math.max(1,(Number(state.health)||100)-5)}"), 'Hard-mode hunger must not damage health on every page reload');
 
