@@ -959,7 +959,7 @@ function gcTrackDailyLogin(){
 }
 const gcCounterForOriginalAudit=gcCounterFor;
 gcCounterFor=function(index){
- if(index<35||(index>=36&&index<=52))return gcCounterForOriginalAudit(index);
+ if(index<35||(index>=36&&index<=49))return gcCounterForOriginalAudit(index);
  const c=state.character||{},stats=state.stats||{},counters=state.achievementCounters||{},records=state.eventRecords||{},species=String(c.species||c.race||'').toLowerCase();
  const eventCount=id=>Object.entries(records).filter(([key,value])=>key.startsWith(id+'-')&&value?.claimed).length;
  const realmCount=id=>state.discovered.filter(x=>String(x).split(':')[0]===id).length;
@@ -967,6 +967,9 @@ gcCounterFor=function(index){
  const gearCount=state.inventory.filter(x=>x.gearId).length;
  const values={
  35:(c.commander&&!c.commander.active)?Math.max(1,16-(Number(c.rank)||50)):0,
+ 50:Number(state.worldEventsCompleted)||(state.worldEvent?.completed?1:0),
+ 51:Object.values(records).filter(x=>x&&x.difficulty).length,
+ 52:Object.values(records).filter(x=>x&&x.claimed).length,
  53:state.inventory.filter(x=>x.eventItem).length,
  54:eventCount('newyear'),
  55:eventCount('valentine'),
@@ -1041,3 +1044,13 @@ if(gcPendingEventsAtLogin.length&&state.lastEventPromptDay!==gcLocalDay()){
  state.lastEventPromptDay=gcLocalDay();saveState();
  toast('An annual event is active. Visit Achievements & Events to choose its mission difficulty.');
 }
+
+const gcOriginalCompleteWorldEventAudit=completeWorldEvent;
+completeWorldEvent=function(){
+ const wasComplete=!!state.worldEvent?.completed;
+ gcOriginalCompleteWorldEventAudit();
+ if(!wasComplete&&state.worldEvent?.completed){
+  state.worldEventsCompleted=(Number(state.worldEventsCompleted)||0)+1;
+  saveState();gcRenderAchievements();
+ }
+};
