@@ -16,13 +16,11 @@ function literalArray(name) {
   const start = game.indexOf(marker);
   assert.notEqual(start, -1, 'Missing ' + name);
   const open = game.indexOf('[', start);
-  let depth = 0, quote = null, escaped = false;
+  let depth = 0, quote = null;
   for (let i = open; i < game.length; i++) {
     const ch = game[i];
-    if (escaped) { escaped = false; continue; }
-    if (ch === '\\\\') { escaped = true; continue; }
     if (quote) { if (ch === quote) quote = null; continue; }
-    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
     if (ch === '[') depth++;
     if (ch === ']' && --depth === 0) return vm.runInNewContext('(' + game.slice(open, i + 1) + ')');
   }
@@ -32,13 +30,11 @@ function functionSource(name) {
   const start = game.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, 'Missing function ' + name);
   const open = game.indexOf('{', start);
-  let depth = 0, quote = null, escaped = false;
+  let depth = 0, quote = null;
   for (let i = open; i < game.length; i++) {
     const ch = game[i];
-    if (escaped) { escaped = false; continue; }
-    if (ch === '\\\\') { escaped = true; continue; }
     if (quote) { if (ch === quote) quote = null; continue; }
-    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
     if (ch === '{') depth++;
     if (ch === '}' && --depth === 0) return game.slice(start, i + 1);
   }
@@ -48,13 +44,11 @@ function assignmentFunctionSource(marker) {
   const start = game.lastIndexOf(marker);
   assert.notEqual(start, -1, 'Missing assignment ' + marker);
   const open = game.indexOf('{', start);
-  let depth = 0, quote = null, escaped = false;
+  let depth = 0, quote = null;
   for (let i = open; i < game.length; i++) {
     const ch = game[i];
-    if (escaped) { escaped = false; continue; }
-    if (ch === '\\\\') { escaped = true; continue; }
     if (quote) { if (ch === quote) quote = null; continue; }
-    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
     if (ch === '{') depth++;
     if (ch === '}' && --depth === 0) return game.slice(start, i + 1);
   }
@@ -84,7 +78,7 @@ vm.runInContext(functionSource('gcEventRequirements'), reqContext);
 assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Easy'))), { missions: 1, battles: 0, discoveries: 0 });
 assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Medium'))), { missions: 2, battles: 1, discoveries: 1 });
 assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Hard'))), { missions: 3, battles: 2, discoveries: 2 });
-const progressContext = vm.createContext({ state: { completed: ['a','b'], stats: { wins: 1 }, discovered: ['a:1'], } });
+const progressContext = vm.createContext({ state: { completed: ['a','b'], stats: { wins: 1 }, discovered: ['a:1'] } });
 vm.runInContext(functionSource('gcEventProgress'), progressContext);
 const progress = progressContext.gcEventProgress({ difficulty: 'Medium', baseline: { missions: 0, battles: 0, discoveries: 0 } });
 assert.equal(progress.ready, true, 'Medium event objectives should complete at 2 missions, 1 win, 1 discovery');
@@ -138,7 +132,7 @@ assert.ok(wrangler.includes('binding = "DB"') && wrangler.includes('database_id 
 assert.ok(wrangler.includes('https://odin39586-ai.github.io'), 'GitHub Pages origin is missing from Worker CORS configuration');
 assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'), 'Reduced-motion support is missing');
 assert.ok(checklist.includes('Stage 10') && checklist.includes('Stage 1'), 'Full ten-stage checklist is missing');
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(x => x[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]);
 assert.equal(new Set(ids).size, ids.length, 'Duplicate static HTML IDs detected');
 
 console.log('Version 1 audit tests passed: 13 events, 100 achievements, event objectives, tier gates, quest rank guards, Worker security routes, D1 schema, CORS, and reduced motion.');
