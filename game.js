@@ -311,7 +311,7 @@ function setupProfileActions(){
  const verify=document.getElementById('profileDeleteVerify'),status=document.getElementById('profileDeleteStatus');
  const confirmDelete=document.getElementById('profileConfirmDeleteButton'),password=document.getElementById('profileDeletePassword');
  if(reset)reset.onclick=async()=>{
-  if(!confirm('Reset this account\\'s game progress? Your login will remain, but your current character and progress will be cleared.'))return;
+  if(!confirm("Reset this account's game progress? Your login will remain, but your current character and progress will be cleared."))return;
   reset.disabled=true;
   try{
    clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
