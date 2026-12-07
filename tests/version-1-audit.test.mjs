@@ -78,7 +78,7 @@ vm.runInContext(functionSource('gcEventRequirements'), reqContext);
 assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Easy'))), { missions: 1, battles: 0, discoveries: 0 });
 assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Medium'))), { missions: 2, battles: 1, discoveries: 1 });
 assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Hard'))), { missions: 3, battles: 2, discoveries: 2 });
-const progressContext = vm.createContext({ state: { completed: ['a','b'], stats: { wins: 1 }, discovered: ['a:1'] } });
+const progressContext = vm.createContext({ state: { completed: ['a','b'], stats: { wins: 1 }, discovered: ['a:1'] }, gcEventRequirements: reqContext.gcEventRequirements });
 vm.runInContext(functionSource('gcEventProgress'), progressContext);
 const progress = progressContext.gcEventProgress({ difficulty: 'Medium', baseline: { missions: 0, battles: 0, discoveries: 0 } });
 assert.equal(progress.ready, true, 'Medium event objectives should complete at 2 missions, 1 win, 1 discovery');
