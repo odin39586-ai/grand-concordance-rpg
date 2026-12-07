@@ -27,6 +27,7 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS player_presence (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_seen INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_restrictions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, restriction_type TEXT NOT NULL CHECK(restriction_type IN ('timeban','timeout')), reason TEXT NOT NULL, expires_at INTEGER NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_requests (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)").run();
 }
 async function accountRole(user, env) {
@@ -43,7 +44,8 @@ async function staffUser(request, env) {
 async function sessionUser(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
   if (!token) return null;
-  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS (SELECT 1 FROM account_bans WHERE account_bans.user_id=users.id)").bind(await hashToken(token),Date.now()).first();
+  const now=Date.now();
+  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS (SELECT 1 FROM account_bans WHERE account_bans.user_id=users.id) AND NOT EXISTS (SELECT 1 FROM account_restrictions ar WHERE ar.user_id=users.id AND ar.expires_at>?)").bind(await hashToken(token),now,now).first();
   return row || null;
 }
 export default {
@@ -79,6 +81,10 @@ export default {
     const password = String(body.password||"");
     const user = await env.DB.prepare("SELECT id,username,email,password_hash,password_salt FROM users WHERE email=?").bind(email).first();
     if (!user || await passwordHash(password,user.password_salt) !== user.password_hash) return json({error:"Email or password is incorrect."},401,headers);
+    const permanentBan=await env.DB.prepare("SELECT reason FROM account_bans WHERE user_id=?").bind(user.id).first();
+    if(permanentBan)return json({error:"This account is banned. Reason: "+permanentBan.reason},403,headers);
+    const restriction=await env.DB.prepare("SELECT restriction_type,reason,expires_at FROM account_restrictions WHERE user_id=? AND expires_at>?").bind(user.id,Date.now()).first();
+    if(restriction)return json({error:"This account is under a "+restriction.restriction_type+" until "+new Date(restriction.expires_at).toISOString()+". Reason: "+restriction.reason},403,headers);
     const token = randomToken();
     await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)").bind(await hashToken(token),user.id,Date.now()+604800000).run();
     return json({token,user:{id:user.id,username:user.username,email:user.email}},200,headers);
@@ -173,8 +179,9 @@ export default {
    if (url.pathname === "/api/admin/users" && request.method === "GET") {
     const actor = await staffUser(request,env);
     if (!actor) return json({error:"Staff permission required."},403,headers);
-    const rows = await env.DB.prepare("SELECT users.username, users.email, users.created_at, COALESCE(user_roles.role,'player') AS stored_role, player_presence.last_seen, account_bans.reason AS ban_reason FROM users LEFT JOIN user_roles ON user_roles.user_id=users.id LEFT JOIN player_presence ON player_presence.user_id=users.id LEFT JOIN account_bans ON account_bans.user_id=users.id ORDER BY users.created_at DESC LIMIT 200").all();
-    const users = (rows.results || []).map(row => ({username:row.username,createdAt:row.created_at,role:(row.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase() && env.ADMIN_EMAIL ? "admin" : row.stored_role,lastSeen:row.last_seen||null,banned:Boolean(row.ban_reason),banReason:row.ban_reason||null,active:Boolean(row.last_seen && Date.now()-row.last_seen<1800000)}));
+    const rows = await env.DB.prepare("SELECT users.username, users.email, users.created_at, COALESCE(user_roles.role,'player') AS stored_role, player_presence.last_seen, account_bans.reason AS ban_reason, account_restrictions.restriction_type, account_restrictions.reason AS restriction_reason, account_restrictions.expires_at FROM users LEFT JOIN user_roles ON user_roles.user_id=users.id LEFT JOIN player_presence ON player_presence.user_id=users.id LEFT JOIN account_bans ON account_bans.user_id=users.id LEFT JOIN account_restrictions ON account_restrictions.user_id=users.id ORDER BY users.created_at DESC LIMIT 200").all();
+    const now=Date.now();
+    const users = (rows.results || []).map(row => ({username:row.username,createdAt:row.created_at,role:(row.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase() && env.ADMIN_EMAIL ? "admin" : row.stored_role,lastSeen:row.last_seen||null,banned:Boolean(row.ban_reason),banReason:row.ban_reason||null,restriction:row.expires_at>now?row.restriction_type:null,restrictionReason:row.expires_at>now?row.restriction_reason:null,restrictionExpiresAt:row.expires_at>now?row.expires_at:null,active:Boolean(row.last_seen && now-row.last_seen<1800000)}));
     return json({users},200,headers);
    }
    if (url.pathname === "/api/admin/role" && request.method === "POST") {
@@ -200,19 +207,52 @@ export default {
     const target = await env.DB.prepare("SELECT id,email FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
     if (!target) return json({error:"Player not found."},404,headers);
     const targetRole = await accountRole(target,env);
-    if ((target.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase() || (actor.role === "moderator" && targetRole !== "player")) return json({error:"You cannot ban this staff account."},403,headers);
+    if (target.id===actor.id || (target.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase() || (actor.role === "moderator" && targetRole !== "player")) return json({error:"You cannot moderate this account."},403,headers);
     await env.DB.prepare("INSERT INTO account_bans (user_id,reason,banned_by,created_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET reason=excluded.reason,banned_by=excluded.banned_by,created_at=excluded.created_at").bind(target.id,reason,actor.id,Date.now()).run();
     await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
     return json({ok:true,username},200,headers);
    }
-   if (url.pathname === "/api/admin/unban" && request.method === "POST") {
+   if (url.pathname === "/api/admin/kick" && request.method === "POST") {
     const actor = await staffUser(request,env);
     if (!actor) return json({error:"Staff permission required."},403,headers);
+    const body=await request.json(),username=String(body.username||"").trim();
+    const target=await env.DB.prepare("SELECT id,email FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if(!target)return json({error:"Player not found."},404,headers);
+    const targetRole=await accountRole(target,env);
+    if(target.id===actor.id||(target.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase()||(actor.role==="moderator"&&targetRole!=="player"))return json({error:"You cannot moderate this account."},403,headers);
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+    await env.DB.prepare("DELETE FROM player_presence WHERE user_id=?").bind(target.id).run();
+    return json({ok:true,username,action:"kick"},200,headers);
+   }
+   if ((url.pathname === "/api/admin/timeban" || url.pathname === "/api/admin/timeout") && request.method === "POST") {
+    const actor=await staffUser(request,env);
+    if(!actor)return json({error:"Staff permission required."},403,headers);
+    const body=await request.json(),username=String(body.username||"").trim();
+    const reason=String(body.reason||"Violation of game rules").trim().slice(0,500);
+    const target=await env.DB.prepare("SELECT id,email FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if(!target)return json({error:"Player not found."},404,headers);
+    const targetRole=await accountRole(target,env);
+    if(target.id===actor.id||(target.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase()||(actor.role==="moderator"&&targetRole!=="player"))return json({error:"You cannot moderate this account."},403,headers);
+    const isTimeban=url.pathname.endsWith("/timeban");
+    const duration=isTimeban?Number(body.days):Number(body.minutes);
+    const max=isTimeban?365:1440;
+    if(!Number.isInteger(duration)||duration<1||duration>max)return json({error:isTimeban?"Timeban duration must be 1–365 days.":"Timeout duration must be 1–1440 minutes."},400,headers);
+    const now=Date.now(),expires=now+duration*(isTimeban?86400000:60000),type=isTimeban?"timeban":"timeout";
+    await env.DB.prepare("INSERT INTO account_restrictions (user_id,restriction_type,reason,expires_at,created_by,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET restriction_type=excluded.restriction_type,reason=excluded.reason,expires_at=excluded.expires_at,created_by=excluded.created_by,created_at=excluded.created_at").bind(target.id,type,reason,expires,actor.id,now).run();
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+    return json({ok:true,username,action:type,expiresAt:expires},200,headers);
+   }
+   if (url.pathname === "/api/admin/unban" && request.method === "POST") {
+    const actor = await sessionUser(request,env);
+    if (!actor || await accountRole(actor,env)!=="admin") return json({error:"Only the administrator can remove account restrictions."},403,headers);
     const body = await request.json();
     const username = String(body.username||"").trim();
     const target = await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
     if (!target) return json({error:"Player not found."},404,headers);
-    await env.DB.prepare("DELETE FROM account_bans WHERE user_id=?").bind(target.id).run();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM account_bans WHERE user_id=?").bind(target.id),
+      env.DB.prepare("DELETE FROM account_restrictions WHERE user_id=?").bind(target.id)
+    ]);
     return json({ok:true,username},200,headers);
    }
    if (url.pathname === "/api/save" && request.method === "GET") {
