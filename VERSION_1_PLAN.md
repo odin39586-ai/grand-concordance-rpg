@@ -45,3 +45,17 @@ Implementation work on the development branch now includes:
 - Email delivery uses Resend. Before account deletion can operate in a deployed environment, configure the Worker secrets/variables `RESEND_API_KEY` and `MAIL_FROM`; `MAIL_FROM` must be a sender verified with Resend.
 - Do not deploy this working branch to production until the planned Version 1 implementation is complete and the user approves the deployment step.
 - No in-game testing is authorized during implementation.
+
+## Stage 2 — Character creation and branches
+
+Implemented on the Stage 2 working branch:
+
+- New accounts and reset accounts begin with guided character creation rather than a pre-filled default character.
+- Players choose Human or Creature. Creature species include Dragon, Griffon, Wolf, Phoenix, Fox, and Feline.
+- Customization includes name, primary color, eye color, markings/style, and specialty. Species and appearance are stored with the character save for later equipment and visual systems.
+- Standard branch choices are Terrafort Legion, Naval Defence, and Aerial Defence.
+- Concordant Vanguard Corps remains a separate examination-gated branch. The five-question entrance examination requires at least 4/5.
+- If the player reaches Rank 47 without passing, Vanguard becomes locked for that account. Resetting the account restarts character creation and the eligibility window.
+- Rank progression records the lockout when a promotion reaches Rank 47. The branch-selection screen explains the deadline.
+
+**Testing policy:** static source review and syntax checks only. No in-game testing has been performed; defer all gameplay testing until every Version 1 stage is complete.
