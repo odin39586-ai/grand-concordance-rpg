@@ -59,3 +59,17 @@ Implemented on the Stage 2 working branch:
 - Rank progression records the lockout when a promotion reaches Rank 47. The branch-selection screen explains the deadline.
 
 **Testing policy:** static source review and syntax checks only. No in-game testing has been performed; defer all gameplay testing until every Version 1 stage is complete.
+
+
+## Stage 3 — Study and Examinations
+
+Implemented on the Stage 3 working branch:
+
+- Added a dedicated Study & Examinations navigation section.
+- Added five Vanguard preparation lessons: Joint Command Principles, Intelligence & Verification, Civilian Protection, The Vanguard Corps Charter, and Field Adaptation & Reporting.
+- Players can mark lessons reviewed; reviewed lessons and study progress are stored in the player save.
+- Added a five-question Vanguard practice examination using the existing official exam question bank. Practice attempts and best score are saved.
+- Practice scores do not automatically pass the official examination or grant Vanguard membership. The existing official entrance examination remains separate and still requires at least 4/5.
+- Added future curriculum placeholders for rank advancement and quest qualification examinations; these will be connected in their respective later stages.
+
+**Testing policy:** static source review and syntax checks only. No in-game testing until all Version 1 stages are complete.
