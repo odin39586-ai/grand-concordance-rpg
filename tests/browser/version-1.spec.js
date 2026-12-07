@@ -5,6 +5,7 @@ const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
 
 async function mockAccountService(page, username, role = 'player', staffUsers = []) {
   let cloudSave = null;
+  const worldRooms = [];
   const email = username + '@example.test';
   const user = { id: 'test-' + username, username, email, role, createdAt: '2026-01-01T00:00:00.000Z' };
   await page.addInitScript((stamp) => {
@@ -40,6 +41,18 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     } else if (url.pathname === '/api/save') {
       if (request.method() === 'GET') data = { ok: true, save: cloudSave };
       else { cloudSave = body.save || null; data = { ok: true }; }
+    } else if (url.pathname === '/api/leaderboards') {
+      data = { ok: true, totalPlayers: 1, players: [{ id: user.id, username, branch: 'Terrafort Legion', rank: 50, power: 52000, worldRank: 1, branchRank: 1, isCurrentUser: true }] };
+    } else if (url.pathname === '/api/world-events') {
+      data = { ok: true, rooms: worldRooms };
+    } else if (url.pathname === '/api/world-events/join') {
+      const room = { eventId: body.eventId, roomId: 'mock-room-' + body.eventId, playerCount: 1, players: [username] };
+      if (!worldRooms.some(x => x.eventId === body.eventId)) worldRooms.push(room);
+      data = { ok: true, roomId: room.roomId, playerCount: 1, capacity: 10 };
+    } else if (url.pathname === '/api/world-events/leave') {
+      const index = worldRooms.findIndex(x => x.eventId === body.eventId);
+      if (index >= 0) worldRooms.splice(index, 1);
+      data = { ok: true, left: true };
     } else if (url.pathname === '/api/profile') {
       data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: cloudSave ? '2026-06-21T12:00:00.000Z' : null } };
     } else if (url.pathname === '/api/account/reset') {
@@ -157,7 +170,8 @@ test('human account can enter the game, study, complete an event, use the shop, 
   await expect(page.locator('#profileAchievements')).toContainText('Tactical Mind');
   await page.locator('#mainNav [data-view="quests"]').click();
   await page.evaluate(() => {
-    state.storyTierProgress.eclipse = { chapters: [], completed: true };
+    state.storyTierProgress.eclipse = { chapters: ['aether','verdant','pyra','tide','sky','umbra','frost'], completed: true, finalBattleWon: true };
+    state.finalBattleWon = true;
     gcRenderEndgame();
   });
   await expect(page.locator('#gc-endgame-panel')).toContainText('Peacekeeper Dispatches');
@@ -299,4 +313,68 @@ test('moderator can act on players but has no role or other-staff controls', asy
   const adminRow = panel.locator('.gc-staff-row').filter({ hasText: 'AdminTwo' });
   await expect(adminRow.locator('.gc-staff-actions button')).toHaveCount(0);
   await expect(panel.locator('.gc-role-action')).toHaveCount(0);
+});
+
+
+test('Glaciera final battle gates the Eclipse ending and unlocks dispatches only after victory', async ({ page }) => {
+  await mockAccountService(page, 'final-battle-smoke');
+  await createCharacterAndBranch(page, { name: 'Concordant', kind: 'Human', branch: 'terrafort' });
+  await finishWelcomeAndTutorial(page);
+  await page.evaluate(() => {
+    state.character.rank = 10;
+    state.storyTier = 'eclipse';
+    state.discovered = [...new Set([...state.discovered, 'frost:0'])];
+    state.storyTierProgress.eclipse = { chapters: ['aether','verdant','pyra','tide','sky','umbra'], completed: false };
+    gcRenderCampaign();
+    gcRenderEndgame();
+  });
+  await expect(page.locator('#gc-final-battle-panel')).toContainText('Begin the final battle');
+  await expect(page.locator('#gc-endgame-panel')).toContainText('Final battle victory required');
+  await page.locator('#gc-final-battle-panel').getByRole('button', { name: 'Begin the final battle' }).click();
+  await expect(page.locator('#gc-final-battle-panel')).toContainText('Umbral Vanguard');
+  await page.evaluate(() => {
+    for (let wave = 0; wave < 5; wave++) {
+      state.finalBattle.playerHp = 100;
+      state.finalBattle.enemyHp = 1;
+      gcFinalBattleAction('strike');
+    }
+  });
+  await expect(page.locator('#gc-final-battle-panel')).toContainText('Eclipse Sovereign has fallen');
+  await expect(page.locator('#gc-endgame-panel')).toContainText('Peacekeeper Dispatches');
+  const result = await page.evaluate(() => ({
+    won: state.storyTierProgress.eclipse.finalBattleWon,
+    completed: state.storyTierProgress.eclipse.completed,
+    chapters: state.storyTierProgress.eclipse.chapters.length,
+    wins: state.stats.wins
+  }));
+  expect(result).toEqual({ won: true, completed: true, chapters: 7, wins: 1 });
+});
+
+test('profile cosmetics, clan identity, and online world-event teams are available', async ({ page }) => {
+  await mockAccountService(page, 'cosmetics-smoke');
+  await createCharacterAndBranch(page, { name: 'Cinder', kind: 'Human', branch: 'terrafort' });
+  await finishWelcomeAndTutorial(page);
+  await page.evaluate(() => {
+    state.coins = 5000;
+    state.character.rank = 30;
+    window.prompt = (message, current) => message.includes('clan (') ? 'Cinder Guard' : message.includes('motto') ? 'Together we stand' : message.includes('tag') ? 'CGRD' : '#336699';
+    gcCreateClan();
+    gcCustomizeClan();
+  });
+  await page.locator('#mainNav [data-view="profile"]').click();
+  await page.locator('#gc-avatar-choice').selectOption('🐉');
+  await page.locator('#gc-border-choice').selectOption('gold');
+  const profile = await page.evaluate(() => ({
+    avatar: state.profileCosmetics.avatar,
+    border: state.profileCosmetics.border,
+    clan: state.clan,
+    tag: state.clanProfile.tag,
+    motto: state.clanProfile.motto
+  }));
+  expect(profile).toEqual({ avatar: '🐉', border: 'gold', clan: 'Cinder Guard', tag: 'CGRD', motto: 'Together we stand' });
+  await page.locator('#mainNav [data-view="achievements"]').click();
+  const join = page.locator('#gc-world-alliance-panel [data-world-event]').first();
+  await expect(join).toBeVisible();
+  await join.click();
+  await expect(page.locator('#gc-world-alliance-status')).toContainText('1/10 players');
 });
