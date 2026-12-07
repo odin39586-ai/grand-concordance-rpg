@@ -162,6 +162,20 @@ test('human account can enter the game, study, complete an event, use the shop, 
   await expect(page.locator('#gc-endgame-panel')).toContainText('Peacekeeper Dispatches');
   await page.locator('#gc-endgame-panel [data-endgame-id]').first().click();
   expect(await page.evaluate(() => state.endgameDispatchCount)).toBe(1);
+
+  await page.evaluate(() => { window.confirm = () => true; });
+  await page.locator('#profileResetButton').click();
+  await expect(page.locator('#gc-character-form')).toBeVisible();
+  expect(await page.evaluate(() => !!localStorage.getItem('gcSessionToken'))).toBe(true);
+  expect(await page.evaluate(() => state.character.characterCreated)).toBe(false);
+
+  await page.locator('#profileDeleteButton').click();
+  await expect(page.locator('#profileDeleteVerify')).toBeVisible();
+  await page.locator('#profileSendCodeButton').click();
+  await expect(page.locator('#profileDeleteStatus')).toContainText('Verification email sent.');
+  await page.locator('#profileDeleteCode').fill('12345678');
+  await page.locator('#profileConfirmDeleteButton').click();
+  await expect(page.locator('#gc-auth')).toBeVisible();
 });
 
 test('creature character can pass the Vanguard exam and receives species-compatible gear', async ({ page }) => {
