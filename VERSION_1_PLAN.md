@@ -100,3 +100,16 @@ Implemented on the Stage 5 branch:
 - Established Glaciera in the Frostbound Marches as the peaceful military capital where the seven realms assemble for the final confrontation. The story's final objective is to defeat the gathered enemy forces and secure lasting peace; the detailed mission/battle sequence belongs to later campaign implementation.
 
 **Testing policy:** static source review and syntax checks only. No in-game testing until all Version 1 implementation stages are complete.
+
+
+## Stages 6–8 — Campaign, achievements/events, and economy
+
+Implemented together on the combined Stage 6–8 branch:
+
+- **Stage 6 — Missions and exploration:** added three story difficulty tiers. The next tier unlocks only after all seven chapter objectives have been completed in the previous tier; each objective requires its realm capital record and follows the seven-chapter order. Hidden relic discoveries reveal secret missions, and secret mission completion grants Merit and currency. Hard difficulty adds hunger, feeding, health-care supplies, and additional survival pressure; the easier tiers do not use hunger.
+- **Stage 7 — Achievements and annual events:** added 100 named achievement categories, five levels per category, and up to three prestige resets. Added a twelve-event annual calendar with event windows beginning seven days before each target date and lasting four weeks. Event difficulty is selected once per event recurrence; overlapping event windows can be active together; rewards scale with difficulty and include five event-only item types. Seasonal presentation is refreshed on the first day of each month and event styling takes precedence.
+- **Stage 8 — Equipment and economy:** added species-compatible weapons and armor across head, chest, legs, and feet slots; a shop; companion pets; standard coins and rare seals; equipment slots; and clan creation at Rank 30 for 500 coins.
+- All new campaign, achievement, event, equipment, currency, pet, and clan data is stored in the existing player save object and therefore follows the existing local/cloud save flow.
+- These stages received source-level implementation and static syntax review only. No in-game testing has been performed, in accordance with the Version 1 release rule.
+
+**Implementation notes:** Event dates use the United States calendar conventions for movable dates (Easter, Father's Day, Labor Day, and Thanksgiving). The annual event schedule includes the founder's day on May 17 and the August 1 No Fighting Day. Event missions are one-time per recurrence; the difficulty choice is retained for that event year.
