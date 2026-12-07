@@ -7,6 +7,17 @@ const enc = new TextEncoder();
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 async function hashToken(token) { return b64(await crypto.subtle.digest("SHA-256",enc.encode(token))); }
+async function hashDeletionCode(userId, code) {
+  const material = await crypto.subtle.importKey("raw",enc.encode(code),"PBKDF2",false,["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("grand-concordance-delete:"+userId),iterations:100000,hash:"SHA-256"},material,256);
+  return b64(bits);
+}
+function constantTimeEqual(a,b) {
+  if (typeof a!=="string" || typeof b!=="string" || a.length!==b.length) return false;
+  let diff=0;
+  for (let i=0;i<a.length;i++) diff |= a.charCodeAt(i)^b.charCodeAt(i);
+  return diff===0;
+}
 async function passwordHash(password, salt) {
   const material = await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),iterations:100000,hash:"SHA-256"},material,256);
@@ -121,7 +132,7 @@ export default {
     if (recent && Date.now()-recent.created_at<60000) return json({error:"Please wait one minute before requesting another verification email."},429,headers);
     const bytes=crypto.getRandomValues(new Uint8Array(4));
     const code=String(((bytes[0]<<24)|(bytes[1]<<16)|(bytes[2]<<8)|bytes[3])>>>0).slice(0,8).padStart(8,"0");
-    const codeHash=await hashToken(user.id+":"+code);
+    const codeHash=await hashDeletionCode(user.id,code);
     const now=Date.now();
     await env.DB.prepare("INSERT INTO account_deletion_requests (user_id,code_hash,expires_at,attempts,created_at) VALUES (?,?,?,0,?) ON CONFLICT(user_id) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,created_at=excluded.created_at").bind(user.id,codeHash,now+15*60*1000,now).run();
     const mail=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.MAIL_FROM,to:[user.email],subject:"Verify your Grand Concordance account deletion",text:"You requested deletion of your Grand Concordance account. Your verification code is "+code+". It expires in 15 minutes. If you did not request this, ignore this email.",html:"<p>You requested deletion of your <strong>Grand Concordance</strong> account.</p><p>Your verification code is:</p><p style='font-size:28px;font-weight:bold;letter-spacing:6px'>"+code+"</p><p>This code expires in 15 minutes. If you did not request this, ignore this email.</p>"})});
@@ -144,8 +155,8 @@ export default {
       return json({error:"That verification code has expired. Request a new one."},400,headers);
     }
     if (challenge.attempts>=5) return json({error:"Too many incorrect attempts. Request a new verification email."},429,headers);
-    const submitted=await hashToken(user.id+":"+code);
-    if (submitted!==challenge.code_hash) {
+    const submitted=await hashDeletionCode(user.id,code);
+    if (!constantTimeEqual(submitted,challenge.code_hash)) {
       await env.DB.prepare("UPDATE account_deletion_requests SET attempts=attempts+1 WHERE user_id=?").bind(user.id).run();
       return json({error:"That verification code is incorrect."},400,headers);
     }
