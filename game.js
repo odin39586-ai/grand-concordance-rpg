@@ -110,7 +110,13 @@ function assignBranchCommander(){
  const roster=COMMANDER_ROSTERS[c.branchId]||[];if(!roster.length)return;
  const selected=roster[Math.floor(Math.random()*4)];
  c.commander={...selected,branchId:c.branchId,assignedAtRank:c.rank,active:true};
- c.commanderLetter={branch:c.branch,name:c.name,commander:selected.name,signature:selected.name+' · '+selected.title,body:'Welcome to '+c.branch+'. Your service begins with a commitment to protect the Seven Realms, support your fellow forces, and uphold the Concordance. I will guide your early training and expect you to grow through discipline, courage, and sound judgment.'};
+ const letterBodies={
+  terrafort:'The roads, strongholds, and people of the Seven Realms depend on steady defenders. Train with care, stand beside your unit, and protect those who cannot protect themselves.',
+  naval:'The waters bind our realms together. Guard every harbor, keep the sea lanes safe, and remember that the lives of your crew matter more than any victory.',
+  aerial:'The skies offer both warning and opportunity. Watch the horizons, share what you see, and use your wings and judgment to keep every realm secure.',
+  vanguard:'You have joined an elite force entrusted with cooperation across land, sea, and sky. Uphold the Corps charter, verify every report, and place the peace of all seven realms above glory.'
+ };
+ c.commanderLetter={branch:c.branch,name:c.name,commander:selected.name,signature:selected.name+' · '+selected.title,body:'Welcome to '+c.branch+'. '+(letterBodies[c.branchId]||'Serve with discipline, courage, and sound judgment.')};
  state.activity.unshift(selected.name+' was assigned as your branch commander.');
  saveState();
 }
