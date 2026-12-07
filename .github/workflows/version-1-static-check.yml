@@ -22,3 +22,5 @@ jobs:
           node --check game.js
           node --check auth.js
           node --check worker/src/index.js
+      - name: Run Version 1 system audit tests
+        run: node tests/version-1-audit.test.mjs
