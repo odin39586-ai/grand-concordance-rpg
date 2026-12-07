@@ -146,3 +146,16 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 - **Rankings:** Power rating, world rank, and branch rank are placeholders; no leaderboard/ranking service is implemented.
 - **Account deletion email:** The UI and Worker endpoints exist, but real email delivery is blocked until `RESEND_API_KEY` and a Resend-verified `MAIL_FROM` are configured.
 - **Live integration:** Automated browser tests mock the account API. A separate live test with disposable accounts is still needed to verify real Worker, D1, Resend, and Cloudflare production behavior.
+
+## Final Version 1 additions — verification checklist
+- [ ] Complete the Eclipse Chronicle's first six chapter objectives and discover Glaciera.
+- [ ] Fight all five final enemy forces; confirm defeat/withdrawal does not unlock the ending.
+- [ ] Win the final battle; confirm the seventh chapter completes and Peacekeeper Dispatches unlock.
+- [ ] Confirm endgame dispatches remain locked on old saves that have not recorded final-battle victory.
+- [ ] Change profile avatar and border; reload and confirm both persist in the save.
+- [ ] Create a clan, set tag/motto/accent color, reload and confirm the clan identity persists.
+- [ ] Confirm power score calculation and online world/branch ranking with multiple real accounts.
+- [ ] Join a shared event room from different accounts; verify no room exceeds ten members, and verify leave/rejoin behavior.
+- [ ] Configure Cloudflare Worker secrets RESEND_API_KEY and MAIL_FROM; send and verify a real deletion email before enabling account deletion in production.
+- [ ] Deploy the Worker only after confirming worker/wrangler.toml targets gc-rpg and the intended D1 database.
+- [ ] Run production integration checks separately from mocked browser tests.
