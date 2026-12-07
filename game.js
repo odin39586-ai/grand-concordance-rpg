@@ -1020,3 +1020,24 @@ gcCounterFor=function(index){
 gcTrackDailyLogin();
 gcRenderEvents();
 gcRenderAchievements();
+
+
+/* Enforce quest rank and acceptance rules at the action boundary, not only in rendered buttons. */
+const gcAuditAcceptQuestOriginal=acceptQuest;
+acceptQuest=function(id){
+ const q=QUESTS.find(x=>x.id===id),realm=q&&realmById(q.realm);if(!q||!realm)return;
+ if(!rankAllowed(state.character.rank,q.rank)||!rankAllowed(state.character.rank,realm.rank)){toast('Your current rank does not meet this assignment’s requirements.');return}
+ gcAuditAcceptQuestOriginal(id);
+};
+const gcAuditCompleteQuestOriginal=completeQuest;
+completeQuest=function(id){
+ const q=QUESTS.find(x=>x.id===id),realm=q&&realmById(q.realm);if(!q||!realm||state.completed.includes(id))return;
+ if(!state.accepted.includes(id)){toast('Accept this assignment before turning it in.');return}
+ if(!rankAllowed(state.character.rank,q.rank)||!rankAllowed(state.character.rank,realm.rank)){toast('Your current rank does not meet this assignment’s requirements.');return}
+ gcAuditCompleteQuestOriginal(id);
+};
+const gcPendingEventsAtLogin=gcActiveEvents(new Date()).filter(x=>!state.eventRecords?.[gcEventKey(x)]?.difficulty);
+if(gcPendingEventsAtLogin.length&&state.lastEventPromptDay!==gcLocalDay()){
+ state.lastEventPromptDay=gcLocalDay();saveState();
+ toast('An annual event is active. Visit Achievements & Events to choose its mission difficulty.');
+}
