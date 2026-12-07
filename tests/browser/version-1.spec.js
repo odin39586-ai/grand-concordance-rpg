@@ -328,6 +328,7 @@ test('Glaciera final battle gates the Eclipse ending and unlocks dispatches only
     gcRenderCampaign();
     gcRenderEndgame();
   });
+  await page.locator('#mainNav [data-view="quests"]').click();
   await expect(page.locator('#gc-final-battle-panel')).toContainText('Begin the final battle');
   await expect(page.locator('#gc-endgame-panel')).toContainText('Final battle victory required');
   await page.locator('#gc-final-battle-panel').getByRole('button', { name: 'Begin the final battle' }).click();
