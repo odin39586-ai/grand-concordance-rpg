@@ -73,3 +73,16 @@ Implemented on the Stage 3 working branch:
 - Added future curriculum placeholders for rank advancement and quest qualification examinations; these will be connected in their respective later stages.
 
 **Testing policy:** static source review and syntax checks only. No in-game testing until all Version 1 stages are complete.
+
+
+## Stage 4 — Commanders and personalized branch letters
+
+Implemented on the Stage 4 branch:
+
+- Added four distinct commander profiles for each of the four branches: Terrafort Legion, Naval Defence, Aerial Defence, and the examination-gated Concordant Vanguard Corps.
+- A commander is assigned automatically at enlistment using a uniform four-way random selection (25% per commander). Players cannot choose their commander; the assignment is saved in the character record so it does not reroll on reload.
+- Added commander names, titles, personalities, characteristic reactions, and a persistent commander overview on the Command Hall.
+- Added a personalized branch welcome letter using the character's name, branch, commander, and commander signature.
+- When promotion moves a character from a rank above 15 to Rank 15, the assigned commander becomes inactive, the mentorship is recorded, and the overview explains that the player now begins their own command path. The historical commander record remains saved.
+
+**Testing policy:** static source review and syntax checks only. No in-game testing until all Version 1 implementation stages are complete.

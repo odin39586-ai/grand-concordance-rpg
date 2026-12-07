@@ -37,7 +37,7 @@ const SPELLS = [
  {id:'tide',name:'Tidal Mend',element:'Water',cost:18,power:0,desc:'Restore a portion of your health with healing water.',symbol:'≈',heal:true},
  {id:'gust',name:'Gale Burst',element:'Air',cost:9,power:22,desc:'A compressed gust hits quickly and costs little mana.',symbol:'〰'}
 ];
-const DEFAULT_STATE = {character:{name:'',race:'',species:'',branch:'',specialty:'Elemental Magic',rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:false,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{}},discovered:['aether'],completed:[],accepted:['q1','q2'],inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}],stats:{battles:0,wins:0,explored:1},activity:['Your service record was opened at Grand Military Command.','The Seven Realms map has been added to your field journal.'],mana:100,health:100};
+const DEFAULT_STATE = {character:{name:'',race:'',species:'',branch:'',commander:null,commanderLetter:null,specialty:'Elemental Magic',rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:false,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{}},discovered:['aether'],completed:[],accepted:['q1','q2'],inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}],stats:{battles:0,wins:0,explored:1},activity:['Your service record was opened at Grand Military Command.','The Seven Realms map has been added to your field journal.'],mana:100,health:100};
 let state=loadState(); let selectedRealm='aether'; let questFilter='all'; let battle=null;
 function loadState(){try{const saved=JSON.parse(localStorage.getItem('grandConcordanceSave'));return saved?{...structuredClone(DEFAULT_STATE),...saved,character:{...DEFAULT_STATE.character,...saved.character},stats:{...DEFAULT_STATE.stats,...saved.stats},discovered:Array.isArray(saved.discovered)?saved.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(saved.completed)?saved.completed:[],accepted:Array.isArray(saved.accepted)?saved.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(saved.inventory)?saved.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(saved.activity)?saved.activity:[...DEFAULT_STATE.activity]}:structuredClone(DEFAULT_STATE)}catch(e){return structuredClone(DEFAULT_STATE)}}
 let cloudReady=false,cloudSaveTimer=null,cloudSaveBusy=false,cloudSaveAgain=false;
@@ -78,6 +78,62 @@ const BRANCH_OPTIONS=[
  {id:'aerial',name:'Aerial Defence',domain:'Air and dragon operations',desc:'Guard the skies through aerial patrols, airships, dragon riders, and reconnaissance.',symbol:'翼'},
  {id:'vanguard',name:'Concordant Vanguard Corps',domain:'Elite joint operations',desc:'An elite independent force for rapid deployment and special operations across land, sea, and air. Entry requires passing a special examination.',symbol:'✦',exam:true}
 ];
+
+const COMMANDER_ROSTERS={
+ terrafort:[
+  {name:'Commander Aurelia Stoneward',title:'The Unyielding Shield',personality:'Steadfast, patient, and protective. Values preparation and keeping every soldier safe.',reaction:'Aurelia praises careful planning and reminds you that a victory is meaningless if the people you protect are forgotten.'},
+  {name:'Commander Garrick Ironvale',title:'The Veteran Strategist',personality:'Practical, disciplined, and direct. Believes clear orders and dependable teamwork win campaigns.',reaction:'Garrick responds well to concise reports and expects you to learn from every field decision.'},
+  {name:'Commander Mira Thorncrest',title:'The Bold Pathfinder',personality:'Courageous, energetic, and inventive. Encourages initiative while insisting on responsibility.',reaction:'Mira celebrates resourcefulness but challenges you to explain the risks behind a bold choice.'},
+  {name:'Commander Dorian Ashfeld',title:'The Quiet Sentinel',personality:'Reserved, observant, and deeply loyal. Notices details others overlook.',reaction:'Dorian offers understated approval when you verify details and protect your unit.'}
+ ],
+ naval:[
+  {name:'Commander Selene Tidewatch',title:'The Harbor Guardian',personality:'Calm, compassionate, and vigilant. Prioritizes rescue, navigation, and the safety of crews.',reaction:'Selene values thoughtful navigation and expects every sailor to return whenever possible.'},
+  {name:'Commander Cassian Deepcurrent',title:'The Master Navigator',personality:'Analytical, curious, and exacting. Trusts evidence, charts, and careful preparation.',reaction:'Cassian appreciates accurate observations and asks you to check assumptions before acting.'},
+  {name:'Commander Neris Waveborne',title:'The Storm Captain',personality:'Fearless, spirited, and adaptable. Thrives under pressure but respects sound judgment.',reaction:'Neris admires composure in a storm and reminds you that courage must serve the crew.'},
+  {name:'Commander Bram Saltforge',title:'The Fleet Quartermaster',personality:'Warm, resourceful, and dependable. Believes logistics and morale sustain every fleet.',reaction:'Bram notices when you help others and praises preparation as much as battlefield success.'}
+ ],
+ aerial:[
+  {name:'Commander Vaela Skyrend',title:'The Cloud Sentinel',personality:'Perceptive, composed, and watchful. Values reconnaissance and precise communication.',reaction:'Vaela rewards clear observations and insists that reports distinguish facts from guesses.'},
+  {name:'Commander Orion Windcrest',title:'The Highwing Tactician',personality:'Ambitious, disciplined, and strategic. Sees the whole field before committing forces.',reaction:'Orion challenges you to consider altitude, timing, and the safety of allied units.'},
+  {name:'Commander Zephyr Talon',title:'The Fearless Flightleader',personality:'Playful, daring, and loyal. Encourages confidence without reckless risk.',reaction:'Zephyr celebrates clever maneuvers but will call out unnecessary danger.'},
+  {name:'Commander Elira Dawnfeather',title:'The Dawnwatch Mentor',personality:'Gentle, insightful, and encouraging. Believes every recruit can become an excellent leader.',reaction:'Elira offers patient guidance and notices steady improvement over flashy victories.'}
+ ],
+ vanguard:[
+  {name:'High Commander Thalen Voss',title:'The Concordant Marshal',personality:'Measured, diplomatic, and principled. Coordinates all domains and protects the Concordance charter.',reaction:'Thalen values cooperation across branches and expects decisions to serve all seven realms.'},
+  {name:'Commander Ilyra Starfall',title:'The Joint-Operations Savant',personality:'Brilliant, curious, and exacting. Relies on verified intelligence and adaptable plans.',reaction:'Ilyra asks probing questions and praises evidence-based decisions.'},
+  {name:'Commander Riven Crosswind',title:'The Rapid Deployment Chief',personality:'Decisive, energetic, and courageous. Excels at bringing land, sea, and air teams together.',reaction:'Riven admires initiative when it is coordinated and never abandons allied teams.'},
+  {name:'Commander Maelis Dawnshield',title:'The Peacekeeper',personality:'Compassionate, resolute, and fair. Places civilian protection and lasting peace above glory.',reaction:'Maelis recognizes restraint and diplomacy as strengths equal to victory.'}
+ ]
+};
+function assignBranchCommander(){
+ const c=state.character;if(!c.branchChosen||c.commander)return;
+ const roster=COMMANDER_ROSTERS[c.branchId]||[];if(!roster.length)return;
+ const selected=roster[Math.floor(Math.random()*4)];
+ c.commander={...selected,branchId:c.branchId,assignedAtRank:c.rank,active:true};
+ const letterBodies={
+  terrafort:'The roads, strongholds, and people of the Seven Realms depend on steady defenders. Train with care, stand beside your unit, and protect those who cannot protect themselves.',
+  naval:'The waters bind our realms together. Guard every harbor, keep the sea lanes safe, and remember that the lives of your crew matter more than any victory.',
+  aerial:'The skies offer both warning and opportunity. Watch the horizons, share what you see, and use your wings and judgment to keep every realm secure.',
+  vanguard:'You have joined an elite force entrusted with cooperation across land, sea, and sky. Uphold the Corps charter, verify every report, and place the peace of all seven realms above glory.'
+ };
+ c.commanderLetter={branch:c.branch,name:c.name,commander:selected.name,signature:selected.name+' · '+selected.title,body:'Welcome to '+c.branch+'. '+(letterBodies[c.branchId]||'Serve with discipline, courage, and sound judgment.')};
+ state.activity.unshift(selected.name+' was assigned as your branch commander.');
+ saveState();
+}
+function showCommanderWelcome(onContinue){
+ const c=state.character,commander=c.commander,letter=c.commanderLetter;if(!commander)return onContinue?.();
+ const body='<div class="gc-commander-intro"><div class="gc-commander-emblem">✦</div><div class="eyebrow">YOUR ASSIGNED COMMANDER</div><h3>'+escapeHtml(commander.name)+'</h3><p class="gc-commander-title">'+escapeHtml(commander.title)+'</p><p>'+escapeHtml(commander.personality)+'</p><blockquote>'+escapeHtml(commander.reaction)+'</blockquote></div><div class="gc-branch-letter"><div class="eyebrow">OFFICIAL BRANCH LETTER</div><h3>To '+escapeHtml(letter.name)+',</h3><p>'+escapeHtml(letter.body)+'</p><p>Serve with honor, and remember that strength is measured by what you protect.</p><strong>'+escapeHtml(letter.signature)+'</strong></div><div class="gc-exp-actions"><button class="button button-gold" id="gc-commander-continue">Continue</button></div>';
+ const overlay=expansionOverlay('gc-commander-welcome','A Commander’s Welcome',body);
+ overlay.querySelector('#gc-commander-continue').onclick=()=>{overlay.remove();onContinue?.()};
+}
+function releaseCommanderAtRank15(oldRank,newRank){
+ const c=state.character;if(c.commander&&c.commander.active&&oldRank>15&&newRank<=15){
+  c.commander.active=false;c.commander.releasedAtRank=15;
+  state.activity.unshift(c.commander.name+' completed your mentorship as you reached Rank 15. You now begin your own command path.');
+  return true;
+ }return false;
+}
+
 const VANGUARD_QUESTIONS=[
  {q:'Which principle governs a joint-operation force?',a:['One domain acts alone','Coordination across all domains','Ignore civilian safety'],correct:1},
  {q:'A field commander receives conflicting reports. What comes first?',a:['Verify intelligence','Attack immediately','Discard all reports'],correct:0},
@@ -122,14 +178,14 @@ function updateVanguardLockout(){const c=state.character;if(!c.vanguardExamPasse
 function beginBranchSelection(){
  updateVanguardLockout();const locked=!!state.character.vanguardLocked;
  const overlay=expansionOverlay('gc-branch-choice','Choose your military branch','<p class="muted">Your branch determines your service path. Rank 50 is the entry rank for all new commanders.</p><div class="gc-branch-grid">'+BRANCH_OPTIONS.map(b=>'<button class="gc-branch-card" data-branch="'+b.id+'" '+(b.exam&&locked?'disabled':'')+'><span>'+b.symbol+'</span><strong>'+b.name+'</strong><small>'+b.domain+'</small><p>'+b.desc+'</p>'+(b.exam?(locked?'<em>Locked for this account · rank 47 reached</em>':'<em>Pass the special entrance examination</em>'):'')+'</button>').join('')+'</div><p class="gc-exp-note">Important: the Concordant Vanguard Corps must be unlocked before you reach Rank 47. If you reach Rank 47 without passing its examination, it remains locked for this account unless you reset your account.</p><p class="gc-exp-note">Your choice is saved to your online account.</p>');
- overlay.querySelectorAll('[data-branch]').forEach(btn=>btn.addEventListener('click',()=>{const branch=BRANCH_OPTIONS.find(x=>x.id===btn.dataset.branch);if(!branch||btn.disabled)return;if(branch.exam){if(state.character.vanguardLocked){toast('The Vanguard Corps is locked for this account.');return}runVanguardExam(0,0);overlay.remove()}else{state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.activity.unshift('Enlisted in the '+branch.name+'.');saveState();overlay.remove();renderAll();beginTutorialChoice()}}));
+ overlay.querySelectorAll('[data-branch]').forEach(btn=>btn.addEventListener('click',()=>{const branch=BRANCH_OPTIONS.find(x=>x.id===btn.dataset.branch);if(!branch||btn.disabled)return;if(branch.exam){if(state.character.vanguardLocked){toast('The Vanguard Corps is locked for this account.');return}runVanguardExam(0,0);overlay.remove()}else{state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.activity.unshift('Enlisted in the '+branch.name+'.');saveState();overlay.remove();renderAll();assignBranchCommander();showCommanderWelcome(beginTutorialChoice)}}));
 }
 function runVanguardExam(index,score){
  updateVanguardLockout();if(state.character.vanguardLocked&&!state.character.vanguardExamPassed){toast('The Vanguard Corps examination is locked after reaching Rank 47.');return}
  const q=VANGUARD_QUESTIONS[index];
  const choices=q.a.map((a,i)=>'<label class="gc-answer"><input type="radio" name="vanguard-answer" value="'+i+'"> '+a+'</label>').join('');
  const overlay=expansionOverlay('gc-vanguard-exam','Vanguard Corps Entrance Examination','<p class="muted">Question '+(index+1)+' of '+VANGUARD_QUESTIONS.length+'. You must score at least 4 out of 5.</p><h3>'+q.q+'</h3><div class="gc-answer-list">'+choices+'</div><button class="button button-gold" id="gc-exam-submit">Submit answer</button><p class="gc-exp-note" id="gc-exam-status"></p>');
- overlay.querySelector('#gc-exam-submit').addEventListener('click',()=>{const selected=overlay.querySelector('input[name="vanguard-answer"]:checked');if(!selected){overlay.querySelector('#gc-exam-status').textContent='Choose an answer first.';return}const nextScore=score+(Number(selected.value)===q.correct?1:0);overlay.remove();if(index+1<VANGUARD_QUESTIONS.length){runVanguardExam(index+1,nextScore);return}if(nextScore>=4){state.character.branch='Concordant Vanguard Corps';state.character.branchId='vanguard';state.character.branchChosen=true;state.character.vanguardExamPassed=true;state.character.vanguardLocked=false;state.character.merit+=10;state.activity.unshift('Passed the Concordant Vanguard Corps entrance examination and enlisted.');saveState();renderAll();toast('Vanguard examination passed! +10 Merit Marks');beginTutorialChoice()}else{const retry=expansionOverlay('gc-vanguard-result','Examination Not Passed','<p>You scored '+nextScore+'/5. The Vanguard Corps requires 4/5. You may try again or select another branch.</p><div class="gc-exp-actions"><button class="button button-gold" id="gc-retry">Retry examination</button><button class="button" id="gc-other">Choose another branch</button></div>');retry.querySelector('#gc-retry').onclick=()=>{retry.remove();runVanguardExam(0,0)};retry.querySelector('#gc-other').onclick=()=>{retry.remove();beginBranchSelection()}}});
+ overlay.querySelector('#gc-exam-submit').addEventListener('click',()=>{const selected=overlay.querySelector('input[name="vanguard-answer"]:checked');if(!selected){overlay.querySelector('#gc-exam-status').textContent='Choose an answer first.';return}const nextScore=score+(Number(selected.value)===q.correct?1:0);overlay.remove();if(index+1<VANGUARD_QUESTIONS.length){runVanguardExam(index+1,nextScore);return}if(nextScore>=4){state.character.branch='Concordant Vanguard Corps';state.character.branchId='vanguard';state.character.branchChosen=true;state.character.vanguardExamPassed=true;state.character.vanguardLocked=false;state.character.merit+=10;state.activity.unshift('Passed the Concordant Vanguard Corps entrance examination and enlisted.');saveState();renderAll();toast('Vanguard examination passed! +10 Merit Marks');assignBranchCommander();showCommanderWelcome(beginTutorialChoice)}else{const retry=expansionOverlay('gc-vanguard-result','Examination Not Passed','<p>You scored '+nextScore+'/5. The Vanguard Corps requires 4/5. You may try again or select another branch.</p><div class="gc-exp-actions"><button class="button button-gold" id="gc-retry">Retry examination</button><button class="button" id="gc-other">Choose another branch</button></div>');retry.querySelector('#gc-retry').onclick=()=>{retry.remove();runVanguardExam(0,0)};retry.querySelector('#gc-other').onclick=()=>{retry.remove();beginBranchSelection()}}});
 }
 function beginTutorialChoice(){
  const overlay=expansionOverlay('gc-tutorial-choice','Would you like a tutorial?','<p class="muted">Learn navigation, character management, command, combat, magic, missions, Merit Marks, promotions, and inventory.</p><div class="gc-exp-actions"><button class="button button-gold" id="gc-tutorial-yes">Yes, show me</button><button class="button" id="gc-tutorial-no">No, let me begin</button></div>');
@@ -168,7 +224,7 @@ function startPromotionTrial(){
 function runPromotionTrial(index,score){
  const q=PROMOTION_QUESTIONS[index],choices=q.a.map((a,i)=>'<label class="gc-answer"><input type="radio" name="promotion-answer" value="'+i+'"> '+a+'</label>').join('');
  const overlay=expansionOverlay('gc-promotion-exam','Ascension Trial','<p class="muted">Promotion assessment · Question '+(index+1)+' of 5. Pass mark: 80%.</p><h3>'+q.q+'</h3><div class="gc-answer-list">'+choices+'</div><button class="button button-gold" id="gc-promotion-submit">Submit answer</button>');
- overlay.querySelector('#gc-promotion-submit').onclick=()=>{const selected=overlay.querySelector('input[name="promotion-answer"]:checked');if(!selected){toast('Choose an answer first.');return}const result=score+(Number(selected.value)===q.c?1:0);overlay.remove();if(index<4){runPromotionTrial(index+1,result);return}if(result>=4){const c=state.character,old=c.rank;c.merit-=promotionCost();c.rank--;c.promotions=(c.promotions||0)+1;updateVanguardLockout();if(c.vanguardLocked)state.activity.unshift('The Concordant Vanguard Corps entrance window closed when Rank 47 was reached.');state.activity.unshift('Passed the Ascension Trial and advanced from Rank '+old+' to Rank '+c.rank+'.');saveState();renderAll();toast('Promotion approved! You are now Rank '+c.rank+'.')}else{toast('Ascension Trial not passed ('+result+'/5). Train and try again.')}};
+ overlay.querySelector('#gc-promotion-submit').onclick=()=>{const selected=overlay.querySelector('input[name="promotion-answer"]:checked');if(!selected){toast('Choose an answer first.');return}const result=score+(Number(selected.value)===q.c?1:0);overlay.remove();if(index<4){runPromotionTrial(index+1,result);return}if(result>=4){const c=state.character,old=c.rank;c.merit-=promotionCost();c.rank--;c.promotions=(c.promotions||0)+1;const commanderReleased=releaseCommanderAtRank15(old,c.rank);updateVanguardLockout();if(c.vanguardLocked)state.activity.unshift('The Concordant Vanguard Corps entrance window closed when Rank 47 was reached.');state.activity.unshift('Passed the Ascension Trial and advanced from Rank '+old+' to Rank '+c.rank+'.');saveState();renderAll();if(commanderReleased)toast('Rank 15 reached. Your commander has stepped aside as you begin your own command path.');else toast('Promotion approved! You are now Rank '+c.rank+'.')}else{toast('Ascension Trial not passed ('+result+'/5). Train and try again.')}};
 }
 function ensureWorldEvent(){
  if(!state.worldEvent||Date.now()-(state.worldEvent.createdAt||0)>30*60*1000){
@@ -190,6 +246,7 @@ function completeWorldEvent(){
 }
 function addExpansionPanels(){
  const dashboard=document.getElementById('view-dashboard');
+  if(dashboard&&!document.getElementById('gc-commander-panel'))dashboard.insertAdjacentHTML('beforeend','<div class="panel gc-commander-panel" id="gc-commander-panel"><div class="eyebrow">COMMANDER & BRANCH CORRESPONDENCE</div><div id="gc-commander-content"></div></div>');
  if(dashboard&&!document.getElementById('gc-world-event'))dashboard.insertAdjacentHTML('beforeend','<div class="panel gc-event-panel" id="gc-world-event"><div class="panel-heading"><div><div class="eyebrow">LIVE WORLD EVENT</div><h3>Regional Dispatch</h3></div><span class="pill">Randomized</span></div><div id="gc-event-content"></div></div>');
  const career=document.getElementById('view-career');
  if(career&&!document.getElementById('gc-promotion-panel'))career.insertAdjacentHTML('beforeend','<div class="panel gc-promotion-panel" id="gc-promotion-panel"><div class="eyebrow">ASCENSION LEDGER</div><h3>Merit-based advancement</h3><p class="muted">Rank 50 is the entry rank. Promotions move toward Rank 1 and require Merit Marks, completed missions, training, and an Ascension Trial score of at least 80%.</p><div id="gc-promotion-details"></div><button class="button button-gold" id="gc-promotion-start">Apply for promotion</button></div>');
@@ -274,6 +331,7 @@ function setupProfileActions(){
  };
 }
 function renderExpansion(){
+  const commanderContent=document.getElementById('gc-commander-content');if(commanderContent){const c=state.character,cmd=c.commander;if(!c.branchChosen){commanderContent.innerHTML='<p class="muted">Your commander will be assigned after you enlist in a branch.</p>'}else if(cmd&&cmd.active){commanderContent.innerHTML='<div class="gc-commander-card"><div class="gc-commander-emblem">✦</div><div><h3>'+escapeHtml(cmd.name)+'</h3><p class="gc-commander-title">'+escapeHtml(cmd.title)+'</p><p>'+escapeHtml(cmd.personality)+'</p><blockquote>'+escapeHtml(cmd.reaction)+'</blockquote><small>Assigned at Rank '+cmd.assignedAtRank+' · One of four equally likely commanders</small></div></div>'+(c.commanderLetter?'<div class="gc-branch-letter"><strong>Letter from your commander</strong><p>'+escapeHtml(c.commanderLetter.body)+'</p><strong>'+escapeHtml(c.commanderLetter.signature)+'</strong></div>':'')}else if(cmd){commanderContent.innerHTML='<p><strong>'+escapeHtml(cmd.name)+'</strong> has concluded your mentorship at Rank 15.</p><p class="muted">You now advance as a commander in your own right.</p>'}else{commanderContent.innerHTML='<p class="muted">Your branch commander will be assigned when enlistment is complete.</p>'}}
  ensureWorldEvent();addExpansionPanels();
  const event=document.getElementById('gc-event-content');
  if(event&&state.worldEvent){const e=state.worldEvent;event.innerHTML='<div class="gc-event-row"><span class="gc-event-symbol">'+e.icon+'</span><div><div class="eyebrow">'+e.type+'</div><h3>'+escapeHtml(e.title)+'</h3><p class="muted">'+escapeHtml(e.desc)+'</p><small>Reward: '+e.reward+' Merit Marks</small></div></div><button class="button '+(e.completed?'':'button-gold')+'" id="gc-event-complete" '+(e.completed?'disabled':'')+'>'+(e.completed?'Event completed':'Resolve event')+'</button>';document.getElementById('gc-event-complete').onclick=completeWorldEvent}
@@ -304,10 +362,10 @@ function startAfkMonitor(){
 }
 function validateExpansionState(){
  const c=state.character||{};c.rank=Math.max(1,Math.min(50,Number(c.rank)||50));c.merit=Math.max(0,Math.min(1000000,Number(c.merit)||0));c.promotions=Math.max(0,Number(c.promotions)||0);state.character=c;
- state.stats=state.stats||{};state.stats.battles=Math.max(0,Number(state.stats.battles)||0);state.stats.wins=Math.max(0,Number(state.stats.wins)||0);state.studyReviewed=Array.isArray(state.studyReviewed)?state.studyReviewed:[];state.studyPracticeAttempts=Math.max(0,Number(state.studyPracticeAttempts)||0);if(!Number.isInteger(state.studyPracticeBest))state.studyPracticeBest=null;
+ state.stats=state.stats||{};state.stats.battles=Math.max(0,Number(state.stats.battles)||0);state.stats.wins=Math.max(0,Number(state.stats.wins)||0);state.studyReviewed=Array.isArray(state.studyReviewed)?state.studyReviewed:[];state.studyPracticeAttempts=Math.max(0,Number(state.studyPracticeAttempts)||0);if(!Number.isInteger(state.studyPracticeBest))state.studyPracticeBest=null;if(!state.character.commander)state.character.commander=null;
 }
 function initializeExpansion(){
- validateExpansionState();updateVanguardLockout();startAfkMonitor();renderExpansion();setupProfileActions();
+ validateExpansionState();updateVanguardLockout();if(state.character.branchChosen&&!state.character.commander){assignBranchCommander()}startAfkMonitor();addExpansionPanels();renderExpansion();setupProfileActions();
  if(!state.character.characterCreated&&!state.character.name&&!state.character.race){beginCharacterCreation();return}
  if(!state.character.branchChosen){beginBranchSelection();return}
  if(state.tutorialCompleted===undefined)beginTutorialChoice();
