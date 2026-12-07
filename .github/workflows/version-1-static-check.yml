@@ -22,6 +22,9 @@ jobs:
           node --check game.js
           node --check auth.js
           node --check worker/src/index.js
+          node --check playwright.config.js
+          node --check tests/browser/version-1.spec.js
+          node -e "JSON.parse(require('node:fs').readFileSync('package.json','utf8'))"
       - name: Run Version 1 system audit tests
         run: node tests/version-1-audit.test.mjs
 
