@@ -65,6 +65,7 @@ const events = baseEvents.slice();
 events.splice(5, 0, motherDefinition);
 const achievements = literalArray('GC_ACHIEVEMENT_NAMES');
 const tiers = literalArray('GC_STORY_TIERS');
+const chapters = literalArray('STORY_CHAPTERS');
 const gear = literalArray('GC_GEAR');
 for (const species of ['Human','Dragon','Griffon','Wolf','Phoenix','Fox','Feline']) {
   assert.ok(gear.some(item => item.species.includes(species)), 'Missing equipment for ' + species);
@@ -117,6 +118,20 @@ assert.equal(tierContext.gcUnlockedTier('warden'), true);
 assert.equal(tierContext.gcUnlockedTier('eclipse'), false);
 tierContext.state.storyTierProgress.warden = { completed: true };
 assert.equal(tierContext.gcUnlockedTier('eclipse'), true);
+
+const chapterState = { storyTier: 'wayfarer', storyTierProgress: { wayfarer: { chapters: [], completed: false } }, character: { rank: 50 }, coins: 0, rareCoins: 0, activity: [] };
+const chapterContext = vm.createContext({
+  STORY_CHAPTERS: chapters, state: chapterState,
+  chapterCapitalDiscovered: () => true, rankAllowed: () => true, realmById: () => ({ rank: 1 }),
+  toast() {}, saveState() {}, gcRenderCampaign() {}, gcRenderAchievements() {}, gcRenderEconomy() {}
+});
+vm.runInContext(functionSource('gcCompleteTierChapter'), chapterContext);
+chapterContext.gcCompleteTierChapter(chapters[6].realm);
+assert.equal(chapterState.storyTierProgress.wayfarer.chapters.length, 0, 'Later chapters cannot be recorded before earlier chapters');
+for (const chapter of chapters.slice(0, 6)) chapterContext.gcCompleteTierChapter(chapter.realm);
+assert.equal(chapterState.storyTierProgress.wayfarer.completed, false, 'Six chapter objectives must not unlock the next tier');
+chapterContext.gcCompleteTierChapter(chapters[6].realm);
+assert.equal(chapterState.storyTierProgress.wayfarer.completed, true, 'All seven chapter objectives must unlock the next tier');
 
 const counterContext = vm.createContext({
   state: {
