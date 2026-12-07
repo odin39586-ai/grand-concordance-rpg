@@ -86,3 +86,17 @@ Implemented on the Stage 4 branch:
 - When promotion moves a character from a rank above 15 to Rank 15, the assigned commander becomes inactive, the mentorship is recorded, and the overview explains that the player now begins their own command path. The historical commander record remains saved.
 
 **Testing policy:** static source review and syntax checks only. No in-game testing until all Version 1 implementation stages are complete.
+
+
+## Stage 5 — Seven Realms and central storyline
+
+Implemented on the Stage 5 branch:
+
+- Retained the existing illustrated Seven Realms map and added explicit rank gates for all seven realms: Aetherion Crown opens at Rank 50; Verdant Reach at Rank 45; Pyraxis Dominion at Rank 30; Tidemarch Expanse at Rank 25; Skyrend Heights at Rank 20; Umbral Veil at Rank 15; and Frostbound Marches at Rank 10.
+- Realm access is enforced both in the map presentation and in the location-discovery action. A player cannot bypass a realm gate by selecting a locked map node or calling its discovery action.
+- Destination access now also respects its parent realm's gate. The interface displays the actual rank required rather than the internal legacy threshold value.
+- Quest availability now respects both the quest's own rank requirement and its realm's rank gate.
+- Added a seven-chapter central story spanning Solspire, Sylvaris, Cindervault, Nerathis, Aurelion, Noctharrow, and Glaciera. Chapters track capital discoveries, show rank requirements, and reveal each story beat as its capital record is secured.
+- Established Glaciera in the Frostbound Marches as the peaceful military capital where the seven realms assemble for the final confrontation. The story's final objective is to defeat the gathered enemy forces and secure lasting peace; the detailed mission/battle sequence belongs to later campaign implementation.
+
+**Testing policy:** static source review and syntax checks only. No in-game testing until all Version 1 implementation stages are complete.
