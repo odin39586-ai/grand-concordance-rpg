@@ -42,7 +42,7 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
       if (request.method() === 'GET') data = { ok: true, save: cloudSave };
       else { cloudSave = body.save || null; data = { ok: true }; }
     } else if (url.pathname === '/api/leaderboards') {
-      data = { ok: true, totalPlayers: 1, players: [{ id: user.id, username, branch: 'Terrafort Legion', rank: 50, power: 52000, worldRank: 1, branchRank: 1, isCurrentUser: true }] };
+      data = { ok: true, totalPlayers: 1, players: [{ id: user.id, username, branch: 'Terrafort Legion', rank: 50, power: 52000, worldRank: 1, branchRank: 1, isCurrentUser: true }], worldLeaders: [{ username, power: 52000, worldRank: 1 }], branchLeaders: [{ username, power: 52000, branchRank: 1 }] };
     } else if (url.pathname === '/api/world-events') {
       data = { ok: true, rooms: worldRooms };
     } else if (url.pathname === '/api/world-events/join') {
