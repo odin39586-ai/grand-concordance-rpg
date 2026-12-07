@@ -116,3 +116,26 @@ Implemented together on the combined Stage 6–8 branch:
 
 
 **Deferred online feature:** cross-server world-event matchmaking with a hard ten-player server cap remains a dedicated multiplayer-backend task; the annual calendar and per-player event progression are implemented here.
+
+
+## Stage 9 — Administration and moderation
+
+Implemented on the combined Version 1 Stage 9–10 branch:
+
+- The account service remains the authority for administrator and moderator identity. The administrator is resolved from the configured `ADMIN_EMAIL`; moderator roles can only be granted or removed by the administrator.
+- Added server-enforced kick, permanent ban, timeban (1–365 days), and timeout (1–1,440 minutes) actions. Kick invalidates active sessions; ban prevents future sign-in; timeban and timeout create expiring account restrictions and invalidate active sessions.
+- Session validation and login both check permanent bans and active temporary restrictions, so hiding or bypassing a client-side button cannot bypass moderation.
+- Moderator actions are limited to standard player accounts. Moderators cannot moderate themselves, the administrator, or another moderator. Moderator permissions do not include role assignment or unban; those remain administrator-only.
+- Added the Command & Staff directory actions and distinct administrator/moderator/player badge styling. Temporary restriction status and expiry are shown in the staff directory.
+- Added `account_restrictions` to the Worker’s automatic schema initialization and `worker/schema.sql`.
+
+## Stage 10 — Presentation and endgame expansion
+
+Implemented on the combined Version 1 Stage 9–10 branch:
+
+- Added player-controlled presentation settings for optional original ambient audio and interface sound cues. Audio is off by default and starts only after a player action; browser autoplay restrictions are respected.
+- Added restrained screen transitions, panel entrance effects, button feedback, and a dedicated effects toggle. The effects toggle and operating-system reduced-motion preference disable animations.
+- Added post-story Peacekeeper Dispatches after completion of all seven chapters in the Eclipse Chronicle. Dispatches can be completed once per local calendar day, grant Merit and coins, and award three unique legendary collectibles; every third completed dispatch also grants a rare seal.
+- Endgame progress and presentation preferences are stored in the existing player save object.
+
+**Testing policy:** static source review and syntax checks only. No in-game testing or production deployment is performed as part of this branch.
