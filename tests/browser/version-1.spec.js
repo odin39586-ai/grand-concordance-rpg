@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const fixedTime = new Date(2026, 5, 21, 12, 0, 0).getTime();
 const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
 
-async function mockAccountService(page, username, role = 'player') {
+async function mockAccountService(page, username, role = 'player', staffUsers = []) {
   let cloudSave = null;
   const email = username + '@example.test';
   const user = { id: 'test-' + username, username, email, role, createdAt: '2026-01-01T00:00:00.000Z' };
@@ -50,7 +50,7 @@ async function mockAccountService(page, username, role = 'player') {
     } else if (url.pathname === '/api/account/delete/verify') {
       data = { ok: true };
     } else if (url.pathname === '/api/admin/users') {
-      data = { ok: true, users: [] };
+      data = { ok: true, users: staffUsers };
     }
     await route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
   });
@@ -259,4 +259,48 @@ test('rank gates, hidden relics, hard-mode survival, and presentation controls b
     return { effectsOff, soundOn, soundOff: !state.presentation.sound };
   });
   expect(presentation).toEqual({ effectsOff: true, soundOn: true, soundOff: true });
+});
+
+
+const sampleStaffUsers = [
+  { id: 'player-1', username: 'PlayerOne', email: 'player@example.test', role: 'player', banned: false, restriction: null },
+  { id: 'mod-1', username: 'ModOne', email: 'mod@example.test', role: 'moderator', banned: false, restriction: null },
+  { id: 'admin-2', username: 'AdminTwo', email: 'admin2@example.test', role: 'admin', banned: false, restriction: null }
+];
+
+test('administrator sees staff controls but moderators cannot target staff or assign roles', async ({ page }) => {
+  await mockAccountService(page, 'admin-smoke', 'admin', sampleStaffUsers);
+  await createCharacterAndBranch(page, { name: 'Warden', kind: 'Human', branch: 'terrafort' });
+  await finishWelcomeAndTutorial(page);
+  await page.evaluate(async () => { showView('command'); await loadStaffPanel(); });
+  const panel = page.locator('#gc-staff-panel');
+  await expect(panel).toContainText('PlayerOne');
+  await expect(panel).toContainText('ModOne');
+  const playerRow = panel.locator('.gc-staff-user').filter({ hasText: 'PlayerOne' });
+  await expect(playerRow.locator('[data-staff-action="kick"]')).toBeVisible();
+  await expect(playerRow.locator('[data-staff-action="ban"]')).toBeVisible();
+  await expect(playerRow.locator('[data-staff-action="timeban"]')).toBeVisible();
+  await expect(playerRow.locator('[data-staff-action="timeout"]')).toBeVisible();
+  const moderatorRow = panel.locator('.gc-staff-user').filter({ hasText: 'ModOne' });
+  await expect(moderatorRow.locator('[data-staff-action]')).toHaveCount(0);
+  const adminRow = panel.locator('.gc-staff-user').filter({ hasText: 'AdminTwo' });
+  await expect(adminRow.locator('[data-staff-action]')).toHaveCount(0);
+});
+
+test('moderator can act on players but has no role or other-staff controls', async ({ page }) => {
+  await mockAccountService(page, 'moderator-smoke', 'moderator', sampleStaffUsers);
+  await createCharacterAndBranch(page, { name: 'SentinelTwo', kind: 'Human', branch: 'naval' });
+  await finishWelcomeAndTutorial(page);
+  await page.evaluate(async () => { showView('command'); await loadStaffPanel(); });
+  const panel = page.locator('#gc-staff-panel');
+  const playerRow = panel.locator('.gc-staff-user').filter({ hasText: 'PlayerOne' });
+  await expect(playerRow.locator('[data-staff-action="kick"]')).toBeVisible();
+  await expect(playerRow.locator('[data-staff-action="ban"]')).toBeVisible();
+  await expect(playerRow.locator('[data-staff-action="timeban"]')).toBeVisible();
+  await expect(playerRow.locator('[data-staff-action="timeout"]')).toBeVisible();
+  const moderatorRow = panel.locator('.gc-staff-user').filter({ hasText: 'ModOne' });
+  await expect(moderatorRow.locator('[data-staff-action]')).toHaveCount(0);
+  const adminRow = panel.locator('.gc-staff-user').filter({ hasText: 'AdminTwo' });
+  await expect(adminRow.locator('[data-staff-action]')).toHaveCount(0);
+  await expect(panel.locator('[data-staff-action="role"]')).toHaveCount(0);
 });
