@@ -76,11 +76,42 @@ export default {
     const user = await sessionUser(request,env);
     return user ? json({user:{...user,role:await accountRole(user,env)}},200,headers) : json({error:"Your session has expired or the account is restricted. Please sign in again."},401,headers);
    }
+   if (url.pathname === "/api/profile" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const saved = await env.DB.prepare("SELECT save_json,updated_at FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let save = {};
+    if (saved?.save_json) {
+      try { save = JSON.parse(saved.save_json); } catch (e) { console.error("Invalid saved profile data for account",user.id); }
+    }
+    const character = save.character || {};
+    const stats = save.stats || {};
+    const achievements = Array.isArray(save.achievements) ? save.achievements.length : 0;
+    return json({
+      user:{username:user.username,email:user.email,createdAt:user.created_at,role:await accountRole(user,env)},
+      profile:{
+        characterName:character.name || user.username,
+        rank:Number(character.rank)||null,
+        branch:character.branch||"Not selected",
+        race:character.race||"Not selected",
+        merit:Number(character.merit)||0,
+        successfulMissions:Number(character.successfulMissions)||0,
+        battles:Number(stats.battles)||0,
+        wins:Number(stats.wins)||0,
+        discoveredLocations:Array.isArray(save.discovered)?save.discovered.length:0,
+        achievements
+      },
+      save:{exists:Boolean(saved),updatedAt:saved?.updated_at||null}
+    },200,headers);
+   }
    if (url.pathname === "/api/account/reset" && request.method === "POST") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
-    await env.DB.prepare("DELETE FROM player_saves WHERE user_id=?").bind(user.id).run();
-    return json({ok:true,characterCreationRequired:true},200,headers);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM player_saves WHERE user_id=?").bind(user.id),
+      env.DB.prepare("DELETE FROM account_deletion_requests WHERE user_id=?").bind(user.id)
+    ]);
+    return json({ok:true,characterCreationRequired:true,resetAt:Date.now()},200,headers);
    }
    if (url.pathname === "/api/account/delete/request" && request.method === "POST") {
     const user = await sessionUser(request,env);
