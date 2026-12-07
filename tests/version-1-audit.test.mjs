@@ -55,16 +55,23 @@ function assignmentFunctionSource(marker) {
   throw new Error('Unclosed assignment function: ' + marker);
 }
 
-const events = literalArray('GC_EVENT_DEFS');
+const baseEvents = literalArray('GC_EVENT_DEFS');
+const motherSplice = game.match(/GC_EVENT_DEFS\\.splice\\(5,0,(\\['mothers',[^\\]]+\\])\\)/);
+assert.ok(motherSplice, 'Mother’s Day event splice is missing');
+const motherDefinition = vm.runInNewContext('(' + motherSplice[1] + ')');
+const events = baseEvents.slice();
+events.splice(5, 0, motherDefinition);
 const achievements = literalArray('GC_ACHIEVEMENT_NAMES');
 const tiers = literalArray('GC_STORY_TIERS');
-assert.equal(events.length, 13, 'Annual calendar must contain 13 events');
-assert.ok(events.some(x => x[0] === 'mothers'), 'Mother’s Day event is missing');
+assert.equal(events.length, 13, 'Runtime annual calendar must contain exactly 13 events');
+assert.equal(events.filter(x => x[0] === 'mothers').length, 1, 'Mother’s Day must appear exactly once');
 assert.equal(achievements.length, 100, 'Achievement ledger must contain 100 categories');
 assert.equal(tiers.length, 3, 'Campaign must have three difficulty tiers');
 
 const context = vm.createContext({ Date, Math, Object, Number, String });
 vm.runInContext(functionSource('gcDateForEvent'), context);
+context.gcOldDateForEvent = context.gcDateForEvent;
+vm.runInContext(assignmentFunctionSource('gcDateForEvent=function(def,year)'), context);
 context.GC_EVENT_DEFS = events;
 vm.runInContext(functionSource('gcActiveEvents'), context);
 const fathers = context.gcDateForEvent(events.find(x => x[0] === 'fathers'), 2026);
@@ -72,6 +79,7 @@ const mothers = context.gcDateForEvent(events.find(x => x[0] === 'mothers'), 202
 assert.equal(fathers.getTime(), mothers.getTime(), 'Mother’s Day must share the requested Father’s Day date');
 const overlap = context.gcActiveEvents(new Date(2026, 5, 21));
 assert.ok(overlap.some(x => x.def[0] === 'fathers') && overlap.some(x => x.def[0] === 'mothers'), 'Overlapping June events must both be active');
+assert.equal(overlap.filter(x => x.def[0] === 'mothers').length, 1, 'Overlapping events must not duplicate Mother’s Day');
 
 const reqContext = vm.createContext({});
 vm.runInContext(functionSource('gcEventRequirements'), reqContext);
