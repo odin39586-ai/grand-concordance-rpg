@@ -116,6 +116,8 @@ assert.ok(game.includes('if(!state.accepted.includes(id))'), 'Quest completion m
 assert.ok(game.includes('rankAllowed(state.character.rank,q.rank)'), 'Quest actions must enforce the quest rank');
 assert.ok(game.includes('gcEventProgress(rec)'), 'Event rewards must be gated by mission progress');
 assert.ok(game.includes('rec.baseline={missions:state.completed.length'), 'Event difficulty must establish a progress baseline');
+assert.ok(game.includes('if(state.seasonalThemeMonth!==monthKey)'), 'Seasonal theme must refresh when the player returns in a new month');
+assert.ok(!game.includes("if(state.storyTier==='eclipse'&&state.hunger<=0){state.health=Math.max(1,(Number(state.health)||100)-5)}"), 'Hard-mode hunger must not damage health on every page reload');
 
 for (const route of ['/api/health','/api/register','/api/login','/api/me','/api/profile','/api/account/reset','/api/account/delete/request','/api/account/delete/verify','/api/save','/api/admin/users','/api/admin/role','/api/admin/kick','/api/admin/ban','/api/admin/timeban','/api/admin/timeout','/api/admin/unban']) {
   assert.ok(worker.includes(route), 'Missing Worker route ' + route);
