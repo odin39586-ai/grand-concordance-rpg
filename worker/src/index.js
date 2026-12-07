@@ -106,7 +106,7 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const body=await request.json();
     const code=String(body.code||"").trim();
-    if (!/^\\d{8}$/.test(code)) return json({error:"Enter the eight-digit verification code."},400,headers);
+    if (!/^\d{8}$/.test(code)) return json({error:"Enter the eight-digit verification code."},400,headers);
     const challenge=await env.DB.prepare("SELECT code_hash,expires_at,attempts FROM account_deletion_requests WHERE user_id=?").bind(user.id).first();
     if (!challenge || challenge.expires_at<Date.now()) {
       await env.DB.prepare("DELETE FROM account_deletion_requests WHERE user_id=?").bind(user.id).run();
