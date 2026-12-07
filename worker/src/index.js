@@ -7,6 +7,17 @@ const enc = new TextEncoder();
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 async function hashToken(token) { return b64(await crypto.subtle.digest("SHA-256",enc.encode(token))); }
+async function hashDeletionCode(userId, code) {
+  const material = await crypto.subtle.importKey("raw",enc.encode(code),"PBKDF2",false,["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("grand-concordance-delete:"+userId),iterations:100000,hash:"SHA-256"},material,256);
+  return b64(bits);
+}
+function constantTimeEqual(a,b) {
+  if (typeof a!=="string" || typeof b!=="string" || a.length!==b.length) return false;
+  let diff=0;
+  for (let i=0;i<a.length;i++) diff |= a.charCodeAt(i)^b.charCodeAt(i);
+  return diff===0;
+}
 async function passwordHash(password, salt) {
   const material = await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),iterations:100000,hash:"SHA-256"},material,256);
@@ -16,6 +27,7 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS player_presence (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_seen INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_requests (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)").run();
 }
 async function accountRole(user, env) {
   if ((user.email || "").toLowerCase() === (env.ADMIN_EMAIL || "").toLowerCase() && env.ADMIN_EMAIL) return "admin";
@@ -74,6 +86,82 @@ export default {
    if (url.pathname === "/api/me" && request.method === "GET") {
     const user = await sessionUser(request,env);
     return user ? json({user:{...user,role:await accountRole(user,env)}},200,headers) : json({error:"Your session has expired or the account is restricted. Please sign in again."},401,headers);
+   }
+   if (url.pathname === "/api/profile" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const saved = await env.DB.prepare("SELECT save_json,updated_at FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let save = {};
+    if (saved?.save_json) {
+      try { save = JSON.parse(saved.save_json); } catch (e) { console.error("Invalid saved profile data for account",user.id); }
+    }
+    const character = save.character || {};
+    const stats = save.stats || {};
+    const achievements = Array.isArray(save.achievements) ? save.achievements.length : 0;
+    return json({
+      user:{username:user.username,email:user.email,createdAt:user.created_at,role:await accountRole(user,env)},
+      profile:{
+        characterName:character.name || user.username,
+        rank:Number(character.rank)||null,
+        branch:character.branch||"Not selected",
+        race:character.race||"Not selected",
+        merit:Number(character.merit)||0,
+        successfulMissions:Number(character.successfulMissions)||0,
+        battles:Number(stats.battles)||0,
+        wins:Number(stats.wins)||0,
+        discoveredLocations:Array.isArray(save.discovered)?save.discovered.length:0,
+        achievements
+      },
+      save:{exists:Boolean(saved),updatedAt:saved?.updated_at||null}
+    },200,headers);
+   }
+   if (url.pathname === "/api/account/reset" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM player_saves WHERE user_id=?").bind(user.id),
+      env.DB.prepare("DELETE FROM account_deletion_requests WHERE user_id=?").bind(user.id)
+    ]);
+    return json({ok:true,characterCreationRequired:true,resetAt:Date.now()},200,headers);
+   }
+   if (url.pathname === "/api/account/delete/request" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    if (!env.RESEND_API_KEY || !env.MAIL_FROM) return json({error:"Email verification is not configured yet. The administrator must add the email service credentials before account deletion can be enabled."},503,headers);
+    const recent = await env.DB.prepare("SELECT created_at FROM account_deletion_requests WHERE user_id=?").bind(user.id).first();
+    if (recent && Date.now()-recent.created_at<60000) return json({error:"Please wait one minute before requesting another verification email."},429,headers);
+    const bytes=crypto.getRandomValues(new Uint8Array(4));
+    const code=String(((bytes[0]<<24)|(bytes[1]<<16)|(bytes[2]<<8)|bytes[3])>>>0).slice(0,8).padStart(8,"0");
+    const codeHash=await hashDeletionCode(user.id,code);
+    const now=Date.now();
+    await env.DB.prepare("INSERT INTO account_deletion_requests (user_id,code_hash,expires_at,attempts,created_at) VALUES (?,?,?,0,?) ON CONFLICT(user_id) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,created_at=excluded.created_at").bind(user.id,codeHash,now+15*60*1000,now).run();
+    const mail=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.MAIL_FROM,to:[user.email],subject:"Verify your Grand Concordance account deletion",text:"You requested deletion of your Grand Concordance account. Your verification code is "+code+". It expires in 15 minutes. If you did not request this, ignore this email.",html:"<p>You requested deletion of your <strong>Grand Concordance</strong> account.</p><p>Your verification code is:</p><p style='font-size:28px;font-weight:bold;letter-spacing:6px'>"+code+"</p><p>This code expires in 15 minutes. If you did not request this, ignore this email.</p>"})});
+    if (!mail.ok) {
+      await env.DB.prepare("DELETE FROM account_deletion_requests WHERE user_id=?").bind(user.id).run();
+      console.error("Deletion verification email failed:",await mail.text());
+      return json({error:"The verification email could not be sent. Please try again later."},502,headers);
+    }
+    return json({ok:true,message:"A verification code has been sent to your account email address."},200,headers);
+   }
+   if (url.pathname === "/api/account/delete/verify" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body=await request.json();
+    const code=String(body.code||"").trim();
+    if (!/^\d{8}$/.test(code)) return json({error:"Enter the eight-digit verification code."},400,headers);
+    const challenge=await env.DB.prepare("SELECT code_hash,expires_at,attempts FROM account_deletion_requests WHERE user_id=?").bind(user.id).first();
+    if (!challenge || challenge.expires_at<Date.now()) {
+      await env.DB.prepare("DELETE FROM account_deletion_requests WHERE user_id=?").bind(user.id).run();
+      return json({error:"That verification code has expired. Request a new one."},400,headers);
+    }
+    if (challenge.attempts>=5) return json({error:"Too many incorrect attempts. Request a new verification email."},429,headers);
+    const submitted=await hashDeletionCode(user.id,code);
+    if (!constantTimeEqual(submitted,challenge.code_hash)) {
+      await env.DB.prepare("UPDATE account_deletion_requests SET attempts=attempts+1 WHERE user_id=?").bind(user.id).run();
+      return json({error:"That verification code is incorrect."},400,headers);
+    }
+    await env.DB.prepare("DELETE FROM users WHERE id=?").bind(user.id).run();
+    return json({ok:true,deleted:true},200,headers);
    }
    if (url.pathname === "/api/presence" && request.method === "POST") {
     const user = await sessionUser(request,env);

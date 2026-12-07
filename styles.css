@@ -8,3 +8,31 @@
 @media(max-width:600px){.gc-branch-grid,.gc-requirements{grid-template-columns:1fr}.gc-exp-card{padding:18px}.gc-branch-card{padding:12px}}
 
 .gc-staff-list{margin-top:20px}.gc-staff-table{display:grid;gap:8px;margin-top:12px}.gc-staff-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;background:#1a293b;border:1px solid var(--line);border-radius:7px}.gc-staff-row small{display:block;color:var(--muted);font-size:9px;margin-top:4px}.gc-staff-actions{display:flex;gap:6px;flex-wrap:wrap}.gc-staff-actions button{font-size:9px;padding:7px 9px}.gc-role-action{border:1px solid #8b754d}.gc-ban{border:1px solid #9a5b5b;color:#f0b2b2}.gc-unban{border:1px solid #52856b;color:#a7e0be}
+
+
+/* Version 1 · Commander profile */
+.profile-corner-button{display:flex;align-items:center;gap:9px;background:#17263a;border-color:#66583f;color:#f0d69c}
+.profile-corner-avatar{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#806c4b,#263c55);color:#f8e2b2;font:600 12px Cinzel,serif}
+.profile-hero-panel{display:flex;align-items:center;gap:20px;margin-bottom:18px}
+.profile-large-avatar{width:78px;height:78px;flex:0 0 78px;border:2px solid #c7a96e;border-radius:20px;display:grid;place-items:center;background:linear-gradient(140deg,#806c4b,#263c55);color:#f8e2b2;font:600 30px Cinzel,serif;box-shadow:0 0 28px #d9b87522}
+.profile-identity h3{font:500 24px Cinzel,serif;margin:6px 0}
+.profile-identity p{margin:0 0 10px;font-size:12px}
+.profile-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.profile-columns{margin-bottom:16px}
+.profile-record-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:11px}
+.profile-record-row span{color:var(--muted)}
+.profile-record-row strong{text-align:right}
+.profile-empty-note{font-size:11px;line-height:1.6;color:var(--muted);padding:12px 0}
+.account-control-panel h3{font:500 19px Cinzel,serif;margin:6px 0}
+.profile-account-actions,.profile-code-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.button-danger{background:#512b35;border-color:#884552;color:#ffe2e4}
+.profile-delete-verify{margin-top:18px;padding:16px;border:1px solid #884552;border-radius:8px;background:#281b27}
+.profile-delete-verify h4{font:500 16px Cinzel,serif;margin:0 0 8px}
+.profile-code-row input{min-width:180px;flex:1;padding:11px;border:1px solid #526078;border-radius:7px;background:#0c1726;color:#fff;letter-spacing:.2em}
+.profile-delete-status{min-height:20px;color:var(--gold2);font-size:11px}
+@media(max-width:700px){.profile-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-hero-panel{align-items:flex-start}.profile-corner-button span:last-child{display:none}.profile-code-row{flex-direction:column}.profile-code-row button{width:100%}}
+
+.profile-account-card{margin:16px 0}
+.profile-account-card h3{font:500 18px Cinzel,serif;margin:6px 0 12px}
+.profile-account-card .profile-record-row:first-child{border-top:0}
+.profile-account-card .profile-record-row strong{overflow-wrap:anywhere}
