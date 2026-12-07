@@ -182,3 +182,9 @@ The final-scope branch adds the previously identified missing systems:
 - Account deletion email: the existing Resend verification flow remains in place; production delivery still requires Worker secrets RESEND_API_KEY and MAIL_FROM (a verified sender).
 
 These additions are developed on version-1-final-scope; they are not production-live until reviewed, merged, and separately deployed to the Pages frontend and Cloudflare Worker. Browser tests mock the account API and do not certify real D1, Resend, or concurrent multiplayer operation.
+
+### Resend setup required before production account deletion
+Do not paste API credentials into source files, GitHub commits, or chat. In the Cloudflare dashboard, open Workers & Pages, select the production Worker named gc-rpg, open Settings → Variables and Secrets, and add encrypted secrets:
+- RESEND_API_KEY: the API key created in the Resend account.
+- MAIL_FROM: a sender address/domain verified in Resend (for example, a verified Grand Concordance sender).
+After saving both secrets, deploy the Worker and test the request/verify flow with a disposable account. The application deliberately returns a configuration error when either secret is absent.
