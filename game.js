@@ -813,8 +813,9 @@ function gcPlayUiSound(){
  }catch(e){}
 }
 function gcToggleAudio(){
- gcEnsureState();state.presentation.sound=!state.presentation.sound;
- if(state.presentation.sound)gcStartAmbientAudio();else gcStopAmbientAudio();
+ gcEnsureState();
+ if(state.presentation.sound&&!gcAudioContext){gcStartAmbientAudio()}
+ else{state.presentation.sound=!state.presentation.sound;if(state.presentation.sound)gcStartAmbientAudio();else gcStopAmbientAudio()}
  saveState();gcUpdatePresentationControls();
 }
 function gcToggleEffects(){
@@ -879,3 +880,15 @@ if(typeof gcAddPanels==='function')gcAddPanels();
 if(typeof gcEnsureState==='function')gcEnsureState();
 if(typeof gcRenderEndgame==='function')gcRenderEndgame();
 if(typeof gcInstallPresentationControls==='function')gcInstallPresentationControls();
+
+const gcBaseRenderProfileV10=renderProfile;
+renderProfile=async function(){
+ await gcBaseRenderProfileV10();
+ const roleEl=document.getElementById('profileRole');
+ if(roleEl){
+  const role=String(roleEl.textContent||'PLAYER').toLowerCase();
+  roleEl.classList.toggle('gc-role-admin',role==='admin');
+  roleEl.classList.toggle('gc-role-moderator',role==='moderator');
+  roleEl.classList.toggle('gc-role-player',role==='player');
+ }
+};
