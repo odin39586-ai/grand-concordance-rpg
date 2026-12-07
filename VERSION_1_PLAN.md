@@ -18,6 +18,23 @@ Do not begin in-game testing until all planned Version 1 implementation work is 
 9. **Administration and moderation** — administrator/moderator badges and server-enforced permissions.
 10. **Presentation and expansion** — screen effects, transitions, music, sound effects, and final expansion content.
 
+## Stage 1 — Account and profile systems
+
+Implementation work on the development branch now includes:
+
+- Corner profile button and dedicated Commander Profile screen.
+- Profile statistics sourced from the player's current save, with future-only metrics clearly labelled as not yet ranked/rated rather than displaying invented values.
+- Authenticated profile API returning account username, email, account creation date, account role, online-save status, and a summary of saved progression.
+- Account reset endpoint clears the online player save and any pending deletion verification challenge while preserving the login account and its role.
+- Client reset flow clears pending cloud-save work before requesting the reset, then initializes a fresh save and opens the current branch-selection handoff.
+- Account deletion flow requests an eight-digit email code, expires it after 15 minutes, limits requests and incorrect attempts, and deletes the account only after code verification. User/session-related records are removed through the database's user foreign-key cascades.
+- Deletion email uses Resend and fails closed when email delivery is not configured.
+- New accounts without a cloud save initialize from a fresh default state rather than inheriting another account's browser-local save.
+- Database schema documents the account deletion challenge table.
+- A GitHub Actions workflow performs JavaScript syntax checks. These are static code checks, not in-game gameplay tests.
+
+**Stage 1 implementation status:** Code changes are in place on `version-1`. Email deletion cannot be enabled in the deployed Worker until `RESEND_API_KEY` and `MAIL_FROM` are configured; `MAIL_FROM` must be a sender verified in Resend. The actual in-game profile, reset, and deletion flow remains untested by design until all Version 1 implementation is complete.
+
 ## Current implementation notes
 
 - Working branch: `version-1`
