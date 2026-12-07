@@ -361,19 +361,6 @@ function renderExpansion(){
  const staff=document.getElementById('gc-staff-panel');
  if(staff&&!staff.dataset.loaded){staff.dataset.loaded='1';loadStaffPanel()}
 }
-async function loadStaffPanel(){
- const panel=document.getElementById('gc-staff-panel');if(!panel)return;
- try{
-  const data=await cloudRequest('/api/me');const role=data.user.role||'player';
-  panel.innerHTML='<div class="gc-role-line"><strong>'+escapeHtml(data.user.username)+'</strong><span class="gc-role-badge">'+escapeHtml(role.toUpperCase())+'</span></div><p class="muted">'+(role==='admin'?'Administrator access verified by the account service.':role==='moderator'?'Moderator permissions are active.':'Standard player account. Staff controls are restricted to authorized accounts.')+'</p>';
-  if(role!=='admin'&&role!=='moderator')return;
-  const result=await cloudRequest('/api/admin/users');const rows=result.users||[];
-  panel.insertAdjacentHTML('beforeend','<div class="gc-staff-list"><h3>Player directory</h3><p class="muted">Inactive accounts are marked after 30 minutes without activity.</p><div class="gc-staff-table">'+rows.map(u=>'<div class="gc-staff-row"><div><strong>'+escapeHtml(u.username)+'</strong><small>'+escapeHtml(u.role.toUpperCase())+' · '+(u.active?'Active':'Inactive')+(u.banned?' · BANNED':'')+'</small></div><div class="gc-staff-actions">'+(role==='admin'&&u.role!=='admin'?'<button class="button gc-role-action" data-user="'+escapeHtml(u.username)+'" data-role="'+(u.role==='moderator'?'player':'moderator')+'">'+(u.role==='moderator'?'Remove moderator':'Make moderator')+'</button>':'')+(u.role==='player'?(u.banned?'<button class="button gc-unban" data-user="'+escapeHtml(u.username)+'">Unban</button>':'<button class="button gc-ban" data-user="'+escapeHtml(u.username)+'">Ban</button>'):'')+'</div></div>').join('')+'</div></div>');
-  panel.querySelectorAll('.gc-role-action').forEach(btn=>btn.onclick=async()=>{try{await cloudRequest('/api/admin/role',{method:'POST',body:JSON.stringify({username:btn.dataset.user,role:btn.dataset.role})});toast('Player role updated.');loadStaffPanel()}catch(e){toast(e.message)}});
-  panel.querySelectorAll('.gc-ban').forEach(btn=>btn.onclick=async()=>{const reason=prompt('Reason for this moderation action:','Violation of game rules');if(reason===null)return;try{await cloudRequest('/api/admin/ban',{method:'POST',body:JSON.stringify({username:btn.dataset.user,reason})});toast('Player account banned.');loadStaffPanel()}catch(e){toast(e.message)}});
-  panel.querySelectorAll('.gc-unban').forEach(btn=>btn.onclick=async()=>{try{await cloudRequest('/api/admin/unban',{method:'POST',body:JSON.stringify({username:btn.dataset.user})});toast('Player account unbanned.');loadStaffPanel()}catch(e){toast(e.message)}});
- }catch(e){panel.textContent=e.message||'Sign in again to verify your account permissions.'}
-}
 function updatePresenceActivity(){state.lastActiveAt=Date.now()}
 let afkTimer=null;
 function startAfkMonitor(){
