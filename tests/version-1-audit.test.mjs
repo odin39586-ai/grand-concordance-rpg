@@ -56,9 +56,11 @@ function assignmentFunctionSource(marker) {
 }
 
 const baseEvents = literalArray('GC_EVENT_DEFS');
-const motherSplice = game.match(/GC_EVENT_DEFS\\.splice\\(5,0,(\\['mothers',[^\\]]+\\])\\)/);
-assert.ok(motherSplice, 'Mother’s Day event splice is missing');
-const motherDefinition = vm.runInNewContext('(' + motherSplice[1] + ')');
+const motherSpliceStart = game.indexOf("GC_EVENT_DEFS.splice(5,0,['mothers'");
+assert.notEqual(motherSpliceStart, -1, 'Mother’s Day event splice is missing');
+const motherArrayStart = game.indexOf("['mothers'", motherSpliceStart);
+const motherArrayEnd = game.indexOf('])', motherArrayStart) + 1;
+const motherDefinition = vm.runInNewContext('(' + game.slice(motherArrayStart, motherArrayEnd) + ')');
 const events = baseEvents.slice();
 events.splice(5, 0, motherDefinition);
 const achievements = literalArray('GC_ACHIEVEMENT_NAMES');
