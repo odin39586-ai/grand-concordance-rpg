@@ -151,10 +151,14 @@ test('human account can enter the game, study, complete an event, use the shop, 
   await page.evaluate(() => {
     state.stats.wins = 1;
     gcClaimAchievement(89);
+  });
+  await page.evaluate(async () => { await renderProfile(); });
+  await expect(page.locator('#profileAchievements')).toContainText('Tactical Mind');
+  await page.locator('#mainNav [data-view="quests"]').click();
+  await page.evaluate(() => {
     state.storyTierProgress.eclipse = { chapters: [], completed: true };
     gcRenderEndgame();
   });
-  await expect(page.locator('#profileAchievements')).toContainText('Tactical Mind');
   await expect(page.locator('#gc-endgame-panel')).toContainText('Peacekeeper Dispatches');
   await page.locator('#gc-endgame-panel [data-endgame-id]').first().click();
   expect(await page.evaluate(() => state.endgameDispatchCount)).toBe(1);
