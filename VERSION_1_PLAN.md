@@ -115,7 +115,7 @@ Implemented together on the combined Stage 6–8 branch:
 **Implementation notes:** Event dates use the United States calendar conventions for movable dates (Easter, Father's Day, Labor Day, and Thanksgiving). The annual event schedule includes the founder's day on May 17 and the August 1 No Fighting Day. Event missions are one-time per recurrence; the difficulty choice is retained for that event year.
 
 
-**Deferred online feature:** cross-server world-event matchmaking with a hard ten-player server cap remains a dedicated multiplayer-backend task; the annual calendar and per-player event progression are implemented here.
+**Final-scope branch addition:** cross-server annual-event rooms now use D1-backed matchmaking and a database-enforced ten-player cap; live concurrent-account verification remains required after Worker deployment.
 
 
 ## Stage 9 — Administration and moderation
@@ -165,10 +165,10 @@ A Playwright headless Chromium suite has been added to GitHub Actions. It uses a
 
 ## Remaining scope gaps identified by the full audit
 
-- The playable final battle at Glaciera against all enemy types is not implemented. Current Eclipse completion unlocks Peacekeeper Dispatches without a separate final battle.
-- Cross-server world-event alliances and the ten-player cap remain deferred to multiplayer-backend work.
-- Profile pictures, profile borders, and clan customization are not implemented.
-- Power rating, world rank, and branch rank remain explicitly labelled placeholders; no leaderboard service exists.
+- The Glaciera five-wave final battle is now implemented on the final-scope branch; it gates Eclipse completion and Peacekeeper Dispatches, pending browser and live integration verification.
+- Cross-server event alliances and the ten-player cap are implemented on the final-scope branch; production concurrency verification remains outstanding.
+- Profile avatar/frame cosmetics and clan tag, motto, and color customization are implemented on the final-scope branch.
+- Power rating and D1-backed world/branch leaderboards are implemented on the final-scope branch; rankings require live multi-account validation.
 - Real account-deletion email delivery still requires Cloudflare Worker configuration for `RESEND_API_KEY` and a verified `MAIL_FROM` sender.
 - Production integration with real Worker/D1 accounts must still be checked separately from the mocked browser suite.
 
