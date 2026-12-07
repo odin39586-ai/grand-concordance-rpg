@@ -188,3 +188,8 @@ Do not paste API credentials into source files, GitHub commits, or chat. In the 
 - RESEND_API_KEY: the API key created in the Resend account.
 - MAIL_FROM: a sender address/domain verified in Resend (for example, a verified Grand Concordance sender).
 After saving both secrets, deploy the Worker and test the request/verify flow with a disposable account. The application deliberately returns a configuration error when either secret is absent.
+
+### Deploy the updated account service to the intended Worker
+The repository's production Worker configuration is worker/wrangler.toml and explicitly names gc-rpg (the API used by the game). From the repository root, after authenticating Wrangler to the correct Cloudflare account, deploy with:
+`npx wrangler deploy --config worker/wrangler.toml`
+Do not deploy the separate legacy Worker named grand-concordance-rpg; the current production API hostname is gc-rpg.grandconcordance.workers.dev. The repository's Cloudflare build check has reported against that legacy script name, so verify the target shown by Wrangler before confirming deployment.
