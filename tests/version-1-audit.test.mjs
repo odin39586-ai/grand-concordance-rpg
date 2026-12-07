@@ -65,6 +65,12 @@ const events = baseEvents.slice();
 events.splice(5, 0, motherDefinition);
 const achievements = literalArray('GC_ACHIEVEMENT_NAMES');
 const tiers = literalArray('GC_STORY_TIERS');
+const gear = literalArray('GC_GEAR');
+for (const species of ['Human','Dragon','Griffon','Wolf','Phoenix','Fox','Feline']) {
+  assert.ok(gear.some(item => item.species.includes(species)), 'Missing equipment for ' + species);
+}
+assert.ok(game.includes('String(rawSpecies).charAt(0).toUpperCase()+String(rawSpecies).slice(1).toLowerCase()'), 'Shop must normalize lowercase species IDs before matching equipment');
+assert.ok(game.includes("String(state.character.species||state.character.race||'Human').charAt(0).toUpperCase()"), 'Gear purchases must normalize species IDs');
 assert.equal(events.length, 13, 'Runtime annual calendar must contain exactly 13 events');
 assert.equal(events.filter(x => x[0] === 'mothers').length, 1, 'Mother’s Day must appear exactly once');
 assert.equal(achievements.length, 100, 'Achievement ledger must contain 100 categories');
