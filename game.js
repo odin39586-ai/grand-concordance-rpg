@@ -685,3 +685,5 @@ gcCompleteEvent=function(key){
  state.activity.unshift('Completed annual event: '+active.def[1]+'.');saveState();gcRenderEvents();gcRenderAchievements();gcRenderEconomy();renderInventory();toast('Event rewards claimed!');
 };
 gcEnsureState();
+
+gcRenderPanels();
