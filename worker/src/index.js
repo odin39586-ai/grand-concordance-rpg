@@ -210,7 +210,9 @@ export default {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const body=await request.json(),eventId=String(body.eventId||"");
-    const [eventSlug,eventYear]=eventId.split("-");\n    const yearNumber=Number(eventYear),currentYear=new Date().getUTCFullYear();\n    if(!/^[a-z][a-z0-9_]{0,30}$/i.test(eventSlug||"")||!/^\\d{4}$/.test(eventYear||"")||yearNumber<currentYear-1||yearNumber>currentYear+1)return json({error:"Invalid event identifier."},400,headers);
+    const [eventSlug,eventYear]=eventId.split("-");
+    const yearNumber=Number(eventYear),currentYear=new Date().getUTCFullYear();
+    if(!/^[a-z][a-z0-9_]{0,30}$/i.test(eventSlug||"")||!/^\d{4}$/.test(eventYear||"")||yearNumber<currentYear-1||yearNumber>currentYear+1)return json({error:"Invalid event identifier."},400,headers);
     const existing=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE event_id=? AND user_id=?").bind(eventId,user.id).first();
     if(existing){
       const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM world_event_members WHERE room_id=?").bind(existing.room_id).first();
@@ -226,7 +228,10 @@ export default {
     }
     if(!roomId){
       roomId=crypto.randomUUID();
-      await env.DB.batch([\n        env.DB.prepare("INSERT INTO world_event_rooms (id,event_id,created_at) VALUES (?,?,?)").bind(roomId,eventId,Date.now()),\n        env.DB.prepare("INSERT INTO world_event_members (room_id,event_id,user_id,joined_at) VALUES (?,?,?,?)").bind(roomId,eventId,user.id,Date.now())\n      ]);
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO world_event_rooms (id,event_id,created_at) VALUES (?,?,?)").bind(roomId,eventId,Date.now()),
+        env.DB.prepare("INSERT INTO world_event_members (room_id,event_id,user_id,joined_at) VALUES (?,?,?,?)").bind(roomId,eventId,user.id,Date.now())
+      ]);
     }
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM world_event_members WHERE room_id=?").bind(roomId).first();
     return json({ok:true,roomId,playerCount:count?.n||1,capacity:10},200,headers);
