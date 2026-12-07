@@ -743,11 +743,13 @@ function gcRenderEndgame(){
  const unlocked=!!(state.storyTierProgress&&state.storyTierProgress.eclipse&&state.storyTierProgress.eclipse.completed);
  if(!unlocked){root.innerHTML='<div class="eyebrow">AFTER THE FINAL CHRONICLE</div><h3>The Concordance Endgame</h3><p class="muted">Complete all seven chapters of the Eclipse Chronicle to unlock repeatable Peacekeeper Dispatches and legendary relics.</p><span class="pill">Locked · Final story tier required</span>';return}
  const today=gcLocalDay();
- root.innerHTML='<div class="eyebrow">THE WAR IS OVER · THE WORK CONTINUES</div><h3>Peacekeeper Dispatches</h3><p class="muted">The seven realms are at peace, but protecting that peace is an ongoing duty. Each dispatch can be completed once per day and awards coins, Merit Marks, and a unique legendary relic the first time.</p><div class="gc-endgame-grid">'+GC_ENDGAME_DISPATCHES.map(m=>{
+ const cards=GC_ENDGAME_DISPATCHES.map(m=>{
   const records=Array.isArray(state.endgameRecords[m.id])?state.endgameRecords[m.id]:[];
   const done=records.includes(today),owns=(state.endgameRelics||[]).includes(m.relic);
-  return '<article class="gc-endgame-card"><span>'+m.icon+'</span><div><strong>'+m.title+'</strong><p>'+m.desc+'</p><small>'+(done?'Completed today':owns?'Relic secured · daily dispatch available':'Legendary relic: '+m.relic)+'</small></div><button class="button '+(!done?'button-gold':'')+'" '+(done?'disabled':'')+' onclick="gcCompleteEndgameDispatch(\\''+m.id+'\\')">'+(done?'Complete':'Resolve dispatch')+'</button></article>'
- }).join('')+'</div><div class="gc-wallet"><strong>Dispatches completed: '+(Number(state.endgameDispatchCount)||0)+'</strong><strong>Rare seals: '+state.rareCoins+'</strong></div>';
+  return '<article class="gc-endgame-card"><span>'+m.icon+'</span><div><strong>'+m.title+'</strong><p>'+m.desc+'</p><small>'+(done?'Completed today':owns?'Relic secured · daily dispatch available':'Legendary relic: '+m.relic)+'</small></div><button type="button" class="button '+(!done?'button-gold':'')+'" data-endgame-id="'+m.id+'" '+(done?'disabled':'')+'>'+(done?'Complete':'Resolve dispatch')+'</button></article>';
+ }).join('');
+ root.innerHTML='<div class="eyebrow">THE WAR IS OVER · THE WORK CONTINUES</div><h3>Peacekeeper Dispatches</h3><p class="muted">The seven realms are at peace, but protecting that peace is an ongoing duty. Each dispatch can be completed once per day and awards coins, Merit Marks, and a unique legendary relic the first time.</p><div class="gc-endgame-grid">'+cards+'</div><div class="gc-wallet"><strong>Dispatches completed: '+(Number(state.endgameDispatchCount)||0)+'</strong><strong>Rare seals: '+state.rareCoins+'</strong></div>';
+ root.querySelectorAll('[data-endgame-id]').forEach(button=>button.addEventListener('click',()=>gcCompleteEndgameDispatch(button.dataset.endgameId)));
 }
 function gcCompleteEndgameDispatch(id){
  const mission=GC_ENDGAME_DISPATCHES.find(x=>x.id===id),unlocked=!!(state.storyTierProgress&&state.storyTierProgress.eclipse&&state.storyTierProgress.eclipse.completed);
