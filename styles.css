@@ -85,3 +85,32 @@ body[data-gc-season="spring"] .hero-banner{box-shadow:inset 0 0 0 1px #6b966b55}
 body.gc-event-active .hero-banner{box-shadow:inset 0 0 0 2px #d8b56b88,0 0 28px #d8b56b22}body.gc-event-active .topbar{border-bottom-color:#b99a5d}
 
 .gc-calendar-event{padding:14px 0;border-top:1px solid var(--line)}.gc-calendar-event:first-of-type{border-top:0}.gc-calendar-event .gc-event-banner{margin:8px 0}
+
+
+/* Version 1 Stage 9 · Staff identity and moderation console */
+.gc-role-admin{background:linear-gradient(120deg,#765c2e,#c7a363)!important;color:#17130b!important;border-color:#e3c783!important}
+.gc-role-moderator{background:#234e5a!important;color:#b9f1e6!important;border-color:#5ba99d!important}
+.gc-role-player{background:#26364a!important;color:#cbd5e1!important}
+.gc-role-line{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.gc-role-badge{display:inline-block;padding:5px 9px;border:1px solid #8b754d;border-radius:20px;color:var(--gold2);font-size:9px;font-weight:800;letter-spacing:.12em}
+.gc-staff-list{margin-top:18px}.gc-staff-list h3{font:500 17px Cinzel,serif}
+.gc-staff-table{display:grid;gap:8px;margin-top:12px}
+.gc-staff-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#172538}
+.gc-staff-row>div:first-child{min-width:120px}.gc-staff-row strong,.gc-staff-row small{display:block}.gc-staff-row small{font-size:9px;color:var(--muted);margin-top:5px;line-height:1.5}
+.gc-staff-actions{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}.gc-staff-actions .button{padding:7px 9px;font-size:9px}
+.gc-presentation-controls{display:flex;align-items:center;gap:6px}.gc-control-button{font-size:9px;padding:8px 10px;white-space:nowrap}
+.gc-endgame-panel{margin:16px 0;padding:20px}.gc-endgame-panel h3{font:500 19px Cinzel,serif;margin:5px 0 8px}.gc-endgame-panel>p{font-size:11px;line-height:1.65;color:var(--muted)}
+.gc-endgame-grid{display:grid;gap:9px;margin-top:14px}.gc-endgame-card{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:8px;background:#172538}.gc-endgame-card>span{font-size:25px;color:var(--gold2)}.gc-endgame-card strong{font:500 12px Cinzel,serif}.gc-endgame-card p{font-size:10px;line-height:1.5;color:var(--muted);margin:5px 0}.gc-endgame-card small{font-size:9px;color:var(--gold2)}
+/* Version 1 Stage 10 · optional ambient audio and restrained screen effects */
+.gc-control-button,.button,.nav-item,.panel{transition:transform .22s ease,border-color .22s ease,filter .22s ease,box-shadow .22s ease}
+body:not(.gc-effects-off) .button:hover,body:not(.gc-effects-off) .nav-item:hover{transform:translateY(-1px)}
+body:not(.gc-effects-off) .panel{animation:gcPanelArrive .42s ease both}
+body:not(.gc-effects-off) .hero-banner{position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px #d9b87533,0 12px 36px #02071122}
+body:not(.gc-effects-off) .hero-banner:after{content:"";position:absolute;inset:-40%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#ffffff0a 50%,transparent 58%);transform:translateX(-45%);animation:gcBannerGleam 12s ease-in-out infinite}
+.view.active{animation:gcViewArrive .28s ease both}
+@keyframes gcPanelArrive{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gcViewArrive{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gcBannerGleam{0%,70%,100%{transform:translateX(-45%)}85%{transform:translateX(45%)}}
+body.gc-effects-off *,body.gc-effects-off *:before,body.gc-effects-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:700px){.gc-presentation-controls{gap:3px}.gc-control-button{padding:7px 6px;font-size:8px}.gc-staff-row{align-items:flex-start;flex-direction:column}.gc-staff-actions{justify-content:flex-start}.gc-endgame-card{grid-template-columns:26px 1fr}.gc-endgame-card button{grid-column:2;justify-self:start}}
