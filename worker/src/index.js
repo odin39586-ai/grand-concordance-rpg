@@ -85,8 +85,8 @@ export default {
    if (url.pathname === "/api/admin/users" && request.method === "GET") {
     const actor = await staffUser(request,env);
     if (!actor) return json({error:"Staff permission required."},403,headers);
-    const rows = await env.DB.prepare("SELECT users.username, users.created_at, COALESCE(user_roles.role,'player') AS stored_role, player_presence.last_seen, account_bans.reason AS ban_reason FROM users LEFT JOIN user_roles ON user_roles.user_id=users.id LEFT JOIN player_presence ON player_presence.user_id=users.id LEFT JOIN account_bans ON account_bans.user_id=users.id ORDER BY users.created_at DESC LIMIT 200").all();
-    const users = (rows.results || []).map(row => ({username:row.username,createdAt:row.created_at,role:row.username && row.username.toLowerCase()===(env.ADMIN_USERNAME||"").toLowerCase() ? "admin" : row.stored_role,lastSeen:row.last_seen||null,banned:Boolean(row.ban_reason),banReason:row.ban_reason||null,active:Boolean(row.last_seen && Date.now()-row.last_seen<1800000)}));
+    const rows = await env.DB.prepare("SELECT users.username, users.email, users.created_at, COALESCE(user_roles.role,'player') AS stored_role, player_presence.last_seen, account_bans.reason AS ban_reason FROM users LEFT JOIN user_roles ON user_roles.user_id=users.id LEFT JOIN player_presence ON player_presence.user_id=users.id LEFT JOIN account_bans ON account_bans.user_id=users.id ORDER BY users.created_at DESC LIMIT 200").all();
+    const users = (rows.results || []).map(row => ({username:row.username,createdAt:row.created_at,role:(row.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase() && env.ADMIN_EMAIL ? "admin" : row.stored_role,lastSeen:row.last_seen||null,banned:Boolean(row.ban_reason),banReason:row.ban_reason||null,active:Boolean(row.last_seen && Date.now()-row.last_seen<1800000)}));
     return json({users},200,headers);
    }
    if (url.pathname === "/api/admin/role" && request.method === "POST") {
@@ -112,7 +112,7 @@ export default {
     const target = await env.DB.prepare("SELECT id,email FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
     if (!target) return json({error:"Player not found."},404,headers);
     const targetRole = await accountRole(target,env);
-    if (targetRole !== "player" || (actor.role === "moderator" && targetRole !== "player")) return json({error:"You cannot ban this staff account."},403,headers);
+    if ((target.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase() || (actor.role === "moderator" && targetRole !== "player")) return json({error:"You cannot ban this staff account."},403,headers);
     await env.DB.prepare("INSERT INTO account_bans (user_id,reason,banned_by,created_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET reason=excluded.reason,banned_by=excluded.banned_by,created_at=excluded.created_at").bind(target.id,reason,actor.id,Date.now()).run();
     await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
     return json({ok:true,username},200,headers);
