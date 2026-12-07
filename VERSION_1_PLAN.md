@@ -171,3 +171,14 @@ A Playwright headless Chromium suite has been added to GitHub Actions. It uses a
 - Power rating, world rank, and branch rank remain explicitly labelled placeholders; no leaderboard service exists.
 - Real account-deletion email delivery still requires Cloudflare Worker configuration for `RESEND_API_KEY` and a verified `MAIL_FROM` sender.
 - Production integration with real Worker/D1 accounts must still be checked separately from the mocked browser suite.
+
+## Final Version 1 scope implementation (in progress)
+The final-scope branch adds the previously identified missing systems:
+- Glaciera final battle: five consecutive enemy forces; the Eclipse Chronicle's seventh chapter and Peacekeeper Dispatches are gated on a recorded victory.
+- Cross-server annual-event alliances: shared D1 event rooms with a hard ten-player capacity, join/leave endpoints, and a roster display.
+- Profile cosmetics: selectable avatar insignia and profile-frame colors, saved in player data.
+- Clan customization: clan tag, motto, and accent color.
+- Power score and leaderboards: deterministic service-power calculation and D1-backed world/branch rank positions for accounts with online saves.
+- Account deletion email: the existing Resend verification flow remains in place; production delivery still requires Worker secrets RESEND_API_KEY and MAIL_FROM (a verified sender).
+
+These additions are developed on version-1-final-scope; they are not production-live until reviewed, merged, and separately deployed to the Pages frontend and Cloudflare Worker. Browser tests mock the account API and do not certify real D1, Resend, or concurrent multiplayer operation.
