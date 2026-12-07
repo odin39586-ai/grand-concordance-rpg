@@ -31,7 +31,7 @@ async function staffUser(request, env) {
 async function sessionUser(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
   if (!token) return null;
-  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id undefined").bind(await hashToken(token),Date.now()).first();
+  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS (SELECT 1 FROM account_bans WHERE account_bans.user_id=users.id)").bind(await hashToken(token),Date.now()).first();
   return row || null;
 }
 export default {
