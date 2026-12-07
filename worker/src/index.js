@@ -12,10 +12,26 @@ async function passwordHash(password, salt) {
   const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),iterations:100000,hash:"SHA-256"},material,256);
   return b64(bits);
 }
+async function ensureExpansionTables(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS player_presence (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_seen INTEGER NOT NULL)").run();
+}
+async function accountRole(user, env) {
+  if ((user.email || "").toLowerCase() === (env.ADMIN_EMAIL || "").toLowerCase() && env.ADMIN_EMAIL) return "admin";
+  const row = await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(user.id).first();
+  return row?.role || "player";
+}
+async function staffUser(request, env) {
+  const user = await sessionUser(request, env);
+  if (!user) return null;
+  const role = await accountRole(user, env);
+  return role === "admin" || role === "moderator" ? {...user, role} : null;
+}
 async function sessionUser(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
   if (!token) return null;
-  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>?").bind(await hashToken(token),Date.now()).first();
+  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id undefined").bind(await hashToken(token),Date.now()).first();
   return row || null;
 }
 export default {
@@ -25,6 +41,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
   const url = new URL(request.url);
   try {
+   if (url.pathname.startsWith('/api/')) await ensureExpansionTables(env);
    if (url.pathname === "/api/health" && request.method === "GET") return json({ok:true,service:"Grand Concordance account service"},200,headers);
    if (url.pathname === "/api/register" && request.method === "POST") {
     const body = await request.json();
@@ -56,7 +73,59 @@ export default {
    }
    if (url.pathname === "/api/me" && request.method === "GET") {
     const user = await sessionUser(request,env);
-    return user ? json({user},200,headers) : json({error:"Your session has expired. Please sign in again."},401,headers);
+    return user ? json({user:{...user,role:await accountRole(user,env)}},200,headers) : json({error:"Your session has expired or the account is restricted. Please sign in again."},401,headers);
+   }
+   if (url.pathname === "/api/presence" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO player_presence (user_id,last_seen) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen").bind(user.id,now).run();
+    return json({ok:true,lastSeen:now},200,headers);
+   }
+   if (url.pathname === "/api/admin/users" && request.method === "GET") {
+    const actor = await staffUser(request,env);
+    if (!actor) return json({error:"Staff permission required."},403,headers);
+    const rows = await env.DB.prepare("SELECT users.username, users.created_at, COALESCE(user_roles.role,'player') AS stored_role, player_presence.last_seen, account_bans.reason AS ban_reason FROM users LEFT JOIN user_roles ON user_roles.user_id=users.id LEFT JOIN player_presence ON player_presence.user_id=users.id LEFT JOIN account_bans ON account_bans.user_id=users.id ORDER BY users.created_at DESC LIMIT 200").all();
+    const users = (rows.results || []).map(row => ({username:row.username,createdAt:row.created_at,role:row.username && row.username.toLowerCase()===(env.ADMIN_USERNAME||"").toLowerCase() ? "admin" : row.stored_role,lastSeen:row.last_seen||null,banned:Boolean(row.ban_reason),banReason:row.ban_reason||null,active:Boolean(row.last_seen && Date.now()-row.last_seen<1800000)}));
+    return json({users},200,headers);
+   }
+   if (url.pathname === "/api/admin/role" && request.method === "POST") {
+    const actor = await sessionUser(request,env);
+    if (!actor || await accountRole(actor,env) !== "admin") return json({error:"Only the administrator can assign moderator roles."},403,headers);
+    const body = await request.json();
+    const username = String(body.username||"").trim();
+    const role = String(body.role||"");
+    if (!username || !["moderator","player"].includes(role)) return json({error:"Provide a username and role of moderator or player."},400,headers);
+    const target = await env.DB.prepare("SELECT id,email FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if (!target) return json({error:"Player not found."},404,headers);
+    if ((target.email||"").toLowerCase()===(env.ADMIN_EMAIL||"").toLowerCase()) return json({error:"The administrator role cannot be changed."},403,headers);
+    if (role === "moderator") await env.DB.prepare("INSERT INTO user_roles (user_id,role,granted_by,created_at) VALUES (?,'moderator',?,?) ON CONFLICT(user_id) DO UPDATE SET role='moderator',granted_by=excluded.granted_by,created_at=excluded.created_at").bind(target.id,actor.id,Date.now()).run();
+    else await env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(target.id).run();
+    return json({ok:true,username,role},200,headers);
+   }
+   if (url.pathname === "/api/admin/ban" && request.method === "POST") {
+    const actor = await staffUser(request,env);
+    if (!actor) return json({error:"Staff permission required."},403,headers);
+    const body = await request.json();
+    const username = String(body.username||"").trim();
+    const reason = String(body.reason||"Violation of game rules").trim().slice(0,500);
+    const target = await env.DB.prepare("SELECT id,email FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if (!target) return json({error:"Player not found."},404,headers);
+    const targetRole = await accountRole(target,env);
+    if (targetRole !== "player" || (actor.role === "moderator" && targetRole !== "player")) return json({error:"You cannot ban this staff account."},403,headers);
+    await env.DB.prepare("INSERT INTO account_bans (user_id,reason,banned_by,created_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET reason=excluded.reason,banned_by=excluded.banned_by,created_at=excluded.created_at").bind(target.id,reason,actor.id,Date.now()).run();
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+    return json({ok:true,username},200,headers);
+   }
+   if (url.pathname === "/api/admin/unban" && request.method === "POST") {
+    const actor = await staffUser(request,env);
+    if (!actor) return json({error:"Staff permission required."},403,headers);
+    const body = await request.json();
+    const username = String(body.username||"").trim();
+    const target = await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if (!target) return json({error:"Player not found."},404,headers);
+    await env.DB.prepare("DELETE FROM account_bans WHERE user_id=?").bind(target.id).run();
+    return json({ok:true,username},200,headers);
    }
    if (url.pathname === "/api/save" && request.method === "GET") {
     const user = await sessionUser(request,env);
@@ -71,6 +140,11 @@ export default {
     if (!body || !body.save || typeof body.save !== "object" || Array.isArray(body.save)) return json({error:"Invalid save data."},400,headers);
     const saveJson = JSON.stringify(body.save);
     if (saveJson.length > 250000) return json({error:"Save data is too large."},413,headers);
+    const character = body.save.character || {};
+    if (character.rank !== undefined && (!Number.isInteger(Number(character.rank)) || Number(character.rank)<1 || Number(character.rank)>50)) return json({error:"Invalid rank value."},400,headers);
+    if (character.merit !== undefined && (!Number.isFinite(Number(character.merit)) || Number(character.merit)<0 || Number(character.merit)>1000000)) return json({error:"Invalid Merit Marks value."},400,headers);
+    if (Array.isArray(body.save.inventory) && body.save.inventory.length>500) return json({error:"Inventory limit exceeded."},400,headers);
+    if (Array.isArray(body.save.completed) && body.save.completed.length>1000) return json({error:"Mission record limit exceeded."},400,headers);
     const now = Date.now();
     await env.DB.prepare("INSERT INTO player_saves (user_id,save_json,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET save_json=excluded.save_json, updated_at=excluded.updated_at").bind(user.id,saveJson,now).run();
     return json({ok:true,updatedAt:now},200,headers);
