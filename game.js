@@ -687,3 +687,44 @@ gcCompleteEvent=function(key){
 gcEnsureState();
 
 gcRenderPanels();
+
+
+/* Stage 6/8 refinements: tactical hard-mode encounters and rare-seal discounts */
+const gcBasePlayerAction=playerAction;
+playerAction=function(action){
+ const previousLog=battle&&battle.log?battle.log.length:0;
+ gcBasePlayerAction(action);
+ if(state.storyTier==='eclipse'&&battle&&!battle.over&&battle.log.length>previousLog){
+  battle.turn=(battle.turn||0)+1;
+  if(battle.turn%3===0){
+   const tacticalDamage=18;battle.playerHp=Math.max(0,battle.playerHp-tacticalDamage);
+   battle.log.push('The construct executes a coordinated feint for '+tacticalDamage+' additional damage.');
+   state.health=battle.playerHp;
+   if(battle.playerHp<=0){battle.over=true;battle.log.push('You are forced to withdraw from the tactical encounter.')}
+   saveState();renderCombat();
+  }
+ }
+};
+const gcBaseRenderEconomy=gcRenderEconomy;
+gcRenderEconomy=function(){
+ gcBaseRenderEconomy();
+ const root=document.getElementById('gc-shop-content');if(!root)return;
+ root.querySelectorAll('[data-gear-discount]').forEach(x=>x.remove());
+ root.querySelectorAll('.gc-shop-item').forEach(card=>{
+  const button=card.querySelector('button[onclick^="gcBuyGear"]');if(!button||button.disabled||state.rareCoins<1)return;
+  const match=button.getAttribute('onclick').match(/gcBuyGear\('([^']+)'\)/);if(!match)return;
+  const id=match[1],item=GC_GEAR.find(x=>x.id===id);if(!item)return;
+  const discount=document.createElement('button');discount.className='button';discount.dataset.gearDiscount='1';discount.textContent='Use 1 rare seal · 25% off';discount.onclick=()=>gcBuyGearDiscount(id);
+  card.appendChild(discount);
+ });
+};
+function gcBuyGearDiscount(id){
+ const item=GC_GEAR.find(x=>x.id===id);if(!item||state.inventory.some(x=>x.gearId===id))return;
+ const species=state.character.species||state.character.race||'Human';
+ if(!item.species.includes(species)){toast('This equipment is not compatible with your species.');return}
+ const discounted=Math.ceil(item.cost*.75);
+ if(state.rareCoins<item.rare+1||state.coins<discounted){toast('You need '+discounted+' coins and '+(item.rare+1)+' rare seals for the discounted purchase.');return}
+ state.coins-=discounted;state.rareCoins-=item.rare+1;
+ state.inventory.push({name:item.name,type:item.slot,slot:item.slot,rarity:item.rarity,icon:item.icon,desc:item.desc,gearId:item.id});
+ saveState();gcRenderEconomy();renderInventory();toast('Purchased '+item.name+' with a rare-seal discount.');
+}
