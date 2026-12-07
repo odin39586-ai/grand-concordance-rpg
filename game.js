@@ -728,3 +728,154 @@ function gcBuyGearDiscount(id){
  state.inventory.push({name:item.name,type:item.slot,slot:item.slot,rarity:item.rarity,icon:item.icon,desc:item.desc,gearId:item.id});
  saveState();gcRenderEconomy();renderInventory();toast('Purchased '+item.name+' with a rare-seal discount.');
 }
+
+
+/* VERSION 1 STAGES 9–10: secure moderation, presentation, and endgame */
+const GC_ENDGAME_DISPATCHES=[
+ {id:'peacekeepers',title:'The Peacekeeper Patrol',icon:'✧',desc:'Escort envoys through a newly reopened trade corridor.',relic:'Concordant Peace Sigil'},
+ {id:'relicwatch',title:'The Relic Watch',icon:'◇',desc:'Secure an unstable relic before its power disturbs the realms.',relic:'Eternal Watchstone'},
+ {id:'lastembers',title:'The Last Embers',icon:'♨',desc:'Resolve a final enemy remnant without breaking the new peace.',relic:'Ember of Reconciliation'}
+];
+function gcLocalDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function gcRenderEndgame(){
+ const root=document.getElementById('gc-endgame-panel');if(!root)return;
+ state.endgameRecords=state.endgameRecords||{};
+ const unlocked=!!(state.storyTierProgress&&state.storyTierProgress.eclipse&&state.storyTierProgress.eclipse.completed);
+ if(!unlocked){root.innerHTML='<div class="eyebrow">AFTER THE FINAL CHRONICLE</div><h3>The Concordance Endgame</h3><p class="muted">Complete all seven chapters of the Eclipse Chronicle to unlock repeatable Peacekeeper Dispatches and legendary relics.</p><span class="pill">Locked · Final story tier required</span>';return}
+ const today=gcLocalDay();
+ root.innerHTML='<div class="eyebrow">THE WAR IS OVER · THE WORK CONTINUES</div><h3>Peacekeeper Dispatches</h3><p class="muted">The seven realms are at peace, but protecting that peace is an ongoing duty. Each dispatch can be completed once per day and awards coins, Merit Marks, and a unique legendary relic the first time.</p><div class="gc-endgame-grid">'+GC_ENDGAME_DISPATCHES.map(m=>{
+  const records=Array.isArray(state.endgameRecords[m.id])?state.endgameRecords[m.id]:[];
+  const done=records.includes(today),owns=(state.endgameRelics||[]).includes(m.relic);
+  return '<article class="gc-endgame-card"><span>'+m.icon+'</span><div><strong>'+m.title+'</strong><p>'+m.desc+'</p><small>'+(done?'Completed today':owns?'Relic secured · daily dispatch available':'Legendary relic: '+m.relic)+'</small></div><button class="button '+(!done?'button-gold':'')+'" '+(done?'disabled':'')+' onclick="gcCompleteEndgameDispatch(\\''+m.id+'\\')">'+(done?'Complete':'Resolve dispatch')+'</button></article>'
+ }).join('')+'</div><div class="gc-wallet"><strong>Dispatches completed: '+(Number(state.endgameDispatchCount)||0)+'</strong><strong>Rare seals: '+state.rareCoins+'</strong></div>';
+}
+function gcCompleteEndgameDispatch(id){
+ const mission=GC_ENDGAME_DISPATCHES.find(x=>x.id===id),unlocked=!!(state.storyTierProgress&&state.storyTierProgress.eclipse&&state.storyTierProgress.eclipse.completed);
+ if(!mission||!unlocked){toast('Complete the Eclipse Chronicle before taking endgame dispatches.');return}
+ state.endgameRecords=state.endgameRecords||{};
+ const today=gcLocalDay(),records=Array.isArray(state.endgameRecords[id])?state.endgameRecords[id]:[];
+ if(records.includes(today)){toast('This dispatch has already been completed today.');return}
+ records.push(today);state.endgameRecords[id]=records.slice(-90);
+ state.endgameDispatchCount=(Number(state.endgameDispatchCount)||0)+1;
+ state.character.merit=(Number(state.character.merit)||0)+25;state.coins=(Number(state.coins)||0)+180;
+ state.endgameRelics=Array.isArray(state.endgameRelics)?state.endgameRelics:[];
+ if(!state.endgameRelics.includes(mission.relic)){
+  state.endgameRelics.push(mission.relic);
+  state.inventory.push({name:mission.relic,type:'Collectible',rarity:'Legendary',icon:mission.icon,desc:'A legendary symbol of the peace secured across the Seven Realms.'});
+ }
+ if(state.endgameDispatchCount%3===0)state.rareCoins=(Number(state.rareCoins)||0)+1;
+ state.activity.unshift('Completed endgame dispatch: '+mission.title+'.');
+ saveState();gcRenderEndgame();gcRenderEconomy();renderInventory();renderDashboard();
+ toast('Dispatch resolved! +180 coins, +25 Merit'+(state.endgameDispatchCount%3===0?' and 1 rare seal.':'.'));
+}
+const gcBaseAddPanelsV10=gcAddPanels;
+gcAddPanels=function(){
+ gcBaseAddPanelsV10();
+ const quests=document.getElementById('view-quests');
+ if(quests&&!document.getElementById('gc-endgame-panel'))quests.insertAdjacentHTML('beforeend','<section class="panel gc-endgame-panel" id="gc-endgame-panel"></section>');
+};
+const gcBaseEnsureStateV10=gcEnsureState;
+gcEnsureState=function(){
+ gcBaseEnsureStateV10();
+ state.presentation=state.presentation||{sound:false,effects:true};
+ if(typeof state.presentation.sound!=='boolean')state.presentation.sound=false;
+ if(typeof state.presentation.effects!=='boolean')state.presentation.effects=true;
+ state.endgameRecords=state.endgameRecords||{};
+ state.endgameRelics=Array.isArray(state.endgameRelics)?state.endgameRelics:[];
+ state.endgameDispatchCount=Math.max(0,Number(state.endgameDispatchCount)||0);
+};
+let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcUiSoundListenerInstalled=false;
+function gcStartAmbientAudio(){
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass){toast('This browser does not support optional game audio.');state.presentation.sound=false;return}
+ if(!gcAudioContext)gcAudioContext=new AudioContextClass();
+ if(gcAudioContext.state==='suspended')gcAudioContext.resume();
+ if(gcAmbientOscillators.length)return;
+ gcAmbientGain=gcAudioContext.createGain();gcAmbientGain.gain.setValueAtTime(.0001,gcAudioContext.currentTime);gcAmbientGain.gain.exponentialRampToValueAtTime(.012,gcAudioContext.currentTime+1.8);gcAmbientGain.connect(gcAudioContext.destination);
+ [110,164.81,220,261.63].forEach((frequency,index)=>{
+  const osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain();
+  osc.type='sine';osc.frequency.value=frequency;gain.gain.value=index===0?.34:.16;
+  osc.connect(gain);gain.connect(gcAmbientGain);osc.start();gcAmbientOscillators.push(osc);
+ });
+}
+function gcStopAmbientAudio(){
+ if(!gcAudioContext||!gcAmbientOscillators.length)return;
+ try{gcAmbientGain.gain.cancelScheduledValues(gcAudioContext.currentTime);gcAmbientGain.gain.setTargetAtTime(.0001,gcAudioContext.currentTime,.12);gcAmbientOscillators.forEach(o=>o.stop(gcAudioContext.currentTime+.5))}catch(e){}
+ gcAmbientOscillators=[];gcAmbientGain=null;
+}
+function gcPlayUiSound(){
+ if(!state.presentation?.sound||!gcAudioContext)return;
+ try{
+  const osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain(),now=gcAudioContext.currentTime;
+  osc.type='sine';osc.frequency.setValueAtTime(587.33,now);osc.frequency.exponentialRampToValueAtTime(783.99,now+.09);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.19);
+  osc.connect(gain);gain.connect(gcAudioContext.destination);osc.start(now);osc.stop(now+.2);
+ }catch(e){}
+}
+function gcToggleAudio(){
+ gcEnsureState();state.presentation.sound=!state.presentation.sound;
+ if(state.presentation.sound)gcStartAmbientAudio();else gcStopAmbientAudio();
+ saveState();gcUpdatePresentationControls();
+}
+function gcToggleEffects(){
+ gcEnsureState();state.presentation.effects=!state.presentation.effects;
+ saveState();gcUpdatePresentationControls();
+}
+function gcUpdatePresentationControls(){
+ const audio=document.getElementById('gc-audio-toggle'),effects=document.getElementById('gc-effects-toggle');
+ if(audio)audio.textContent='Sound: '+(state.presentation.sound?'On':'Off');
+ if(effects)effects.textContent='Effects: '+(state.presentation.effects?'On':'Off');
+ document.body.classList.toggle('gc-effects-off',!state.presentation.effects);
+}
+function gcInstallPresentationControls(){
+ gcEnsureState();
+ const actions=document.querySelector('.top-actions');
+ if(actions&&!document.getElementById('gc-audio-toggle')){
+  const profile=document.getElementById('profileButton');
+  const wrap=document.createElement('div');wrap.className='gc-presentation-controls';
+  wrap.innerHTML='<button type="button" class="button button-quiet gc-control-button" id="gc-audio-toggle" aria-pressed="false">Sound: Off</button><button type="button" class="button button-quiet gc-control-button" id="gc-effects-toggle" aria-pressed="true">Effects: On</button>';
+  actions.insertBefore(wrap,profile||null);
+  wrap.querySelector('#gc-audio-toggle').addEventListener('click',gcToggleAudio);
+  wrap.querySelector('#gc-effects-toggle').addEventListener('click',gcToggleEffects);
+ }
+ gcUpdatePresentationControls();
+ if(!gcUiSoundListenerInstalled){
+  gcUiSoundListenerInstalled=true;
+  document.addEventListener('click',event=>{
+   if(event.target.closest('#gc-audio-toggle,#gc-effects-toggle'))return;
+   if(event.target.closest('button,.nav-item,[data-go]'))gcPlayUiSound();
+  },true);
+ }
+}
+const gcBaseRenderExpansionV10=renderExpansion;
+renderExpansion=function(){
+ gcBaseRenderExpansionV10();
+ gcRenderEndgame();
+ gcInstallPresentationControls();
+};
+async function loadStaffPanel(){
+ const panel=document.getElementById('gc-staff-panel');if(!panel)return;
+ try{
+  const data=await cloudRequest('/api/me'),role=data.user.role||'player';
+  panel.innerHTML='<div class="gc-role-line"><strong>'+escapeHtml(data.user.username)+'</strong><span class="gc-role-badge">'+escapeHtml(role.toUpperCase())+'</span></div><p class="muted">'+(role==='admin'?'Administrator permissions are verified by the account service.':role==='moderator'?'Moderator permissions are limited to kick, ban, timeban, and timeout.':'Standard player account. Staff actions are available only to authorized accounts.')+'</p>';
+  if(role!=='admin'&&role!=='moderator')return;
+  const result=await cloudRequest('/api/admin/users'),rows=result.users||[];
+  panel.insertAdjacentHTML('beforeend','<div class="gc-staff-list"><h3>Player directory</h3><p class="muted">Moderator actions are limited to standard player accounts. Temporary restrictions are enforced by the account service.</p><div class="gc-staff-table">'+rows.map(u=>{
+   const own=u.username.toLowerCase()===String(data.user.username).toLowerCase(),staff=u.role!=='player',canAct=!own&&u.role!=='admin'&&(role==='admin'||!staff);
+   const restriction=u.banned?'BANNED':u.restriction?u.restriction.toUpperCase()+' until '+new Date(u.restrictionExpiresAt).toLocaleString():'';
+   const roleAction=role==='admin'&&!own&&!u.role.includes('admin')?'<button class="button gc-role-action" data-user="'+escapeHtml(u.username)+'" data-role="'+(u.role==='moderator'?'player':'moderator')+'">'+(u.role==='moderator'?'Remove moderator':'Make moderator')+'</button>':'';
+   const controls=canAct?'<button class="button gc-kick" data-user="'+escapeHtml(u.username)+'">Kick</button>'+(u.banned?(role==='admin'?'<button class="button gc-unban" data-user="'+escapeHtml(u.username)+'">Unban</button>':''):'<button class="button gc-ban" data-user="'+escapeHtml(u.username)+'">Ban</button><button class="button gc-timeban" data-user="'+escapeHtml(u.username)+'">Timeban</button><button class="button gc-timeout" data-user="'+escapeHtml(u.username)+'">Timeout</button>')+(u.restriction&&role==='admin'?'<button class="button gc-unban" data-user="'+escapeHtml(u.username)+'">Lift restriction</button>':''):'';
+   return '<div class="gc-staff-row"><div><strong>'+escapeHtml(u.username)+'</strong><small>'+escapeHtml(u.role.toUpperCase())+' · '+(u.active?'Active':'Inactive')+(restriction?' · '+escapeHtml(restriction):'')+'</small></div><div class="gc-staff-actions">'+roleAction+controls+'</div></div>';
+  }).join('')+'</div></div>');
+  panel.querySelectorAll('.gc-role-action').forEach(btn=>btn.onclick=async()=>{try{await cloudRequest('/api/admin/role',{method:'POST',body:JSON.stringify({username:btn.dataset.user,role:btn.dataset.role})});toast('Player role updated.');loadStaffPanel()}catch(e){toast(e.message)}});
+  panel.querySelectorAll('.gc-kick').forEach(btn=>btn.onclick=async()=>{if(!confirm('Disconnect '+btn.dataset.user+' from the game?'))return;try{await cloudRequest('/api/admin/kick',{method:'POST',body:JSON.stringify({username:btn.dataset.user})});toast('Player disconnected.');loadStaffPanel()}catch(e){toast(e.message)}});
+  panel.querySelectorAll('.gc-ban').forEach(btn=>btn.onclick=async()=>{const reason=prompt('Reason for permanent ban:','Violation of game rules');if(reason===null)return;try{await cloudRequest('/api/admin/ban',{method:'POST',body:JSON.stringify({username:btn.dataset.user,reason})});toast('Player permanently banned.');loadStaffPanel()}catch(e){toast(e.message)}});
+  panel.querySelectorAll('.gc-timeban').forEach(btn=>btn.onclick=async()=>{const days=Number(prompt('Timeban duration in days (1–365):','1'));if(!Number.isInteger(days)||days<1||days>365)return;const reason=prompt('Reason for timeban:','Violation of game rules');if(reason===null)return;try{await cloudRequest('/api/admin/timeban',{method:'POST',body:JSON.stringify({username:btn.dataset.user,days,reason})});toast('Timeban applied.');loadStaffPanel()}catch(e){toast(e.message)}});
+  panel.querySelectorAll('.gc-timeout').forEach(btn=>btn.onclick=async()=>{const minutes=Number(prompt('Timeout duration in minutes (1–1440):','10'));if(!Number.isInteger(minutes)||minutes<1||minutes>1440)return;const reason=prompt('Reason for timeout:','Violation of game rules');if(reason===null)return;try{await cloudRequest('/api/admin/timeout',{method:'POST',body:JSON.stringify({username:btn.dataset.user,minutes,reason})});toast('Timeout applied.');loadStaffPanel()}catch(e){toast(e.message)}});
+  panel.querySelectorAll('.gc-unban').forEach(btn=>btn.onclick=async()=>{if(!confirm('Remove the permanent ban or temporary restriction for '+btn.dataset.user+'?'))return;try{await cloudRequest('/api/admin/unban',{method:'POST',body:JSON.stringify({username:btn.dataset.user})});toast('Account restriction lifted.');loadStaffPanel()}catch(e){toast(e.message)}});
+ }catch(e){panel.textContent=e.message||'Sign in again to verify your account permissions.'}
+}
+if(typeof gcAddPanels==='function')gcAddPanels();
+if(typeof gcEnsureState==='function')gcEnsureState();
+if(typeof gcRenderEndgame==='function')gcRenderEndgame();
+if(typeof gcInstallPresentationControls==='function')gcInstallPresentationControls();
