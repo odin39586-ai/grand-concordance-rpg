@@ -8,7 +8,7 @@ HOW TO PLAY
 4. No installation, Base44 account, or payment is required.
 
 SAVING
-The game saves automatically in the browser's local storage when you make progress. Use the Save button in the top-right corner as an extra save. Progress is stored only in this browser on this computer. Clearing browser site data may erase the save. This version has no cloud backup or cross-device sync.
+The game keeps a local backup and, after you sign in, automatically synchronizes your player progress to your account's Cloudflare D1 cloud save. This allows the same account to continue on another device. Cloud saving requires the Worker and D1 database to be deployed and configured.
 
 WHAT IS PLAYABLE IN THIS BUILD
 - Command Hall dashboard and service record
@@ -52,3 +52,10 @@ UPDATE 3 — ONLINE ACCOUNT FOUNDATION
 - Added a Cloudflare D1 schema and Wrangler configuration template.
 - IMPORTANT: The account service is not live until the Worker is deployed and a D1 database is created and bound. Replace the database_id placeholder in worker/wrangler.toml, apply worker/schema.sql, then deploy the Worker. Until then, the game will show the account screen but registration requests will fail.
 - The existing local game save remains on the device for now; cloud save synchronization and the Vanguard Corps entrance examination are separate next implementation steps.
+
+UPDATE 4 — ACCOUNT CLOUD SAVES
+- Added automatic cloud save synchronization after account authentication.
+- Saves are uploaded after gameplay changes with a short debounce and are restored from the account when signing in.
+- Local browser storage remains as a fallback/backup.
+- Added authenticated GET/PUT /api/save endpoints and a player_saves D1 table.
+- Cloud saving is not active until the Cloudflare Worker is deployed and the updated worker/schema.sql is applied to the D1 database.
