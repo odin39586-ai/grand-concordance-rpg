@@ -455,6 +455,7 @@ const GC_EVENT_DEFS=[
  ['april','April Fools’ Dispatch','☻',3,1,'A week of harmless tricks and clever challenges.'],
  ['founder','Founder’s Day','✧',4,17,'Honor the founder of the Concordance, Odin Subia.'],
  ['fathers','Guardians’ Day','🛡',5,21,'Honor fathers and the guardians who protect their families.'],
+ ['mothers','Mothers’ Day Concordance','♡',5,21,'Honor mothers and the care, courage, and guidance they bring to families.'],
  ['independence','Independence Celebration','⚑',6,4,'Celebrate courage, freedom, and unity.'],
  ['peace','No Fighting Day','☮',7,1,'Set aside battles and complete peaceful tasks.'],
  ['labor','Workers’ Concordance','⚒',8,-1,'Recognize the work that keeps the realms strong.'],
@@ -467,7 +468,7 @@ function gcDateForEvent(def,year){
  if(id==='easter'){const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mm=Math.floor((h+l-7*m+114)/31)-1,dd=((h+l-7*m+114)%31)+1;return new Date(year,mm,dd)}
  if(id==='labor'){let x=new Date(year,8,1);while(x.getDay()!==1)x.setDate(x.getDate()+1);return x}
  if(id==='thanksgiving'){let x=new Date(year,10,1),count=0;while(true){if(x.getDay()===4&&++count===4)return x;x.setDate(x.getDate()+1)}}
- if(id==='fathers'){let x=new Date(year,5,1),count=0;while(true){if(x.getDay()===0&&++count===3)return x;x.setDate(x.getDate()+1)}}
+ if(id==='fathers'||id==='mothers'){let x=new Date(year,5,1),count=0;while(true){if(x.getDay()===0&&++count===3)return x;x.setDate(x.getDate()+1)}}
  if(day===-1)return new Date(year,month+1,0);
  return new Date(year,month,day);
 }
@@ -501,8 +502,8 @@ function gcRenderSurvival(){
  const root=document.getElementById('gc-survival-panel');if(!root)return;const hard=state.storyTier==='eclipse';
  root.innerHTML=hard?'<div class="eyebrow">ECLIPSE CHRONICLE SURVIVAL</div><h3>Hunger & field care</h3><p>Keep your character fed and healthy during hard-mode expeditions. Feeding supplies are available from the quartermaster.</p><div class="gc-meter"><span>Hunger</span><strong>'+Math.max(0,Math.round(state.hunger))+'/100</strong></div><div class="gc-meter"><span>Health</span><strong>'+Math.max(0,Math.round(state.health||100))+'/100</strong></div><button class="button button-gold" onclick="gcFeed()">Feed character · 25 coins</button><button class="button" onclick="gcTreat()">Use field medical kit · 35 coins</button>':'<div class="eyebrow">FIELD CONDITION</div><h3>Standard campaign care</h3><p>Hunger and feeding are disabled in this difficulty. Health is restored through ordinary recovery and combat items.</p>';
 }
-function gcFeed(){if(state.storyTier!=='eclipse')return;if(state.coins<25){toast('You need 25 coins for a field ration.');return}state.coins-=25;state.hunger=Math.min(100,state.hunger+45);saveState();gcRenderSurvival();gcRenderEconomy();toast('You have eaten a field ration.')}
-function gcTreat(){if(state.coins<35){toast('You need 35 coins for medical supplies.');return}state.coins-=35;state.health=Math.min(100,(Number(state.health)||100)+35);saveState();gcRenderSurvival();gcRenderEconomy();toast('Health restored.')}
+function gcFeed(){if(state.storyTier!=='eclipse')return;if(state.coins<25){toast('You need 25 coins for a field ration.');return}state.coins-=25;state.hunger=Math.min(100,state.hunger+45);state.achievementCounters=state.achievementCounters||{};state.achievementCounters.feeds=(state.achievementCounters.feeds||0)+1;saveState();gcRenderSurvival();gcRenderEconomy();gcRenderAchievements();toast('You have eaten a field ration.')}
+function gcTreat(){if(state.storyTier!=='eclipse')return;if(state.coins<35){toast('You need 35 coins for medical supplies.');return}state.coins-=35;state.health=Math.min(100,(Number(state.health)||100)+35);state.achievementCounters=state.achievementCounters||{};state.achievementCounters.treatments=(state.achievementCounters.treatments||0)+1;saveState();gcRenderSurvival();gcRenderEconomy();gcRenderAchievements();toast('Health restored.')}
 function gcAchievementNames(){return GC_ACHIEVEMENT_NAMES}
 function gcCounterFor(index){
  const c=state.character,s=state.stats,disc=state.discovered.length,done=state.completed.length+(state.secretCompleted||[]).length,vals=[disc,disc,Math.min(7,gcCapitalCount()),disc,state.secretItems.length,state.secretCompleted.length,state.secretCompleted.length,done,done,done,s.battles,s.battles,s.wins,s.wins,s.battles,s.battles,s.wins,s.wins,s.wins,s.wins,state.inventory.filter(x=>/Armor|Weapon/.test(x.type||x.slot||'')).length,Object.keys(state.equipped||{}).length,state.inventory.filter(x=>x.rarity==='Rare'||x.rarity==='Epic').length,state.secretItems.length,state.pets.length,state.pets.length,state.inventory.length,state.coins,state.coins,state.coins,state.coins,state.rareCoins,!!state.clan?1:0,!!state.clan?1:0,!!state.clan?1:0,1,c.branch?1:0,c.vanguardExamPassed?1:0,c.vanguardExamPassed?1:0,state.studyReviewed?.length||0,state.studyReviewed?.length||0,state.studyPracticeBest||0,gcCapitalCount(),gcCapitalCount(),gcCapitalCount(),state.storyTierProgress.wayfarer?.completed?1:0,state.storyTierProgress.warden?.completed?1:0,state.storyTierProgress.eclipse?.completed?1:0,state.storyTierProgress.eclipse?.completed?1:0,state.eventRecords?Object.keys(state.eventRecords).length:0,state.eventRecords?Object.keys(state.eventRecords).length:0,state.eventRecords?Object.keys(state.eventRecords).length:0,state.inventory.filter(x=>x.eventItem).length,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1];
@@ -633,7 +634,7 @@ gcRenderEconomy=function(){
  gcOldRenderEconomy();
  const root=document.getElementById('gc-shop-content');if(!root||root.querySelector('#gc-trade-seal'))return;
  const trade=document.createElement('div');trade.className='gc-trade-panel';trade.innerHTML='<p>Exchange rare Concordance Seals for standard currency.</p><button class="button" id="gc-trade-seal" '+(state.rareCoins<1?'disabled':'')+'>Trade 1 rare seal for 100 coins</button>';
- root.appendChild(trade);trade.querySelector('button').onclick=()=>{if(state.rareCoins<1)return;state.rareCoins--;state.coins+=100;saveState();gcRenderEconomy();toast('Traded 1 rare seal for 100 coins.')};
+ root.appendChild(trade);trade.querySelector('button').onclick=()=>{if(state.rareCoins<1)return;state.rareCoins--;state.coins+=100;state.achievementCounters=state.achievementCounters||{};state.achievementCounters.rareTrades=(state.achievementCounters.rareTrades||0)+1;saveState();gcRenderEconomy();gcRenderAchievements();toast('Traded 1 rare seal for 100 coins.')};
 };
 gcEnsureState();state.storyTierProgress[state.storyTier]=state.storyTierProgress[state.storyTier]||{chapters:[],completed:false};
 gcRenderPanels();
@@ -698,7 +699,7 @@ playerAction=function(action){
   battle.turn=(battle.turn||0)+1;
   if(battle.turn%3===0){
    const tacticalDamage=18;battle.playerHp=Math.max(0,battle.playerHp-tacticalDamage);
-   battle.log.push('The construct executes a coordinated feint for '+tacticalDamage+' additional damage.');
+   battle.log.push('The construct executes a coordinated feint for '+tacticalDamage+' additional damage.');state.achievementCounters=state.achievementCounters||{};state.achievementCounters.hardFeints=(state.achievementCounters.hardFeints||0)+1;
    state.health=battle.playerHp;
    if(battle.playerHp<=0){battle.over=true;battle.log.push('You are forced to withdraw from the tactical encounter.')}
    saveState();renderCombat();
@@ -724,7 +725,7 @@ function gcBuyGearDiscount(id){
  if(!item.species.includes(species)){toast('This equipment is not compatible with your species.');return}
  const discounted=Math.ceil(item.cost*.75);
  if(state.rareCoins<item.rare+1||state.coins<discounted){toast('You need '+discounted+' coins and '+(item.rare+1)+' rare seals for the discounted purchase.');return}
- state.coins-=discounted;state.rareCoins-=item.rare+1;
+ state.coins-=discounted;state.rareCoins-=item.rare+1;state.achievementCounters=state.achievementCounters||{};state.achievementCounters.rareTrades=(state.achievementCounters.rareTrades||0)+1;
  state.inventory.push({name:item.name,type:item.slot,slot:item.slot,rarity:item.rarity,icon:item.icon,desc:item.desc,gearId:item.id});
  saveState();gcRenderEconomy();renderInventory();toast('Purchased '+item.name+' with a rare-seal discount.');
 }
@@ -900,3 +901,122 @@ gcCompleteTierChapter=function(realmId){
  gcBaseCompleteTierChapterV10(realmId);
  gcRenderEndgame();
 };
+
+
+/* Version 1 audit hardening: event objectives, complete annual calendar, and truthful achievement progress */
+function gcEventRequirements(difficulty){
+ return ({Easy:{missions:1,battles:0,discoveries:0},Medium:{missions:2,battles:1,discoveries:1},Hard:{missions:3,battles:2,discoveries:2}})[difficulty]||null;
+}
+function gcEventProgress(record){
+ const req=gcEventRequirements(record?.difficulty);if(!req)return {ready:false,req:null,missions:0,battles:0,discoveries:0};
+ const base=record.baseline||{missions:0,battles:0,discoveries:0};
+ const missions=Math.max(0,state.completed.length-(Number(base.missions)||0));
+ const battles=Math.max(0,(Number(state.stats?.wins)||0)-(Number(base.battles)||0));
+ const discoveries=Math.max(0,state.discovered.length-(Number(base.discoveries)||0));
+ return {ready:missions>=req.missions&&battles>=req.battles&&discoveries>=req.discoveries,req,missions,battles,discoveries};
+}
+gcChooseEventDifficulty=function(key){
+ const active=gcActiveEvents(new Date()).find(x=>gcEventKey(x)===key);if(!active)return;
+ state.eventRecords=state.eventRecords||{};const rec=state.eventRecords[key]||{claimed:false};if(rec.difficulty)return;
+ const select=document.getElementById('gc-event-difficulty-'+key),value=select?.value;if(!gcEventRequirements(value))return;
+ rec.difficulty=value;rec.baseline={missions:state.completed.length,battles:Number(state.stats?.wins)||0,discoveries:state.discovered.length};rec.claimed=false;
+ state.eventRecords[key]=rec;saveState();gcRenderEvents();toast('Event difficulty locked. Complete its objectives to earn the rewards.');
+};
+gcCompleteEvent=function(key){
+ const active=gcActiveEvents(new Date()).find(x=>gcEventKey(x)===key);if(!active)return;
+ const rec=state.eventRecords?.[key];if(!rec?.difficulty||rec.claimed)return;
+ const progress=gcEventProgress(rec);if(!progress.ready){toast('Complete the event mission objectives before claiming its rewards.');return}
+ const multiplier={Easy:1,Medium:2,Hard:3}[rec.difficulty];rec.claimed=true;
+ state.coins+=75*multiplier;state.rareCoins+=rec.difficulty==='Hard'?2:rec.difficulty==='Medium'?1:0;
+ for(const name of ['Festival Crest','Event Cloak','Commemorative Token','Seasonal Companion Treat','Limited Banner'])state.inventory.push({name:name+' · '+active.def[1],type:'Event Item',rarity:'Rare',icon:active.def[2],desc:'Limited event reward.',eventItem:true});
+ state.activity.unshift('Completed annual event: '+active.def[1]+'.');saveState();gcRenderEvents();gcRenderAchievements();gcRenderEconomy();renderInventory();toast('Event rewards claimed!');
+};
+gcRenderEvents=function(){
+ const root=document.getElementById('gc-event-calendar');if(!root)return;
+ gcEnsureState();const now=new Date(),active=gcActiveEvents(now);
+ if(!active.length){
+  const next=GC_EVENT_DEFS.map(def=>{const target=gcDateForEvent(def,now.getFullYear());let start=new Date(target);start.setDate(start.getDate()-7);if(start<now){const t=gcDateForEvent(def,now.getFullYear()+1);start=new Date(t);start.setDate(start.getDate()-7)}return {def,start}}).sort((a,b)=>a.start-b.start)[0];
+  root.innerHTML='<div class="eyebrow">ANNUAL EVENT CALENDAR</div><h3>No event is active today</h3><p>Next event: '+next.def[1]+' begins '+next.start.toLocaleDateString()+'. Seasonal presentation remains active between events.</p>';
+ }else{
+  root.innerHTML='<div class="eyebrow">ANNUAL EVENT CALENDAR</div><h3>'+active.length+' active celebration'+(active.length===1?'':'s')+'</h3>'+active.map(a=>{
+   const key=gcEventKey(a);state.eventRecords[key]=state.eventRecords[key]||{difficulty:null,claimed:false};const rec=state.eventRecords[key];
+   if(rec.difficulty&&!rec.baseline)rec.baseline={missions:state.completed.length,battles:Number(state.stats?.wins)||0,discoveries:state.discovered.length};
+   const progress=gcEventProgress(rec),req=progress.req,items=['Festival Crest','Event Cloak','Commemorative Token','Seasonal Companion Treat','Limited Banner'];
+   const objective=rec.difficulty?'<p class="gc-event-progress">Objectives: Missions '+progress.missions+'/'+req.missions+' · Victories '+progress.battles+'/'+req.battles+' · Discoveries '+progress.discoveries+'/'+req.discoveries+'</p>':'<p>Choose a difficulty to begin this event’s mission.</p>';
+   const choose=rec.difficulty?'<p>Mission difficulty: <strong>'+rec.difficulty+'</strong> · locked for this recurrence.</p>':'<label class="gc-field">Choose event mission difficulty<select id="gc-event-difficulty-'+key+'"><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select></label><button class="button button-gold" onclick="gcChooseEventDifficulty(\''+key+'\')">Confirm event difficulty</button>';
+   return '<article class="gc-calendar-event"><div class="gc-event-banner"><span>'+a.def[2]+'</span><div><div class="eyebrow">ACTIVE ANNUAL EVENT · '+a.def[1]+'</div><h3>'+a.def[1]+'</h3><p>'+a.def[5]+'</p><small>'+a.start.toLocaleDateString()+' – '+a.end.toLocaleDateString()+'</small></div></div>'+choose+objective+'<div class="gc-event-items"><strong>Five event-only rewards</strong>'+items.map((x,i)=>'<span>'+['✦','◈','❖','♡','⚑'][i]+' '+x+'</span>').join('')+'</div><button class="button button-gold" '+(!rec.difficulty||!progress.ready||rec.claimed?'disabled':'')+' onclick="gcCompleteEvent(\''+key+'\')">'+(rec.claimed?'Event mission completed':progress.ready?'Claim event rewards':'Objectives incomplete')+'</button></article>';
+  }).join('');
+ }
+ const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][now.getMonth()];
+ if(now.getDate()===1||!state.seasonalTheme)state.seasonalTheme=season;
+ document.body.dataset.gcSeason=state.seasonalTheme;document.body.classList.toggle('gc-event-active',active.length>0);document.body.dataset.gcEvent=active.map(x=>x.def[0]).join(',');
+ saveState();
+};
+function gcTrackDailyLogin(){
+ gcEnsureState();const today=gcLocalDay();if(state.lastLoginDay===today)return;
+ const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);const ykey=yesterday.getFullYear()+'-'+String(yesterday.getMonth()+1).padStart(2,'0')+'-'+String(yesterday.getDate()).padStart(2,'0');
+ state.loginDays=(Number(state.loginDays)||0)+1;state.loginStreak=state.lastLoginDay===ykey?(Number(state.loginStreak)||0)+1:1;state.lastLoginDay=today;saveState();
+}
+const gcCounterForOriginalAudit=gcCounterFor;
+gcCounterFor=function(index){
+ if(index<35||(index>=36&&index<=52))return gcCounterForOriginalAudit(index);
+ const c=state.character||{},stats=state.stats||{},counters=state.achievementCounters||{},records=state.eventRecords||{},species=String(c.species||c.race||'').toLowerCase();
+ const eventCount=id=>Object.entries(records).filter(([key,value])=>key.startsWith(id+'-')&&value?.claimed).length;
+ const realmCount=id=>state.discovered.filter(x=>String(x).split(':')[0]===id).length;
+ const completedTiers=Object.values(state.storyTierProgress||{}).filter(x=>x&&x.completed).length;
+ const gearCount=state.inventory.filter(x=>x.gearId).length;
+ const values={
+ 35:(c.commander&&!c.commander.active)?Math.max(1,16-(Number(c.rank)||50)):0,
+ 53:state.inventory.filter(x=>x.eventItem).length,
+ 54:eventCount('newyear'),
+ 55:eventCount('valentine'),
+ 56:eventCount('easter'),
+ 57:eventCount('april'),
+ 58:eventCount('founder'),
+ 59:eventCount('fathers')+eventCount('mothers'),
+ 60:eventCount('independence'),
+ 61:eventCount('peace'),
+ 62:eventCount('labor'),
+ 63:eventCount('thanksgiving'),
+ 64:eventCount('halloween'),
+ 65:eventCount('christmas'),
+ 66:Number(state.loginDays)||0,
+ 67:Number(state.loginStreak)||0,
+ 68:Number(stats.battles)||0,
+ 69:Math.max(0,50-(Number(c.rank)||50)),
+ 70:Number(c.merit)||0,
+ 71:Math.max(0,50-(Number(c.rank)||50)),
+ 72:c.commander?1:0,
+ 73:state.discovered.length,
+ 74:Array.isArray(state.studyReviewed)?state.studyReviewed.length:0,
+ 75:realmCount('verdant'),
+ 76:realmCount('pyra'),
+ 77:realmCount('tide'),
+ 78:realmCount('sky'),
+ 79:realmCount('umbra'),
+ 80:realmCount('frost'),
+ 81:species==='dragon'?Number(stats.battles)||0:0,
+ 82:species==='griffon'?Number(stats.battles)||0:0,
+ 83:species==='wolf'?Number(stats.battles)||0:0,
+ 84:species==='phoenix'?Number(stats.battles)||0:0,
+ 85:species==='fox'?Number(stats.battles)||0:0,
+ 86:species==='feline'?Number(stats.battles)||0:0,
+ 87:species==='human'?Number(stats.wins)||0:0,
+ 88:gearCount,
+ 89:Number(stats.wins)||0,
+ 90:Number(counters.hardFeints)||0,
+ 91:Number(counters.feeds)||0,
+ 92:Number(counters.treatments)||0,
+ 93:Number(counters.rareTrades)||0,
+ 94:Array.isArray(state.pets)?state.pets.length:0,
+ 95:state.clan?1:0,
+ 96:completedTiers*7,
+ 97:realmCount('aether'),
+ 98:gcCapitalCount(),
+ 99:state.storyTierProgress?.eclipse?.completed?1:0
+ };
+ return Number(values[index]||0);
+};
+gcTrackDailyLogin();
+gcRenderEvents();
+gcRenderAchievements();
