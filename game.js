@@ -200,7 +200,7 @@ function setupProfileActions(){
  };
  if(confirmDelete)confirmDelete.onclick=async()=>{
   const value=code.value.trim();
-  if(!/^\\d{8}$/.test(value)){status.textContent='Enter the eight-digit code from your email.';return}
+  if(!/^\d{8}$/.test(value)){status.textContent='Enter the eight-digit code from your email.';return}
   if(!confirm('Permanently delete your Grand Concordance account and all saved progress? This cannot be undone.'))return;
   confirmDelete.disabled=true;status.textContent='Verifying code and deleting account…';
   try{
