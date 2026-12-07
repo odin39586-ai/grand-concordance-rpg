@@ -80,7 +80,8 @@ export default {
     if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hashToken(token)).run();
     return json({ok:true},200,headers);
    }
-   return json({error:"Not found."},404,headers);
+   if (url.pathname.startsWith("/api/")) return json({error:"Not found."},404,headers);
+   return env.ASSETS.fetch(request);
   } catch (error) {
    return json({error:"The account service encountered a server error."},500,headers);
   }
