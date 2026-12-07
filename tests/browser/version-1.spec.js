@@ -163,11 +163,14 @@ test('human account can enter the game, study, complete an event, use the shop, 
   await page.locator('#gc-endgame-panel [data-endgame-id]').first().click();
   expect(await page.evaluate(() => state.endgameDispatchCount)).toBe(1);
 
-  await page.evaluate(() => { window.confirm = () => true; });
+  await page.evaluate(() => { window.confirm = () => true; showView('profile'); });
   await page.locator('#profileResetButton').click();
   await expect(page.locator('#gc-character-form')).toBeVisible();
   expect(await page.evaluate(() => !!localStorage.getItem('gcSessionToken'))).toBe(true);
   expect(await page.evaluate(() => state.character.characterCreated)).toBe(false);
+  await createCharacterAndBranch(page, { name: 'AsterAgain', kind: 'Human', branch: 'terrafort' });
+  await finishWelcomeAndTutorial(page);
+  await page.evaluate(() => showView('profile'));
 
   await page.locator('#profileDeleteButton').click();
   await expect(page.locator('#profileDeleteVerify')).toBeVisible();
