@@ -82,7 +82,7 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 - [ ] Confirm event windows begin seven days before their target date and last four weeks.
 - [ ] At first login during an event, confirm the player is prompted to choose a difficulty.
 - [ ] During an event, select a difficulty and confirm it stays fixed for that event recurrence.
-- [ ] Confirm Easy requires 1 completed mission; Medium requires 2 missions, 1 victory, and 1 discovery; Hard requires 3 missions, 2 victories, and 2 discoveries.
+- [ ] Confirm Easy requires 1 repeatable training victory; Medium requires 3 victories; Hard requires 5 victories.
 - [ ] Confirm event rewards remain locked until the selected objectives are completed.
 - [ ] Confirm event rewards include the five event-only item types and scale with selected difficulty.
 - [ ] Confirm seasonal presentation appears at the start of a month and event styling takes precedence during an active event.
