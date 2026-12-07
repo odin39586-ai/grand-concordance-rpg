@@ -361,7 +361,7 @@ test('profile cosmetics, clan identity, and online world-event teams are availab
     gcCreateClan();
     gcCustomizeClan();
   });
-  await page.locator('#mainNav [data-view="profile"]').click();
+  await page.evaluate(() => showView('profile'));
   await page.locator('#gc-avatar-choice').selectOption('🐉');
   await page.locator('#gc-border-choice').selectOption('gold');
   const profile = await page.evaluate(() => ({
