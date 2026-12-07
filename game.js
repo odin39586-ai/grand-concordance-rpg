@@ -612,7 +612,7 @@ function gcCompleteTierChapter(realmId){
  saveState();gcRenderCampaign();gcRenderAchievements();gcRenderEconomy();
 }
 gcSelectTier=function(id){if(!gcUnlockedTier(id)){toast('Complete all seven chapters of the previous story tier first.');return}state.storyTier=id;state.storyTierProgress[id]=state.storyTierProgress[id]||{chapters:[],completed:false};saveState();gcRenderCampaign();gcRenderSurvival();toast('Story difficulty set to '+GC_STORY_TIERS.find(x=>x.id===id).difficulty+'.')};
-GC_EVENT_DEFS.splice(5,0,['mothers','Mothers’ Day','♡',4,11,'Honor mothers and the people who nurture and protect their families.']);
+GC_EVENT_DEFS.splice(5,0,['mothers','Mothers’ Day','♡',5,21,'Honor mothers and the people who nurture and protect their families.']);
 const gcOldDateForEvent=gcDateForEvent;
 gcDateForEvent=function(def,year){
  if(def[0]==='mothers'){let x=new Date(year,5,1),count=0;while(true){if(x.getDay()===0&&++count===3)return x;x.setDate(x.getDate()+1)}}
