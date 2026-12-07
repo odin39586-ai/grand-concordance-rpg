@@ -455,7 +455,6 @@ const GC_EVENT_DEFS=[
  ['april','April Fools’ Dispatch','☻',3,1,'A week of harmless tricks and clever challenges.'],
  ['founder','Founder’s Day','✧',4,17,'Honor the founder of the Concordance, Odin Subia.'],
  ['fathers','Guardians’ Day','🛡',5,21,'Honor fathers and the guardians who protect their families.'],
- ['mothers','Mothers’ Day Concordance','♡',5,21,'Honor mothers and the care, courage, and guidance they bring to families.'],
  ['independence','Independence Celebration','⚑',6,4,'Celebrate courage, freedom, and unity.'],
  ['peace','No Fighting Day','☮',7,1,'Set aside battles and complete peaceful tasks.'],
  ['labor','Workers’ Concordance','⚒',8,-1,'Recognize the work that keeps the realms strong.'],
@@ -616,7 +615,7 @@ gcSelectTier=function(id){if(!gcUnlockedTier(id)){toast('Complete all seven chap
 GC_EVENT_DEFS.splice(5,0,['mothers','Mothers’ Day','♡',4,11,'Honor mothers and the people who nurture and protect their families.']);
 const gcOldDateForEvent=gcDateForEvent;
 gcDateForEvent=function(def,year){
- if(def[0]==='mothers'){let x=new Date(year,4,1),count=0;while(true){if(x.getDay()===0&&++count===2)return x;x.setDate(x.getDate()+1)}}
+ if(def[0]==='mothers'){let x=new Date(year,5,1),count=0;while(true){if(x.getDay()===0&&++count===3)return x;x.setDate(x.getDate()+1)}}
  return gcOldDateForEvent(def,year);
 };
 const gcOldRenderEvents=gcRenderEvents;
