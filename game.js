@@ -1054,11 +1054,11 @@ function gcApplyDailySurvivalTick(){
 
 /* VERSION 1 FINAL SCOPE: Glaciera finale, rankings, cosmetics, and world-event alliances */
 const GC_FINAL_ENEMIES=[
- {name:'Umbral Vanguard',type:'Shadow Legion',hp:95,attack:12,desc:'A disciplined remnant of the enemy host.'},
- {name:'Titanwake Behemoth',type:'Ancient Beast',hp:115,attack:14,desc:'A colossal creature driven into the final conflict.'},
- {name:'Tempest Ravager',type:'Storm Drake',hp:105,attack:15,desc:'Aerial firepower descends upon the allied lines.'},
- {name:'Ironbound Colossus',type:'Siege Construct',hp:135,attack:16,desc:'A living fortress built to break the seven realms.'},
- {name:'The Eclipse Sovereign',type:'Final Warlord',hp:175,attack:19,desc:'The commander behind the fractured Concordance.'}
+ {name:'Umbral Vanguard',type:'Shadow Legion',hp:85,attack:7,desc:'A disciplined remnant of the enemy host.'},
+ {name:'Titanwake Behemoth',type:'Ancient Beast',hp:95,attack:8,desc:'A colossal creature driven into the final conflict.'},
+ {name:'Tempest Ravager',type:'Storm Drake',hp:90,attack:9,desc:'Aerial firepower descends upon the allied lines.'},
+ {name:'Ironbound Colossus',type:'Siege Construct',hp:110,attack:10,desc:'A living fortress built to break the seven realms.'},
+ {name:'The Eclipse Sovereign',type:'Final Warlord',hp:140,attack:12,desc:'The commander behind the fractured Concordance.'}
 ];
 const GC_PROFILE_AVATARS=['✦','⚔','🐉','🦅','🐺','🔥','❖','♜'];
 const GC_PROFILE_BORDERS=['standard','gold','azure','verdant','crimson','violet'];
@@ -1097,10 +1097,10 @@ function gcAbandonFinalBattle(){state.finalBattle=null;saveState();gcRenderFinal
 function gcFinalBattleAction(action){
  const b=state.finalBattle;if(!b)return;
  const enemy=GC_FINAL_ENEMIES[b.wave];let damage=0,message='';
- if(action==='strike'){damage=18+Math.floor(Math.random()*13);message='You strike '+enemy.name+' for '+damage+' damage.'}
+ if(action==='strike'){damage=26+Math.floor(Math.random()*11);message='You strike '+enemy.name+' for '+damage+' damage.'}
  else if(action==='guard'){b.guard=true;message='You take a defensive stance and brace for the counterattack.'}
- else if(action==='heal'){const healed=Math.min(30,100-b.playerHp);b.playerHp+=healed;message='Your healing art restores '+healed+' health.'}
- else if(action==='spell'){damage=25+Math.floor(Math.random()*11);message='Your arcane assault deals '+damage+' damage.'}
+ else if(action==='heal'){const healed=Math.min(35,100-b.playerHp);b.playerHp+=healed;message='Your healing art restores '+healed+' health.'}
+ else if(action==='spell'){damage=35+Math.floor(Math.random()*12);message='Your arcane assault deals '+damage+' damage.'}
  else return;
  b.enemyHp=Math.max(0,b.enemyHp-damage);b.log.push(message);
  if(b.enemyHp<=0){
@@ -1120,10 +1120,13 @@ function gcFinalBattleAction(action){
    toast('Victory! The Seven Realms are at peace. +500 coins and 3 rare seals.');
    return;
   }
-  b.wave++;b.enemyHp=GC_FINAL_ENEMIES[b.wave].hp;b.log.push('The next enemy force enters the field: '+GC_FINAL_ENEMIES[b.wave].name+'.');
+  b.wave++;b.enemyHp=GC_FINAL_ENEMIES[b.wave].hp;
+  const recovery=Math.min(15,100-b.playerHp);b.playerHp+=recovery;
+  b.log.push('Allied medics restore '+recovery+' health as the next enemy force enters: '+GC_FINAL_ENEMIES[b.wave].name+'.');
+  state.health=b.playerHp;saveState();gcRenderFinalBattle();return;
  }
  if(!b.guard){
-  const incoming=enemy.attack+Math.floor(Math.random()*7);b.playerHp=Math.max(0,b.playerHp-incoming);b.log.push(enemy.name+' counters for '+incoming+' damage.');
+  const incoming=enemy.attack+Math.floor(Math.random()*4);b.playerHp=Math.max(0,b.playerHp-incoming);b.log.push(enemy.name+' counters for '+incoming+' damage.');
  }else{b.guard=false;b.log.push('Your defence absorbs the enemy counterattack.')}
  if(b.playerHp<=0){state.finalBattle=null;state.health=100;saveState();gcRenderFinalBattle();toast('Your forces withdrew. Regroup and try the final battle again.');return}
  state.health=b.playerHp;saveState();gcRenderFinalBattle();
