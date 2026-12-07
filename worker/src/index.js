@@ -1,6 +1,6 @@
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
-  return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
+  return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
 };
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const enc = new TextEncoder();
@@ -57,6 +57,23 @@ export default {
    if (url.pathname === "/api/me" && request.method === "GET") {
     const user = await sessionUser(request,env);
     return user ? json({user},200,headers) : json({error:"Your session has expired. Please sign in again."},401,headers);
+   }
+   if (url.pathname === "/api/save" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const row = await env.DB.prepare("SELECT save_json, updated_at FROM player_saves WHERE user_id=?").bind(user.id).first();
+    return json({save:row ? JSON.parse(row.save_json) : null,updatedAt:row ? row.updated_at : null},200,headers);
+   }
+   if (url.pathname === "/api/save" && request.method === "PUT") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json();
+    if (!body || !body.save || typeof body.save !== "object" || Array.isArray(body.save)) return json({error:"Invalid save data."},400,headers);
+    const saveJson = JSON.stringify(body.save);
+    if (saveJson.length > 250000) return json({error:"Save data is too large."},413,headers);
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO player_saves (user_id,save_json,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET save_json=excluded.save_json, updated_at=excluded.updated_at").bind(user.id,saveJson,now).run();
+    return json({ok:true,updatedAt:now},200,headers);
    }
    if (url.pathname === "/api/logout" && request.method === "POST") {
     const token = (request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
