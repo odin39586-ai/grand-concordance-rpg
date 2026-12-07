@@ -826,7 +826,7 @@ function gcToggleEffects(){
 }
 function gcUpdatePresentationControls(){
  const audio=document.getElementById('gc-audio-toggle'),effects=document.getElementById('gc-effects-toggle');
- if(audio)audio.textContent='Sound: '+(state.presentation.sound?'On':'Off');
+ if(audio)audio.textContent='Sound: '+(state.presentation.sound?(gcAudioContext?'On':'Resume'):'Off');
  if(effects)effects.textContent='Effects: '+(state.presentation.effects?'On':'Off');
  document.body.classList.toggle('gc-effects-off',!state.presentation.effects);
 }
@@ -893,4 +893,10 @@ renderProfile=async function(){
   roleEl.classList.toggle('gc-role-moderator',role==='moderator');
   roleEl.classList.toggle('gc-role-player',role==='player');
  }
+};
+
+const gcBaseCompleteTierChapterV10=gcCompleteTierChapter;
+gcCompleteTierChapter=function(realmId){
+ gcBaseCompleteTierChapterV10(realmId);
+ gcRenderEndgame();
 };
