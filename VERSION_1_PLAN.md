@@ -151,6 +151,8 @@ A post-implementation source audit identified and corrected several gaps before 
 - Players are prompted at login when an annual event is active and no difficulty has been selected for that recurrence.
 - Replaced placeholder achievement progress that made 48 categories claimable on a fresh account with counters tied to actual game progress, including event completions, logins, battles, rank, Merit, exploration, study, species, equipment, survival actions, trading, pets, clans, and story completion.
 - Quest acceptance and completion now enforce both the quest's own rank requirement and its realm gate. Completion also requires that the assignment was accepted.
+- Corrected hard-mode survival so hunger-related health loss is applied by the daily survival tick, not repeatedly on every page reload.
+- Seasonal themes now refresh whenever the player returns in a new calendar month, even if they did not open the game on the first day.
 - Added automated source-level system audit tests and connected them to the Version 1 GitHub Actions workflow.
 
 These corrections are source-level changes. The automated workflow and later in-game verification must pass before the release can be considered fully verified.
