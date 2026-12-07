@@ -38,3 +38,25 @@ CREATE TABLE IF NOT EXISTS account_deletion_requests (
   attempts INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS world_event_rooms (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS world_event_members (
+  room_id TEXT NOT NULL REFERENCES world_event_rooms(id) ON DELETE CASCADE,
+  event_id TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  joined_at INTEGER NOT NULL,
+  PRIMARY KEY(room_id,user_id),
+  UNIQUE(event_id,user_id)
+);
+CREATE INDEX IF NOT EXISTS world_event_rooms_event_idx ON world_event_rooms(event_id,created_at);
+CREATE INDEX IF NOT EXISTS world_event_members_user_idx ON world_event_members(user_id);
+CREATE TRIGGER IF NOT EXISTS world_event_room_capacity
+BEFORE INSERT ON world_event_members
+BEGIN
+  SELECT CASE WHEN (SELECT COUNT(*) FROM world_event_members WHERE room_id=NEW.room_id)>=10
+    THEN RAISE(ABORT,'Event server is full') END;
+END;
