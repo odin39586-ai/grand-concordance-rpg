@@ -1072,7 +1072,7 @@ function gcEnsureFinalScopeState(){
  if(!GC_PROFILE_BORDERS.includes(state.profileCosmetics.border))state.profileCosmetics.border='standard';
  state.clanProfile=state.clanProfile||{tag:'',motto:'',color:'#c9a45c'};
  state.finalBattleWon=Boolean(state.finalBattleWon);
- state.finalBattle=state.finalBattle&&typeof state.finalBattle==='object'?state.finalBattle:null;
+ state.finalBattle=state.finalBattle&&typeof state.finalBattle==='object'&&Number.isInteger(Number(state.finalBattle.wave))&&Number(state.finalBattle.wave)>=0&&Number(state.finalBattle.wave)<GC_FINAL_ENEMIES.length?state.finalBattle:null;
 }
 function gcFinalBattleReady(){
  const p=state.storyTierProgress?.eclipse,chapters=Array.isArray(p?.chapters)?p.chapters:[];
@@ -1143,6 +1143,12 @@ gcRenderCampaign=function(){
   if(state.storyTier==='eclipse'&&finalRow&&!state.storyTierProgress?.eclipse?.finalBattleWon){finalRow.textContent='Final battle required';finalRow.disabled=true}
  }
  gcRenderFinalBattle();
+};
+const gcPreviousCompleteEndgameDispatchFinal=gcCompleteEndgameDispatch;
+gcCompleteEndgameDispatch=function(id){
+ const p=state.storyTierProgress?.eclipse||{};
+ if(!p.completed||!p.finalBattleWon){toast('Defeat all five enemy forces at Glaciera before taking Peacekeeper Dispatches.');return}
+ return gcPreviousCompleteEndgameDispatchFinal(id);
 };
 const gcPreviousRenderEndgameFinal=gcRenderEndgame;
 gcRenderEndgame=function(){
