@@ -59,9 +59,9 @@
           </div>
           <div class="panel account-control-panel">
             <div class="eyebrow">ACCOUNT MANAGEMENT</div><h3>Account controls</h3>
-            <p class="muted">Resetting your account keeps your login but clears character progress. Deleting your account permanently removes the account and its saved game data after email verification.</p>
+            <p class="muted">Resetting your account keeps your login but clears character progress. Deleting your account permanently removes the account and its saved game data after you confirm your current password.</p>
             <div class="profile-account-actions"><button class="button" id="profileResetButton">Reset account & recreate character</button><button class="button button-danger" id="profileDeleteButton">Delete account</button></div>
-            <div class="profile-delete-verify" id="profileDeleteVerify" hidden><h4>Verify account deletion</h4><p class="muted">We'll send an eight-digit verification code to your registered email. The code expires after 15 minutes.</p><button class="button" id="profileSendCodeButton">Send verification email</button><div class="profile-code-row"><input id="profileDeleteCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="8-digit code" aria-label="Email verification code"><button class="button button-danger" id="profileConfirmDeleteButton">Permanently delete</button></div><p class="profile-delete-status" id="profileDeleteStatus" role="status" aria-live="polite"></p></div>
+            <div class="profile-delete-verify" id="profileDeleteVerify" hidden><h4>Confirm account deletion</h4><p class="muted">Enter your current account password to confirm. Your account and all saved game progress will be permanently deleted. This action cannot be undone.</p><div class="profile-code-row"><input id="profileDeletePassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Current account password" aria-label="Current account password"><button class="button button-danger" id="profileConfirmDeleteButton">Permanently delete</button></div><p class="profile-delete-status" id="profileDeleteStatus" role="status" aria-live="polite"></p></div>
           </div>
         </section>
       </main>
