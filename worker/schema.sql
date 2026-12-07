@@ -32,6 +32,11 @@ CREATE TABLE IF NOT EXISTS account_restrictions (
 );
 
 CREATE TABLE IF NOT EXISTS account_deletion_requests (
+CREATE TABLE IF NOT EXISTS account_deletion_attempts (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  window_started INTEGER NOT NULL
+);
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   code_hash TEXT NOT NULL,
   expires_at INTEGER NOT NULL,
