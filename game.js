@@ -572,7 +572,7 @@ discoverPlace=function(realmId,index){
  if(secret&&((realmId==='verdant'&&index===3)||(realmId==='pyra'&&index===2)||(realmId==='tide'&&index===2)||(realmId==='sky'&&index===2)||(realmId==='umbra'&&index===2)||(realmId==='frost'&&index===2))){
   state.secretItems.push(secret.item);state.inventory.push({name:secret.item,type:'Secret Relic',rarity:'Epic',icon:'✧',desc:'A hidden relic that reveals a secret mission.'});state.activity.unshift('Hidden item discovered: '+secret.item+'. A secret mission has appeared.');saveState();toast('Hidden item found: '+secret.item+' · Secret mission unlocked!');
  }
- if(state.storyTierProgress[state.storyTier]){state.storyTierProgress[state.storyTier].capitals=STORY_CHAPTERS.filter(ch=>chapterCapitalDiscovered(ch)).map(ch=>ch.realm);if(state.storyTierProgress[state.storyTier].capitals.length>=7){state.storyTierProgress[state.storyTier].completed=true;toast('Seven-realm story tier completed!')}}
+ if(state.storyTierProgress[state.storyTier])state.storyTierProgress[state.storyTier].capitals=STORY_CHAPTERS.filter(ch=>chapterCapitalDiscovered(ch)).map(ch=>ch.realm);
  gcRenderPanels();gcRenderQuestList();gcRenderInventory();
 };
 const gcOriginalCompleteQuest=completeQuest;
