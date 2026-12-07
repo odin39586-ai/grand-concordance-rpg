@@ -283,7 +283,7 @@ async function renderProfile(){
  ['topProfileInitial','profileAvatar'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=initial});
  const nameEl=document.getElementById('profileName');if(nameEl)nameEl.textContent=name;
  const identity=document.getElementById('profileIdentityLine');if(identity)identity.textContent='Rank '+rank+' · '+branch+' · '+race;
- const achievements=Object.values(state.achievements||{}).filter(a=>a&&((Number(a.level)||0)>0||(Number(a.prestige)||0)>0));
+ const achievements=Object.entries(state.achievements||{}).filter(([index,a])=>a&&((Number(a.level)||0)>0||(Number(a.prestige)||0)>0)).map(([index,a])=>({name:GC_ACHIEVEMENT_NAMES[Number(index)]||'Achievement',level:Number(a.level)||0,prestige:Number(a.prestige)||0}));
  const discovered=[...new Set((state.discovered||[]).map(x=>String(x).split(':')[0]))];
  const statEl=document.getElementById('profileStats');
  if(statEl)statEl.innerHTML=[['Power','Not rated','power rating system planned'],['World rank','Not ranked','world leaderboard planned'],['Branch rank','Not ranked','branch leaderboard planned'],['Achievements',achievements.length,'earned so far'],['Victories',Number(stats.wins)||0,'combat victories'],['Battles',Number(stats.battles)||0,'bouts completed'],['Missions',Number(c.successfulMissions)||0,'successfully completed'],['Realms explored',discovered.length,'of 7 realms']].map(x=>'<div class="stat-card"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(String(x[1]))+'</strong><small>'+escapeHtml(x[2])+'</small></div>').join('');
@@ -301,9 +301,9 @@ async function renderProfile(){
   }else accountDetails.innerHTML='<div class="profile-empty-note">Account details could not be loaded. Check your connection and reopen this profile.</div>';
  }
  const progress=document.getElementById('profileProgress');
- if(progress)progress.innerHTML=[['Current world rank','Rank '+rank],['Military branch',branch],['Character type',race],['Merit Marks',String(Number(c.merit)||0)],['Missions completed',String(Number(c.successfulMissions)||0)],['Locations discovered',String((state.discovered||[]).length)],['Commander','Not assigned yet'],['Clan','No clan']].map(x=>'<div class="profile-record-row"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(x[1])+'</strong></div>').join('');
+ if(progress)progress.innerHTML=[['Current world rank','Rank '+rank],['Military branch',branch],['Character type',race],['Merit Marks',String(Number(c.merit)||0)],['Missions completed',String(Number(c.successfulMissions)||0)],['Locations discovered',String((state.discovered||[]).length)],['Commander',c.commander?.name||'Not assigned yet'],['Clan',state.clan||'No clan']].map(x=>'<div class="profile-record-row"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(x[1])+'</strong></div>').join('');
  const achievementsEl=document.getElementById('profileAchievements');
- if(achievementsEl)achievementsEl.innerHTML=achievements.length?achievements.slice(0,20).map(a=>'<div class="profile-record-row"><span>Achievement</span><strong>'+escapeHtml(typeof a==='string'?a:(a.name||a.title||'Earned'))+'</strong></div>').join(''):'<div class="profile-empty-note">Your achievement collection will appear here as achievements are earned. The expanded achievement and prestige system is scheduled for a later Version 1 development stage.</div>';
+ if(achievementsEl)achievementsEl.innerHTML=achievements.length?achievements.slice(0,20).map(a=>'<div class="profile-record-row"><span>'+escapeHtml(a.name)+'</span><strong>Level '+a.level+'/5 · Prestige '+a.prestige+'/3</strong></div>').join(''):'<div class="profile-empty-note">Your achievement collection will appear here as achievements are earned. The expanded achievement and prestige system is scheduled for a later Version 1 development stage.</div>';
 }
 
 function setupProfileActions(){
