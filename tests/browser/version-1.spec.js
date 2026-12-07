@@ -1,0 +1,190 @@
+import { test, expect } from '@playwright/test';
+
+const fixedTime = new Date(2026, 5, 21, 12, 0, 0).getTime();
+const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
+
+async function mockAccountService(page, username, role = 'player') {
+  let cloudSave = null;
+  const email = username + '@example.test';
+  const user = { id: 'test-' + username, username, email, role, createdAt: '2026-01-01T00:00:00.000Z' };
+  await page.addInitScript((stamp) => {
+    const NativeDate = Date;
+    class FixedDate extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [stamp])); }
+      static now() { return stamp; }
+    }
+    FixedDate.parse = NativeDate.parse;
+    FixedDate.UTC = NativeDate.UTC;
+    window.Date = FixedDate;
+  }, fixedTime);
+  await page.route(apiOrigin + '/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const headers = {
+      'access-control-allow-origin': 'http://127.0.0.1:4173',
+      'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type',
+      'access-control-max-age': '86400'
+    };
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    let body = {};
+    try { body = request.postDataJSON() || {}; } catch {}
+    let data = { ok: true };
+    if (url.pathname === '/api/register' || url.pathname === '/api/login') {
+      data = { ok: true, token: 'mock-session-token', user };
+    } else if (url.pathname === '/api/me') {
+      data = { ok: true, user };
+    } else if (url.pathname === '/api/save') {
+      if (request.method() === 'GET') data = { ok: true, save: cloudSave };
+      else { cloudSave = body.save || null; data = { ok: true }; }
+    } else if (url.pathname === '/api/profile') {
+      data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: cloudSave ? '2026-06-21T12:00:00.000Z' : null } };
+    } else if (url.pathname === '/api/account/reset') {
+      cloudSave = null;
+      data = { ok: true };
+    } else if (url.pathname === '/api/account/delete/request') {
+      data = { ok: true, message: 'Verification email sent.' };
+    } else if (url.pathname === '/api/account/delete/verify') {
+      data = { ok: true };
+    } else if (url.pathname === '/api/admin/users') {
+      data = { ok: true, users: [] };
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
+  });
+  await page.goto('/');
+  await expect(page.locator('#gc-auth')).toBeVisible();
+  await page.locator('#gc-username').fill(username);
+  await page.locator('#gc-email').fill(email);
+  await page.locator('#gc-password').fill('TestPassword123!');
+  await page.locator('#gc-submit').click();
+  await expect(page.locator('#gc-character-form')).toBeVisible();
+}
+
+async function createCharacterAndBranch(page, { name, kind = 'Human', species = 'dragon', branch = 'terrafort' }) {
+  await page.locator('#gc-character-form input[name="name"]').fill(name);
+  await page.locator('#gc-character-kind').selectOption(kind);
+  if (kind === 'Creature') {
+    await expect(page.locator('#gc-creature-fields')).toBeVisible();
+    await page.locator('#gc-creature-species').selectOption(species);
+  }
+  await page.getByRole('button', { name: 'Save character and continue' }).click();
+  await expect(page.locator('#gc-branch-choice')).toBeVisible();
+  await page.locator('[data-branch="' + branch + '"]').click();
+}
+
+async function finishWelcomeAndTutorial(page) {
+  await expect(page.locator('#gc-commander-welcome')).toBeVisible();
+  await expect(page.locator('#gc-commander-welcome')).toContainText('OFFICIAL BRANCH LETTER');
+  await page.locator('#gc-commander-continue').click();
+  await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
+  await page.locator('#gc-tutorial-no').click();
+  await expect(page.locator('#gc-tutorial-choice')).toHaveCount(0);
+}
+
+test('human account can enter the game, study, complete an event, use the shop, and view profile data', async ({ page }) => {
+  await mockAccountService(page, 'human-smoke');
+  await createCharacterAndBranch(page, { name: 'Aster', kind: 'Human', branch: 'terrafort' });
+  await finishWelcomeAndTutorial(page);
+
+  const character = await page.evaluate(() => ({
+    name: state.character.name,
+    race: state.character.race,
+    branch: state.character.branch,
+    commander: state.character.commander?.name,
+    letter: state.character.commanderLetter?.body
+  }));
+  expect(character.name).toBe('Aster');
+  expect(character.race).toBe('Human');
+  expect(character.branch).toBe('Terrafort Legion');
+  expect(character.commander).toBeTruthy();
+  expect(character.letter).toContain('Terrafort Legion');
+
+  await page.locator('#mainNav [data-view="study"]').click();
+  await expect(page.locator('#studyModuleList')).toContainText('Joint Command Principles');
+  await page.locator('#studyModuleList [data-study-reviewed]').first().click();
+  await expect(page.locator('#studyProgressCount')).toContainText('1 / 5 lessons reviewed');
+
+  await page.locator('#mainNav [data-view="achievements"]').click();
+  await expect(page.locator('#gc-achievement-grid .gc-achievement')).toHaveCount(100);
+  await expect(page.locator('#gc-event-calendar')).toContainText('2 active celebrations');
+
+  const fathersCard = page.locator('.gc-calendar-event').filter({ has: page.locator('#gc-event-difficulty-fathers-2026') });
+  await page.locator('#gc-event-difficulty-fathers-2026').selectOption('Easy');
+  await fathersCard.getByRole('button', { name: 'Confirm event difficulty' }).click();
+  await page.evaluate(() => {
+    startBattle();
+    battle.enemyHp = 1;
+    playerAction('strike');
+    gcRenderEvents();
+  });
+  await page.locator('.gc-calendar-event').filter({ hasText: 'Guardians’ Day' }).getByRole('button', { name: 'Claim event rewards' }).click();
+  expect(await page.evaluate(() => state.inventory.filter(x => x.eventItem).length)).toBe(5);
+
+  await page.evaluate(() => { state.coins = 5000; gcRenderEconomy(); });
+  await expect(page.locator('#gc-shop-content')).toContainText('Concordant Longsword');
+  await expect(page.locator('#gc-shop-content')).toContainText('Fieldstride Boots');
+  await page.evaluate(() => {
+    gcBuyGear('sword_human');
+    gcBuyPet('pet_wisp');
+    state.character.rank = 30;
+    state.coins = 5000;
+    window.prompt = () => 'Aster Guard';
+    gcCreateClan();
+  });
+  const purchases = await page.evaluate(() => ({
+    gear: state.inventory.some(x => x.gearId === 'sword_human'),
+    pet: state.pets.includes('pet_wisp'),
+    clan: state.clan
+  }));
+  expect(purchases.gear).toBe(true);
+  expect(purchases.pet).toBe(true);
+  expect(purchases.clan).toBe('Aster Guard');
+
+  await page.evaluate(async () => { await renderProfile(); });
+  await expect(page.locator('#profileProgress')).toContainText('Aster Guard');
+  const commander = await page.evaluate(() => state.character.commander.name);
+  await expect(page.locator('#profileProgress')).toContainText(commander);
+
+  await page.evaluate(() => {
+    state.stats.wins = 1;
+    gcClaimAchievement(89);
+    state.storyTierProgress.eclipse = { chapters: [], completed: true };
+    gcRenderEndgame();
+  });
+  await expect(page.locator('#profileAchievements')).toContainText('Tactical Mind');
+  await expect(page.locator('#gc-endgame-panel')).toContainText('Peacekeeper Dispatches');
+  await page.locator('#gc-endgame-panel [data-endgame-id]').first().click();
+  expect(await page.evaluate(() => state.endgameDispatchCount)).toBe(1);
+});
+
+test('creature character can pass the Vanguard exam and receives species-compatible gear', async ({ page }) => {
+  await mockAccountService(page, 'dragon-smoke');
+  await page.locator('#gc-character-form input[name="name"]').fill('Ember');
+  await page.locator('#gc-character-kind').selectOption('Creature');
+  await expect(page.locator('#gc-creature-fields')).toBeVisible();
+  await page.locator('#gc-creature-species').selectOption('dragon');
+  await page.getByRole('button', { name: 'Save character and continue' }).click();
+  await expect(page.locator('#gc-branch-choice')).toBeVisible();
+  await page.locator('[data-branch="vanguard"]').click();
+  const answers = await page.evaluate(() => VANGUARD_QUESTIONS.map(q => q.correct));
+  for (const answer of answers) {
+    await page.locator('input[name="vanguard-answer"][value="' + answer + '"]').check();
+    await page.locator('#gc-exam-submit').click();
+  }
+  await finishWelcomeAndTutorial(page);
+  const character = await page.evaluate(() => ({
+    race: state.character.race,
+    species: state.character.species,
+    branch: state.character.branchId,
+    passed: state.character.vanguardExamPassed
+  }));
+  expect(character).toEqual({ race: 'Dragon', species: 'dragon', branch: 'vanguard', passed: true });
+  await page.evaluate(() => { state.coins = 5000; state.rareCoins = 10; gcRenderEconomy(); });
+  await expect(page.locator('#gc-shop-content')).toContainText('Drakefire Talons');
+  await expect(page.locator('#gc-shop-content')).not.toContainText('Concordant Longsword');
+  await page.evaluate(() => gcBuyGear('dragon_claws'));
+  expect(await page.evaluate(() => state.inventory.some(x => x.gearId === 'dragon_claws'))).toBe(true);
+});
