@@ -592,3 +592,48 @@ function gcInit(){
  if(state.storyTier==='eclipse'&&state.gcSurvivalLastDay!==new Date().toDateString()){state.hunger=Math.max(0,state.hunger-12);state.gcSurvivalLastDay=new Date().toDateString();if(state.hunger===0)state.health=Math.max(1,(Number(state.health)||100)-10);saveState();gcRenderSurvival()}
 }
 gcInit();
+
+
+/* Integration refinements for the combined stages */
+gcRenderCampaign=function(){
+ const root=document.getElementById('gc-campaign-panel');if(!root)return;
+ const active=GC_STORY_TIERS.find(x=>x.id===state.storyTier)||GC_STORY_TIERS[0];
+ state.storyTierProgress[active.id]=state.storyTierProgress[active.id]||{chapters:[],completed:false};
+ const progress=state.storyTierProgress[active.id],chapters=Array.isArray(progress.chapters)?progress.chapters:[];
+ const tiers=GC_STORY_TIERS.map(t=>{const unlocked=gcUnlockedTier(t.id),done=!!(state.storyTierProgress[t.id]&&state.storyTierProgress[t.id].completed),selected=t.id===active.id;return '<div class="gc-tier '+(selected?'selected':'')+'"><div><strong>'+t.name+'</strong><small>'+t.difficulty+' · '+(done?'Completed':unlocked?'Unlocked':'Complete the previous tier’s seven chapters')+'</small><p>'+t.desc+'</p></div><button class="button" '+(!unlocked||selected?'disabled':'')+' onclick="gcSelectTier(\''+t.id+'\')">'+(selected?'Selected':done?'Replay':'Select')+'</button></div>'}).join('');
+ const chapterRows=STORY_CHAPTERS.map((ch,i)=>{const realm=realmById(ch.realm),done=chapters.includes(ch.realm),previous=i===0||chapters.includes(STORY_CHAPTERS[i-1].realm),discovered=chapterCapitalDiscovered(ch),rankOk=rankAllowed(state.character.rank,realm.rank),available=discovered&&rankOk&&previous&&!done;return '<div class="gc-story-tier-chapter"><div><strong>'+ch.chapter+' · '+ch.title+'</strong><small>'+realm.capital+' · '+(done?'Chapter completed':!discovered?'Discover the capital first':!rankOk?'Requires Rank '+ch.rank+' or better':!previous?'Complete the previous chapter':'Ready to complete')+'</small></div><button class="button" '+(!available?'disabled':'')+' onclick="gcCompleteTierChapter(\''+ch.realm+'\')">'+(done?'Complete':'Record chapter')+'</button></div>'}).join('');
+ root.innerHTML='<div class="gc-panel-heading"><div><div class="eyebrow">THE SEVEN-REALM CAMPAIGN</div><h3>Story difficulty</h3><p>Complete all seven chapter objectives in one tier to unlock the next tier.</p></div><span class="pill">'+chapters.length+'/7 chapters</span></div>'+tiers+'<div class="gc-campaign-note"><strong>Current rules: '+active.difficulty+'</strong><p>'+(active.id==='eclipse'?'Hard mode enables hunger and feeding, health care, and more tactical enemy behavior.':'Hunger and feeding are disabled. Health care uses standard recovery.')+'</p></div><div class="gc-tier-chapters"><h4>'+active.name+' · Chapter objectives</h4>'+chapterRows+'</div>';
+};
+function gcCompleteTierChapter(realmId){
+ const ch=STORY_CHAPTERS.find(x=>x.realm===realmId);if(!ch)return;
+ const progress=state.storyTierProgress[state.storyTier]||(state.storyTierProgress[state.storyTier]={chapters:[],completed:false});
+ const chapters=progress.chapters||(progress.chapters=[]),i=STORY_CHAPTERS.findIndex(x=>x.realm===realmId);
+ if(!chapterCapitalDiscovered(ch)||!rankAllowed(state.character.rank,realmById(realmId).rank)||(i>0&&!chapters.includes(STORY_CHAPTERS[i-1].realm))||chapters.includes(realmId)){toast('This chapter objective is not ready.');return}
+ chapters.push(realmId);if(chapters.length===7){progress.completed=true;state.coins+=300;state.rareCoins+=1;state.activity.unshift('Completed the '+state.storyTier+' seven-realm chronicle.');toast('Seven-chapter chronicle complete! The next difficulty tier is unlocked.')}else toast(ch.chapter+' recorded.');
+ saveState();gcRenderCampaign();gcRenderAchievements();gcRenderEconomy();
+}
+gcSelectTier=function(id){if(!gcUnlockedTier(id)){toast('Complete all seven chapters of the previous story tier first.');return}state.storyTier=id;state.storyTierProgress[id]=state.storyTierProgress[id]||{chapters:[],completed:false};saveState();gcRenderCampaign();gcRenderSurvival();toast('Story difficulty set to '+GC_STORY_TIERS.find(x=>x.id===id).difficulty+'.')};
+GC_EVENT_DEFS.splice(5,0,['mothers','Mothers’ Day','♡',4,11,'Honor mothers and the people who nurture and protect their families.']);
+const gcOldDateForEvent=gcDateForEvent;
+gcDateForEvent=function(def,year){
+ if(def[0]==='mothers'){let x=new Date(year,4,1),count=0;while(true){if(x.getDay()===0&&++count===2)return x;x.setDate(x.getDate()+1)}}
+ return gcOldDateForEvent(def,year);
+};
+const gcOldRenderEvents=gcRenderEvents;
+gcRenderEvents=function(){
+ gcOldRenderEvents();
+ const now=new Date(),active=gcActiveEvent(now),month=now.getMonth();
+ const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][month];
+ document.body.dataset.gcSeason=season;
+ document.body.classList.toggle('gc-event-active',!!active);
+ document.body.dataset.gcEvent=active?active.def[0]:'';
+};
+const gcOldRenderEconomy=gcRenderEconomy;
+gcRenderEconomy=function(){
+ gcOldRenderEconomy();
+ const root=document.getElementById('gc-shop-content');if(!root||root.querySelector('#gc-trade-seal'))return;
+ const trade=document.createElement('div');trade.className='gc-trade-panel';trade.innerHTML='<p>Exchange rare Concordance Seals for standard currency.</p><button class="button" id="gc-trade-seal" '+(state.rareCoins<1?'disabled':'')+'>Trade 1 rare seal for 100 coins</button>';
+ root.appendChild(trade);trade.querySelector('button').onclick=()=>{if(state.rareCoins<1)return;state.rareCoins--;state.coins+=100;saveState();gcRenderEconomy();toast('Traded 1 rare seal for 100 coins.')};
+};
+gcEnsureState();state.storyTierProgress[state.storyTier]=state.storyTierProgress[state.storyTier]||{chapters:[],completed:false};
+gcRenderPanels();
