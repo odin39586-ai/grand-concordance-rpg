@@ -209,3 +209,53 @@ test('creature character can pass the Vanguard exam and receives species-compati
   await page.evaluate(() => gcBuyGear('dragon_claws'));
   expect(await page.evaluate(() => state.inventory.some(x => x.gearId === 'dragon_claws'))).toBe(true);
 });
+
+
+test('rank gates, hidden relics, hard-mode survival, and presentation controls behave correctly', async ({ page }) => {
+  await mockAccountService(page, 'systems-smoke');
+  await createCharacterAndBranch(page, { name: 'Sentinel', kind: 'Human', branch: 'terrafort' });
+  await finishWelcomeAndTutorial(page);
+
+  await page.evaluate(() => {
+    state.character.rank = 50;
+    discoverPlace('verdant', 3);
+  });
+  expect(await page.evaluate(() => state.discovered.includes('verdant:3'))).toBe(false);
+
+  await page.evaluate(() => {
+    state.character.rank = 45;
+    discoverPlace('verdant', 3);
+  });
+  expect(await page.evaluate(() => state.secretItems.includes('Verdant Sigil'))).toBe(true);
+  await page.locator('#mainNav [data-view="quests"]').click();
+  await expect(page.locator('#gc-secret-missions')).toContainText('The Rootbound Door');
+  await expect(page.locator('#gc-campaign-panel')).toContainText('Wayfarer Chronicle');
+
+  const survival = await page.evaluate(() => {
+    state.storyTier = 'wayfarer';
+    state.coins = 1000;
+    state.hunger = 50;
+    state.health = 80;
+    gcFeed();
+    const easy = { coins: state.coins, hunger: state.hunger, health: state.health };
+    state.storyTier = 'eclipse';
+    gcFeed();
+    gcTreat();
+    return { easy, hard: { coins: state.coins, hunger: state.hunger, health: state.health } };
+  });
+  expect(survival.easy).toEqual({ coins: 1000, hunger: 50, health: 80 });
+  expect(survival.hard.coins).toBe(940);
+  expect(survival.hard.hunger).toBe(95);
+  expect(survival.hard.health).toBe(100);
+
+  const presentation = await page.evaluate(() => {
+    gcToggleEffects();
+    const effectsOff = document.body.classList.contains('gc-effects-off');
+    gcToggleEffects();
+    gcToggleAudio();
+    const soundOn = state.presentation.sound;
+    gcToggleAudio();
+    return { effectsOff, soundOn, soundOff: !state.presentation.sound };
+  });
+  expect(presentation).toEqual({ effectsOff: true, soundOn: true, soundOff: true });
+});
