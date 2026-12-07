@@ -61,6 +61,7 @@
       localStorage.setItem(tokenKey, token);
       gate.remove();
       app.hidden = false;
+      window.dispatchEvent(new Event("gc-authenticated"));
     } catch (error) {
       localStorage.removeItem(tokenKey);
       setStatus(error.message);
