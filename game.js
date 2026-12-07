@@ -587,7 +587,6 @@ showView=function(name){gcOriginalShowView(name);if(name==='achievements')gcRend
 function gcInit(){
  gcEnsureState();gcAddPanels();
  const oldDifficulty=state.storyTier;if(!GC_STORY_TIERS.some(x=>x.id===oldDifficulty))state.storyTier='wayfarer';
- if(state.storyTier==='eclipse'&&state.hunger<=0){state.health=Math.max(1,(Number(state.health)||100)-5)}
  gcRenderPanels();gcRenderQuestList();gcRenderInventory();
  if(!state.gcSurvivalLastDay)state.gcSurvivalLastDay=new Date().toDateString();
  if(state.storyTier==='eclipse'&&state.gcSurvivalLastDay!==new Date().toDateString()){state.hunger=Math.max(0,state.hunger-12);state.gcSurvivalLastDay=new Date().toDateString();if(state.hunger===0)state.health=Math.max(1,(Number(state.health)||100)-10);saveState();gcRenderSurvival()}
@@ -667,7 +666,8 @@ gcRenderEvents=function(){
   }).join('');
  }
  const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][now.getMonth()];
- if(now.getDate()===1||!state.seasonalTheme)state.seasonalTheme=season;
+ const monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+ if(state.seasonalThemeMonth!==monthKey){state.seasonalTheme=season;state.seasonalThemeMonth=monthKey}
  document.body.dataset.gcSeason=state.seasonalTheme;
  document.body.classList.toggle('gc-event-active',active.length>0);
  document.body.dataset.gcEvent=active.map(x=>x.def[0]).join(',');
