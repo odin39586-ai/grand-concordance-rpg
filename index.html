@@ -12,7 +12,7 @@
     <header class="topbar">
       <div class="brand-mark">✦</div>
       <div class="brand-copy"><div class="eyebrow">THE SEVEN REALMS</div><h1>The Grand Concordance</h1><p>of Arcane Armies</p></div>
-      <div class="top-actions"><span class="save-status" id="saveStatus">● Saved locally</span><button class="button button-quiet" id="saveButton">Save</button></div>
+      <div class="top-actions"><span class="save-status" id="saveStatus">● Saved locally</span><button class="button button-quiet" id="saveButton">Save</button><button class="button profile-corner-button" id="profileButton" type="button"><span class="profile-corner-avatar" id="topProfileInitial">T</span><span>My Profile</span></button></div>
     </header>
     <div class="layout">
       <aside class="sidebar">
@@ -43,6 +43,24 @@
         <section class="view" id="view-combat"><div class="page-heading"><div class="eyebrow">TACTICAL TRAINING GROUNDS</div><h2>Combat Arena</h2><p class="muted">Test your abilities against a training opponent. Combat is turn-based.</p></div><div id="combatArea" class="combat-area panel"></div></section>
         <section class="view" id="view-inventory"><div class="page-heading"><div class="eyebrow">QUARTERMASTER'S STORES</div><h2>Inventory</h2><p class="muted">Review your equipment, field supplies, and collected artifacts.</p></div><div class="inventory-summary stat-grid" id="inventoryStats"></div><div class="panel"><div class="panel-heading"><div><div class="eyebrow">PERSONAL STORES</div><h3>Items carried</h3></div></div><div id="inventoryList" class="inventory-list"></div></div></section>
         <section class="view" id="view-guilds"><div class="page-heading"><div class="eyebrow">ALLIANCES & FELLOWSHIP</div><h2>Guilds & Alliances</h2><p class="muted">The alliance network is reserved for a future online multiplayer update.</p></div><div class="panel future-panel"><div class="future-icon">♜</div><h3>Online alliances are coming</h3><p>Guild creation, invitations, shared objectives, competitions, and live leaderboards require an online service and player accounts. This offline version keeps the foundations separate so multiplayer can be added without replacing your single-player progress.</p><span class="pill">Planned development stage</span></div></section>
+        <section class="view" id="view-profile">
+          <div class="page-heading"><div class="eyebrow">PERSONAL SERVICE RECORD</div><h2>Commander Profile</h2><p class="muted">Your identity, achievements, military standing, and account controls.</p></div>
+          <div class="panel profile-hero-panel">
+            <div class="profile-large-avatar" id="profileAvatar">T</div>
+            <div class="profile-identity"><div class="eyebrow gold">PLAYER PROFILE</div><h3 id="profileName">Commander</h3><p class="muted" id="profileIdentityLine">Rank 50 · Branch pending</p><span class="pill" id="profileRole">PLAYER</span></div>
+          </div>
+          <div class="stat-grid profile-stat-grid" id="profileStats"></div>
+          <div class="two-column profile-columns">
+            <div class="panel"><div class="panel-heading"><div><div class="eyebrow">SERVICE RECORD</div><h3>Progress overview</h3></div></div><div id="profileProgress"></div></div>
+            <div class="panel"><div class="panel-heading"><div><div class="eyebrow">HONORS & RECOGNITION</div><h3>Achievements</h3></div></div><div id="profileAchievements"></div></div>
+          </div>
+          <div class="panel account-control-panel">
+            <div class="eyebrow">ACCOUNT MANAGEMENT</div><h3>Account controls</h3>
+            <p class="muted">Resetting your account keeps your login but clears character progress. Deleting your account permanently removes the account and its saved game data after email verification.</p>
+            <div class="profile-account-actions"><button class="button" id="profileResetButton">Reset account & recreate character</button><button class="button button-danger" id="profileDeleteButton">Delete account</button></div>
+            <div class="profile-delete-verify" id="profileDeleteVerify" hidden><h4>Verify account deletion</h4><p class="muted">We'll send an eight-digit verification code to your registered email. The code expires after 15 minutes.</p><button class="button" id="profileSendCodeButton">Send verification email</button><div class="profile-code-row"><input id="profileDeleteCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="8-digit code" aria-label="Email verification code"><button class="button button-danger" id="profileConfirmDeleteButton">Permanently delete</button></div><p class="profile-delete-status" id="profileDeleteStatus" role="status" aria-live="polite"></p></div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
