@@ -143,6 +143,15 @@ assert.ok(game.includes('rec.baseline={victories:Number(state.stats?.wins)||0}')
 assert.ok(game.includes('!Number.isFinite(Number(rec.baseline.victories))'), 'Older event records must migrate to the repeatable victory baseline');
 assert.ok(game.includes('if(state.seasonalThemeMonth!==monthKey)'), 'Seasonal theme must refresh when the player returns in a new month');
 assert.ok(!game.includes("if(state.storyTier==='eclipse'&&state.hunger<=0){state.health=Math.max(1,(Number(state.health)||100)-5)}"), 'Hard-mode hunger must not damage health on every page reload');
+const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+const survivalState = { storyTier: 'eclipse', hunger: 0, health: 100, gcSurvivalLastDay: yesterday.toDateString() };
+const survivalContext = vm.createContext({ state: survivalState, Date, gcEnsureState() {}, saveState() {}, gcRenderSurvival() {} });
+vm.runInContext(functionSource('gcApplyDailySurvivalTick'), survivalContext);
+assert.equal(survivalContext.gcApplyDailySurvivalTick(), true);
+assert.equal(survivalState.health, 90, 'A missed daily survival tick should apply once after the cloud save loads');
+assert.equal(survivalContext.gcApplyDailySurvivalTick(), false);
+assert.equal(survivalState.health, 90, 'Reloading on the same day must not apply survival damage again');
+assert.ok(game.includes('const survivalChanged=gcApplyDailySurvivalTick()'), 'Online saves must apply daily survival after loading remote progress');
 
 for (const route of ['/api/health','/api/register','/api/login','/api/me','/api/profile','/api/account/reset','/api/account/delete/request','/api/account/delete/verify','/api/save','/api/admin/users','/api/admin/role','/api/admin/kick','/api/admin/ban','/api/admin/timeban','/api/admin/timeout','/api/admin/unban']) {
   assert.ok(worker.includes(route), 'Missing Worker route ' + route);
