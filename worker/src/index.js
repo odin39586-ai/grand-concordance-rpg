@@ -83,6 +83,7 @@ export default {
    if (url.pathname.startsWith("/api/")) return json({error:"Not found."},404,headers);
    return env.ASSETS.fetch(request);
   } catch (error) {
+   console.error("Grand Concordance API error:", error?.stack || error?.message || String(error));
    return json({error:"The account service encountered a server error."},500,headers);
   }
  }
