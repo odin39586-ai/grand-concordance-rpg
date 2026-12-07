@@ -69,6 +69,8 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 - [ ] Complete the seven chapter objectives in Warden Chronicle and confirm Eclipse unlocks.
 - [ ] Confirm hunger and feeding are absent in Easy and Medium.
 - [ ] In Hard/Eclipse, confirm hunger, feeding, health-care supplies, and tactical enemy behavior are active.
+- [ ] In Hard/Eclipse at zero hunger, reload more than once on the same day and confirm health is not repeatedly reduced by each reload; daily survival damage should occur only on the daily tick.
+- [ ] Return after missing the first day of a new month and confirm the current seasonal theme is still applied.
 
 ## Stage 7 — Achievements and annual events
 
