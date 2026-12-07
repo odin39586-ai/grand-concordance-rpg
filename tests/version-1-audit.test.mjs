@@ -190,6 +190,7 @@ assert.ok(game.includes('gcCalculatePower'), 'A service power rating must be cal
 assert.ok(game.includes('gcRenderLeaderboardPanel(data)'), 'Profile must render live leaderboard standings');
 assert.ok(game.includes('gcCustomizeClan'), 'Clan identity customization must be available');
 assert.ok(game.includes('gcSetProfileAvatar') && game.includes('gcSetProfileBorder'), 'Profile avatar and border controls must be available');
+assert.ok(game.includes('gc-avatar-upload') && game.includes('100*1024') && game.includes('FileReader'), 'Validated profile picture uploads must be available');
 assert.ok(worker.includes('world_event_room_capacity') || worker.includes('Event server is full'), 'World-event room capacity must be enforced by D1');
 assert.ok(worker.includes('world_event_members') && worker.includes('COUNT(*)') && worker.includes('<10'), 'World-event matchmaking must cap rooms at ten players');
 assert.ok(css.includes('.gc-final-battle') && css.includes('.gc-leaderboard-panel'), 'Final battle and leaderboard styles must exist');
