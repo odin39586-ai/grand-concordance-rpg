@@ -36,3 +36,6 @@
 .profile-account-card h3{font:500 18px Cinzel,serif;margin:6px 0 12px}
 .profile-account-card .profile-record-row:first-child{border-top:0}
 .profile-account-card .profile-record-row strong{overflow-wrap:anywhere}
+
+/* Version 1 Stage 2 · character creation */
+.gc-character-form{display:grid;gap:13px;margin-top:16px}.gc-character-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.gc-field{display:grid;gap:7px;color:#d6c7a5;font-size:11px}.gc-field input,.gc-field select{width:100%;padding:11px 12px;border:1px solid #526078;border-radius:7px;background:#0c1726;color:#f4f0e7;font:inherit}.gc-field input:focus,.gc-field select:focus{outline:2px solid #c7a96e;outline-offset:1px}.gc-branch-card:disabled{opacity:.48;cursor:not-allowed;border-color:#714c55}.gc-branch-card:disabled:hover{background:#1a2a40;border-color:#714c55}@media(max-width:600px){.gc-character-grid{grid-template-columns:1fr}}
