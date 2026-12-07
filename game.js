@@ -309,9 +309,9 @@ async function renderProfile(){
 function setupProfileActions(){
  const reset=document.getElementById('profileResetButton'),del=document.getElementById('profileDeleteButton');
  const verify=document.getElementById('profileDeleteVerify'),status=document.getElementById('profileDeleteStatus');
- const send=document.getElementById('profileSendCodeButton'),confirmDelete=document.getElementById('profileConfirmDeleteButton'),code=document.getElementById('profileDeleteCode');
+ const confirmDelete=document.getElementById('profileConfirmDeleteButton'),password=document.getElementById('profileDeletePassword');
  if(reset)reset.onclick=async()=>{
-  if(!confirm('Reset this account\'s game progress? Your login will remain, but your current character and progress will be cleared.'))return;
+  if(!confirm("Reset this account's game progress? Your login will remain, but your current character and progress will be cleared."))return;
   reset.disabled=true;
   try{
    clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
@@ -333,20 +333,14 @@ function setupProfileActions(){
    toast('Account progress reset. Begin your character setup.');
   }catch(e){toast(e.message||'Account reset could not be completed.')}finally{reset.disabled=false}
  };
- if(del)del.onclick=()=>{verify.hidden=false;status.textContent='';code.value='';verify.scrollIntoView({behavior:'smooth',block:'center'})};
- if(send)send.onclick=async()=>{
-  send.disabled=true;status.textContent='Sending verification email…';
-  try{const result=await cloudRequest('/api/account/delete/request',{method:'POST',body:'{}'});status.textContent=result.message||'Verification email sent.';code.focus()}
-  catch(e){status.textContent=e.message||'Could not send verification email.'}
-  finally{send.disabled=false}
- };
+ if(del)del.onclick=()=>{verify.hidden=false;status.textContent='';password.value='';verify.scrollIntoView({behavior:'smooth',block:'center'})};
  if(confirmDelete)confirmDelete.onclick=async()=>{
-  const value=code.value.trim();
-  if(!/^\d{8}$/.test(value)){status.textContent='Enter the eight-digit code from your email.';return}
+  const value=password.value;
+  if(!value){status.textContent='Enter your current account password.';password.focus();return}
   if(!confirm('Permanently delete your Grand Concordance account and all saved progress? This cannot be undone.'))return;
-  confirmDelete.disabled=true;status.textContent='Verifying code and deleting account…';
+  confirmDelete.disabled=true;status.textContent='Checking your password and deleting your account…';
   try{
-   await cloudRequest('/api/account/delete/verify',{method:'POST',body:JSON.stringify({code:value})});
+   await cloudRequest('/api/account/delete',{method:'POST',body:JSON.stringify({password:value})});
    localStorage.removeItem('gcSessionToken');localStorage.removeItem('grandConcordanceSave');status.textContent='Account deleted. Returning to sign-in…';window.location.reload();
   }catch(e){status.textContent=e.message||'Account deletion could not be completed.';confirmDelete.disabled=false}
  };
