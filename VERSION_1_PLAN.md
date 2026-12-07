@@ -140,3 +140,34 @@ Implemented on the combined Version 1 Stage 9–10 branch:
 - Endgame progress and presentation preferences are stored in the existing player save object.
 
 **Testing policy:** static source review and syntax checks only. No in-game testing or production deployment is performed as part of this branch.
+
+
+## Version 1 audit corrections
+
+A post-implementation source audit identified and corrected several gaps before live gameplay testing:
+
+- Added the missing Mother's Day annual event alongside Father's Day. Both use the requested June Father's Day date, so their four-week event windows overlap and are displayed independently.
+- Annual event difficulty now establishes a progress baseline. Easy requires one repeatable training victory; Medium requires three victories; Hard requires five victories. The baseline is captured when the player selects the difficulty, so objectives remain repeatable in future event recurrences even after one-time quests and discoveries are exhausted. Rewards remain locked until the selected objectives are met, and the difficulty is fixed for that event recurrence.
+- Players are prompted at login when an annual event is active and no difficulty has been selected for that recurrence.
+- Replaced placeholder achievement progress that made 48 categories claimable on a fresh account with counters tied to actual game progress, including event completions, logins, battles, rank, Merit, exploration, study, species, equipment, survival actions, trading, pets, clans, and story completion.
+- Quest acceptance and completion now enforce both the quest's own rank requirement and its realm gate. Completion also requires that the assignment was accepted.
+- Discovering all seven capitals no longer bypasses the explicit chapter-recording objectives; each of the seven chapter objectives must be recorded in order before the next story tier unlocks.
+- Corrected hard-mode survival so hunger-related health loss is applied by the daily survival tick, not repeatedly on every page reload.
+- Seasonal themes now refresh whenever the player returns in a new calendar month, even if they did not open the game on the first day.
+- Added automated source-level system audit tests and connected them to the Version 1 GitHub Actions workflow.
+
+These corrections are source-level changes. The automated workflow and later in-game verification must pass before the release can be considered fully verified.
+
+
+## Automated browser verification
+
+A Playwright headless Chromium suite has been added to GitHub Actions. It uses a mocked account-service API and exercises registration, character creation, branch selection, the Vanguard examination, commander letters, Academy study, annual event selection/rewards, achievement rendering, species-compatible gear, pet adoption, clan creation, profile details, account reset/deletion UI, and endgame dispatches. These are local UI regression tests, not production Worker/D1 integration tests.
+
+## Remaining scope gaps identified by the full audit
+
+- The playable final battle at Glaciera against all enemy types is not implemented. Current Eclipse completion unlocks Peacekeeper Dispatches without a separate final battle.
+- Cross-server world-event alliances and the ten-player cap remain deferred to multiplayer-backend work.
+- Profile pictures, profile borders, and clan customization are not implemented.
+- Power rating, world rank, and branch rank remain explicitly labelled placeholders; no leaderboard service exists.
+- Real account-deletion email delivery still requires Cloudflare Worker configuration for `RESEND_API_KEY` and a verified `MAIL_FROM` sender.
+- Production integration with real Worker/D1 accounts must still be checked separately from the mocked browser suite.

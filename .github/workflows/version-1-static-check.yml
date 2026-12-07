@@ -22,3 +22,25 @@ jobs:
           node --check game.js
           node --check auth.js
           node --check worker/src/index.js
+          node --check playwright.config.js
+          node --check tests/browser/version-1.spec.js
+          node -e "JSON.parse(require('node:fs').readFileSync('package.json','utf8'))"
+      - name: Run Version 1 system audit tests
+        run: node tests/version-1-audit.test.mjs
+
+  browser-ui:
+    name: Headless browser regression tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser regression tests
+        run: npm run test:ui

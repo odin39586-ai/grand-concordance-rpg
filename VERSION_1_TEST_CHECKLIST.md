@@ -2,7 +2,7 @@
 
 ## Testing status
 
-**No in-game testing has been performed yet.** This checklist is for the first verification pass after the latest frontend and Worker code have been deployed.
+**No live in-game testing against the deployed site and Worker has been performed yet.** The automated browser suite runs the local frontend with a mocked account service; it does not replace live D1/Worker integration checks.
 
 Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not use a primary account for destructive account-deletion tests.
 
@@ -59,6 +59,7 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 - [ ] Try discovering a destination inside a locked realm and confirm access is denied.
 - [ ] Discover capitals in story order and confirm each chapter becomes available only when its requirements are met.
 - [ ] Confirm Glaciera/Frostbound Marches is presented as the peaceful military capital and final gathering point.
+- [ ] **Not yet implemented:** Play the final battle at Glaciera against all enemy types and verify that victory ends the war and restores peace across the seven realms.
 
 ## Stage 6 — Missions and exploration
 
@@ -69,20 +70,28 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 - [ ] Complete the seven chapter objectives in Warden Chronicle and confirm Eclipse unlocks.
 - [ ] Confirm hunger and feeding are absent in Easy and Medium.
 - [ ] In Hard/Eclipse, confirm hunger, feeding, health-care supplies, and tactical enemy behavior are active.
+- [ ] In Hard/Eclipse at zero hunger, reload more than once on the same day and confirm health is not repeatedly reduced by each reload; daily survival damage should occur only on the daily tick.
+- [ ] Return after missing the first day of a new month and confirm the current seasonal theme is still applied.
 
 ## Stage 7 — Achievements and annual events
 
 - [ ] Confirm the achievement ledger contains 100 categories.
 - [ ] Confirm each category has five levels and up to three prestige resets.
+- [ ] Confirm a fresh account cannot claim achievements without earning progress.
 - [ ] Earn progress in several different categories and confirm levels update and persist.
-- [ ] Check the annual calendar, including the founder's day on May 17 and August 1 No Fighting Day.
+- [ ] Check all 13 annual calendar events, including Founder’s Day on May 17, both Mother’s Day and Father’s Day on the requested June Father’s Day date, and August 1 No Fighting Day.
 - [ ] Confirm event windows begin seven days before their target date and last four weeks.
+- [ ] At first login during an event, confirm the player is prompted to choose a difficulty.
 - [ ] During an event, select a difficulty and confirm it stays fixed for that event recurrence.
+- [ ] Confirm Easy requires 1 repeatable training victory; Medium requires 3 victories; Hard requires 5 victories.
+- [ ] Confirm event rewards remain locked until the selected objectives are completed.
 - [ ] Confirm event rewards include the five event-only item types and scale with selected difficulty.
 - [ ] Confirm seasonal presentation appears at the start of a month and event styling takes precedence during an active event.
 - [ ] **Deferred:** cross-server world-event matchmaking and the ten-player server cap require the later multiplayer backend and are not testable in this single-player release pass.
 
 ## Stage 8 — Equipment and economy
+
+- [ ] **Not yet implemented:** Profile pictures, profile borders, and clan customization.
 
 - [ ] Confirm Human and Creature characters see only compatible equipment.
 - [ ] Check Head, Chest, Leg, and Feet armor slots plus the Weapon slot.
@@ -122,7 +131,18 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 
 ## Completion record
 
-- [ ] All required tests passed.
+- [ ] Automated Version 1 audit tests pass in GitHub Actions.
+- [ ] All required in-game tests passed.
 - [ ] Any failures were documented and fixed.
 - [ ] Retest all repaired failures.
 - [ ] Confirm final frontend and Worker deployment versions.
+
+
+## Known gaps and deployment blockers
+
+- **Final battle:** The seventh realm is presented as the peaceful military capital, but the playable final battle against all enemy types is not implemented. Peacekeeper Dispatches currently unlock after the Eclipse chapter objectives, without that battle.
+- **Cross-server world events:** Server-to-server alliances and the ten-player cap are deferred to multiplayer-backend work.
+- **Profile cosmetics:** Profile pictures, borders, and clan customization remain unimplemented.
+- **Rankings:** Power rating, world rank, and branch rank are placeholders; no leaderboard/ranking service is implemented.
+- **Account deletion email:** The UI and Worker endpoints exist, but real email delivery is blocked until `RESEND_API_KEY` and a Resend-verified `MAIL_FROM` are configured.
+- **Live integration:** Automated browser tests mock the account API. A separate live test with disposable accounts is still needed to verify real Worker, D1, Resend, and Cloudflare production behavior.
