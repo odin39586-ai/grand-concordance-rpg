@@ -168,15 +168,17 @@ assert.equal(survivalContext.gcApplyDailySurvivalTick(), false);
 assert.equal(survivalState.health, 90, 'Reloading on the same day must not apply survival damage again');
 assert.ok(game.includes('const survivalChanged=gcApplyDailySurvivalTick()'), 'Online saves must apply daily survival after loading remote progress');
 
-for (const route of ['/api/health','/api/register','/api/login','/api/me','/api/profile','/api/leaderboards','/api/world-events','/api/world-events/join','/api/world-events/leave','/api/account/reset','/api/account/delete/request','/api/account/delete/verify','/api/save','/api/admin/users','/api/admin/role','/api/admin/kick','/api/admin/ban','/api/admin/timeban','/api/admin/timeout','/api/admin/unban']) {
+for (const route of ['/api/health','/api/register','/api/login','/api/me','/api/profile','/api/leaderboards','/api/world-events','/api/world-events/join','/api/world-events/leave','/api/account/reset','/api/account/delete','/api/save','/api/admin/users','/api/admin/role','/api/admin/kick','/api/admin/ban','/api/admin/timeban','/api/admin/timeout','/api/admin/unban']) {
   assert.ok(worker.includes(route), 'Missing Worker route ' + route);
 }
 assert.ok(worker.includes('NOT EXISTS (SELECT 1 FROM account_bans'), 'Bans must invalidate sessions');
+assert.ok(worker.includes('passwordHash(password,credentials.password_salt)'), 'Account deletion must verify the current password on the Worker');
+assert.ok(worker.includes('attempts >= 5'), 'Account deletion password checks must be rate limited');
 assert.ok(worker.includes('NOT EXISTS (SELECT 1 FROM account_restrictions'), 'Temporary restrictions must invalidate sessions');
 assert.ok(worker.includes('actor.role === "moderator" && targetRole !== "player"'), 'Moderators must be restricted to ordinary players');
 assert.ok(worker.includes('Only the administrator can assign moderator roles.'), 'Role changes must be administrator-only');
 assert.ok(worker.includes('Only the administrator can remove account restrictions.'), 'Unban must be administrator-only');
-for (const table of ['user_roles','account_bans','player_presence','account_restrictions','account_deletion_requests','world_event_rooms','world_event_members']) {
+for (const table of ['user_roles','account_bans','player_presence','account_restrictions','account_deletion_requests','account_deletion_attempts','world_event_rooms','world_event_members']) {
   assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS ' + table), 'Missing D1 table ' + table);
 }
 assert.ok(wrangler.includes('binding = "DB"') && wrangler.includes('database_id ='), 'Worker D1 binding is not configured');
