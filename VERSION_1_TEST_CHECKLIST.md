@@ -140,7 +140,7 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 
 ## Known gaps and deployment blockers
 
-- **Final battle:** The seventh realm is presented as the peaceful military capital, but the playable final battle against all enemy types is not implemented. Peacekeeper Dispatches currently unlock after the Eclipse chapter objectives, without that battle.
+- **Final battle:** The five-wave Glaciera finale is implemented on the final-scope branch and gates Eclipse completion and Peacekeeper Dispatches; automated and live integration verification remain.
 - **Cross-server world events:** D1-backed alliance rooms and a ten-player cap are implemented on the final-scope branch; live concurrency checks remain.
 - **Profile cosmetics:** Avatar/frame and clan identity customization are implemented on the final-scope branch.
 - **Rankings:** Power score and D1-backed world/branch leaderboards are implemented on the final-scope branch; live multi-account validation remains.
