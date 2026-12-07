@@ -1,0 +1,11 @@
+name = "grand-concordance-rpg"
+main = "src/index.js"
+compatibility_date = "2026-12-06"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "grand-concordance-rpg"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev"
