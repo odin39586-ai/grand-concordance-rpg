@@ -176,7 +176,7 @@ A Playwright headless Chromium suite has been added to GitHub Actions. It uses a
 The final-scope branch adds the previously identified missing systems:
 - Glaciera final battle: five consecutive enemy forces; the Eclipse Chronicle's seventh chapter and Peacekeeper Dispatches are gated on a recorded victory.
 - Cross-server annual-event alliances: shared D1 event rooms with a hard ten-player capacity, join/leave endpoints, and a roster display.
-- Profile cosmetics: selectable avatar insignia and profile-frame colors, saved in player data.
+- Profile cosmetics: selectable avatar insignia, validated PNG/JPEG/WebP profile-picture upload, and profile-frame colors, saved in player data.
 - Clan customization: clan tag, motto, and accent color.
 - Power score and leaderboards: deterministic service-power calculation and D1-backed world/branch rank positions for accounts with online saves.
 - Account deletion email: the existing Resend verification flow remains in place; production delivery still requires Worker secrets RESEND_API_KEY and MAIL_FROM (a verified sender).
