@@ -21,7 +21,7 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 
 - [ ] Register a new account and sign in.
 - [ ] Confirm the Commander Profile shows the correct account identity and role.
-- [ ] Confirm profile statistics reflect the current save and do not invent unimplemented rankings.
+- [ ] Confirm power rating and world/branch leaderboard positions reflect saved player progress.
 - [ ] Make a small progress change, reload, and confirm the online save is restored.
 - [ ] Reset a disposable test account; confirm the login remains and character creation restarts.
 - [ ] On a disposable account only, request account deletion, receive the email code, and verify deletion.
@@ -59,7 +59,7 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 - [ ] Try discovering a destination inside a locked realm and confirm access is denied.
 - [ ] Discover capitals in story order and confirm each chapter becomes available only when its requirements are met.
 - [ ] Confirm Glaciera/Frostbound Marches is presented as the peaceful military capital and final gathering point.
-- [ ] **Not yet implemented:** Play the final battle at Glaciera against all enemy types and verify that victory ends the war and restores peace across the seven realms.
+- [ ] Play the five-wave Glaciera final battle and verify only victory completes the Eclipse Chronicle and unlocks Peacekeeper Dispatches.
 
 ## Stage 6 — Missions and exploration
 
@@ -87,11 +87,11 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 - [ ] Confirm event rewards remain locked until the selected objectives are completed.
 - [ ] Confirm event rewards include the five event-only item types and scale with selected difficulty.
 - [ ] Confirm seasonal presentation appears at the start of a month and event styling takes precedence during an active event.
-- [ ] **Deferred:** cross-server world-event matchmaking and the ten-player server cap require the later multiplayer backend and are not testable in this single-player release pass.
+- [ ] Join cross-server event rooms and verify the D1-enforced ten-player cap with concurrent accounts after Worker deployment.
 
 ## Stage 8 — Equipment and economy
 
-- [ ] **Not yet implemented:** Profile pictures, profile borders, and clan customization.
+- [ ] Customize profile avatar/frame and clan tag/motto/accent color; confirm persistence after reload.
 
 - [ ] Confirm Human and Creature characters see only compatible equipment.
 - [ ] Check Head, Chest, Leg, and Feet armor slots plus the Weapon slot.
@@ -140,9 +140,22 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 
 ## Known gaps and deployment blockers
 
-- **Final battle:** The seventh realm is presented as the peaceful military capital, but the playable final battle against all enemy types is not implemented. Peacekeeper Dispatches currently unlock after the Eclipse chapter objectives, without that battle.
-- **Cross-server world events:** Server-to-server alliances and the ten-player cap are deferred to multiplayer-backend work.
-- **Profile cosmetics:** Profile pictures, borders, and clan customization remain unimplemented.
-- **Rankings:** Power rating, world rank, and branch rank are placeholders; no leaderboard/ranking service is implemented.
+- **Final battle:** The five-wave Glaciera finale is implemented on the final-scope branch and gates Eclipse completion and Peacekeeper Dispatches; automated and live integration verification remain.
+- **Cross-server world events:** D1-backed alliance rooms and a ten-player cap are implemented on the final-scope branch; live concurrency checks remain.
+- **Profile cosmetics:** Avatar/frame and clan identity customization are implemented on the final-scope branch.
+- **Rankings:** Power score and D1-backed world/branch leaderboards are implemented on the final-scope branch; live multi-account validation remains.
 - **Account deletion email:** The UI and Worker endpoints exist, but real email delivery is blocked until `RESEND_API_KEY` and a Resend-verified `MAIL_FROM` are configured.
 - **Live integration:** Automated browser tests mock the account API. A separate live test with disposable accounts is still needed to verify real Worker, D1, Resend, and Cloudflare production behavior.
+
+## Final Version 1 additions — verification checklist
+- [ ] Complete the Eclipse Chronicle's first six chapter objectives and discover Glaciera.
+- [ ] Fight all five final enemy forces; confirm defeat/withdrawal does not unlock the ending.
+- [ ] Win the final battle; confirm the seventh chapter completes and Peacekeeper Dispatches unlock.
+- [ ] Confirm endgame dispatches remain locked on old saves that have not recorded final-battle victory.
+- [ ] Choose a profile avatar, upload a PNG/JPEG/WebP profile picture (maximum 100 KB), and set a border; reload and confirm all persist.
+- [ ] Create a clan, set tag/motto/accent color, reload and confirm the clan identity persists.
+- [ ] Confirm power score calculation and online world/branch ranking with multiple real accounts.
+- [ ] Join a shared event room from different accounts; verify no room exceeds ten members, and verify leave/rejoin behavior.
+- [ ] Configure Cloudflare Worker secrets RESEND_API_KEY and MAIL_FROM; send and verify a real deletion email before enabling account deletion in production.
+- [ ] Deploy the Worker only after confirming worker/wrangler.toml targets gc-rpg and the intended D1 database.
+- [ ] Run production integration checks separately from mocked browser tests.

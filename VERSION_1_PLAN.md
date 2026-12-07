@@ -115,7 +115,7 @@ Implemented together on the combined Stage 6–8 branch:
 **Implementation notes:** Event dates use the United States calendar conventions for movable dates (Easter, Father's Day, Labor Day, and Thanksgiving). The annual event schedule includes the founder's day on May 17 and the August 1 No Fighting Day. Event missions are one-time per recurrence; the difficulty choice is retained for that event year.
 
 
-**Deferred online feature:** cross-server world-event matchmaking with a hard ten-player server cap remains a dedicated multiplayer-backend task; the annual calendar and per-player event progression are implemented here.
+**Final-scope branch addition:** cross-server annual-event rooms now use D1-backed matchmaking and a database-enforced ten-player cap; live concurrent-account verification remains required after Worker deployment.
 
 
 ## Stage 9 — Administration and moderation
@@ -165,9 +165,31 @@ A Playwright headless Chromium suite has been added to GitHub Actions. It uses a
 
 ## Remaining scope gaps identified by the full audit
 
-- The playable final battle at Glaciera against all enemy types is not implemented. Current Eclipse completion unlocks Peacekeeper Dispatches without a separate final battle.
-- Cross-server world-event alliances and the ten-player cap remain deferred to multiplayer-backend work.
-- Profile pictures, profile borders, and clan customization are not implemented.
-- Power rating, world rank, and branch rank remain explicitly labelled placeholders; no leaderboard service exists.
+- The Glaciera five-wave final battle is now implemented on the final-scope branch; it gates Eclipse completion and Peacekeeper Dispatches, pending browser and live integration verification.
+- Cross-server event alliances and the ten-player cap are implemented on the final-scope branch; production concurrency verification remains outstanding.
+- Profile avatar/frame cosmetics and clan tag, motto, and color customization are implemented on the final-scope branch.
+- Power rating and D1-backed world/branch leaderboards are implemented on the final-scope branch; rankings require live multi-account validation.
 - Real account-deletion email delivery still requires Cloudflare Worker configuration for `RESEND_API_KEY` and a verified `MAIL_FROM` sender.
 - Production integration with real Worker/D1 accounts must still be checked separately from the mocked browser suite.
+
+## Final Version 1 scope implementation (in progress)
+The final-scope branch adds the previously identified missing systems:
+- Glaciera final battle: five consecutive enemy forces; the Eclipse Chronicle's seventh chapter and Peacekeeper Dispatches are gated on a recorded victory.
+- Cross-server annual-event alliances: shared D1 event rooms with a hard ten-player capacity, join/leave endpoints, and a roster display.
+- Profile cosmetics: selectable avatar insignia, validated PNG/JPEG/WebP profile-picture upload, and profile-frame colors, saved in player data.
+- Clan customization: clan tag, motto, and accent color.
+- Power score and leaderboards: deterministic service-power calculation and D1-backed world/branch rank positions for accounts with online saves.
+- Account deletion email: the existing Resend verification flow remains in place; production delivery still requires Worker secrets RESEND_API_KEY and MAIL_FROM (a verified sender).
+
+These additions are developed on version-1-final-scope; they are not production-live until reviewed, merged, and separately deployed to the Pages frontend and Cloudflare Worker. Browser tests mock the account API and do not certify real D1, Resend, or concurrent multiplayer operation.
+
+### Resend setup required before production account deletion
+Do not paste API credentials into source files, GitHub commits, or chat. In the Cloudflare dashboard, open Workers & Pages, select the production Worker named gc-rpg, open Settings → Variables and Secrets, and add encrypted secrets:
+- RESEND_API_KEY: the API key created in the Resend account.
+- MAIL_FROM: a sender address/domain verified in Resend (for example, a verified Grand Concordance sender).
+After saving both secrets, deploy the Worker and test the request/verify flow with a disposable account. The application deliberately returns a configuration error when either secret is absent.
+
+### Deploy the updated account service to the intended Worker
+The repository's production Worker configuration is worker/wrangler.toml and explicitly names gc-rpg (the API used by the game). From the repository root, after authenticating Wrangler to the correct Cloudflare account, deploy with:
+`npx wrangler deploy --config worker/wrangler.toml`
+Do not deploy the separate legacy Worker named grand-concordance-rpg; the current production API hostname is gc-rpg.grandconcordance.workers.dev. The repository's Cloudflare build check has reported against that legacy script name, so verify the target shown by Wrangler before confirming deployment.
