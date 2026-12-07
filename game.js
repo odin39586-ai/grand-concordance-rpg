@@ -53,7 +53,7 @@ function saveState(){localStorage.setItem('grandConcordanceSave',JSON.stringify(
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 function logActivity(msg){state.activity.unshift(msg);state.activity=state.activity.slice(0,8);saveState();renderDashboard()}
 function realmById(id){return REALMS.find(r=>r.id===id)}
-function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='world')renderRealmDetail(selectedRealm);if(name==='quests')renderQuests();if(name==='combat')renderCombat();if(name==='inventory')renderInventory();if(name==='magic')renderMagic();}
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='world')renderRealmDetail(selectedRealm);if(name==='quests')renderQuests();if(name==='combat')renderCombat();if(name==='inventory')renderInventory();if(name==='magic')renderMagic();if(name==='profile')renderProfile();}
 function renderDashboard(){const c=state.character;document.getElementById('sideName').textContent=c.name;document.getElementById('sideRank').textContent=`Rank ${c.rank} · ${c.branch}`;document.getElementById('avatarInitial').textContent=(c.name[0]||'C').toUpperCase();document.getElementById('dashboardStats').innerHTML=[['Military rank',c.rank,'of 50'],['Merit Marks',c.merit,'earned'],['Successful missions',c.successfulMissions,'completed'],['Realms discovered',new Set(state.discovered.map(id=>realmById(id)?.id)).size,'of 7 realms']].map(s=>`<div class="stat-card"><span>${s[0]}</span><strong>${s[1]}</strong><small>${s[2]}</small></div>`).join('');const active=QUESTS.filter(q=>state.accepted.includes(q.id)&&!state.completed.includes(q.id));document.getElementById('dashboardQuests').innerHTML=active.length?active.slice(0,3).map(q=>`<div class="quest-row"><div class="quest-symbol">${q.icon}</div><div><strong>${q.title}</strong><p>${q.type} · ${realmById(q.realm).name}</p></div><div class="quest-meta">+${q.marks} marks</div></div>`).join(''):'<p class="muted">No active assignments. Visit Missions & Quests to accept an order.</p>';document.getElementById('activityFeed').innerHTML=state.activity.slice(0,5).map(a=>`<div class="activity-item"><i>✦</i><span>${escapeHtml(a)}</span></div>`).join('');}
 function renderWorld(){document.querySelectorAll('.map-node').forEach(n=>{const r=realmById(n.dataset.realm);n.classList.toggle('selected',n.dataset.realm===selectedRealm);n.style.opacity=rankAllowed(state.character.rank,r.rank)?1:.58;n.title=rankAllowed(state.character.rank,r.rank)?'Accessible':'Requires rank '+(51-r.rank)});renderRealmDetail(selectedRealm)}
 function renderRealmDetail(id){const r=realmById(id);if(!r)return;const unlocked=rankAllowed(state.character.rank,r.rank);const el=document.getElementById('realmDetail');el.innerHTML=`<div class="realm-symbol">${r.symbol}</div><div class="eyebrow">${r.direction.toUpperCase()}</div><h3>${r.name}</h3><p class="muted">${r.desc}</p><div class="realm-facts"><div class="realm-fact"><span>Capital</span><strong>${r.capital}</strong></div><div class="realm-fact"><span>Minimum rank</span><strong>Rank ${51-r.rank}</strong></div><div class="realm-fact"><span>Terrain</span><strong>${r.theme}</strong></div><div class="realm-fact"><span>Access</span><strong class="${unlocked?'':'locked-label'}">${unlocked?'Accessible':'Restricted'}</strong></div></div><div class="eyebrow">KNOWN DESTINATIONS · ${r.places.filter((p,i)=>state.discovered.includes(r.id+':'+i)).length}/${r.places.length} SURVEYED</div>${r.places.map((p,i)=>{const can=rankAllowed(state.character.rank,p[2]);const found=state.discovered.includes(r.id+':'+i);return `<div class="destination"><div><strong>${p[0]}</strong><small>${p[1]} · Rank ${51-p[2]}${found?' · Discovered':''}</small></div>${found?'<span class="locked-label" style="color:var(--green)">Discovered</span>':can?`<button class="button" onclick="discoverPlace('${r.id}',${i})">Explore</button>`:'<span class="locked-label">Requires rank '+p[2]+'</span>'}</div>`}).join('')}`}
@@ -69,7 +69,7 @@ function startBattle(){battle={playerHp:100,enemyHp:90,guard:false,over:false,lo
 function playerAction(action){if(!battle||battle.over)return;let msg='';if(action==='strike'){const dmg=18+Math.floor(Math.random()*9);battle.enemyHp=Math.max(0,battle.enemyHp-dmg);msg=`You strike the construct for ${dmg} damage.`}else{const s=SPELLS.find(x=>x.id===action);if(!s)return;if(state.mana<s.cost){toast('Not enough mana.');return}state.mana-=s.cost;if(s.heal){const heal=28;battle.playerHp=Math.min(100,battle.playerHp+heal);msg=`${s.name} restores ${heal} health.`}else if(s.guard){battle.guard=true;msg='Stoneguard surrounds you with an earthen ward.'}else{battle.enemyHp=Math.max(0,battle.enemyHp-s.power);msg=`${s.name} hits for ${s.power} damage.`}}battle.log.push(msg);if(battle.enemyHp<=0){battle.over=true;battle.log.push('The construct powers down. Victory!');state.stats.battles++;state.stats.wins++;state.activity.unshift('Won a training bout in the Combat Arena.');state.mana=100;saveState();renderDashboard();renderCareer();renderCombat();return}const enemyDmg=10+Math.floor(Math.random()*8);if(battle.guard){battle.guard=false;battle.log.push('Your Stoneguard absorbs the construct\'s attack.');}else{battle.playerHp=Math.max(0,battle.playerHp-enemyDmg);battle.log.push(`The construct counters for ${enemyDmg} damage.`)}if(battle.playerHp<=0){battle.over=true;battle.log.push('You have been forced to withdraw.')}state.health=battle.playerHp;saveState();renderCombat()}
 function endBattle(){battle=null;state.mana=100;saveState();renderCombat();renderMagic()}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.getElementById('mainNav').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)showView(b.dataset.view)});document.addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(go)showView(go.dataset.go)});document.getElementById('worldMap').addEventListener('click',e=>{const n=e.target.closest('[data-realm]');if(n){selectedRealm=n.dataset.realm;renderWorld()}});document.querySelectorAll('[data-quest-filter]').forEach(b=>b.addEventListener('click',()=>{questFilter=b.dataset.questFilter;document.querySelectorAll('[data-quest-filter]').forEach(x=>x.classList.toggle('active',x===b));renderQuests()}));document.getElementById('saveButton').addEventListener('click',()=>{saveState();toast('Game saved on this computer.')});document.getElementById('resetButton').addEventListener('click',()=>{if(confirm('Reset all Grand Concordance progress saved in this browser? This cannot be undone.')){localStorage.removeItem('grandConcordanceSave');state=structuredClone(DEFAULT_STATE);battle=null;saveState();renderAll();toast('Game data reset.')}});
+document.getElementById('mainNav').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)showView(b.dataset.view)});document.addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(go)showView(go.dataset.go)});document.getElementById('worldMap').addEventListener('click',e=>{const n=e.target.closest('[data-realm]');if(n){selectedRealm=n.dataset.realm;renderWorld()}});document.querySelectorAll('[data-quest-filter]').forEach(b=>b.addEventListener('click',()=>{questFilter=b.dataset.questFilter;document.querySelectorAll('[data-quest-filter]').forEach(x=>x.classList.toggle('active',x===b));renderQuests()}));document.getElementById('saveButton').addEventListener('click',()=>{saveState();toast('Game saved on this computer.')});document.getElementById('resetButton').addEventListener('click',()=>showView('profile'));document.getElementById('profileButton').addEventListener('click',()=>showView('profile'));
 /* GRAND CONCORDANCE EXPANSION */
 function rankAllowed(currentRank, legacyRequirement){return Number(currentRank)<=51-Number(legacyRequirement)}
 const BRANCH_OPTIONS=[
@@ -163,6 +163,52 @@ function addExpansionPanels(){
  const main=document.querySelector('.main-content');
  if(main&&!document.getElementById('view-command'))main.insertAdjacentHTML('beforeend','<section class="view" id="view-command"><div class="page-heading"><div class="eyebrow">COMMAND AUTHORITY</div><h2>Command & Staff</h2><p class="muted">Your verified account role and service permissions.</p></div><div class="panel" id="gc-staff-panel"><p class="muted">Checking your command permissions…</p></div></section>');
 }
+async function renderProfile(){
+ const c=state.character||{},stats=state.stats||{};
+ const name=String(c.name||'Commander'),rank=Number(c.rank)||50,branch=String(c.branch||'Branch pending'),race=String(c.race||'Unselected');
+ const initial=(name.trim()[0]||'C').toUpperCase();
+ ['topProfileInitial','profileAvatar'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=initial});
+ const nameEl=document.getElementById('profileName');if(nameEl)nameEl.textContent=name;
+ const identity=document.getElementById('profileIdentityLine');if(identity)identity.textContent='Rank '+rank+' · '+branch+' · '+race;
+ const statEl=document.getElementById('profileStats');
+ if(statEl)statEl.innerHTML=[['Power',Number(c.power)||100,'current rating'],['World rank','Unranked','leaderboard not yet available'],['Branch rank','Unranked','branch leaderboard not yet available'],['Achievements',(state.achievements||[]).length,'earned so far'],['Victories',Number(stats.wins)||0,'combat victories'],['Battles',Number(stats.battles)||0,'bouts completed'],['Missions',Number(c.successfulMissions)||0,'successfully completed'],['Realms explored',new Set((state.discovered||[]).map(x=>String(x).split(':')[0])).size,'of 7 realms']].map(x=>'<div class="stat-card"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(String(x[1]))+'</strong><small>'+escapeHtml(x[2])+'</small></div>').join('');
+ const progress=document.getElementById('profileProgress');
+ if(progress)progress.innerHTML=[['Current world rank','Rank '+rank],['Military branch',branch],['Character type',race],['Merit Marks',String(Number(c.merit)||0)],['Missions completed',String(Number(c.successfulMissions)||0)],['Locations discovered',String((state.discovered||[]).length)],['Commander','Not assigned yet'],['Clan','No clan']].map(x=>'<div class="profile-record-row"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(x[1])+'</strong></div>').join('');
+ const achievements=document.getElementById('profileAchievements');
+ if(achievements)achievements.innerHTML='<div class="profile-empty-note">Your achievement collection will appear here as achievements are earned. The expanded achievement and prestige system is scheduled for a later Version 1 development stage.</div>';
+ const role=document.getElementById('profileRole');
+ if(role){role.textContent='PLAYER';try{const data=await cloudRequest('/api/me');role.textContent=String(data.user.role||'player').toUpperCase()}catch(e){}}
+}
+function setupProfileActions(){
+ const reset=document.getElementById('profileResetButton'),del=document.getElementById('profileDeleteButton');
+ const verify=document.getElementById('profileDeleteVerify'),status=document.getElementById('profileDeleteStatus');
+ const send=document.getElementById('profileSendCodeButton'),confirmDelete=document.getElementById('profileConfirmDeleteButton'),code=document.getElementById('profileDeleteCode');
+ if(reset)reset.onclick=async()=>{
+  if(!confirm('Reset this account\'s game progress? Your login will remain, but your current character and progress will be cleared.'))return;
+  reset.disabled=true;
+  try{
+   await cloudRequest('/api/account/reset',{method:'POST',body:'{}'});
+   localStorage.removeItem('grandConcordanceSave');state=structuredClone(DEFAULT_STATE);state.character.branchChosen=false;state.characterCreationRequired=true;state.activity.unshift('Account progress was reset. Character setup restarted.');battle=null;saveState();renderAll();showView('dashboard');beginBranchSelection();toast('Account progress reset. Begin your character setup.');
+  }catch(e){toast(e.message||'Account reset could not be completed.')}finally{reset.disabled=false}
+ };
+ if(del)del.onclick=()=>{verify.hidden=false;status.textContent='';code.value='';verify.scrollIntoView({behavior:'smooth',block:'center'})};
+ if(send)send.onclick=async()=>{
+  send.disabled=true;status.textContent='Sending verification email…';
+  try{const result=await cloudRequest('/api/account/delete/request',{method:'POST',body:'{}'});status.textContent=result.message||'Verification email sent.';code.focus()}
+  catch(e){status.textContent=e.message||'Could not send verification email.'}
+  finally{send.disabled=false}
+ };
+ if(confirmDelete)confirmDelete.onclick=async()=>{
+  const value=code.value.trim();
+  if(!/^\\d{8}$/.test(value)){status.textContent='Enter the eight-digit code from your email.';return}
+  if(!confirm('Permanently delete your Grand Concordance account and all saved progress? This cannot be undone.'))return;
+  confirmDelete.disabled=true;status.textContent='Verifying code and deleting account…';
+  try{
+   await cloudRequest('/api/account/delete/verify',{method:'POST',body:JSON.stringify({code:value})});
+   localStorage.removeItem('gcSessionToken');localStorage.removeItem('grandConcordanceSave');status.textContent='Account deleted. Returning to sign-in…';window.location.reload();
+  }catch(e){status.textContent=e.message||'Account deletion could not be completed.';confirmDelete.disabled=false}
+ };
+}
 function renderExpansion(){
  ensureWorldEvent();addExpansionPanels();
  const event=document.getElementById('gc-event-content');
@@ -197,7 +243,7 @@ function validateExpansionState(){
  state.stats=state.stats||{};state.stats.battles=Math.max(0,Number(state.stats.battles)||0);state.stats.wins=Math.max(0,Number(state.stats.wins)||0);
 }
 function initializeExpansion(){
- validateExpansionState();startAfkMonitor();renderExpansion();
+ validateExpansionState();startAfkMonitor();renderExpansion();setupProfileActions();
  if(!state.character.branchChosen){beginBranchSelection();return}
  if(state.tutorialCompleted===undefined)beginTutorialChoice();
 }
