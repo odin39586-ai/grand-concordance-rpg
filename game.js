@@ -1140,7 +1140,7 @@ gcRenderCampaign=function(){
  if(!panel){panel=document.createElement('section');panel.id='gc-final-battle-panel';panel.className='gc-final-battle panel';root.appendChild(panel)}
  if(state.storyTier==='eclipse'){
   const finalRow=root.querySelector('.gc-tier-chapters .gc-story-tier-chapter:last-child button');
-  if(finalRow&&!state.storyTierProgress?.eclipse?.finalBattleWon){finalRow.textContent='Final battle required';finalRow.disabled=true}
+  if(state.storyTier==='eclipse'&&finalRow&&!state.storyTierProgress?.eclipse?.finalBattleWon){finalRow.textContent='Final battle required';finalRow.disabled=true}
  }
  gcRenderFinalBattle();
 };
