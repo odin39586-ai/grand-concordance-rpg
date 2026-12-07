@@ -905,21 +905,19 @@ gcCompleteTierChapter=function(realmId){
 
 /* Version 1 audit hardening: event objectives, complete annual calendar, and truthful achievement progress */
 function gcEventRequirements(difficulty){
- return ({Easy:{missions:1,battles:0,discoveries:0},Medium:{missions:2,battles:1,discoveries:1},Hard:{missions:3,battles:2,discoveries:2}})[difficulty]||null;
+ return ({Easy:{victories:1},Medium:{victories:3},Hard:{victories:5}})[difficulty]||null;
 }
 function gcEventProgress(record){
- const req=gcEventRequirements(record?.difficulty);if(!req)return {ready:false,req:null,missions:0,battles:0,discoveries:0};
- const base=record.baseline||{missions:0,battles:0,discoveries:0};
- const missions=Math.max(0,state.completed.length-(Number(base.missions)||0));
- const battles=Math.max(0,(Number(state.stats?.wins)||0)-(Number(base.battles)||0));
- const discoveries=Math.max(0,state.discovered.length-(Number(base.discoveries)||0));
- return {ready:missions>=req.missions&&battles>=req.battles&&discoveries>=req.discoveries,req,missions,battles,discoveries};
+ const req=gcEventRequirements(record?.difficulty);if(!req)return {ready:false,req:null,victories:0};
+ const base=record.baseline||{victories:0};
+ const victories=Math.max(0,(Number(state.stats?.wins)||0)-(Number(base.victories)||0));
+ return {ready:victories>=req.victories,req,victories};
 }
 gcChooseEventDifficulty=function(key){
  const active=gcActiveEvents(new Date()).find(x=>gcEventKey(x)===key);if(!active)return;
  state.eventRecords=state.eventRecords||{};const rec=state.eventRecords[key]||{claimed:false};if(rec.difficulty)return;
  const select=document.getElementById('gc-event-difficulty-'+key),value=select?.value;if(!gcEventRequirements(value))return;
- rec.difficulty=value;rec.baseline={missions:state.completed.length,battles:Number(state.stats?.wins)||0,discoveries:state.discovered.length};rec.claimed=false;
+ rec.difficulty=value;rec.baseline={victories:Number(state.stats?.wins)||0};rec.claimed=false;
  state.eventRecords[key]=rec;saveState();gcRenderEvents();toast('Event difficulty locked. Complete its objectives to earn the rewards.');
 };
 gcCompleteEvent=function(key){
@@ -940,9 +938,9 @@ gcRenderEvents=function(){
  }else{
   root.innerHTML='<div class="eyebrow">ANNUAL EVENT CALENDAR</div><h3>'+active.length+' active celebration'+(active.length===1?'':'s')+'</h3>'+active.map(a=>{
    const key=gcEventKey(a);state.eventRecords[key]=state.eventRecords[key]||{difficulty:null,claimed:false};const rec=state.eventRecords[key];
-   if(rec.difficulty&&!rec.baseline)rec.baseline={missions:state.completed.length,battles:Number(state.stats?.wins)||0,discoveries:state.discovered.length};
+   if(rec.difficulty&&!rec.baseline)rec.baseline={victories:Number(state.stats?.wins)||0};
    const progress=gcEventProgress(rec),req=progress.req,items=['Festival Crest','Event Cloak','Commemorative Token','Seasonal Companion Treat','Limited Banner'];
-   const objective=rec.difficulty?'<p class="gc-event-progress">Objectives: Missions '+progress.missions+'/'+req.missions+' · Victories '+progress.battles+'/'+req.battles+' · Discoveries '+progress.discoveries+'/'+req.discoveries+'</p>':'<p>Choose a difficulty to begin this event’s mission.</p>';
+   const objective=rec.difficulty?'<p class="gc-event-progress">Event mission victories: '+progress.victories+'/'+req.victories+'</p>':'<p>Choose a difficulty to begin this event’s mission.</p>';
    const choose=rec.difficulty?'<p>Mission difficulty: <strong>'+rec.difficulty+'</strong> · locked for this recurrence.</p>':'<label class="gc-field">Choose event mission difficulty<select id="gc-event-difficulty-'+key+'"><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select></label><button class="button button-gold" onclick="gcChooseEventDifficulty(\''+key+'\')">Confirm event difficulty</button>';
    return '<article class="gc-calendar-event"><div class="gc-event-banner"><span>'+a.def[2]+'</span><div><div class="eyebrow">ACTIVE ANNUAL EVENT · '+a.def[1]+'</div><h3>'+a.def[1]+'</h3><p>'+a.def[5]+'</p><small>'+a.start.toLocaleDateString()+' – '+a.end.toLocaleDateString()+'</small></div></div>'+choose+objective+'<div class="gc-event-items"><strong>Five event-only rewards</strong>'+items.map((x,i)=>'<span>'+['✦','◈','❖','♡','⚑'][i]+' '+x+'</span>').join('')+'</div><button class="button button-gold" '+(!rec.difficulty||!progress.ready||rec.claimed?'disabled':'')+' onclick="gcCompleteEvent(\''+key+'\')">'+(rec.claimed?'Event mission completed':progress.ready?'Claim event rewards':'Objectives incomplete')+'</button></article>';
   }).join('');
