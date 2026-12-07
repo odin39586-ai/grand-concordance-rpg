@@ -1067,7 +1067,8 @@ function gcCalculatePower(){
  return Math.max(0,Math.round((Number(c.rank)||0)*1000+(Number(s.wins)||0)*25+(Number(c.successfulMissions)||0)*40+(state.discovered||[]).length*100+ach*20+(state.secretCompleted||[]).length*75+(Number(state.endgameDispatchCount)||0)*50));
 }
 function gcEnsureFinalScopeState(){
- state.profileCosmetics=state.profileCosmetics||{avatar:'initial',border:'standard'};
+ state.profileCosmetics=state.profileCosmetics||{avatar:'initial',border:'standard',image:null};
+ if(typeof state.profileCosmetics.image!=='string'||state.profileCosmetics.image.length>170000||!/^data:image\\/(png|jpeg|webp);base64,/.test(state.profileCosmetics.image))state.profileCosmetics.image=null;
  if(!GC_PROFILE_AVATARS.includes(state.profileCosmetics.avatar))state.profileCosmetics.avatar='initial';
  if(!GC_PROFILE_BORDERS.includes(state.profileCosmetics.border))state.profileCosmetics.border='standard';
  state.clanProfile=state.clanProfile||{tag:'',motto:'',color:'#c9a45c'};
@@ -1164,7 +1165,7 @@ const gcPreviousEnsureFinal=gcEnsureState;
 gcEnsureState=function(){gcPreviousEnsureFinal();gcEnsureFinalScopeState()};
 function gcSetProfileAvatar(value){
  if(value!=='initial'&&!GC_PROFILE_AVATARS.includes(value))return;
- state.profileCosmetics.avatar=value;saveState();renderProfile();
+ state.profileCosmetics.avatar=value;state.profileCosmetics.image=null;saveState();renderProfile();
 }
 function gcSetProfileBorder(value){
  if(!GC_PROFILE_BORDERS.includes(value))return;
@@ -1180,10 +1181,11 @@ function gcRenderLeaderboardPanel(data){
 function gcRenderProfileCosmetics(){
  const avatar=document.getElementById('profileAvatar'),top=document.getElementById('topProfileInitial');
  const symbol=state.profileCosmetics.avatar==='initial'?(String(state.character.name||'C').trim()[0]||'C').toUpperCase():state.profileCosmetics.avatar;
- if(avatar){avatar.textContent=symbol;avatar.dataset.border=state.profileCosmetics.border}if(top)top.textContent=symbol;
+ if(avatar){avatar.replaceChildren();if(state.profileCosmetics.image){const img=document.createElement('img');img.src=state.profileCosmetics.image;img.alt='Commander profile picture';avatar.appendChild(img)}else avatar.textContent=symbol;avatar.dataset.border=state.profileCosmetics.border}if(top)top.textContent=symbol;
  const root=document.getElementById('gc-profile-customization');if(!root)return;
- root.innerHTML='<div class="eyebrow">PROFILE CUSTOMIZATION</div><h3>Commander insignia</h3><p class="muted">Choose an avatar symbol and profile frame. Your selections are saved with your character.</p><div class="gc-cosmetic-options"><label>Avatar<select id="gc-avatar-choice"><option value="initial">Character initial</option>'+GC_PROFILE_AVATARS.map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'</select></label><label>Profile border<select id="gc-border-choice">'+GC_PROFILE_BORDERS.map(x=>'<option value="'+x+'">'+x.charAt(0).toUpperCase()+x.slice(1)+'</option>').join('')+'</select></label></div>';
- const a=root.querySelector('#gc-avatar-choice'),b=root.querySelector('#gc-border-choice');if(a){a.value=state.profileCosmetics.avatar;a.onchange=()=>gcSetProfileAvatar(a.value)}if(b){b.value=state.profileCosmetics.border;b.onchange=()=>gcSetProfileBorder(b.value)}
+ root.innerHTML='<div class="eyebrow">PROFILE CUSTOMIZATION</div><h3>Commander insignia</h3><p class="muted">Choose an avatar symbol or upload a small profile picture, then select a profile frame. Images are saved with your character (PNG, JPEG, or WebP; 100 KB maximum).</p><div class="gc-cosmetic-options"><label>Avatar<select id="gc-avatar-choice"><option value="initial">Character initial</option>'+GC_PROFILE_AVATARS.map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'</select></label><label>Profile border<select id="gc-border-choice">'+GC_PROFILE_BORDERS.map(x=>'<option value="'+x+'">'+x.charAt(0).toUpperCase()+x.slice(1)+'</option>').join('')+'</select></label><label>Upload profile picture<input id="gc-avatar-upload" type="file" accept="image/png,image/jpeg,image/webp"></label></div>';
+ const a=root.querySelector('#gc-avatar-choice'),b=root.querySelector('#gc-border-choice'),upload=root.querySelector('#gc-avatar-upload');if(a){a.value=state.profileCosmetics.avatar;a.onchange=()=>gcSetProfileAvatar(a.value)}if(b){b.value=state.profileCosmetics.border;b.onchange=()=>gcSetProfileBorder(b.value)}
+ if(upload)upload.onchange=()=>{const file=upload.files&&upload.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>100*1024){toast('Choose a PNG, JPEG, or WebP image no larger than 100 KB.');upload.value='';return}const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||'');if(!/^data:image\\/(png|jpeg|webp);base64,/.test(data)||data.length>140000){toast('That profile picture could not be saved.');return}state.profileCosmetics.image=data;saveState();gcRenderProfileCosmetics();toast('Profile picture updated.')};reader.onerror=()=>toast('The profile picture could not be read.');reader.readAsDataURL(file)};
 }
 function gcCustomizeClan(){
  if(!state.clan){toast('Create a clan first.');return}
