@@ -157,3 +157,17 @@ A post-implementation source audit identified and corrected several gaps before 
 - Added automated source-level system audit tests and connected them to the Version 1 GitHub Actions workflow.
 
 These corrections are source-level changes. The automated workflow and later in-game verification must pass before the release can be considered fully verified.
+
+
+## Automated browser verification
+
+A Playwright headless Chromium suite has been added to GitHub Actions. It uses a mocked account-service API and exercises registration, character creation, branch selection, the Vanguard examination, commander letters, Academy study, annual event selection/rewards, achievement rendering, species-compatible gear, pet adoption, clan creation, profile details, account reset/deletion UI, and endgame dispatches. These are local UI regression tests, not production Worker/D1 integration tests.
+
+## Remaining scope gaps identified by the full audit
+
+- The playable final battle at Glaciera against all enemy types is not implemented. Current Eclipse completion unlocks Peacekeeper Dispatches without a separate final battle.
+- Cross-server world-event alliances and the ten-player cap remain deferred to multiplayer-backend work.
+- Profile pictures, profile borders, and clan customization are not implemented.
+- Power rating, world rank, and branch rank remain explicitly labelled placeholders; no leaderboard service exists.
+- Real account-deletion email delivery still requires Cloudflare Worker configuration for `RESEND_API_KEY` and a verified `MAIL_FROM` sender.
+- Production integration with real Worker/D1 accounts must still be checked separately from the mocked browser suite.
