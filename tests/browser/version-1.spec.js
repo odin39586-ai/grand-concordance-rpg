@@ -58,10 +58,8 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     } else if (url.pathname === '/api/account/reset') {
       cloudSave = null;
       data = { ok: true };
-    } else if (url.pathname === '/api/account/delete/request') {
-      data = { ok: true, message: 'Verification email sent.' };
-    } else if (url.pathname === '/api/account/delete/verify') {
-      data = { ok: true };
+    } else if (url.pathname === '/api/account/delete') {
+      data = { ok: true, deleted: true };
     } else if (url.pathname === '/api/admin/users') {
       data = { ok: true, users: staffUsers };
     }
@@ -189,9 +187,7 @@ test('human account can enter the game, study, complete an event, use the shop, 
 
   await page.locator('#profileDeleteButton').click();
   await expect(page.locator('#profileDeleteVerify')).toBeVisible();
-  await page.locator('#profileSendCodeButton').click();
-  await expect(page.locator('#profileDeleteStatus')).toContainText('Verification email sent.');
-  await page.locator('#profileDeleteCode').fill('12345678');
+  await page.locator('#profileDeletePassword').fill('TestPassword123!');
   await page.locator('#profileConfirmDeleteButton').click();
   await expect(page.locator('#gc-auth')).toBeVisible();
 });
