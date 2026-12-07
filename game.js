@@ -1164,11 +1164,17 @@ function gcSetProfileBorder(value){
  if(!GC_PROFILE_BORDERS.includes(value))return;
  state.profileCosmetics.border=value;saveState();renderProfile();
 }
+function gcRenderLeaderboardPanel(data){
+ const root=document.getElementById('gc-leaderboard-panel');if(!root)return;
+ if(!data){root.innerHTML='<div class="eyebrow">CONCORDANCE RANKINGS</div><h3>Leaderboards unavailable</h3><p class="muted">Sign in and connect to the account service to view online rankings.</p>';return}
+ const world=data.worldLeaders||[],branch=data.branchLeaders||[];
+ const rows=(items,field)=>items.map(p=>'<div class="gc-leader-row"><span>#'+p[field]+' · '+escapeHtml(p.username)+'</span><strong>'+Number(p.power||0).toLocaleString()+'</strong></div>').join('')||'<p class="muted">No ranked players yet.</p>';
+ root.innerHTML='<div class="eyebrow">CONCORDANCE RANKINGS</div><h3>Player leaderboards</h3><p class="muted">Power combines military rank, victories, missions, exploration, achievements, secrets, and endgame service.</p><div class="gc-leaderboard-columns"><section><h4>World ranking</h4>'+rows(world,'worldRank')+'</section><section><h4>' +escapeHtml(state.character.branch||'Branch')+' ranking</h4>'+rows(branch,'branchRank')+'</section></div><small class="muted">'+Number(data.totalPlayers||0)+' ranked accounts · only accounts with online saves are included</small>';
+}
 function gcRenderProfileCosmetics(){
- const avatar=document.getElementById('profileAvatar');if(avatar){
-  avatar.textContent=state.profileCosmetics.avatar==='initial'?(String(state.character.name||'C').trim()[0]||'C').toUpperCase():state.profileCosmetics.avatar;
-  avatar.dataset.border=state.profileCosmetics.border;
- }
+ const avatar=document.getElementById('profileAvatar'),top=document.getElementById('topProfileInitial');
+ const symbol=state.profileCosmetics.avatar==='initial'?(String(state.character.name||'C').trim()[0]||'C').toUpperCase():state.profileCosmetics.avatar;
+ if(avatar){avatar.textContent=symbol;avatar.dataset.border=state.profileCosmetics.border}if(top)top.textContent=symbol;
  const root=document.getElementById('gc-profile-customization');if(!root)return;
  root.innerHTML='<div class="eyebrow">PROFILE CUSTOMIZATION</div><h3>Commander insignia</h3><p class="muted">Choose an avatar symbol and profile frame. Your selections are saved with your character.</p><div class="gc-cosmetic-options"><label>Avatar<select id="gc-avatar-choice"><option value="initial">Character initial</option>'+GC_PROFILE_AVATARS.map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'</select></label><label>Profile border<select id="gc-border-choice">'+GC_PROFILE_BORDERS.map(x=>'<option value="'+x+'">'+x.charAt(0).toUpperCase()+x.slice(1)+'</option>').join('')+'</select></label></div>';
  const a=root.querySelector('#gc-avatar-choice'),b=root.querySelector('#gc-border-choice');if(a){a.value=state.profileCosmetics.avatar;a.onchange=()=>gcSetProfileAvatar(a.value)}if(b){b.value=state.profileCosmetics.border;b.onchange=()=>gcSetProfileBorder(b.value)}
@@ -1206,9 +1212,10 @@ renderProfile=async function(){
  }
  try{
   const data=await cloudRequest('/api/leaderboards');
+  gcRenderLeaderboardPanel(data);
   const mine=(data.players||[]).find(x=>x.isCurrentUser);
   if(statEl&&mine){const cards=statEl.querySelectorAll('.stat-card');if(cards[1]){cards[1].querySelector('strong').textContent='#'+mine.worldRank;cards[1].querySelector('small').textContent='global player ranking'}if(cards[2]){cards[2].querySelector('strong').textContent=mine.branchRank?'#'+mine.branchRank:'Unranked';cards[2].querySelector('small').textContent='within '+(c.branch||'your branch')}}
- }catch(error){if(statEl){const cards=statEl.querySelectorAll('.stat-card');if(cards[1]){cards[1].querySelector('strong').textContent='Offline';cards[1].querySelector('small').textContent='online leaderboard unavailable'}if(cards[2]){cards[2].querySelector('strong').textContent='Offline';cards[2].querySelector('small').textContent='online leaderboard unavailable'}}}
+ }catch(error){gcRenderLeaderboardPanel(null);if(statEl){const cards=statEl.querySelectorAll('.stat-card');if(cards[1]){cards[1].querySelector('strong').textContent='Offline';cards[1].querySelector('small').textContent='online leaderboard unavailable'}if(cards[2]){cards[2].querySelector('strong').textContent='Offline';cards[2].querySelector('small').textContent='online leaderboard unavailable'}}}
 };
 function gcRenderWorldAlliance(){
  const root=document.getElementById('gc-event-calendar');if(!root)return;
@@ -1233,6 +1240,7 @@ gcAddPanels=function(){
  gcPreviousAddPanelsFinal();
  const profile=document.getElementById('view-profile');
  if(profile&&!document.getElementById('gc-profile-customization')){const panel=document.createElement('div');panel.id='gc-profile-customization';panel.className='panel gc-profile-customization';const hero=profile.querySelector('.profile-hero-panel');if(hero)hero.insertAdjacentElement('afterend',panel);else profile.prepend(panel)}
+ if(profile&&!document.getElementById('gc-leaderboard-panel')){const panel=document.createElement('div');panel.id='gc-leaderboard-panel';panel.className='panel gc-leaderboard-panel';const stats=profile.querySelector('#profileStats');if(stats)stats.insertAdjacentElement('afterend',panel);else profile.appendChild(panel)}
 };
 gcEnsureFinalScopeState();
 gcAddPanels();
