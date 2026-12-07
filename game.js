@@ -283,7 +283,7 @@ async function renderProfile(){
  ['topProfileInitial','profileAvatar'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=initial});
  const nameEl=document.getElementById('profileName');if(nameEl)nameEl.textContent=name;
  const identity=document.getElementById('profileIdentityLine');if(identity)identity.textContent='Rank '+rank+' · '+branch+' · '+race;
- const achievements=Array.isArray(state.achievements)?state.achievements:[];
+ const achievements=Object.values(state.achievements||{}).filter(a=>a&&((Number(a.level)||0)>0||(Number(a.prestige)||0)>0));
  const discovered=[...new Set((state.discovered||[]).map(x=>String(x).split(':')[0]))];
  const statEl=document.getElementById('profileStats');
  if(statEl)statEl.innerHTML=[['Power','Not rated','power rating system planned'],['World rank','Not ranked','world leaderboard planned'],['Branch rank','Not ranked','branch leaderboard planned'],['Achievements',achievements.length,'earned so far'],['Victories',Number(stats.wins)||0,'combat victories'],['Battles',Number(stats.battles)||0,'bouts completed'],['Missions',Number(c.successfulMissions)||0,'successfully completed'],['Realms explored',discovered.length,'of 7 realms']].map(x=>'<div class="stat-card"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(String(x[1]))+'</strong><small>'+escapeHtml(x[2])+'</small></div>').join('');
@@ -637,3 +637,51 @@ gcRenderEconomy=function(){
 };
 gcEnsureState();state.storyTierProgress[state.storyTier]=state.storyTierProgress[state.storyTier]||{chapters:[],completed:false};
 gcRenderPanels();
+
+
+/* Achievement/profile and overlapping annual-event integration */
+gcEnsureState=function(){
+ state.storyTier=state.storyTier||'wayfarer';state.storyTierProgress=state.storyTierProgress||{};state.secretItems=Array.isArray(state.secretItems)?state.secretItems:[];state.secretCompleted=Array.isArray(state.secretCompleted)?state.secretCompleted:[];
+ state.hunger=Number.isFinite(state.hunger)?state.hunger:100;state.equipped=state.equipped||{};state.coins=Number(state.coins)||0;state.rareCoins=Number(state.rareCoins)||0;state.pets=Array.isArray(state.pets)?state.pets:[];state.achievements=state.achievements||{};state.eventRecords=state.eventRecords||{};state.clan=state.clan||null;
+ state.achievementCounters=state.achievementCounters||{};state.storyTierProgress[state.storyTier]=state.storyTierProgress[state.storyTier]||{chapters:[],completed:false};
+};
+function gcActiveEvents(now){
+ const found=[];
+ for(const def of GC_EVENT_DEFS){for(const y of [now.getFullYear()-1,now.getFullYear(),now.getFullYear()+1]){
+  const target=gcDateForEvent(def,y),start=new Date(target);start.setDate(start.getDate()-7);const end=new Date(start);end.setDate(end.getDate()+28);
+  if(now>=start&&now<end)found.push({def,target,start,end,year:y});
+ }}
+ return found.sort((a,b)=>a.start-b.start);
+}
+gcRenderEvents=function(){
+ const root=document.getElementById('gc-event-calendar');if(!root)return;const now=new Date(),active=gcActiveEvents(now);
+ if(!active.length){
+  const next=GC_EVENT_DEFS.map(def=>{const target=gcDateForEvent(def,now.getFullYear());let start=new Date(target);start.setDate(start.getDate()-7);if(start<now){const t=gcDateForEvent(def,now.getFullYear()+1);start=new Date(t);start.setDate(start.getDate()-7)}return {def,start}}).sort((a,b)=>a.start-b.start)[0];
+  root.innerHTML='<div class="eyebrow">ANNUAL EVENT CALENDAR</div><h3>No event is active today</h3><p>Next event: '+next.def[1]+' begins '+next.start.toLocaleDateString()+'. Seasonal presentation remains active between events.</p>';
+ }else{
+  root.innerHTML='<div class="eyebrow">ANNUAL EVENT CALENDAR</div><h3>'+active.length+' active celebration'+(active.length===1?'':'s')+'</h3>'+active.map(a=>{
+   const key=gcEventKey(a);state.eventRecords[key]=state.eventRecords[key]||{difficulty:null,claimed:false};const rec=state.eventRecords[key],def=a.def;
+   const items=['Festival Crest','Event Cloak','Commemorative Token','Seasonal Companion Treat','Limited Banner'];
+   return '<article class="gc-calendar-event"><div class="gc-event-banner"><span>'+def[2]+'</span><div><div class="eyebrow">ACTIVE ANNUAL EVENT · '+def[1]+'</div><h3>'+def[1]+'</h3><p>'+def[5]+'</p><small>'+a.start.toLocaleDateString()+' – '+a.end.toLocaleDateString()+'</small></div></div>'+(rec.difficulty?'<p>Event mission difficulty: <strong>'+rec.difficulty+'</strong> · locked for this recurrence.</p>':'<label class="gc-field">Choose event mission difficulty<select id="gc-event-difficulty-'+key+'"><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select></label><button class="button button-gold" onclick="gcChooseEventDifficulty(\''+key+'\')">Confirm event difficulty</button>')+'<div class="gc-event-items"><strong>Five event-only rewards</strong>'+items.map((x,i)=>'<span>'+['✦','◈','❖','♡','⚑'][i]+' '+x+'</span>').join('')+'</div><button class="button button-gold" '+(!rec.difficulty||rec.claimed?'disabled':'')+' onclick="gcCompleteEvent(\''+key+'\')">'+(rec.claimed?'Event mission completed':'Complete event mission')+'</button></article>';
+  }).join('');
+ }
+ const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][now.getMonth()];
+ if(now.getDate()===1||!state.seasonalTheme)state.seasonalTheme=season;
+ document.body.dataset.gcSeason=state.seasonalTheme;
+ document.body.classList.toggle('gc-event-active',active.length>0);
+ document.body.dataset.gcEvent=active.map(x=>x.def[0]).join(',');
+ saveState();
+};
+gcChooseEventDifficulty=function(key){
+ const rec=state.eventRecords[key];if(!rec||rec.difficulty)return;
+ const select=document.getElementById('gc-event-difficulty-'+key),v=select?.value;if(!v)return;
+ rec.difficulty=v;saveState();gcRenderEvents();toast('Event difficulty saved for this recurrence.');
+};
+gcCompleteEvent=function(key){
+ const rec=state.eventRecords[key];if(!rec?.difficulty||rec.claimed)return;
+ const active=gcActiveEvents(new Date()).find(x=>gcEventKey(x)===key);if(!active)return;
+ const multiplier={Easy:1,Medium:2,Hard:3}[rec.difficulty];rec.claimed=true;state.coins+=75*multiplier;state.rareCoins+=rec.difficulty==='Hard'?2:rec.difficulty==='Medium'?1:0;
+ for(const name of ['Festival Crest','Event Cloak','Commemorative Token','Seasonal Companion Treat','Limited Banner'])state.inventory.push({name:name+' · '+active.def[1],type:'Event Item',rarity:'Rare',icon:active.def[2],desc:'Limited event reward.',eventItem:true});
+ state.activity.unshift('Completed annual event: '+active.def[1]+'.');saveState();gcRenderEvents();gcRenderAchievements();gcRenderEconomy();renderInventory();toast('Event rewards claimed!');
+};
+gcEnsureState();
