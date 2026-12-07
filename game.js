@@ -189,7 +189,7 @@ function updatePresenceActivity(){state.lastActiveAt=Date.now()}
 let afkTimer=null;
 function startAfkMonitor(){
  ['mousemove','mousedown','keydown','touchstart','click','scroll'].forEach(evt=>window.addEventListener(evt,updatePresenceActivity,{passive:true}));
- if(!state.lastActiveAt)state.lastActiveAt=Date.now();
+ state.lastActiveAt=Date.now();
  clearInterval(afkTimer);afkTimer=setInterval(async()=>{const idle=Date.now()-(state.lastActiveAt||Date.now());if(idle<120000)cloudRequest('/api/presence',{method:'POST',body:'{}'}).catch(()=>{});if(idle<30*60*1000)return;clearInterval(afkTimer);try{await cloudRequest('/api/logout',{method:'POST'})}catch(e){}localStorage.removeItem('gcSessionToken');alert('You were signed out after 30 minutes of inactivity. Please sign in again.');window.location.reload()},60000);
 }
 function validateExpansionState(){
