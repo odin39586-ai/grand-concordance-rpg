@@ -74,10 +74,14 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 
 - [ ] Confirm the achievement ledger contains 100 categories.
 - [ ] Confirm each category has five levels and up to three prestige resets.
+- [ ] Confirm a fresh account cannot claim achievements without earning progress.
 - [ ] Earn progress in several different categories and confirm levels update and persist.
-- [ ] Check the annual calendar, including the founder's day on May 17 and August 1 No Fighting Day.
+- [ ] Check all 13 annual calendar events, including Founder’s Day on May 17, both Mother’s Day and Father’s Day on the requested June Father’s Day date, and August 1 No Fighting Day.
 - [ ] Confirm event windows begin seven days before their target date and last four weeks.
+- [ ] At first login during an event, confirm the player is prompted to choose a difficulty.
 - [ ] During an event, select a difficulty and confirm it stays fixed for that event recurrence.
+- [ ] Confirm Easy requires 1 completed mission; Medium requires 2 missions, 1 victory, and 1 discovery; Hard requires 3 missions, 2 victories, and 2 discoveries.
+- [ ] Confirm event rewards remain locked until the selected objectives are completed.
 - [ ] Confirm event rewards include the five event-only item types and scale with selected difficulty.
 - [ ] Confirm seasonal presentation appears at the start of a month and event styling takes precedence during an active event.
 - [ ] **Deferred:** cross-server world-event matchmaking and the ten-player server cap require the later multiplayer backend and are not testable in this single-player release pass.
@@ -122,7 +126,8 @@ Test one item at a time. Record Pass, Fail, or Blocked beside each item. Do not 
 
 ## Completion record
 
-- [ ] All required tests passed.
+- [ ] Automated Version 1 audit tests pass in GitHub Actions.
+- [ ] All required in-game tests passed.
 - [ ] Any failures were documented and fixed.
 - [ ] Retest all repaired failures.
 - [ ] Confirm final frontend and Worker deployment versions.
