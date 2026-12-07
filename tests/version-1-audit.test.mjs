@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const game = read('game.js');
+const worker = read('worker/src/index.js');
+const schema = read('worker/schema.sql');
+const html = read('index.html');
+const css = read('styles.css');
+const wrangler = read('worker/wrangler.toml');
+const checklist = read('VERSION_1_TEST_CHECKLIST.md');
+
+function literalArray(name) {
+  const marker = 'const ' + name + '=';
+  const start = game.indexOf(marker);
+  assert.notEqual(start, -1, 'Missing ' + name);
+  const open = game.indexOf('[', start);
+  let depth = 0, quote = null, escaped = false;
+  for (let i = open; i < game.length; i++) {
+    const ch = game[i];
+    if (escaped) { escaped = false; continue; }
+    if (ch === '\\\\') { escaped = true; continue; }
+    if (quote) { if (ch === quote) quote = null; continue; }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === '[') depth++;
+    if (ch === ']' && --depth === 0) return vm.runInNewContext('(' + game.slice(open, i + 1) + ')');
+  }
+  throw new Error('Unclosed array literal: ' + name);
+}
+function functionSource(name) {
+  const start = game.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Missing function ' + name);
+  const open = game.indexOf('{', start);
+  let depth = 0, quote = null, escaped = false;
+  for (let i = open; i < game.length; i++) {
+    const ch = game[i];
+    if (escaped) { escaped = false; continue; }
+    if (ch === '\\\\') { escaped = true; continue; }
+    if (quote) { if (ch === quote) quote = null; continue; }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === '{') depth++;
+    if (ch === '}' && --depth === 0) return game.slice(start, i + 1);
+  }
+  throw new Error('Unclosed function: ' + name);
+}
+function assignmentFunctionSource(marker) {
+  const start = game.lastIndexOf(marker);
+  assert.notEqual(start, -1, 'Missing assignment ' + marker);
+  const open = game.indexOf('{', start);
+  let depth = 0, quote = null, escaped = false;
+  for (let i = open; i < game.length; i++) {
+    const ch = game[i];
+    if (escaped) { escaped = false; continue; }
+    if (ch === '\\\\') { escaped = true; continue; }
+    if (quote) { if (ch === quote) quote = null; continue; }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === '{') depth++;
+    if (ch === '}' && --depth === 0) return game.slice(start, i + 1);
+  }
+  throw new Error('Unclosed assignment function: ' + marker);
+}
+
+const events = literalArray('GC_EVENT_DEFS');
+const achievements = literalArray('GC_ACHIEVEMENT_NAMES');
+const tiers = literalArray('GC_STORY_TIERS');
+assert.equal(events.length, 13, 'Annual calendar must contain 13 events');
+assert.ok(events.some(x => x[0] === 'mothers'), 'Mother’s Day event is missing');
+assert.equal(achievements.length, 100, 'Achievement ledger must contain 100 categories');
+assert.equal(tiers.length, 3, 'Campaign must have three difficulty tiers');
+
+const context = vm.createContext({ Date, Math, Object, Number, String });
+vm.runInContext(functionSource('gcDateForEvent'), context);
+context.GC_EVENT_DEFS = events;
+vm.runInContext(functionSource('gcActiveEvents'), context);
+const fathers = context.gcDateForEvent(events.find(x => x[0] === 'fathers'), 2026);
+const mothers = context.gcDateForEvent(events.find(x => x[0] === 'mothers'), 2026);
+assert.equal(fathers.getTime(), mothers.getTime(), 'Mother’s Day must share the requested Father’s Day date');
+const overlap = context.gcActiveEvents(new Date(2026, 5, 21));
+assert.ok(overlap.some(x => x.def[0] === 'fathers') && overlap.some(x => x.def[0] === 'mothers'), 'Overlapping June events must both be active');
+
+const reqContext = vm.createContext({});
+vm.runInContext(functionSource('gcEventRequirements'), reqContext);
+assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Easy'))), { missions: 1, battles: 0, discoveries: 0 });
+assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Medium'))), { missions: 2, battles: 1, discoveries: 1 });
+assert.deepEqual(JSON.parse(JSON.stringify(reqContext.gcEventRequirements('Hard'))), { missions: 3, battles: 2, discoveries: 2 });
+const progressContext = vm.createContext({ state: { completed: ['a','b'], stats: { wins: 1 }, discovered: ['a:1'], } });
+vm.runInContext(functionSource('gcEventProgress'), progressContext);
+const progress = progressContext.gcEventProgress({ difficulty: 'Medium', baseline: { missions: 0, battles: 0, discoveries: 0 } });
+assert.equal(progress.ready, true, 'Medium event objectives should complete at 2 missions, 1 win, 1 discovery');
+
+const rankContext = vm.createContext({});
+vm.runInContext(functionSource('rankAllowed'), rankContext);
+assert.equal(rankContext.rankAllowed(50, 1), true);
+assert.equal(rankContext.rankAllowed(50, 6), false);
+assert.equal(rankContext.rankAllowed(45, 6), true);
+
+const tierContext = vm.createContext({ GC_STORY_TIERS: tiers, state: { storyTierProgress: {} } });
+vm.runInContext(functionSource('gcUnlockedTier'), tierContext);
+assert.equal(tierContext.gcUnlockedTier('wayfarer'), true);
+assert.equal(tierContext.gcUnlockedTier('warden'), false);
+tierContext.state.storyTierProgress.wayfarer = { completed: true };
+assert.equal(tierContext.gcUnlockedTier('warden'), true);
+assert.equal(tierContext.gcUnlockedTier('eclipse'), false);
+tierContext.state.storyTierProgress.warden = { completed: true };
+assert.equal(tierContext.gcUnlockedTier('eclipse'), true);
+
+const counterContext = vm.createContext({
+  state: {
+    character: { rank: 50, merit: 0 }, stats: { battles: 0, wins: 0 },
+    achievementCounters: {}, eventRecords: {}, storyTierProgress: {},
+    discovered: [], inventory: [], studyReviewed: [], pets: [], clan: null
+  },
+  gcCapitalCount: () => 0,
+  gcCounterForOriginalAudit: () => 0
+});
+vm.runInContext(assignmentFunctionSource('gcCounterFor=function(index)'), counterContext);
+const initialAchievementProgress = Array.from({ length: 100 }, (_, i) => counterContext.gcCounterFor(i));
+assert.equal(initialAchievementProgress.filter(x => x > 0).length, 0, 'Fresh accounts must not receive free achievement progress');
+
+assert.ok(game.includes('if(!state.accepted.includes(id))'), 'Quest completion must require an accepted assignment');
+assert.ok(game.includes('rankAllowed(state.character.rank,q.rank)'), 'Quest actions must enforce the quest rank');
+assert.ok(game.includes('gcEventProgress(rec)'), 'Event rewards must be gated by mission progress');
+assert.ok(game.includes('rec.baseline={missions:state.completed.length'), 'Event difficulty must establish a progress baseline');
+
+for (const route of ['/api/health','/api/register','/api/login','/api/me','/api/profile','/api/account/reset','/api/account/delete/request','/api/account/delete/verify','/api/save','/api/admin/users','/api/admin/role','/api/admin/kick','/api/admin/ban','/api/admin/timeban','/api/admin/timeout','/api/admin/unban']) {
+  assert.ok(worker.includes(route), 'Missing Worker route ' + route);
+}
+assert.ok(worker.includes('NOT EXISTS (SELECT 1 FROM account_bans'), 'Bans must invalidate sessions');
+assert.ok(worker.includes('NOT EXISTS (SELECT 1 FROM account_restrictions'), 'Temporary restrictions must invalidate sessions');
+assert.ok(worker.includes('actor.role === "moderator" && targetRole !== "player"'), 'Moderators must be restricted to ordinary players');
+assert.ok(worker.includes('Only the administrator can assign moderator roles.'), 'Role changes must be administrator-only');
+assert.ok(worker.includes('Only the administrator can remove account restrictions.'), 'Unban must be administrator-only');
+for (const table of ['user_roles','account_bans','player_presence','account_restrictions','account_deletion_requests']) {
+  assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS ' + table), 'Missing D1 table ' + table);
+}
+assert.ok(wrangler.includes('binding = "DB"') && wrangler.includes('database_id ='), 'Worker D1 binding is not configured');
+assert.ok(wrangler.includes('https://odin39586-ai.github.io'), 'GitHub Pages origin is missing from Worker CORS configuration');
+assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'), 'Reduced-motion support is missing');
+assert.ok(checklist.includes('Stage 10') && checklist.includes('Stage 1'), 'Full ten-stage checklist is missing');
+const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(x => x[1]);
+assert.equal(new Set(ids).size, ids.length, 'Duplicate static HTML IDs detected');
+
+console.log('Version 1 audit tests passed: 13 events, 100 achievements, event objectives, tier gates, quest rank guards, Worker security routes, D1 schema, CORS, and reduced motion.');
