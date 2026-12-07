@@ -9,7 +9,7 @@ const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 async function hashToken(token) { return b64(await crypto.subtle.digest("SHA-256",enc.encode(token))); }
 async function passwordHash(password, salt) {
   const material = await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),iterations:310000,hash:"SHA-256"},material,256);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),iterations:100000,hash:"SHA-256"},material,256);
   return b64(bits);
 }
 async function sessionUser(request, env) {
