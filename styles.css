@@ -78,3 +78,8 @@
 .gc-meter{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
 .gc-field{display:grid;gap:6px;font-size:11px;color:var(--gold2);margin:12px 0}.gc-field select{padding:9px;background:#0c1726;color:white;border:1px solid var(--line);border-radius:6px}
 @media(max-width:650px){.gc-achievement-grid,.gc-shop-grid{grid-template-columns:1fr}.gc-tier,.gc-secret-card{align-items:flex-start;flex-direction:column}.gc-shop-item{grid-template-columns:28px 1fr}.gc-shop-item button{grid-column:2}}
+
+
+.gc-tier-chapters{margin-top:16px}.gc-tier-chapters h4{font:500 14px Cinzel,serif;margin:8px 0}.gc-story-tier-chapter{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.gc-story-tier-chapter strong,.gc-story-tier-chapter small{display:block}.gc-story-tier-chapter strong{font-size:11px}.gc-story-tier-chapter small{font-size:9px;color:var(--muted);margin-top:4px}.gc-trade-panel{margin-top:18px;padding:12px;background:#172538;border-radius:8px}.gc-trade-panel p{font-size:11px;color:var(--muted)}
+body[data-gc-season="spring"] .hero-banner{box-shadow:inset 0 0 0 1px #6b966b55}body[data-gc-season="summer"] .hero-banner{box-shadow:inset 0 0 0 1px #c59b4c55}body[data-gc-season="autumn"] .hero-banner{box-shadow:inset 0 0 0 1px #b66c3f66}body[data-gc-season="winter"] .hero-banner{box-shadow:inset 0 0 0 1px #8db8d866}
+body.gc-event-active .hero-banner{box-shadow:inset 0 0 0 2px #d8b56b88,0 0 28px #d8b56b22}body.gc-event-active .topbar{border-bottom-color:#b99a5d}
