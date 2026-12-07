@@ -43,3 +43,12 @@ To update an existing copy, extract this ZIP into a NEW folder and open its inde
 The game keeps using the same local save key, but browsers can handle local-file storage
 differently when the folder path changes. Keep your previous folder as a backup; if your
 old progress does not appear, open the old copy before making further changes.
+
+
+UPDATE 3 — ONLINE ACCOUNT FOUNDATION
+- Added a username/email/password registration and sign-in screen to the browser client.
+- Added a Cloudflare Worker API for registration, login, session validation, and logout.
+- Passwords are salted and hashed with PBKDF2-SHA-256; session tokens are random and only their hashes are stored.
+- Added a Cloudflare D1 schema and Wrangler configuration template.
+- IMPORTANT: The account service is not live until the Worker is deployed and a D1 database is created and bound. Replace the database_id placeholder in worker/wrangler.toml, apply worker/schema.sql, then deploy the Worker. Until then, the game will show the account screen but registration requests will fail.
+- The existing local game save remains on the device for now; cloud save synchronization and the Vanguard Corps entrance examination are separate next implementation steps.
