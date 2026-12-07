@@ -1,4 +1,4 @@
-name = "grand-concordance-rpg"
+name = "gc-rpg"
 main = "src/index.js"
 compatibility_date = "2026-12-06"
 
@@ -8,4 +8,4 @@ database_name = "grand-concordance-rpg"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 
 [vars]
-ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev"
+ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev,https://odin39586-ai.github.io"
