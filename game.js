@@ -170,15 +170,29 @@ async function renderProfile(){
  ['topProfileInitial','profileAvatar'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=initial});
  const nameEl=document.getElementById('profileName');if(nameEl)nameEl.textContent=name;
  const identity=document.getElementById('profileIdentityLine');if(identity)identity.textContent='Rank '+rank+' · '+branch+' · '+race;
+ const achievements=Array.isArray(state.achievements)?state.achievements:[];
+ const discovered=[...new Set((state.discovered||[]).map(x=>String(x).split(':')[0]))];
  const statEl=document.getElementById('profileStats');
- if(statEl)statEl.innerHTML=[['Power',Number(c.power)||100,'current rating'],['World rank','Unranked','leaderboard not yet available'],['Branch rank','Unranked','branch leaderboard not yet available'],['Achievements',(state.achievements||[]).length,'earned so far'],['Victories',Number(stats.wins)||0,'combat victories'],['Battles',Number(stats.battles)||0,'bouts completed'],['Missions',Number(c.successfulMissions)||0,'successfully completed'],['Realms explored',new Set((state.discovered||[]).map(x=>String(x).split(':')[0])).size,'of 7 realms']].map(x=>'<div class="stat-card"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(String(x[1]))+'</strong><small>'+escapeHtml(x[2])+'</small></div>').join('');
+ if(statEl)statEl.innerHTML=[['Power','Not rated','power rating system planned'],['World rank','Not ranked','world leaderboard planned'],['Branch rank','Not ranked','branch leaderboard planned'],['Achievements',achievements.length,'earned so far'],['Victories',Number(stats.wins)||0,'combat victories'],['Battles',Number(stats.battles)||0,'bouts completed'],['Missions',Number(c.successfulMissions)||0,'successfully completed'],['Realms explored',discovered.length,'of 7 realms']].map(x=>'<div class="stat-card"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(String(x[1]))+'</strong><small>'+escapeHtml(x[2])+'</small></div>').join('');
+ let account=null;
+ try{account=await cloudRequest('/api/profile')}catch(error){console.warn('Grand Concordance profile:',error.message)}
+ const role=account?.user?.role||'player';
+ const roleEl=document.getElementById('profileRole');if(roleEl)roleEl.textContent=String(role).toUpperCase();
+ const accountDetails=document.getElementById('profileAccountDetails');
+ if(accountDetails){
+  if(account?.user){
+   const u=account.user,save=account.save||{};
+   const created=u.createdAt?new Date(u.createdAt).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):'Unavailable';
+   const saved=save.updatedAt?new Date(save.updatedAt).toLocaleString():'No online save yet';
+   accountDetails.innerHTML=[['Username',u.username],['Email address',u.email],['Account created',created],['Account role',String(u.role||'player').toUpperCase()],['Online save',save.exists?'Saved online':'Not saved yet'],['Last online save',saved]].map(x=>'<div class="profile-record-row"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(String(x[1]??''))+'</strong></div>').join('');
+  }else accountDetails.innerHTML='<div class="profile-empty-note">Account details could not be loaded. Check your connection and reopen this profile.</div>';
+ }
  const progress=document.getElementById('profileProgress');
  if(progress)progress.innerHTML=[['Current world rank','Rank '+rank],['Military branch',branch],['Character type',race],['Merit Marks',String(Number(c.merit)||0)],['Missions completed',String(Number(c.successfulMissions)||0)],['Locations discovered',String((state.discovered||[]).length)],['Commander','Not assigned yet'],['Clan','No clan']].map(x=>'<div class="profile-record-row"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(x[1])+'</strong></div>').join('');
- const achievements=document.getElementById('profileAchievements');
- if(achievements)achievements.innerHTML='<div class="profile-empty-note">Your achievement collection will appear here as achievements are earned. The expanded achievement and prestige system is scheduled for a later Version 1 development stage.</div>';
- const role=document.getElementById('profileRole');
- if(role){role.textContent='PLAYER';try{const data=await cloudRequest('/api/me');role.textContent=String(data.user.role||'player').toUpperCase()}catch(e){}}
+ const achievementsEl=document.getElementById('profileAchievements');
+ if(achievementsEl)achievementsEl.innerHTML=achievements.length?achievements.slice(0,20).map(a=>'<div class="profile-record-row"><span>Achievement</span><strong>'+escapeHtml(typeof a==='string'?a:(a.name||a.title||'Earned'))+'</strong></div>').join(''):'<div class="profile-empty-note">Your achievement collection will appear here as achievements are earned. The expanded achievement and prestige system is scheduled for a later Version 1 development stage.</div>';
 }
+
 function setupProfileActions(){
  const reset=document.getElementById('profileResetButton'),del=document.getElementById('profileDeleteButton');
  const verify=document.getElementById('profileDeleteVerify'),status=document.getElementById('profileDeleteStatus');
@@ -187,8 +201,22 @@ function setupProfileActions(){
   if(!confirm('Reset this account\'s game progress? Your login will remain, but your current character and progress will be cleared.'))return;
   reset.disabled=true;
   try{
+   clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
+   while(cloudSaveBusy)await new Promise(resolve=>setTimeout(resolve,50));
+   clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
    await cloudRequest('/api/account/reset',{method:'POST',body:'{}'});
-   localStorage.removeItem('grandConcordanceSave');state=structuredClone(DEFAULT_STATE);state.character.branchChosen=false;state.characterCreationRequired=true;state.activity.unshift('Account progress was reset. Character setup restarted.');battle=null;saveState();renderAll();showView('dashboard');beginBranchSelection();toast('Account progress reset. Begin your character setup.');
+   cloudReady=true;
+   localStorage.removeItem('grandConcordanceSave');
+   state=structuredClone(DEFAULT_STATE);
+   state.character.branchChosen=false;
+   state.characterCreationRequired=true;
+   state.activity.unshift('Account progress was reset. Character setup restarted.');
+   battle=null;
+   saveState();
+   renderAll();
+   showView('dashboard');
+   beginBranchSelection();
+   toast('Account progress reset. Begin your character setup.');
   }catch(e){toast(e.message||'Account reset could not be completed.')}finally{reset.disabled=false}
  };
  if(del)del.onclick=()=>{verify.hidden=false;status.textContent='';code.value='';verify.scrollIntoView({behavior:'smooth',block:'center'})};
