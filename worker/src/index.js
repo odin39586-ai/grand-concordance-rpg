@@ -181,9 +181,10 @@ export default {
     const players=(rows.results||[]).map(row=>{
       let save={};try{save=JSON.parse(row.save_json)||{}}catch(e){}
       const c=save.character||{},s=save.stats||{},ach=Object.values(save.achievements||{}).filter(a=>Number(a?.level)>0||Number(a?.prestige)>0).length;
+      if(!c.characterCreated||!String(c.name||"").trim())return null;
       const power=Math.max(0,Math.round((Number(c.rank)||0)*1000+(Number(s.wins)||0)*25+(Number(c.successfulMissions)||0)*40+(Array.isArray(save.discovered)?save.discovered.length:0)*100+ach*20+(Array.isArray(save.secretCompleted)?save.secretCompleted.length:0)*75+(Number(save.endgameDispatchCount)||0)*50));
       return {id:row.id,username:row.username,branch:String(c.branch||"Unassigned"),rank:Number(c.rank)||0,power};
-    }).sort((a,b)=>b.power-a.power||b.rank-a.rank||a.username.localeCompare(b.username));
+    }).filter(Boolean).sort((a,b)=>b.power-a.power||b.rank-a.rank||a.username.localeCompare(b.username));
     const current=players.find(x=>x.id===user.id);
     const branchPlayers=current?players.filter(x=>x.branch===current.branch):[];
     const worldRank=current?players.findIndex(x=>x.id===user.id)+1:null;
@@ -209,7 +210,7 @@ export default {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const body=await request.json(),eventId=String(body.eventId||"");
-    if(!/^[A-Za-z0-9_-]{1,48}$/.test(eventId))return json({error:"Invalid event identifier."},400,headers);
+    const [eventSlug,eventYear]=eventId.split("-");\n    const yearNumber=Number(eventYear),currentYear=new Date().getUTCFullYear();\n    if(!/^[a-z][a-z0-9_]{0,30}$/i.test(eventSlug||"")||!/^\\d{4}$/.test(eventYear||"")||yearNumber<currentYear-1||yearNumber>currentYear+1)return json({error:"Invalid event identifier."},400,headers);
     const existing=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE event_id=? AND user_id=?").bind(eventId,user.id).first();
     if(existing){
       const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM world_event_members WHERE room_id=?").bind(existing.room_id).first();
@@ -225,8 +226,7 @@ export default {
     }
     if(!roomId){
       roomId=crypto.randomUUID();
-      await env.DB.prepare("INSERT INTO world_event_rooms (id,event_id,created_at) VALUES (?,?,?)").bind(roomId,eventId,Date.now()).run();
-      await env.DB.prepare("INSERT INTO world_event_members (room_id,event_id,user_id,joined_at) VALUES (?,?,?,?)").bind(roomId,eventId,user.id,Date.now()).run();
+      await env.DB.batch([\n        env.DB.prepare("INSERT INTO world_event_rooms (id,event_id,created_at) VALUES (?,?,?)").bind(roomId,eventId,Date.now()),\n        env.DB.prepare("INSERT INTO world_event_members (room_id,event_id,user_id,joined_at) VALUES (?,?,?,?)").bind(roomId,eventId,user.id,Date.now())\n      ]);
     }
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM world_event_members WHERE room_id=?").bind(roomId).first();
     return json({ok:true,roomId,playerCount:count?.n||1,capacity:10},200,headers);
