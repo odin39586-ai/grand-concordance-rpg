@@ -168,7 +168,7 @@ assert.equal(survivalContext.gcApplyDailySurvivalTick(), false);
 assert.equal(survivalState.health, 90, 'Reloading on the same day must not apply survival damage again');
 assert.ok(game.includes('const survivalChanged=gcApplyDailySurvivalTick()'), 'Online saves must apply daily survival after loading remote progress');
 
-for (const route of ['/api/health','/api/register','/api/login','/api/me','/api/profile','/api/account/reset','/api/account/delete/request','/api/account/delete/verify','/api/save','/api/admin/users','/api/admin/role','/api/admin/kick','/api/admin/ban','/api/admin/timeban','/api/admin/timeout','/api/admin/unban']) {
+for (const route of ['/api/health','/api/register','/api/login','/api/me','/api/profile','/api/leaderboards','/api/world-events','/api/world-events/join','/api/world-events/leave','/api/account/reset','/api/account/delete/request','/api/account/delete/verify','/api/save','/api/admin/users','/api/admin/role','/api/admin/kick','/api/admin/ban','/api/admin/timeban','/api/admin/timeout','/api/admin/unban']) {
   assert.ok(worker.includes(route), 'Missing Worker route ' + route);
 }
 assert.ok(worker.includes('NOT EXISTS (SELECT 1 FROM account_bans'), 'Bans must invalidate sessions');
@@ -176,11 +176,23 @@ assert.ok(worker.includes('NOT EXISTS (SELECT 1 FROM account_restrictions'), 'Te
 assert.ok(worker.includes('actor.role === "moderator" && targetRole !== "player"'), 'Moderators must be restricted to ordinary players');
 assert.ok(worker.includes('Only the administrator can assign moderator roles.'), 'Role changes must be administrator-only');
 assert.ok(worker.includes('Only the administrator can remove account restrictions.'), 'Unban must be administrator-only');
-for (const table of ['user_roles','account_bans','player_presence','account_restrictions','account_deletion_requests']) {
+for (const table of ['user_roles','account_bans','player_presence','account_restrictions','account_deletion_requests','world_event_rooms','world_event_members']) {
   assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS ' + table), 'Missing D1 table ' + table);
 }
 assert.ok(wrangler.includes('binding = "DB"') && wrangler.includes('database_id ='), 'Worker D1 binding is not configured');
 assert.ok(wrangler.includes('https://odin39586-ai.github.io'), 'GitHub Pages origin is missing from Worker CORS configuration');
+
+const finalEnemies = literalArray('GC_FINAL_ENEMIES');
+assert.equal(finalEnemies.length, 5, 'Glaciera finale must include five enemy forces');
+assert.ok(game.includes('p.finalBattleWon=true'), 'Final victory must be persisted in Eclipse progress');
+assert.ok(game.includes('Final battle victory required'), 'Peacekeeper Dispatches must be gated by final victory');
+assert.ok(game.includes('gcCalculatePower'), 'A service power rating must be calculated');
+assert.ok(game.includes('gcRenderLeaderboardPanel(data)'), 'Profile must render live leaderboard standings');
+assert.ok(game.includes('gcCustomizeClan'), 'Clan identity customization must be available');
+assert.ok(game.includes('gcSetProfileAvatar') && game.includes('gcSetProfileBorder'), 'Profile avatar and border controls must be available');
+assert.ok(worker.includes('world_event_room_capacity') || worker.includes('Event server is full'), 'World-event room capacity must be enforced by D1');
+assert.ok(worker.includes('world_event_members') && worker.includes('COUNT(*)') && worker.includes('<10'), 'World-event matchmaking must cap rooms at ten players');
+assert.ok(css.includes('.gc-final-battle') && css.includes('.gc-leaderboard-panel'), 'Final battle and leaderboard styles must exist');
 assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'), 'Reduced-motion support is missing');
 assert.ok(checklist.includes('Stage 10') && checklist.includes('Stage 1'), 'Full ten-stage checklist is missing');
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]);
