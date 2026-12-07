@@ -68,7 +68,7 @@ function setSaveStatus(message){const el=document.getElementById('saveStatus');i
 async function cloudRequest(path,options={}){const token=cloudToken();if(!token)throw new Error('Sign in required');const response=await fetch(GC_API+path,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Cloud save request failed');return data}
 function queueCloudSave(){if(!cloudReady||!cloudToken())return;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(uploadCloudSave,900)}
 async function uploadCloudSave(){if(!cloudReady||!cloudToken())return;if(cloudSaveBusy){cloudSaveAgain=true;return}cloudSaveBusy=true;try{await cloudRequest('/api/save',{method:'PUT',body:JSON.stringify({save:state})});setSaveStatus('● Saved online')}catch(error){setSaveStatus('⚠ Online save pending');console.warn('Grand Concordance cloud save:',error.message)}finally{cloudSaveBusy=false;if(cloudSaveAgain){cloudSaveAgain=false;queueCloudSave()}}}
-async function syncCloudSave(){if(!cloudToken())return;setSaveStatus('↻ Syncing online…');try{const data=await cloudRequest('/api/save');if(data.save&&typeof data.save==='object'){const remote=data.save;state={...structuredClone(DEFAULT_STATE),...remote,character:{...DEFAULT_STATE.character,...remote.character},stats:{...DEFAULT_STATE.stats,...remote.stats},discovered:Array.isArray(remote.discovered)?remote.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(remote.completed)?remote.completed:[],accepted:Array.isArray(remote.accepted)?remote.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(remote.inventory)?remote.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(remote.activity)?remote.activity:[...DEFAULT_STATE.activity]};localStorage.setItem('grandConcordanceSave',JSON.stringify(state));renderAll();setSaveStatus('● Loaded online save')}else{state=structuredClone(DEFAULT_STATE);localStorage.setItem('grandConcordanceSave',JSON.stringify(state));cloudReady=true;await uploadCloudSave();return}cloudReady=true}catch(error){cloudReady=false;setSaveStatus('⚠ Offline — local save active');console.warn('Grand Concordance cloud sync:',error.message)}finally{initializeExpansion()}}
+async function syncCloudSave(){if(!cloudToken())return;setSaveStatus('↻ Syncing online…');try{const data=await cloudRequest('/api/save');if(data.save&&typeof data.save==='object'){const remote=data.save;state={...structuredClone(DEFAULT_STATE),...remote,character:{...DEFAULT_STATE.character,...remote.character},stats:{...DEFAULT_STATE.stats,...remote.stats},discovered:Array.isArray(remote.discovered)?remote.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(remote.completed)?remote.completed:[],accepted:Array.isArray(remote.accepted)?remote.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(remote.inventory)?remote.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(remote.activity)?remote.activity:[...DEFAULT_STATE.activity]};cloudReady=true;const survivalChanged=gcApplyDailySurvivalTick();localStorage.setItem('grandConcordanceSave',JSON.stringify(state));renderAll();if(survivalChanged)await uploadCloudSave();setSaveStatus('● Loaded online save')}else{state=structuredClone(DEFAULT_STATE);cloudReady=true;gcApplyDailySurvivalTick();localStorage.setItem('grandConcordanceSave',JSON.stringify(state));await uploadCloudSave();return}}catch(error){cloudReady=false;gcApplyDailySurvivalTick();setSaveStatus('⚠ Offline — local save active');console.warn('Grand Concordance cloud sync:',error.message)}finally{initializeExpansion()}}
 window.addEventListener('gc-authenticated',syncCloudSave);
 function saveState(){localStorage.setItem('grandConcordanceSave',JSON.stringify(state));const el=document.getElementById('saveStatus');if(el)el.textContent=cloudReady?'● Saved locally · syncing…':'● Saved locally';queueCloudSave();}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
@@ -587,8 +587,7 @@ function gcInit(){
  gcEnsureState();gcAddPanels();
  const oldDifficulty=state.storyTier;if(!GC_STORY_TIERS.some(x=>x.id===oldDifficulty))state.storyTier='wayfarer';
  gcRenderPanels();gcRenderQuestList();gcRenderInventory();
- if(!state.gcSurvivalLastDay)state.gcSurvivalLastDay=new Date().toDateString();
- if(state.storyTier==='eclipse'&&state.gcSurvivalLastDay!==new Date().toDateString()){state.hunger=Math.max(0,state.hunger-12);state.gcSurvivalLastDay=new Date().toDateString();if(state.hunger===0)state.health=Math.max(1,(Number(state.health)||100)-10);saveState();gcRenderSurvival()}
+ if(!cloudToken())gcApplyDailySurvivalTick();
 }
 gcInit();
 
@@ -1051,3 +1050,14 @@ completeWorldEvent=function(){
   saveState();gcRenderAchievements();
  }
 };
+
+function gcApplyDailySurvivalTick(){
+ gcEnsureState();const today=new Date().toDateString();let changed=false;
+ if(!state.gcSurvivalLastDay){state.gcSurvivalLastDay=today;changed=true}
+ else if(state.gcSurvivalLastDay!==today){
+  if(state.storyTier==='eclipse'){state.hunger=Math.max(0,(Number(state.hunger)||0)-12);if(state.hunger===0)state.health=Math.max(1,(Number(state.health)||100)-10)}
+  state.gcSurvivalLastDay=today;changed=true;
+ }
+ if(changed){saveState();gcRenderSurvival()}
+ return changed;
+}
