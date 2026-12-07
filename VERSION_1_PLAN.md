@@ -147,7 +147,7 @@ Implemented on the combined Version 1 Stage 9–10 branch:
 A post-implementation source audit identified and corrected several gaps before live gameplay testing:
 
 - Added the missing Mother's Day annual event alongside Father's Day. Both use the requested June Father's Day date, so their four-week event windows overlap and are displayed independently.
-- Annual event difficulty now establishes a progress baseline. Easy requires one completed mission; Medium requires two missions, one victory, and one discovery; Hard requires three missions, two victories, and two discoveries. Rewards remain locked until the selected objectives are met, and the difficulty is fixed for that event recurrence.
+- Annual event difficulty now establishes a progress baseline. Easy requires one repeatable training victory; Medium requires three victories; Hard requires five victories. The baseline is captured when the player selects the difficulty, so objectives remain repeatable in future event recurrences even after one-time quests and discoveries are exhausted. Rewards remain locked until the selected objectives are met, and the difficulty is fixed for that event recurrence.
 - Players are prompted at login when an annual event is active and no difficulty has been selected for that recurrence.
 - Replaced placeholder achievement progress that made 48 categories claimable on a fresh account with counters tied to actual game progress, including event completions, logins, battles, rank, Merit, exploration, study, species, equipment, survival actions, trading, pets, clans, and story completion.
 - Quest acceptance and completion now enforce both the quest's own rank requirement and its realm gate. Completion also requires that the assignment was accepted.
