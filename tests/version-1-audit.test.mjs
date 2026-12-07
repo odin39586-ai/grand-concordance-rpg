@@ -71,6 +71,9 @@ for (const species of ['Human','Dragon','Griffon','Wolf','Phoenix','Fox','Feline
 }
 assert.ok(game.includes('String(rawSpecies).charAt(0).toUpperCase()+String(rawSpecies).slice(1).toLowerCase()'), 'Shop must normalize lowercase species IDs before matching equipment');
 assert.ok(game.includes("String(state.character.species||state.character.race||'Human').charAt(0).toUpperCase()"), 'Gear purchases must normalize species IDs');
+assert.ok(game.includes('GC_ACHIEVEMENT_NAMES[Number(index)]'), 'Profile must show actual earned achievement names');
+assert.ok(game.includes("['Commander',c.commander?.name||'Not assigned yet']"), 'Profile must show the assigned commander');
+assert.ok(game.includes("['Clan',state.clan||'No clan']"), 'Profile must show the current clan');
 assert.equal(events.length, 13, 'Runtime annual calendar must contain exactly 13 events');
 assert.equal(events.filter(x => x[0] === 'mothers').length, 1, 'Mother’s Day must appear exactly once');
 assert.equal(achievements.length, 100, 'Achievement ledger must contain 100 categories');
