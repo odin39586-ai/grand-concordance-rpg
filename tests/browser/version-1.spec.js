@@ -118,6 +118,7 @@ test('human account can enter the game, study, complete an event, use the shop, 
     startBattle();
     battle.enemyHp = 1;
     playerAction('strike');
+    showView('achievements');
     gcRenderEvents();
   });
   await page.locator('.gc-calendar-event').filter({ hasText: 'Guardians’ Day' }).getByRole('button', { name: 'Claim event rewards' }).click();
