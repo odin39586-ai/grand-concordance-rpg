@@ -224,7 +224,7 @@ test('rank gates, hidden relics, hard-mode survival, and presentation controls b
   expect(await page.evaluate(() => state.discovered.includes('verdant:3'))).toBe(false);
 
   await page.evaluate(() => {
-    state.character.rank = 45;
+    state.character.rank = 41;
     discoverPlace('verdant', 3);
   });
   expect(await page.evaluate(() => state.secretItems.includes('Verdant Sigil'))).toBe(true);
