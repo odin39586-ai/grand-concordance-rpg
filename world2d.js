@@ -39,7 +39,7 @@
     state.sigils=[{x:state.width*.22,y:state.height*.3,found:false},{x:state.width*.78,y:state.height*.32,found:false},{x:state.width*.5,y:state.height*.16,found:false}];
     state.enemies=[{x:state.width*.72,y:state.height*.66,hp:65,maxHp:65,r:19,wind:0,cool:1.4,flash:0},{x:state.width*.3,y:state.height*.52,hp:38,maxHp:38,r:15,wind:0,cool:2.2,flash:0}];
     state.chest={x:state.width*.82,y:state.height*.78,opened:false};
-    state.scout={x:state.width*.2,y:state.height*.3-52,spoken:false};
+    state.scout={x:state.width*.2,y:state.height*.3-100,spoken:false};
     state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;
     state.message='Find the three realm sigils hidden around the frontier.';
     $('gc2d-completion').hidden=true;updateHud();
@@ -162,8 +162,9 @@
     state.realm=realmMap.has(id)?id:'verdant';
     const select=$('gc2d-realm-select');if(select)select.value=state.realm;
     const realm=realmMap.get(state.realm)||fallback;
-    state.message='Entering '+realm.name+'. Recover the three sigils and protect the frontier.';
     reset();
+    state.message='Entering '+realm.name+'. Recover the three sigils and protect the frontier.';
+    updateHud();
   }
   window.addEventListener('keydown',e=>{
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
