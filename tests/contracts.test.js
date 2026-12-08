@@ -264,3 +264,11 @@ test('completed but unclaimed mission rewards can be recovered safely after reco
   assert.match(progression, /if\(!preserveRecovery\)localStorage\.removeItem\('gcV2LastWorldRoomId'\)/);
   assert.match(progression, /gcV2LeaveWorldRoom\(true\)/);
 });
+
+
+test('all co-op enemy attacks wait for the shared party objective stage', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  assert.match(field, /roomSocket\?\.readyState===1&&Number\(state\.coopMission\?\.stage\|\|0\)<2/);
+  assert.match(room, /world\.mission\.stage < 2/);
+});
