@@ -65,6 +65,102 @@
     root.metadata={arms:[armL,armR],legs:[legL,legR],baseY:position.y,anim:0};
     return root;
   }
+  function attachBanner(root,banner,y=1.55,z=-.48){
+    const colors={Crimson:'#b53c42',Azure:'#3475bd',Emerald:'#39865d',Gold:'#c39a36',Violet:'#7754a5',Silver:'#aeb9c7',Obsidian:'#303641',Ivory:'#e6dfc9',Rose:'#c36e8d',Teal:'#328f91'};
+    const base=colors[banner?.color]||'#3475bd';
+    const texture=new BABYLON.DynamicTexture('player-field-banner',{width:128,height:192},scene,false);
+    const ctx=texture.getContext();
+    ctx.fillStyle=base;ctx.fillRect(0,0,128,192);
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=9;
+    if(banner?.pattern==='Split field'){ctx.fillStyle='rgba(10,15,20,.32)';ctx.fillRect(64,0,64,192)}
+    else if(banner?.pattern==='Crossed lines'){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(128,192);ctx.moveTo(128,0);ctx.lineTo(0,192);ctx.stroke()}
+    else if(banner?.pattern==='Radiant rays'){for(let a=0;a<Math.PI*2;a+=Math.PI/6){ctx.beginPath();ctx.moveTo(64,96);ctx.lineTo(64+Math.cos(a)*150,96+Math.sin(a)*220);ctx.stroke()}}
+    else if(banner?.pattern==='Waves'){for(let y0=38;y0<192;y0+=42){ctx.beginPath();for(let x=0;x<=128;x+=4){const y=y0+Math.sin(x/12)*8;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke()}}
+    else {ctx.beginPath();ctx.moveTo(0,30);ctx.lineTo(64,82);ctx.lineTo(128,30);ctx.moveTo(0,92);ctx.lineTo(64,144);ctx.lineTo(128,92);ctx.stroke()}
+    const marks={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
+    ctx.fillStyle='#f5dfaa';ctx.strokeStyle='rgba(20,20,20,.5)';ctx.lineWidth=3;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 58px serif';
+    ctx.strokeText(marks[banner?.insignia]||'✦',64,102);ctx.fillText(marks[banner?.insignia]||'✦',64,102);
+    texture.update();
+    const mat=new BABYLON.StandardMaterial('player-field-banner-material',scene);mat.diffuseTexture=texture;mat.backFaceCulling=false;mat.specularColor=new BABYLON.Color3(.28,.25,.18);
+    const flag=BABYLON.MeshBuilder.CreatePlane('player-field-banner',{width:.82,height:1.18,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
+    flag.parent=root;flag.position.set(0,y,z);flag.material=mat;flag.receiveShadows=true;
+    return flag;
+  }
+  function createDragonAvatar(name,position,colors,banner){
+    const root=new BABYLON.TransformNode(name+'Root',scene);root.position.copyFrom(position);
+    const scales=material(name+'Scales',colors.skin),membrane=material(name+'WingMembrane',colors.cloth,.8,.18),trim=material(name+'HornTrim',colors.trim,.5,.3);
+    const part=(mesh,mat,x,y,z,sx=1,sy=1,sz=1)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh};
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Body',{diameter:1,segments:18},scene),scales,0,1.12,0,.72,.48,1.18);
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Chest',{diameter:1,segments:16},scene),scales,0,1.28,.56,.52,.55,.58);
+    const neck=part(BABYLON.MeshBuilder.CreateCylinder(name+'Neck',{height:.92,diameterTop:.34,diameterBottom:.48,tessellation:12},scene),scales,0,1.5,.82,1,1,1);neck.rotation.x=Math.PI/2;
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:1,segments:16},scene),scales,0,1.78,1.12,.42,.35,.48);
+    part(BABYLON.MeshBuilder.CreateBox(name+'Muzzle',{width:.44,height:.22,depth:.46},scene),trim,0,1.62,1.47,1,1,1);
+    for(const side of [-1,1]){const horn=part(BABYLON.MeshBuilder.CreateCylinder(name+'Horn',{height:.42,diameterTop:0,diameterBottom:.16,tessellation:8},scene),trim,side*.25,2.08,1.05,1,1,1);horn.rotation.z=side*.28}
+    const legs=[];
+    for(const x of [-.42,.42])for(const z of [-.64,.58])legs.push(part(BABYLON.MeshBuilder.CreateCapsule(name+'Leg',{height:.72,radius:.14},scene),scales,x,.43,z,1,1,1));
+    const wings=[];
+    for(const side of [-1,1]){const wing=part(BABYLON.MeshBuilder.CreatePlane(name+'Wing',{width:1.55,height:1.22,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),membrane,side*.82,1.55,-.08,1,1,1);wing.rotation.z=side*-.32;wing.rotation.y=side*.12;wings.push(wing)}
+    const tail=part(BABYLON.MeshBuilder.CreateCylinder(name+'Tail',{height:1.55,diameterTop:.04,diameterBottom:.28,tessellation:10},scene),scales,0,1.1,-1.18,1,1,1);tail.rotation.x=Math.PI/2;
+    root.metadata={legs,arms:[],wings,tail,anim:0,avatarType:'dragon'};
+    attachBanner(root,banner,1.35,-.54);
+    return root;
+  }
+  function createWingedAvatar(name,position,colors,banner){
+    const root=new BABYLON.TransformNode(name+'Root',scene);root.position.copyFrom(position);
+    const feathers=material(name+'Feathers',colors.skin),wingMat=material(name+'WingFeathers',colors.cloth,.7,.2),trim=material(name+'Beak',colors.trim);
+    const part=(mesh,mat,x,y,z,sx=1,sy=1,sz=1)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh};
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Body',{diameter:1,segments:16},scene),feathers,0,1.12,0,.58,.58,.95);
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:.72,segments:14},scene),feathers,0,1.82,.72,.48,.48,.5);
+    const beak=part(BABYLON.MeshBuilder.CreateCylinder(name+'Beak',{height:.48,diameterTop:0,diameterBottom:.24,tessellation:8},scene),trim,0,1.72,1.08,1,1,1);beak.rotation.x=Math.PI/2;
+    const wings=[];
+    for(const side of [-1,1]){const wing=part(BABYLON.MeshBuilder.CreatePlane(name+'Wing',{width:1.8,height:1.15,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),wingMat,side*.8,1.55,-.12,1,1,1);wing.rotation.z=side*-.28;wings.push(wing)}
+    const legs=[];
+    for(const x of [-.25,.25])legs.push(part(BABYLON.MeshBuilder.CreateCapsule(name+'Leg',{height:.65,radius:.12},scene),trim,x,.48,.05,1,1,1));
+    const tail=part(BABYLON.MeshBuilder.CreatePlane(name+'TailPlume',{width:.75,height:.9,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),wingMat,0,.95,-1.02,1,1,1);
+    root.metadata={legs,arms:[],wings,tail,anim:0,avatarType:'winged'};
+    attachBanner(root,banner,1.35,-.48);
+    return root;
+  }
+  function createSerpentAvatar(name,position,colors,banner){
+    const root=new BABYLON.TransformNode(name+'Root',scene);root.position.copyFrom(position);
+    const scales=material(name+'Scales',colors.skin),trim=material(name+'Crest',colors.trim);
+    const part=(mesh,mat,x,y,z,sx=1,sy=1,sz=1)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh};
+    const segments=[];
+    for(let i=0;i<5;i++)segments.push(part(BABYLON.MeshBuilder.CreateSphere(name+'Coil',{diameter:1,segments:14},scene),scales,0,.78,-.22-i*.36,.46-i*.045,.38-i*.03,.55));
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:.82,segments:14},scene),scales,0,1.25,.88,.48,.42,.58);
+    part(BABYLON.MeshBuilder.CreateBox(name+'Snout',{width:.42,height:.2,depth:.5},scene),trim,0,1.12,1.28,1,1,1);
+    const crest=part(BABYLON.MeshBuilder.CreateCylinder(name+'Crest',{height:.36,diameterTop:0,diameterBottom:.22,tessellation:8},scene),trim,0,1.65,.76,1,1,1);
+    const tail=segments[segments.length-1];
+    root.metadata={legs:[],arms:[],bodySegments:segments,wings:[],tail,anim:0,avatarType:'serpent'};
+    attachBanner(root,banner,1.15,-.62);
+    return root;
+  }
+  function createBeastAvatar(name,position,colors,banner){
+    const root=new BABYLON.TransformNode(name+'Root',scene);root.position.copyFrom(position);
+    const fur=material(name+'Fur',colors.skin),trim=material(name+'Mane',colors.cloth,.7,.2);
+    const part=(mesh,mat,x,y,z,sx=1,sy=1,sz=1)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh};
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Body',{diameter:1,segments:16},scene),fur,0,1.02,0,.72,.5,1.05);
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:.72,segments:14},scene),fur,0,1.48,.82,.48,.48,.5);
+    part(BABYLON.MeshBuilder.CreateBox(name+'Muzzle',{width:.38,height:.22,depth:.45},scene),trim,0,1.32,1.18,1,1,1);
+    for(const side of [-1,1]){const ear=part(BABYLON.MeshBuilder.CreateCylinder(name+'Ear',{height:.34,diameterTop:0,diameterBottom:.18,tessellation:8},scene),fur,side*.28,1.9,.75,1,1,1);ear.rotation.z=side*.3}
+    const legs=[];
+    for(const x of [-.4,.4])for(const z of [-.62,.58])legs.push(part(BABYLON.MeshBuilder.CreateCapsule(name+'Leg',{height:.7,radius:.14},scene),fur,x,.42,z,1,1,1));
+    const tail=part(BABYLON.MeshBuilder.CreateCylinder(name+'Tail',{height:.9,diameterTop:.04,diameterBottom:.18,tessellation:8},scene),fur,0,1.05,-.9,1,1,1);tail.rotation.x=Math.PI/2;
+    root.metadata={legs,arms:[],wings:[],tail,anim:0,avatarType:'beast'};
+    attachBanner(root,banner,1.35,-.5);
+    return root;
+  }
+  function createPlayerAvatar(visual,position,colors){
+    const variant=(visual.variant||'Hybrid').toLowerCase(),kind=visual.kind||'Human',name=visual.name||'Wayfarer',banner=visual.banner||{};
+    let avatar;
+    if(kind!=='Human'&&(variant.includes('dragon')||variant.includes('wyvern')||variant.includes('drake')))avatar=createDragonAvatar(name,position,colors,banner);
+    else if(kind!=='Human'&&(variant.includes('phoenix')||variant.includes('griffin')||variant.includes('hippogriff')||variant.includes('roc')||variant.includes('pegasus')))avatar=createWingedAvatar(name,position,colors,banner);
+    else if(kind!=='Human'&&(variant.includes('serpent')||variant.includes('leviathan')||variant.includes('naga')||variant.includes('basilisk')))avatar=createSerpentAvatar(name,position,colors,banner);
+    else if(kind!=='Human'&&(variant.includes('fox')||variant.includes('wolf')||variant.includes('stag')||variant.includes('elk')||variant.includes('manticore')||variant.includes('unicorn')))avatar=createBeastAvatar(name,position,colors,banner);
+    else{avatar=createHumanoid(name,position,colors,variant.includes('giant')?1.25:1);avatar.metadata.avatarType=kind==='Human'?'humanoid':'mystic-humanoid';attachBanner(avatar,banner,1.55,-.42)}
+    avatar.metadata.characterName=name;avatar.metadata.variant=visual.variant||'Hybrid';
+    return avatar;
+  }
   function createTree(x,z,size=1,woodMat,leafMats) {
     const trunk=BABYLON.MeshBuilder.CreateCylinder('tree-trunk',{height:3.5*size,diameter:.55*size,tessellation:9},scene);
     trunk.position.set(x,1.7*size,z); trunk.material=woodMat; trunk.receiveShadows=true;
@@ -113,8 +209,12 @@
     const ruinMat=material('old-stone','#77796c');
     for(const x of [-5,5]){const pillar=BABYLON.MeshBuilder.CreateBox('ruin-pillar',{width:1.1,height:5,depth:1.1},scene);pillar.position.set(x,2.5,28);pillar.material=ruinMat;pillar.receiveShadows=true;}
     const lintel=BABYLON.MeshBuilder.CreateBox('ruin-lintel',{width:11,height:1.2,depth:1.3},scene);lintel.position.set(0,5,28);lintel.material=ruinMat;
-    const playerMaterials={skin:'#bd9676',cloth:'#354b55',trim:'#b59a62'};
-    player=createHumanoid('Wayfarer',new BABYLON.Vector3(0,0,0),playerMaterials,1);
+    const visual=typeof window.gcV2GetPlayerVisual==='function'?window.gcV2GetPlayerVisual():{name:'Wayfarer',kind:'Human',variant:'Hybrid',banner:{color:'Azure',insignia:'Star',pattern:'Chevron'}};
+    const palettes=[['#b8c6d6','#435a73','#d8c58f'],['#b76b4e','#713f35','#e2b26d'],['#a8c4cf','#3d6475','#d4e5ec'],['#809a65','#425c45','#c7a66a'],['#aaa0cf','#5c4d7a','#dfc9e8'],['#b7a08b','#645449','#d5bf91']];
+    const hash=Array.from(visual.variant||'Hybrid').reduce((n,ch)=>n+ch.charCodeAt(0),0),palette=palettes[hash%palettes.length];
+    const bannerHex={Crimson:'#b53c42',Azure:'#3475bd',Emerald:'#39865d',Gold:'#c39a36',Violet:'#7754a5',Silver:'#aeb9c7',Obsidian:'#303641',Ivory:'#e6dfc9',Rose:'#c36e8d',Teal:'#328f91'};
+    const playerMaterials=visual.kind==='Human'?{skin:'#bd9676',cloth:bannerHex[visual.banner?.color]||'#354b55',trim:'#b59a62'}:{skin:palette[0],cloth:palette[1],trim:palette[2]};
+    player=createPlayerAvatar(visual,new BABYLON.Vector3(0,0,0),playerMaterials);window.gc3dPlayerVisual=visual;
     player.position.z=-3;window.gc3dPlayer=player;
     shadows.addShadowCaster(player.getChildMeshes()[0]||player);
     player.getChildMeshes().forEach(m=>{m.receiveShadows=true;shadows.addShadowCaster(m);});
@@ -159,13 +259,19 @@
         let diff=((targetYaw-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
         player.rotation.y+=diff*Math.min(1,dt*10);
         player.metadata.anim+=dt*(speed>6?13:8);
-        player.metadata.legs[0].rotation.x=Math.sin(player.metadata.anim)*.55;
-        player.metadata.legs[1].rotation.x=-Math.sin(player.metadata.anim)*.55;
-        player.metadata.arms[0].rotation.x=-Math.sin(player.metadata.anim)*.35;
-        player.metadata.arms[1].rotation.x=Math.sin(player.metadata.anim)*.35;
+        const md=player.metadata,phase=md.anim;
+        if(md.legs?.length)md.legs.forEach((m,i)=>{m.rotation.x=Math.sin(phase+(i%2?Math.PI:0))*.48});
+        if(md.arms?.length>=2){md.arms[0].rotation.x=-Math.sin(phase)*.35;md.arms[1].rotation.x=Math.sin(phase)*.35}
+        if(md.wings?.length>=2){md.wings[0].rotation.z=-.28-Math.sin(phase)*.24;md.wings[1].rotation.z=.28+Math.sin(phase)*.24}
+        if(md.tail)md.tail.rotation.y=Math.sin(phase*.55)*.12;
+        if(md.bodySegments?.length)md.bodySegments.forEach((m,i)=>{m.rotation.y=Math.sin(phase*.65-i*.55)*.12});
       } else {
-        player.metadata.legs.forEach(m=>m.rotation.x*=.8);
-        player.metadata.arms.forEach(m=>m.rotation.x*=.8);
+        const md=player.metadata;md.anim+=dt*1.3;
+        md.legs?.forEach(m=>m.rotation.x*=.8);
+        md.arms?.forEach(m=>m.rotation.x*=.8);
+        if(md.wings?.length>=2){md.wings[0].rotation.z=-.28-Math.sin(md.anim)*.08;md.wings[1].rotation.z=.28+Math.sin(md.anim)*.08}
+        if(md.tail)md.tail.rotation.y=Math.sin(md.anim*.4)*.08;
+        if(md.bodySegments?.length)md.bodySegments.forEach((m,i)=>{m.rotation.y=Math.sin(md.anim*.4-i*.55)*.06});
       }
       if(!grounded){jumpVelocity-=18*dt;player.position.y+=jumpVelocity*dt;if(player.position.y<=0){player.position.y=0;grounded=true;jumpVelocity=0;}}
       camera.target.copyFrom(new BABYLON.Vector3(player.position.x,player.position.y+2,player.position.z));
