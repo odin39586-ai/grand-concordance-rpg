@@ -57,7 +57,8 @@ export class WorldRoom {
     const plan = plans[missionIndex] || plans[0];
     const shift = (((realmIndex * 3 + missionIndex) % 7) - 3) * .012;
     const clamp = value => Math.max(.12, Math.min(.88, value));
-    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:plan.relays };
+    const relayPlans = [[[.28,.32],[.72,.58]],[[.2,.42],[.8,.66]],[[.35,.24],[.65,.68]],[[.22,.6],[.78,.34]],[[.32,.18],[.68,.72]],[[.18,.32],[.82,.62]],[[.38,.46],[.62,.24]]];
+    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:relayPlans[realmIndex]||relayPlans[0] };
   }
   async getWorldState() {
     let world = await this.state.storage.get("shared-world");
