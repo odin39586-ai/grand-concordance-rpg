@@ -95,6 +95,13 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
 }
 
 async function createCharacterAndBranch(page, { name, kind = 'Human', species = 'dragon', branch = 'terrafort' }) {
+  await expect(page.locator('#view-character-creation')).toHaveClass(/active/);
+  await expect(page.locator('#gc-human-variant option')).toHaveCount(5);
+  await expect(page.locator('#gc-creature-species option')).toHaveCount(30);
+  await expect(page.locator('#gc-banner-preview')).toBeVisible();
+  await expect(page.locator('#gc-character-form [name="primaryColor"]')).toHaveCount(0);
+  await expect(page.locator('#gc-character-form [name="eyeColor"]')).toHaveCount(0);
+  await expect(page.locator('#gc-character-form [name="markings"]')).toHaveCount(0);
   await page.locator('#gc-character-form input[name="name"]').fill(name);
   await page.locator('#gc-character-kind').selectOption(kind);
   if (kind === 'Creature') {
