@@ -60,6 +60,21 @@ const SPELLS = [
 ];
 const DEFAULT_STATE = {character:{name:'',race:'',species:'',branch:'',commander:null,commanderLetter:null,specialty:'Elemental Magic',rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:false,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{}},discovered:['aether'],completed:[],accepted:['q1','q2'],inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}],stats:{battles:0,wins:0,explored:1},activity:['Your service record was opened at Grand Military Command.','The Seven Realms map has been added to your field journal.'],mana:100,health:100};
 let state=loadState(); let selectedRealm='aether'; let questFilter='all'; let battle=null;
+window.gcV2GetLegacyCharacter=()=>structuredClone(state.character);
+window.gcV2UpdateLegacyCharacter=function(character){
+ if(!character)return;
+ const isCreature=character.kind==='Magical Creature',entry=CREATURE_SPECIES.find(x=>x.variant===character.variant||x.name===character.variant);
+ state.character.name=character.name||state.character.name;
+ state.character.kind=isCreature?'Creature':'Human';
+ state.character.variant=character.variant||'Hybrid';
+ state.character.humanVariant=isCreature?'':character.variant;
+ state.character.race=isCreature?(entry?.id==='dragon'?'Dragon':entry?.name||character.variant):'Human';
+ state.character.species=isCreature?(entry?.id||String(character.variant||'dragon').toLowerCase().replace(/[^a-z0-9]+/g,'-')):'human';
+ state.character.specialty=character.specialty||state.character.specialty;
+ state.character.banner={...(character.banner||{})};
+ state.character.appearance={banner:{...(character.banner||{})}};
+ saveState();
+};
 function loadState(){try{const saved=JSON.parse(localStorage.getItem('grandConcordanceSave'));return saved?{...structuredClone(DEFAULT_STATE),...saved,character:{...DEFAULT_STATE.character,...saved.character},stats:{...DEFAULT_STATE.stats,...saved.stats},discovered:Array.isArray(saved.discovered)?saved.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(saved.completed)?saved.completed:[],accepted:Array.isArray(saved.accepted)?saved.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(saved.inventory)?saved.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(saved.activity)?saved.activity:[...DEFAULT_STATE.activity]}:structuredClone(DEFAULT_STATE)}catch(e){return structuredClone(DEFAULT_STATE)}}
 let cloudReady=false,cloudSaveTimer=null,cloudSaveBusy=false,cloudSaveAgain=false;
 const GC_API='https://gc-rpg.grandconcordance.workers.dev';
