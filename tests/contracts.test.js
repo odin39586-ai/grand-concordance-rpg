@@ -115,3 +115,10 @@ test('co-op room gates mission progress on proximity and server-confirmed relays
   assert.match(field, /relayIndex:state\.beacons\.indexOf\(beacon\)/);
   assert.match(field, /if\(!inCoop\)beacon\.active=true/);
 });
+
+
+test('mission reward claim retries return committed state without paying twice', async () => {
+  const worker = await read('worker/src/index.js');
+  assert.match(worker, /alreadyClaimed:true,missionId,resources,progress/);
+  assert.match(worker, /alreadyClaimed:false,missionId,reward,partyBonus,resources,progress/);
+});
