@@ -1,7 +1,50 @@
 import { test, expect } from '@playwright/test';
 
-test('Version 2 third-person field screen is reachable from the existing game shell', async ({ page }) => {
+test('Version 2 third-person field screen is reachable after signing in and entering the game', async ({ page }) => {
+  const username = 'version2-field-smoke';
+  const user = { id: 'test-version2-field-smoke', username, email: username + '@example.test', role: 'player', createdAt: '2026-01-01T00:00:00.000Z' };
+  let cloudSave = null;
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const headers = {
+      'access-control-allow-origin': 'http://127.0.0.1:4173',
+      'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    let body = {};
+    try { body = request.postDataJSON() || {}; } catch {}
+    let data = { ok: true };
+    if (url.pathname === '/api/register' || url.pathname === '/api/login') data = { ok: true, token: 'mock-version2-token', user };
+    else if (url.pathname === '/api/me') data = { ok: true, user };
+    else if (url.pathname === '/api/save') {
+      if (request.method() === 'GET') data = { ok: true, save: cloudSave };
+      else { cloudSave = body.save || null; data = { ok: true }; }
+    } else if (url.pathname === '/api/leaderboards') data = { ok: true, totalPlayers: 1, players: [], worldLeaders: [], branchLeaders: [] };
+    else if (url.pathname === '/api/world-events') data = { ok: true, rooms: [] };
+    else if (url.pathname === '/api/profile') data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: null } };
+    return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
+  });
+
   await page.goto('/');
+  await expect(page.locator('#gc-auth')).toBeVisible();
+  await page.locator('#gc-username').fill(username);
+  await page.locator('#gc-email').fill(username + '@example.test');
+  await page.locator('#gc-password').fill('TestPassword123!');
+  await page.locator('#gc-submit').click();
+  await expect(page.locator('#gc-character-form')).toBeVisible();
+  await page.locator('#gc-character-form input[name="name"]').fill('Aster');
+  await page.locator('#gc-character-kind').selectOption('Human');
+  await page.getByRole('button', { name: 'Save character and continue' }).click();
+  await expect(page.locator('#gc-branch-choice')).toBeVisible();
+  await page.locator('[data-branch="terrafort"]').click();
+  await expect(page.locator('#gc-commander-welcome')).toBeVisible();
+  await page.locator('#gc-commander-continue').click();
+  await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
+  await page.locator('#gc-tutorial-no').click();
+  await expect(page.locator('#gc-tutorial-choice')).toHaveCount(0);
+
   const entry = page.locator('#mainNav [data-view="field3d"]');
   await expect(entry).toBeVisible();
   await entry.click();
