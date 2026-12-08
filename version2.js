@@ -260,7 +260,9 @@
     const cards=CATEGORIES.map(cat=>{
       const all=generateGear(species,cat);
       const available=all.filter(x=>data.progression.worldRank>=x.level||x.rarity==='Common');
-      const equipped=selected[cat],item=all.find(x=>x.id===equipped),upgradeLevel=item?(data.equipment.upgrades?.[item.id]||0):0;
+      let equipped=selected[cat],item=all.find(x=>x.id===equipped);
+      if(!item&&all.length){item=all[0];equipped=item.id;data.equipment.selected[cat]=item.id;if(!data.equipment.unlocked.includes(item.id))data.equipment.unlocked.push(item.id);}
+      const upgradeLevel=item?(data.equipment.upgrades?.[item.id]||0):0;
       const upgradeCost=item?{wood:2+upgradeLevel,stone:1+Math.floor(upgradeLevel/2),essence:upgradeLevel>=3?1+Math.floor((upgradeLevel-3)/2):0}:{wood:0,stone:0,essence:0};
       const canUpgrade=item&&upgradeLevel<10&&Object.entries(upgradeCost).every(([key,value])=>(data.progression.materials[key]||0)>=value);
       const details=item?'<div class="gc-v2-gear-detail">'+gearIconMarkup(item)+'<div><h3>'+esc(item.name)+'</h3><p>'+esc(item.rarity)+' · Required rank '+item.level+' · Power '+Math.round(item.power*(1+upgradeLevel*.15))+' · Defense '+Math.round(item.defense*(1+upgradeLevel*.15))+'</p><small>Upgrade level '+upgradeLevel+'/10 · Recipe: '+item.crafting.map(x=>x.quantity+' '+x.material).join(' · ')+'</small></div></div>':'<h3>Not equipped</h3>';
