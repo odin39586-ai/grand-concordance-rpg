@@ -209,8 +209,7 @@
     if(!localStorage.getItem('gcSessionToken'))return null;
     try{
       serverWorldState=await v2Request('/api/v2/world/state');
-      if(serverWorldState.resources)data.progression.materials={wood:Number(serverWorldState.resources.wood)||0,stone:Number(serverWorldState.resources.stone)||0,essence:Number(serverWorldState.resources.essence)||0};
-      persist();
+      // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
       if(tab==='world')render();
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
