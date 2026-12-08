@@ -23,7 +23,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, moving:false, coopMission:null
+    cooldown:0, time:0, moving:false, coopMission:null, beacons:[], nextSigilIndex:0
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -50,6 +50,12 @@
       enemies:plan.enemies.map(([x,y],i)=>[clamp(x+(i?shift:-shift),.12,.88),y]),
       boss:[clamp(plan.boss[0]+shift,.12,.88),plan.boss[1]]
     };
+  }
+  function missionMechanic(){
+    const index=Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId));
+    if(index===0)return {id:'resonance-sequence',name:'Resonance sequence',hint:'Recover the three seals in the numbered order. The archive only accepts the correct harmonic sequence.'};
+    if(index===1)return {id:'beacon-relay',name:'Signal-beacon relay',hint:'Activate both field beacons before collecting the realm traces. The route will remain unstable until both lights answer.'};
+    return {id:'guardian-trial',name:'Guardian trial',hint:'The realm guardian adapts at half vitality. Read its warning ring, evade the strike, and finish the trial.'};
   }
   function realmHazards(){
     const layouts={
@@ -82,7 +88,11 @@
     const baseEffects=window.gcV2GetBaseBonuses?.()||{};
     const layout=missionLayout();
     state.player={x:state.width*.5,y:state.height*.82,r:15,hp:100+Number(baseEffects.maxHealth||0),maxHp:100+Number(baseEffects.maxHealth||0),speed:185,faceX:0,faceY:-1,attack:0,invuln:0};
-    state.sigils=layout.sigils.map(([x,y])=>({x:state.width*x,y:state.height*y,found:false}));
+    state.nextSigilIndex=0;
+    const mechanic=missionMechanic(),realmIndex=Math.max(0,worlds.findIndex(r=>r.id===state.realm));
+    const sequence=[realmIndex%3,(realmIndex+1)%3,(realmIndex+2)%3];
+    state.sigils=layout.sigils.map(([x,y],i)=>({x:state.width*x,y:state.height*y,found:false,order:sequence.indexOf(i)+1}));
+    state.beacons=mechanic.id==='beacon-relay'?[{x:state.width*.28,y:state.height*.32,active:false,label:'North relay'},{x:state.width*.72,y:state.height*.58,active:false,label:'South relay'}]:[];
     state.enemies=state.missionId.endsWith('-03')
       ? [{x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:190,maxHp:190,r:27,wind:0,cool:1.5,flash:0,boss:true,enraged:false}]
       : layout.enemies.map(([x,y],i)=>({x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
@@ -99,9 +109,11 @@
     $('gc2d-health-bar').style.width=(p.hp/p.maxHp*100)+'%';
     $('gc2d-health-value').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
     $('gc2d-sigil-count').textContent=found+' / 3';
+    const mechanic=missionMechanic();
     $('gc2d-objective').textContent=objectives[Math.min(state.missionStep,objectives.length-1)]||'Report to command';
+    $('gc2d-objective').title=mechanic.hint;
     $('gc2d-mission-act').textContent=mission.act||'FIELD OPERATION';
-    $('gc2d-step-label').textContent='Objective '+Math.min(state.missionStep+1,4)+' of 4';
+    $('gc2d-step-label').textContent=missionMechanic().name+' · Objective '+Math.min(state.missionStep+1,4)+' of 4';
     $('gc2d-mission-title').textContent=mission.title;
     $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
     $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
@@ -211,7 +223,18 @@
     for(const s of state.sigils){if(s.found)continue;const pulse=1+Math.sin(state.time*3+s.x)*.12;
       ctx.save();ctx.translate(s.x,s.y);ctx.scale(pulse,pulse);ctx.shadowBlur=22;ctx.shadowColor=palette().accent;ctx.fillStyle=palette().accent;
       ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(10,0);ctx.lineTo(0,13);ctx.lineTo(-10,0);ctx.closePath();ctx.fill();
-      ctx.fillStyle='#fff4cf';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();ctx.restore();
+      ctx.fillStyle='#fff4cf';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
+      if(missionMechanic().id==='resonance-sequence'){ctx.shadowBlur=0;ctx.fillStyle='#17212a';ctx.font='bold 10px Inter';ctx.textAlign='center';ctx.fillText(String(s.order),0,4);}
+      ctx.restore();
+    }
+  }
+  function drawBeacons(){
+    for(const beacon of state.beacons){
+      ctx.save();ctx.translate(beacon.x,beacon.y);
+      ctx.globalAlpha=beacon.active?1:.72;ctx.shadowBlur=beacon.active?24:8;ctx.shadowColor=beacon.active?'#f7e4a0':palette().accent;
+      ctx.fillStyle=beacon.active?'#f7e4a0':palette().rock;ctx.fillRect(-6,-18,12,36);
+      ctx.fillStyle=beacon.active?'#fff7d4':palette().accent;ctx.beginPath();ctx.arc(0,-20,8,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(beacon.active?'ONLINE':beacon.label,0,-31);ctx.restore();
     }
   }
   function drawCharacter(x,y,color,accent,faceX,faceY,kind='player'){
@@ -253,7 +276,7 @@
   }
   function draw(){
     ctx.save();ctx.translate(-state.cameraX,-state.cameraY);
-    drawWorld();drawHazards();drawSigils();
+    drawWorld();drawHazards();drawBeacons();drawSigils();
     const s=state.scout;drawCharacter(s.x,s.y,'#496e78','#d6bd86',0,1);
     ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('Field Contact',s.x,s.y-24);
     if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
@@ -324,6 +347,13 @@
     if(state.dialogue)return;
     const p=state.player;
     const reach=58+Number((window.gcV2GetSpecialtyEffects?.()||{}).interactionRange||0)*3;
+    const beacon=state.beacons.find(item=>!item.active&&distance(p,item)<reach);
+    if(beacon){
+      beacon.active=true;sendCoopAction('interact',beacon.label);
+      if(state.beacons.every(item=>item.active))state.message='Both relays are active. The signal chain is restored; recover the three realm traces.';
+      else state.message=beacon.label+' activated. Find the remaining relay.';
+      updateHud();return;
+    }
     if(distance(p,state.scout)<reach){
       if(state.missionStep===0){state.missionStep=1;queueServerObjective('contact');state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
       else if(state.missionStep===4){completeMission();}
@@ -338,7 +368,9 @@
     const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<Math.max(32,reach-20));
     if(sigil){
       if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
-      sigil.found=true;queueServerObjective('collect');
+      if(missionMechanic().id==='beacon-relay'&&!state.beacons.every(item=>item.active)){state.message='Restore both signal beacons before collecting the realm traces.';updateHud();return;}
+      if(missionMechanic().id==='resonance-sequence'&&sigil.order!==state.nextSigilIndex+1){state.message='The resonance is out of sequence. Follow the numbered seal order.';updateHud();return;}
+      sigil.found=true;state.nextSigilIndex++;queueServerObjective('collect');
       if(state.sigils.every(s=>s.found)){state.missionStep=2;state.message=activeMission().objectives?.[2]||'Secure the area.';}
       else state.message='Mission trace recovered ('+state.sigils.filter(x=>x.found).length+'/3).';
       updateHud();return;
