@@ -155,3 +155,11 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Static audit passed, including JavaScript syntax checks, Worker dry-run build, Version 1 audit, and Version 2 progression/content/server audits.
 - Playwright browser suite passed 10/10 tests, including the active 2D adventure and legacy Version 1 regression coverage.
 - Manual device testing, production sprite art, bespoke mission objectives, full server simulation/anti-cheat, seasonal event loops, and real-time co-op remain incomplete.
+
+
+## Live co-op presence foundation — 2026-12-08
+- Added a Cloudflare Durable Object room with up to ten concurrent commanders, live player join/leave, normalized 2D position updates, branch identity, and attack/interaction action broadcasts.
+- Added authenticated room-membership checks and single-use, 60-second connection tickets. The WebSocket route validates the browser origin before forwarding the handshake to the Durable Object.
+- Connected monthly event room membership to a live co-op connection and added a player roster/leave control in the event interface.
+- The 2D field sends player presence at 10 updates per second and renders allied commanders in the local realm.
+- This is a live-presence/action relay foundation, not finished cooperative gameplay: enemy state, mission objectives, loot, party progression, reconnect handling, anti-cheat movement simulation, and load testing still need implementation.
