@@ -68,3 +68,11 @@ VERSION 2 — UPDATED CREATIVE DIRECTION (2026-12-08)
 - The previous 3D prototype source remains archived for reference but is not loaded by the active game page.
 - The new 2D work is under development and has NOT been merged into production main or deployed to the Cloudflare Worker or GitHub Pages.
 - Production-quality character/creature sprites, complete realm maps, full missions, server-verified progression/rewards, co-op multiplayer, and final release testing remain in progress.
+
+2D GAMEPLAY DEVELOPMENT UPDATE (2026-12-08)
+- The active 2D field now uses a scrolling world and player-following camera.
+- Each realm has its own major landmark and environmental silhouettes.
+- All 21 authored realm mission briefs are selectable with a live four-step field journal.
+- Each realm's third mission features its named boss and a second enraged combat phase.
+- Terrafort, Naval Defence, Aerial Defence and Concordant Vanguard have distinct combat abilities; character specialties modify combat and field utility.
+- Player movement now includes a simple procedural walk cycle. These remain early vector placeholders; production sprite art and bespoke mission mechanics are not yet complete.
