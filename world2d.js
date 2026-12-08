@@ -479,8 +479,10 @@
     const coopMovement=window.gcV2GetWorldRoomSocket?.()?.readyState===1;
     const moveSpeedX=coopMovement?state.width*.0876:p.speed;
     const moveSpeedY=coopMovement?state.height*.14016:p.speed;
-    p.x=clamp(p.x+dx*moveSpeedX*(running?1.45:1)*dt,22,state.width-22);
-    p.y=clamp(p.y+dy*moveSpeedY*(running?1.45:1)*dt,55,state.height-22);
+    const minX=coopMovement?state.width*.01:22,maxX=coopMovement?state.width*.99:state.width-22;
+    const minY=coopMovement?state.height*.04:55,maxY=coopMovement?state.height*.99:state.height-22;
+    p.x=clamp(p.x+dx*moveSpeedX*(running?1.45:1)*dt,minX,maxX);
+    p.y=clamp(p.y+dy*moveSpeedY*(running?1.45:1)*dt,minY,maxY);
     const activeHazard=state.hazards.find(h=>distance(p,h)<h.r);
     if(activeHazard&&state.hazardCooldown<=0){
       state.hazardCooldown=1.1;
