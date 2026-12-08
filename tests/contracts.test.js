@@ -262,8 +262,9 @@ test('completed but unclaimed mission rewards can be recovered safely after reco
   assert.match(progression, /gcV2RecoverPendingMissionReward\(\)\.then\(\(\)=>\{pendingRewardRecoveryChecked=true\}\)/);
   assert.match(progression, /gcV2LastWorldRoomId/);
   assert.match(progression, /window\.gcV2CompleteAuthoredMission\(attempt\.missionId,attempt\.id,roomId\)/);
-  assert.match(progression, /if\(!preserveRecovery\)localStorage\.removeItem\('gcV2LastWorldRoomId'\)/);
-  assert.match(progression, /gcV2LeaveWorldRoom\(true\)/);
+  assert.match(progression, /gcV2LeaveWorldRoom=function\(\)/);
+  assert.match(progression, /beforeunload',\(\)=>window\.gcV2LeaveWorldRoom\(\)/);
+  assert.doesNotMatch(progression, /removeItem\('gcV2LastWorldRoomId'\)/);
 });
 
 
