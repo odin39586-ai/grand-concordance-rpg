@@ -32,17 +32,43 @@ CREATE TABLE IF NOT EXISTS account_restrictions (
 );
 
 CREATE TABLE IF NOT EXISTS account_deletion_requests (
-CREATE TABLE IF NOT EXISTS account_deletion_attempts (
-  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  attempts INTEGER NOT NULL DEFAULT 0,
-  window_started INTEGER NOT NULL
-);
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   code_hash TEXT NOT NULL,
   expires_at INTEGER NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS account_deletion_attempts (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  window_started INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS v2_exam_progress (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  practice_attempts INTEGER NOT NULL DEFAULT 0 CHECK(practice_attempts BETWEEN 0 AND 3),
+  practice_passed INTEGER NOT NULL DEFAULT 0,
+  official_attempts INTEGER NOT NULL DEFAULT 0 CHECK(official_attempts BETWEEN 0 AND 2),
+  official_passed INTEGER NOT NULL DEFAULT 0,
+  locked_out INTEGER NOT NULL DEFAULT 0,
+  academy_attempts INTEGER NOT NULL DEFAULT 0,
+  academy_graduated INTEGER NOT NULL DEFAULT 0,
+  commander_approval INTEGER NOT NULL DEFAULT 100 CHECK(commander_approval BETWEEN 0 AND 100),
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS v2_exam_attempts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  exam_type TEXT NOT NULL CHECK(exam_type IN ('practice','official','academy')),
+  questions_json TEXT NOT NULL,
+  answer_key_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  submitted_at INTEGER,
+  score INTEGER,
+  passed INTEGER
+);
+CREATE INDEX IF NOT EXISTS v2_exam_attempts_user_idx ON v2_exam_attempts(user_id,exam_type,expires_at);
 
 CREATE TABLE IF NOT EXISTS world_event_rooms (
   id TEXT PRIMARY KEY,
