@@ -8,7 +8,7 @@ const source2d = readFileSync('world2d.js', 'utf8');
 const styles = readFileSync('styles.css', 'utf8');
 const worldContent = readFileSync('version2-content.js', 'utf8');
 
-for (const id of ['field2d', 'gc2d-canvas', 'gc2d-health-bar', 'gc2d-objective', 'gc2d-sigil-count', 'gc2d-dialogue', 'gc2d-completion', 'gc2d-realm-select', 'gc2d-mission-select', 'gc2d-mission-journal', 'gc2d-mission-steps', 'gc2d-step-label']) {
+for (const id of ['field2d', 'gc2d-canvas', 'gc2d-health-bar', 'gc2d-objective', 'gc2d-sigil-count', 'gc2d-dialogue', 'gc2d-completion', 'gc2d-realm-select', 'gc2d-mission-select', 'gc2d-mission-journal', 'gc2d-mission-steps', 'gc2d-step-label', 'gc2d-server-sync']) {
   assert.ok(html.includes(id), `Missing Version 2 2D UI element: ${id}`);
 }
 assert.ok(html.includes('world2d.js'), '2D adventure script is not included');
@@ -57,6 +57,7 @@ for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES
 }
 const worker = readFileSync('worker/src/index.js', 'utf8');
 const worldWorker = readFileSync('worker/src/v2-world.js', 'utf8');
+assert.ok(worldWorker.includes("'verdant-01':{realm:'verdant',minRank:1"), 'The starting Verdant Reach mission must be available to new commanders');
 const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
 const schema = readFileSync('worker/schema.sql', 'utf8');
 const assetsIgnore = readFileSync('.assetsignore', 'utf8');
