@@ -107,9 +107,9 @@ test('co-op room gates mission progress on proximity and server-confirmed relays
   const room = await read('worker/src/world-room.js');
   const field = await read('world2d.js');
   assert.match(room, /missionTargets\(missionId\)/);
-  assert.match(room, /near\(targets\.scout,.05\)/);
+  assert.match(room, /near\(targets\.scout,.09\)/);
   assert.match(room, /near\(targets\.sigils\[expectedSigil\]\)/);
-  assert.match(room, /near\(targets\.cache,.055\)/);
+  assert.match(room, /near\(targets\.cache,.09\)/);
   assert.match(room, /mission\.relays\?\.every\(Boolean\)/);
   assert.match(room, /targets\.relays\[index\]/);
   assert.match(field, /relayIndex:state\.beacons\.indexOf\(beacon\)/);
