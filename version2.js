@@ -237,7 +237,7 @@
   async function refreshServerWorldState(){
     if(!localStorage.getItem('gcSessionToken'))return null;
     try{
-      if(!pendingRewardRecoveryChecked&&window.gcV2RecoverPendingMissionReward){await window.gcV2RecoverPendingMissionReward();pendingRewardRecoveryChecked=true}
+      if(!pendingRewardRecoveryChecked&&window.gcV2RecoverPendingMissionReward){try{await window.gcV2RecoverPendingMissionReward();pendingRewardRecoveryChecked=true}catch(error){console.warn('Pending mission reward recovery will retry later:',error.message)}}
       serverWorldState=await v2Request('/api/v2/world/state');
       try{const seasonStatus=await v2Request('/api/v2/world/season');applyServerSeasonStatus(seasonStatus);persist()}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
