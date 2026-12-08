@@ -54,6 +54,19 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
       const index = worldRooms.findIndex(x => x.eventId === body.eventId);
       if (index >= 0) worldRooms.splice(index, 1);
       data = { ok: true, left: true };
+    } else if (url.pathname === '/api/v2/exam/status') {
+      data = { ok: true, progress: examProgress };
+    } else if (url.pathname === '/api/v2/exam/start') {
+      activeExamType = body.type;
+      const count = body.type === 'official' ? 20 : 10;
+      data = { ok: true, attemptId: 'mock-v2-exam-attempt-000000000000000000000000000000000000', questions: Array.from({length:count},(_,i)=>({id:'mock-q'+i,q:'Test question '+(i+1),a:['Correct answer','Incorrect answer A','Incorrect answer B']})), testAnswers: Array(count).fill(0), progress: examProgress };
+    } else if (url.pathname === '/api/v2/exam/submit') {
+      const count = Object.keys(body.answers || {}).length;
+      if (activeExamType === 'practice') { examProgress.practiceAttempts++; examProgress.practicePassed = true; }
+      if (activeExamType === 'official') { examProgress.officialAttempts++; examProgress.officialPassed = true; }
+      if (activeExamType === 'academy') { examProgress.academyAttempts++; examProgress.academyGraduated = true; examProgress.commanderApproval = 100; }
+      data = { ok: true, score: 100, correct: count, total: count, passed: true, review: [], progress: examProgress };
+      activeExamType = null;
     } else if (url.pathname === '/api/profile') {
       data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: cloudSave ? '2026-06-21T12:00:00.000Z' : null } };
     } else if (url.pathname === '/api/account/reset') {
