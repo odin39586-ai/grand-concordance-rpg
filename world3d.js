@@ -66,7 +66,7 @@
     return root;
   }
   function attachBanner(root,banner,y=1.55,z=-.48){
-    const colors={Red:'#b53c42',Azure:'#3475bd',Emerald:'#39865d',Gold:'#c39a36',Violet:'#7754a5',Silver:'#aeb9c7',Obsidian:'#303641',Ivory:'#e6dfc9',Rose:'#c36e8d',Teal:'#328f91'};
+    const colors={Red:'#b53c42',Blue:'#3475bd',Green:'#39865d',Yellow:'#c39a36',Purple:'#7754a5',Gray:'#aeb9c7',Black:'#303641',White:'#e6dfc9',Pink:'#c36e8d',Teal:'#328f91'};
     const base=colors[banner?.color]||'#3475bd';
     const texture=new BABYLON.DynamicTexture('player-field-banner',{width:128,height:192},scene,false);
     const ctx=texture.getContext();
@@ -165,7 +165,7 @@
     const visual=typeof window.gcV2GetPlayerVisual==='function'?window.gcV2GetPlayerVisual():{name:'Wayfarer',kind:'Human',variant:'Hybrid',banner:{color:'Blue',insignia:'Star',pattern:'Chevron'}};
     const palettes=[['#b8c6d6','#435a73','#d8c58f'],['#b76b4e','#713f35','#e2b26d'],['#a8c4cf','#3d6475','#d4e5ec'],['#809a65','#425c45','#c7a66a'],['#aaa0cf','#5c4d7a','#dfc9e8'],['#b7a08b','#645449','#d5bf91']];
     const hash=Array.from(visual.variant||'Hybrid').reduce((n,ch)=>n+ch.charCodeAt(0),0),palette=palettes[hash%palettes.length];
-    const bannerHex={Red:'#b53c42',Azure:'#3475bd',Emerald:'#39865d',Gold:'#c39a36',Violet:'#7754a5',Silver:'#aeb9c7',Obsidian:'#303641',Ivory:'#e6dfc9',Rose:'#c36e8d',Teal:'#328f91'};
+    const bannerHex={Red:'#b53c42',Blue:'#3475bd',Green:'#39865d',Yellow:'#c39a36',Purple:'#7754a5',Gray:'#aeb9c7',Black:'#303641',White:'#e6dfc9',Pink:'#c36e8d',Teal:'#328f91'};
     const colors=visual.kind==='Human'?{skin:'#bd9676',cloth:bannerHex[visual.banner?.color]||'#354b55',trim:'#b59a62'}:{skin:palette[0],cloth:palette[1],trim:palette[2]};
     window.gc3dPlayerVisual=visual;
     return createPlayerAvatar(visual,position,colors);
