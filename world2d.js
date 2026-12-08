@@ -57,7 +57,8 @@
     state.missionStep=0;
     const missionSelect=$('gc2d-mission-select');
     if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
-    state.player={x:state.width*.5,y:state.height*.72,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0};
+    const baseEffects=window.gcV2GetBaseBonuses?.()||{};
+    state.player={x:state.width*.5,y:state.height*.72,r:15,hp:100+Number(baseEffects.maxHealth||0),maxHp:100+Number(baseEffects.maxHealth||0),speed:185,faceX:0,faceY:-1,attack:0,invuln:0};
     state.sigils=[{x:state.width*.22,y:state.height*.3,found:false},{x:state.width*.78,y:state.height*.32,found:false},{x:state.width*.5,y:state.height*.16,found:false}];
     state.enemies=state.missionId.endsWith('-03')
       ? [{x:state.width*.66,y:state.height*.49,hp:190,maxHp:190,r:27,wind:0,cool:1.5,flash:0,boss:true,enraged:false}]
@@ -243,7 +244,7 @@
       aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
-    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},abilityPower=1+Number(effects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;
+    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;
     state.enemies.forEach(e=>{
       if(e.hp<=0)return;
       const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
@@ -288,8 +289,8 @@
   }
   function update(dt){
     state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);state.hazardCooldown=Math.max(0,state.hazardCooldown-dt);
-    const p=state.player,effects=window.gcV2GetSpecialtyEffects?.()||{};
-    if(effects.healthRegen&&p.hp>0&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+Number(effects.healthRegen)*dt);p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
+    const p=state.player,effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{};
+    const regen=Number(effects.healthRegen||0)+Number(baseEffects.healthRegen||0);if(regen>0&&p.hp>0&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+regen*dt);p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
     let dx=0,dy=0;
     if(state.keys.has('KeyW')||state.keys.has('ArrowUp')||state.touch.has('up'))dy--;
     if(state.keys.has('KeyS')||state.keys.has('ArrowDown')||state.touch.has('down'))dy++;
@@ -318,7 +319,7 @@
     }
     for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
-      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const rawDamage=e.boss?(e.enraged?23:18):13,damage=rawDamage*(1-Number(effects.damageReduction||0));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
+      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const rawDamage=e.boss?(e.enraged?23:18):13,damage=rawDamage*(1-Math.min(.45,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
       else if(d>33){const speed=e.boss?(e.enraged?82:62):52;e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
       else if(e.cool<=0){e.wind=e.boss?(e.enraged ? 0.55 : 0.85):0.65;e.cool=e.boss?(e.enraged?1.35:1.8):2.1;state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
     }
@@ -379,5 +380,5 @@
   });
   if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
   resize();setRealm('verdant');requestAnimationFrame(frame);
-  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind(),worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind)});
+  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind(),baseEffects:window.gcV2GetBaseBonuses?.()||{},worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind)});
 })();
