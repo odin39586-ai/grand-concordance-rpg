@@ -704,6 +704,7 @@
     });
     return {roomId:activeWorldRoomId,playerCount:worldRoomPlayers.size+1};
   };
+  window.gcV2GetActiveWorldRoomId=function(){return activeWorldRoomId};
   window.gcV2GetWorldRoomSocket=function(){return activeWorldRoomSocket};
   window.gcV2GetCoopPlayers=function(){return [...worldRoomPlayers.values()]};
   window.gcV2LeaveWorldRoom=function(){if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}worldRoomReconnectAttempts=5;const socket=activeWorldRoomSocket;activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear();if(socket)socket.close(1000,'Commander left the room')};
@@ -729,7 +730,7 @@
   };
   window.gcV2StartAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/start',{missionId:String(missionId||'')})};
   window.gcV2AdvanceAuthoredMission=async function(attemptId,event){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||'')})};
-  window.gcV2CompleteAuthoredMission=async function(missionId,attemptId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||''),attemptId:String(attemptId||'')})};
+  window.gcV2CompleteAuthoredMission=async function(missionId,attemptId,roomId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||''),attemptId:String(attemptId||''),roomId:String(roomId||'')})};
   window.gcV2CraftAuthoredItem=async function(recipeId){return await v2Request('/api/v2/world/craft',{recipeId:String(recipeId||'')})};
   window.gcV2GetPlayerVisual=function(){
     return {
