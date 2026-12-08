@@ -160,7 +160,7 @@
     version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Azure',insignia:'Dragon',pattern:'Chevron'}},
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
     academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
-    equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[]},
+    equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{}},
     progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
     events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null},
     loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
@@ -178,7 +178,7 @@
         character:{...defaultV2().character,name:legacy.name||defaultV2().character.name,kind:isCreature?'Magical Creature':'Human',variant:legacyVariant,specialty:legacy.specialty||defaultV2().character.specialty,branch:legacy.branch||'Unassigned',...savedCharacter,banner:{...defaultV2().character.banner,...(legacy.banner||legacy.appearance?.banner||{}),...(savedCharacter.banner||{})}},
         corps:{...defaultV2().corps,...(main.version2?.corps||{})},
         academy:{...defaultV2().academy,...(main.version2?.academy||{})},
-        equipment:{...defaultV2().equipment,...(main.version2?.equipment||{})},
+        equipment:{...defaultV2().equipment,...(main.version2?.equipment||{}),selected:{...defaultV2().equipment.selected,...(main.version2?.equipment?.selected||{})},upgrades:{...(main.version2?.equipment?.upgrades||{})}},
         progression:{...defaultV2().progression,...(main.version2?.progression||{}),baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})},fieldTrial:main.version2?.progression?.fieldTrial||null},
         events:{...defaultV2().events,...(main.version2?.events||{})}
       };
@@ -260,9 +260,12 @@
     const cards=CATEGORIES.map(cat=>{
       const all=generateGear(species,cat);
       const available=all.filter(x=>data.progression.worldRank>=x.level||x.rarity==='Common');
-      const equipped=selected[cat],item=all.find(x=>x.id===equipped);
-      const details=item?'<div class="gc-v2-gear-detail">'+gearIconMarkup(item)+'<div><h3>'+esc(item.name)+'</h3><p>'+esc(item.rarity)+' · Level '+item.level+' · Power '+item.power+' · Defense '+item.defense+'</p><small>Recipe: '+item.crafting.map(x=>x.quantity+' '+x.material).join(' · ')+'</small></div></div>':'<h3>Not equipped</h3>';
-      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div>'+details+'<p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+(data.equipment.unlocked.includes(x.id)?' · Owned':' · Craft required')+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
+      const equipped=selected[cat],item=all.find(x=>x.id===equipped),upgradeLevel=item?(data.equipment.upgrades?.[item.id]||0):0;
+      const upgradeCost=item?{wood:2+upgradeLevel,stone:1+Math.floor(upgradeLevel/2),essence:upgradeLevel>=3?1+Math.floor((upgradeLevel-3)/2):0}:{wood:0,stone:0,essence:0};
+      const canUpgrade=item&&upgradeLevel<10&&Object.entries(upgradeCost).every(([key,value])=>(data.progression.materials[key]||0)>=value);
+      const details=item?'<div class="gc-v2-gear-detail">'+gearIconMarkup(item)+'<div><h3>'+esc(item.name)+'</h3><p>'+esc(item.rarity)+' · Required rank '+item.level+' · Power '+Math.round(item.power*(1+upgradeLevel*.15))+' · Defense '+Math.round(item.defense*(1+upgradeLevel*.15))+'</p><small>Upgrade level '+upgradeLevel+'/10 · Recipe: '+item.crafting.map(x=>x.quantity+' '+x.material).join(' · ')+'</small></div></div>':'<h3>Not equipped</h3>';
+      const upgradeAction=item?'<div class="gc-v2-upgrade-action"><button class="button" data-upgrade="'+esc(item.id)+'" data-category="'+cat+'" '+(canUpgrade?'':'disabled')+'>'+(upgradeLevel>=10?'Maximum upgrade reached':'Upgrade equipment · '+upgradeLevel+'/10')+'</button><small>Upgrade cost: '+Object.entries(upgradeCost).filter(([,value])=>value>0).map(([key,value])=>value+' '+key).join(' · ')+'</small></div>':'';
+      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div>'+details+upgradeAction+'<p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+(data.equipment.unlocked.includes(x.id)?' · Owned':' · Craft required')+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
     }).join('');
     const power=calculatePower();
     return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div><div class="gc-v2-panel"><h3>Crafting bench</h3><p class="muted">Crafting recipes are generated per compatible equipment entry. Higher rarity requires more realm materials and refined essence.</p><p>Current Version 2 materials are saved with your account. The Verdant Frontier field trial awards starter resources; secure server-side crafting validation and additional mission resource drops remain in development.</p></div>';
@@ -281,7 +284,7 @@
       const id=selected[cat];if(!id)continue;
       const rarity=RARITIES.find(x=>id.includes('-'+x.name.toLowerCase()+'-'));
       const match=id.match(/-([0-9]+)$/),itemIndex=match?Number(match[1])+1:1;
-      if(rarity)p+=Math.pow(itemIndex,4)*rarity.mult*2000;
+      if(rarity)p+=Math.pow(itemIndex,4)*rarity.mult*2000*(1+(data.equipment.upgrades?.[id]||0)*.15);
     }
     const rank=Math.max(1,data.progression.worldRank),effect=SPECIALTY_EFFECTS[data.character.specialty]||{};return Math.min(10_000_000_000_000,Math.round((p+rank*rank*2)*(1+(effect.powerBonus||0))));
   }
@@ -415,6 +418,15 @@
         data.equipment.unlocked.push(id);
       }
       data.equipment.selected[cat]=id;
+      data.progression.power=calculatePower();persist();
+    }));
+    root.querySelectorAll('[data-upgrade]').forEach(button=>button.addEventListener('click',()=>{
+      const id=button.dataset.upgrade,level=data.equipment.upgrades?.[id]||0;
+      if(level>=10)return;
+      const cost={wood:2+level,stone:1+Math.floor(level/2),essence:level>=3?1+Math.floor((level-3)/2):0};
+      if(!Object.entries(cost).every(([key,value])=>(data.progression.materials[key]||0)>=value)){alert('Not enough materials to upgrade this item.');return}
+      Object.entries(cost).forEach(([key,value])=>data.progression.materials[key]-=value);
+      data.equipment.upgrades={...(data.equipment.upgrades||{}),[id]:level+1};
       data.progression.power=calculatePower();persist();
     }));
     root.querySelectorAll('[data-base-upgrade]').forEach(button=>button.addEventListener('click',()=>{const tier=button.dataset.baseUpgrade;if(data.progression.materials.wood<3||data.progression.materials.stone<2||data.progression.baseLevels[tier]>=5)return;data.progression.materials.wood-=3;data.progression.materials.stone-=2;data.progression.baseLevels[tier]++;persist()}));
