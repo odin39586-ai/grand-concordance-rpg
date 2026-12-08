@@ -621,6 +621,7 @@
     return {maxHealth:total*4,abilityDamage:total*.015,damageReduction:Math.min(.12,total*.01),healthRegen:total>=4?.35:0,facilityLevels:total};
   };
   window.gcV2GetServerWorldState=async function(){serverWorldState=await v2Request('/api/v2/world/state');return serverWorldState};
+  window.gcV2GetServerBaseState=function(){return serverWorldState?{...serverWorldState,bases:[...(serverWorldState.bases||[])]}:null};
   window.gcV2ClaimBase=async function(tier,realmId){return await v2Request('/api/v2/world/base/claim',{tier:String(tier||''),realmId:String(realmId||'')})};
   window.gcV2UpgradeBase=async function(tier){return await v2Request('/api/v2/world/base/upgrade',{tier:String(tier||'')})};
   window.gcV2CompleteAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||'')})};
