@@ -56,6 +56,7 @@ for (const [branch, bank] of Object.entries(V2_ACADEMY_BANKS)) {
 for (const branch of ['Terrafort Legion','Naval Defence','Aerial Defence','Concordant Vanguard Corps']) assert.ok(examBank.includes('"'+branch+'"'), 'Missing academy exam bank for '+branch);
 assert.ok(v2.includes('ACADEMY_CURRICULA') && v2.includes('Teaching style:'), 'Branch-specific academy curriculum and teaching style are missing');
 assert.ok(v2.includes('iconSeed:index+1') && v2.includes('gc-v2-gear-icon'), 'Unique generated equipment icons and item detail cards are missing');
+assert.ok(v2.includes('data-upgrade') && v2.includes('equipment.upgrades') && v2.includes('upgradeLevel<10'), 'Equipment upgrade progression is missing');
 const game = readFileSync('game.js', 'utf8');
 const world3d = readFileSync('world3d.js', 'utf8');
 assert.ok(world3d.includes('createDragonAvatar') && world3d.includes('createWingedAvatar') && world3d.includes('createSerpentAvatar') && world3d.includes('createBeastAvatar'), 'Magical creature avatar families are missing');
