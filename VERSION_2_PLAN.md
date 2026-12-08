@@ -139,7 +139,7 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Expanded outpost cards into five unlockable facilities: Command Hall, Quartermaster Stores, Forge & Workshop, Infirmary & Barracks, and Realm Gate.
 - Added passive outpost benefits to player max vitality, ability damage, damage mitigation, and recovery.
 - Corrected the Version 2 atlas realm labels to match the seven realm names in the authored world registry.
-- Base selection and facility progression are still stored in the existing local account-save layer; server-owned base claims, material transactions, and anti-tamper validation remain release blockers.
+- Base charters, facility levels, material deductions, and owned equipment are now stored in the authenticated server ledger. Migration of legacy local base/material/equipment data is still required, and the mission objective event names remain client-originated until server simulation is implemented.
 
 
 ## Server-backed progression and outposts — 2026-12-08
@@ -148,3 +148,10 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Added a server-owned equipment crafting panel for three fixed recipes. Crafting checks server resources and records owned equipment in D1.
 - Added a server state sync for bases, materials and owned equipment; base facilities feed passive player vitality, damage, mitigation and recovery bonuses.
 - Security limitation: mission step names and client-originated event claims are still supplied by the browser. The server currently validates order and timing, but does not simulate player position, combat, enemy health, or objective completion. Full authoritative simulation and anti-cheat are still required.
+
+
+## Automated verification — 2026-12-08
+- GitHub Actions run `48152010202` passed both jobs on commit `dd21bab2788af062322873cb129d2a7c883cf1ff`.
+- Static audit passed, including JavaScript syntax checks, Worker dry-run build, Version 1 audit, and Version 2 progression/content/server audits.
+- Playwright browser suite passed 10/10 tests, including the active 2D adventure and legacy Version 1 regression coverage.
+- Manual device testing, production sprite art, bespoke mission objectives, full server simulation/anti-cheat, seasonal event loops, and real-time co-op remain incomplete.
