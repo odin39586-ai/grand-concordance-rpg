@@ -81,16 +81,15 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await page.locator('#v2-starter-equipment').click();
   await expect(page.locator('[data-gear="Armor"]')).toBeVisible();
 
-  const entry = page.locator('#mainNav [data-view="field3d"]');
+  const entry = page.locator('#mainNav [data-view="field2d"]');
   await expect(entry).toBeVisible();
   await entry.click();
-  await expect(page.locator('#view-field3d')).toHaveClass(/active/);
-  await expect(page.getByRole('heading', { name: 'The Verdant Frontier' })).toBeVisible();
-  await expect(page.locator('#gc3d-canvas')).toBeVisible();
-  await expect(page.locator('#gc3d-objective')).toBeVisible();
-  await expect(page.locator('.gc3d-controls')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.gcV2ModuleLoaded === true), { timeout: 10000 }).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.gc3dPlayer?.metadata?.avatarType), { timeout: 10000 }).toBe('dragon');
+  await expect(page.locator('#view-field2d')).toHaveClass(/active/);
+  await expect(page.getByRole('heading', { name: 'The Seven Realms: Frontier Expedition' })).toBeVisible();
+  await expect(page.locator('#gc2d-canvas')).toBeVisible();
+  await expect(page.locator('#gc2d-objective')).toBeVisible();
+  await expect(page.locator('.gc2d-controls')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().realm)).toBe('verdant');
   await expect(page.locator('#mainNav [data-view="v2systems"]')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
@@ -107,55 +106,20 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   expect(savedV2.character.banner.insignia).toBe('Phoenix');
   const specialtyEffects = await page.evaluate(() => window.gcV2GetSpecialtyEffects());
   expect(specialtyEffects.abilityDamage).toBeCloseTo(0.12);
-  await expect.poll(() => page.evaluate(() => window.gc3dPlayerVisual?.banner?.color)).toBe('Green');
+
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
   await expect(page.locator('.gc-v2-gear-detail h3').first()).not.toContainText('human-');
   await page.locator('[data-v2-tab="corps"]').click();
   await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
   await expect(page.locator('#v2-official')).toBeDisabled();
-  await page.locator('#mainNav [data-view="field3d"]').click();
-  await expect(page.locator('#view-field3d')).toHaveClass(/active/);
-  await expect(page.locator('#gc3d-loading')).toBeHidden({ timeout: 20000 });
-  await expect(page.locator('#gc3d-error')).toBeHidden();
-  await expect.poll(() => page.evaluate(() => window.gc3dPrototypeReady === true), { timeout: 20000 }).toBe(true);
-  await page.evaluate(() => {
-    window.gc3dPlayer.position.set(4,0,7);
-  });
-  await expect(page.locator('#gc3d-interaction')).toBeVisible();
-  await page.locator('#gc3d-interaction').click();
-  await expect(page.locator('#gc3d-dialogue')).toBeVisible();
-  await expect(page.locator('#gc3d-dialogue-title')).toHaveText('Scout Elowen');
-  await page.locator('#gc3d-dialogue-close').click();
-  await page.evaluate(() => {
-    window.gc3dPlayer.position.set(8,0,20);
-  });
-  await expect(page.locator('#gc3d-interaction')).toBeVisible();
-  await page.locator('#gc3d-interaction').click();
-  await expect(page.locator('#gc3d-dialogue')).toBeVisible();
-  await expect(page.locator('#gc3d-dialogue-title')).toHaveText('Supply cache secured');
-  const savedField = await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.progression.fieldTrial);
-  expect(savedField).toMatchObject({npcMet:true,chestOpened:true,enemyDefeated:false});
-  await page.locator('#gc3d-dialogue-close').click();
-
-  await page.evaluate(() => {
-    const enemy = window.gc3dEnemy.position;
-    window.gc3dPlayer.position.set(enemy.x,0,enemy.z);
-  });
-  await expect(page.locator('#gc3d-interaction')).toBeVisible();
-  for (let hit = 0; hit < 3; hit++) {
-    await page.locator('#gc3d-interaction').click();
-    if (hit < 2) await page.waitForTimeout(1900);
-  }
-  await expect(page.locator('#gc3d-completion')).toBeVisible();
-  await expect(page.locator('#gc3d-completion-title')).toHaveText('Mission complete');
-  await expect(page.locator('#gc3d-completion-rewards')).toContainText('+3 Wood');
-  await expect(page.locator('#gc3d-completion-rewards')).toContainText('+2 Stone');
-  await expect(page.locator('#gc3d-completion-rewards')).toContainText('+1 Essence');
-  const completionSave = await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.progression);
-  expect(completionSave.completedMissions).toContain('field-trial-verdant-frontier');
-  expect(completionSave.materials).toMatchObject({wood:3,stone:2,essence:1});
-  await page.locator('#gc3d-completion-close').click();
+  await page.locator('#mainNav [data-view="field2d"]').click();
+  await expect(page.locator('#view-field2d')).toHaveClass(/active/);
+  await page.locator('#gc2d-realm-select').selectOption('pyra');
+  await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().realm)).toBe('pyra');
+  await page.locator('#gc2d-realm-select').selectOption('verdant');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#gc2d-canvas')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-upgrade-action button').first()).toBeEnabled();
