@@ -135,3 +135,14 @@ test('seven realm guardians have distinct authored vitality and combat profiles 
   assert.match(field, /bossStats\.enragedSpeed/);
   assert.match(field, /bossStats\.enragedWindup/);
 });
+
+
+test('each realm has its own relay puzzle coordinates in both solo and co-op', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  const relaySets = ['.28,.32','.2,.42','.35,.24','.22,.6','.32,.18','.18,.32','.38,.46'];
+  for (const coordinate of relaySets) {
+    assert.ok(field.includes('['+coordinate+']'));
+    assert.ok(room.includes('['+coordinate+']'));
+  }
+});
