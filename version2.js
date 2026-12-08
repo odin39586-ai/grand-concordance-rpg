@@ -57,7 +57,7 @@
     'Arcanist':{abilityDamage:.18,powerBonus:.1},
     'Guardian':{damageReduction:.2,powerBonus:.1}
   };
-  const BANNER_COLORS=[['Crimson','#b53c42'],['Azure','#3475bd'],['Emerald','#39865d'],['Gold','#c39a36'],['Violet','#7754a5'],['Silver','#aeb9c7'],['Obsidian','#303641'],['Ivory','#e6dfc9'],['Rose','#c36e8d'],['Teal','#328f91']];
+  const BANNER_COLORS=[['Red','#b53c42'],['Blue','#3475bd'],['Green','#39865d'],['Yellow','#c39a36'],['Purple','#7754a5'],['Gray','#aeb9c7'],['Black','#303641'],['White','#e6dfc9'],['Pink','#c36e8d'],['Teal','#328f91']];
   const INSIGNIA=['Dragon','Star','Crown','Oak','Phoenix'];
   const PATTERNS=['Chevron','Split field','Crossed lines','Radiant rays','Waves'];
   const RARITIES=[
@@ -157,7 +157,7 @@
   };
 
   const defaultV2=()=>({
-    version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Azure',insignia:'Dragon',pattern:'Chevron'}},
+    version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Blue',insignia:'Dragon',pattern:'Chevron'}},
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
     academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{}},
