@@ -29,6 +29,18 @@
   const activeRealm = () => realmMap.get(state.realm) || fallback;
   const missionsForRealm = () => activeRealm().missions || [];
   const activeMission = () => missionsForRealm().find(m=>m.id===state.missionId) || missionsForRealm()[0] || {id:'field-trial',title:'Frontier Field Trial',act:'Field Operations',brief:'Secure the frontier.',objectives:['Meet the field scout','Recover three realm sigils','Defeat the corrupted sentinels','Open the supply cache and report back'],reward:{wood:1,stone:1,essence:1}};
+  function realmHazards(){
+    const layouts={
+      aether:[{x:.25,y:.48,r:34,kind:'ward',label:'Concordant ward'},{x:.78,y:.24,r:30,kind:'ward',label:'Archive blessing'}],
+      verdant:[{x:.18,y:.64,r:34,kind:'grove',label:'Whisperleaf spring'},{x:.83,y:.45,r:28,kind:'grove',label:'Elderbough bloom'}],
+      pyra:[{x:.25,y:.42,r:35,kind:'lava',label:'Molten fissure'},{x:.72,y:.28,r:31,kind:'lava',label:'Cinder vent'}],
+      tide:[{x:.28,y:.57,r:42,kind:'current',label:'Undertow current'},{x:.76,y:.35,r:36,kind:'current',label:'Reef surge'}],
+      sky:[{x:.3,y:.3,r:42,kind:'gust',label:'Tempest updraft'},{x:.78,y:.56,r:38,kind:'gust',label:'Crosswind'}],
+      umbra:[{x:.25,y:.56,r:34,kind:'rift',label:'Shadow rift'},{x:.77,y:.26,r:32,kind:'rift',label:'Veil fracture'}],
+      frost:[{x:.25,y:.52,r:42,kind:'ice',label:'Glacier sheet'},{x:.78,y:.42,r:36,kind:'ice',label:'Frozen runnel'}]
+    };
+    return (layouts[state.realm]||layouts.verdant).map(h=>({...h,x:h.x*state.width,y:h.y*state.height}));
+  }
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function resize(){
@@ -52,7 +64,7 @@
       : [{x:state.width*.72,y:state.height*.66,hp:65,maxHp:65,r:19,wind:0,cool:1.4,flash:0},{x:state.width*.3,y:state.height*.52,hp:38,maxHp:38,r:15,wind:0,cool:2.2,flash:0}];
     state.chest={x:state.width*.82,y:state.height*.78,opened:false};
     state.scout={x:state.width*.2,y:state.height*.3-100,spoken:false};
-    state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;
+    state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
     state.message='Mission briefing: '+activeMission().brief;
     state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
     $('gc2d-completion').hidden=true;updateHud();
@@ -146,6 +158,15 @@
     roundedRect(w*.43,h*.03,w*.14,35,8,'#111a25aa');
     ctx.fillStyle='#f5e8c8';ctx.font='12px Inter, sans-serif';ctx.textAlign='center';ctx.fillText((realmMap.get(state.realm)||fallback).name,w*.5,h*.03+22);
   }
+  function drawHazards(){
+    for(const h of state.hazards){
+      const colors={ward:'#f1d58a',grove:'#9bd68d',lava:'#ff754b',current:'#68d4e8',gust:'#c2e5f6',rift:'#b99be9',ice:'#d8f4ff'};
+      const color=colors[h.kind]||palette().accent;
+      ctx.save();ctx.globalAlpha=.16+.06*Math.sin(state.time*3+h.x);ctx.fillStyle=color;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=.7;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(h.x,h.y,h.r*.78,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+      ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(h.label,h.x,h.y-h.r-8);ctx.restore();
+    }
+  }
   function drawSigils(){
     for(const s of state.sigils){if(s.found)continue;const pulse=1+Math.sin(state.time*3+s.x)*.12;
       ctx.save();ctx.translate(s.x,s.y);ctx.scale(pulse,pulse);ctx.shadowBlur=22;ctx.shadowColor=palette().accent;ctx.fillStyle=palette().accent;
@@ -192,7 +213,7 @@
   }
   function draw(){
     ctx.save();ctx.translate(-state.cameraX,-state.cameraY);
-    drawWorld();drawSigils();
+    drawWorld();drawHazards();drawSigils();
     const s=state.scout;drawCharacter(s.x,s.y,'#496e78','#d6bd86',0,1);
     ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('Field Contact',s.x,s.y-24);
     if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
@@ -266,7 +287,7 @@
     state.message='Move closer to the scout, supply cache, or a glowing sigil.';updateHud();
   }
   function update(dt){
-    state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);
+    state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);state.hazardCooldown=Math.max(0,state.hazardCooldown-dt);
     const p=state.player,effects=window.gcV2GetSpecialtyEffects?.()||{};
     if(effects.healthRegen&&p.hp>0&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+Number(effects.healthRegen)*dt);p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
     let dx=0,dy=0;
@@ -279,6 +300,22 @@
     state.moving=!!(dx||dy);
     p.x=clamp(p.x+dx*p.speed*(running?1.45:1)*dt,22,state.width-22);
     p.y=clamp(p.y+dy*p.speed*(running?1.45:1)*dt,55,state.height-22);
+    const activeHazard=state.hazards.find(h=>distance(p,h)<h.r);
+    if(activeHazard&&state.hazardCooldown<=0){
+      state.hazardCooldown=1.1;
+      if(activeHazard.kind==='lava'||activeHazard.kind==='rift'){
+        const damage=activeHazard.kind==='lava'?10:8;p.hp=Math.max(0,p.hp-damage);p.invuln=Math.max(p.invuln,.45);state.message=activeHazard.label+' burns your vitality. Move clear!';
+      }else if(activeHazard.kind==='current'){
+        p.x=clamp(p.x+(p.x-activeHazard.x)*.18,22,state.width-22);p.y=clamp(p.y+(p.y-activeHazard.y)*.18,55,state.height-22);state.message='The undertow drags you away from the reef.';
+      }else if(activeHazard.kind==='gust'){
+        p.x=clamp(p.x+48,22,state.width-22);state.message='A crosswind sweeps across the sky-bridge.';
+      }else if(activeHazard.kind==='ice'){
+        p.x=clamp(p.x+p.faceX*32,22,state.width-22);p.y=clamp(p.y+p.faceY*32,55,state.height-22);state.message='The frozen ground carries your momentum.';
+      }else{
+        p.hp=Math.min(p.maxHp,p.hp+9);state.message=activeHazard.label+' restores your vitality.';
+      }
+      updateHud();
+    }
     for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
       if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const rawDamage=e.boss?(e.enraged?23:18):13,damage=rawDamage*(1-Number(effects.damageReduction||0));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
