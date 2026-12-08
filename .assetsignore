@@ -1,0 +1,10 @@
+# Only the browser game shell and its runtime assets are public.
+worker/
+tests/
+.github/
+*.zip
+*.md
+*.txt
+*.mjs
+package.json
+playwright.config.js
