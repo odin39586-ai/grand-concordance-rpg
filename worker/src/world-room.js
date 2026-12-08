@@ -137,7 +137,7 @@ export class WorldRoom {
         mission.collectCount += 1;
         if (mission.collectCount === 3) mission.stage = 2;
         accepted = true;
-      } else if (mission.stage === 2 && event === "defeat" && (!mission.id.endsWith("-03") || world.boss?.defeated)) { mission.stage = 3; accepted = true; }
+      } else if (mission.stage === 2 && event === "defeat" && (mission.id.endsWith("-03") ? !!world.boss?.defeated : world.enemies.length > 0 && world.enemies.every(enemy=>enemy.defeated))) { mission.stage = 3; accepted = true; }
       else if (mission.stage === 3 && event === "cache") { mission.stage = 4; accepted = true; }
       else if (mission.stage === 4 && event === "report") { mission.stage = 5; mission.completed = true; accepted = true; }
       if (!accepted) return;
