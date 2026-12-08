@@ -1,4 +1,5 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
+import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES } from './v2-world.js';
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
   return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
@@ -59,6 +60,11 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_exam_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, practice_attempts INTEGER NOT NULL DEFAULT 0 CHECK(practice_attempts BETWEEN 0 AND 3), practice_passed INTEGER NOT NULL DEFAULT 0, official_attempts INTEGER NOT NULL DEFAULT 0 CHECK(official_attempts BETWEEN 0 AND 2), official_passed INTEGER NOT NULL DEFAULT 0, locked_out INTEGER NOT NULL DEFAULT 0, academy_attempts INTEGER NOT NULL DEFAULT 0, academy_graduated INTEGER NOT NULL DEFAULT 0, commander_approval INTEGER NOT NULL DEFAULT 100 CHECK(commander_approval BETWEEN 0 AND 100), updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_exam_attempts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, exam_type TEXT NOT NULL CHECK(exam_type IN ('practice','official','academy')), questions_json TEXT NOT NULL, answer_key_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, submitted_at INTEGER, score INTEGER, passed INTEGER)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_exam_attempts_user_idx ON v2_exam_attempts(user_id,exam_type,expires_at)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, xp INTEGER NOT NULL DEFAULT 0, completed_count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_resources (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, wood INTEGER NOT NULL DEFAULT 0, stone INTEGER NOT NULL DEFAULT 0, essence INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_claims (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mission_id TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY(user_id,mission_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_owned_equipment (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, recipe_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_rooms (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_members (room_id TEXT NOT NULL REFERENCES world_event_rooms(id) ON DELETE CASCADE, event_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, joined_at INTEGER NOT NULL, PRIMARY KEY(room_id,user_id), UNIQUE(event_id,user_id))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS world_event_rooms_event_idx ON world_event_rooms(event_id,created_at)").run();
@@ -416,6 +422,55 @@ export default {
     if (!batch[0]?.meta?.changes || !batch[1]?.meta?.changes) return json({error:"This attempt could not be recorded. Refresh the examination status and try again."},409,headers);
     const updated=await getV2Progress(env,user.id);
     return json({ok:true,score:percent,correct:score,total:questions.length,passed,review,progress:updated},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/state" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const [progress,resources,claims,equipment] = await Promise.all([
+      env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
+      env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
+      env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
+      env.DB.prepare("SELECT id,recipe_id,created_at FROM v2_owned_equipment WHERE user_id=? ORDER BY created_at").bind(user.id).all()
+    ]);
+    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[]},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/mission/complete" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const missionId=String(body?.missionId||"");
+    const mission=V2_WORLD_MISSIONS[missionId];
+    if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
+    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let rank=1;
+    try { rank=Number(JSON.parse(saveRow?.save_json||"{}")?.character?.rank)||1; } catch {}
+    if (rank<mission.minRank) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
+    const now=Date.now();
+    const results=await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
+      env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=wood+excluded.wood,stone=stone+excluded.stone,essence=essence+excluded.essence,updated_at=excluded.updated_at").bind(user.id,mission.wood,mission.stone,mission.essence,now),
+      env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,mission.xp,now)
+    ]);
+    if (!results[0]?.meta?.changes) return json({error:"This mission reward has already been claimed."},409,headers);
+    const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
+    const progress=await env.DB.prepare("SELECT xp,completed_count FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
+    return json({ok:true,missionId,reward:{xp:mission.xp,wood:mission.wood,stone:mission.stone,essence:mission.essence},resources,progress},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/craft" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const recipeId=String(body?.recipeId||"");
+    const recipe=V2_CRAFT_RECIPES[recipeId];
+    if (!recipe) return json({error:"Unknown equipment recipe."},400,headers);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+    const result=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(recipe.wood,recipe.stone,recipe.essence,now,user.id,recipe.wood,recipe.stone,recipe.essence),
+      env.DB.prepare("INSERT INTO v2_owned_equipment (id,user_id,recipe_id,created_at) SELECT lower(hex(randomblob(16))),?,?,? WHERE changes()=1").bind(user.id,recipeId,now)
+    ]);
+    if (!result[0]?.meta?.changes) return json({error:"Not enough server-recorded materials for this recipe."},409,headers);
+    return json({ok:true,item:{recipeId,name:recipe.name,slot:recipe.slot,power:recipe.power},cost:{wood:recipe.wood,stone:recipe.stone,essence:recipe.essence}},200,headers);
    }
    if (url.pathname === "/api/save" && request.method === "GET") {
     const user = await sessionUser(request,env);
