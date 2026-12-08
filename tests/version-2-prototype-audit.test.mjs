@@ -42,6 +42,10 @@ assert.ok(worker.includes('attempt.exam_type==="academy"?80'), 'Academy pass thr
 assert.ok(worker.includes('answer_key_json') && worker.includes('V2_EXAM_BANK'), 'Exam answer keys must remain server-side');
 assert.equal(v2.includes('EXAM_QUESTIONS='), false, 'Client source must not contain the exam answer bank');
 assert.ok(examBank.includes('V2_EXAM_BANK') && examBank.includes('correct:'), 'Server exam question bank is missing');
+assert.ok(examBank.includes('V2_ACADEMY_BANKS') && worker.includes('V2_ACADEMY_BANKS[String(body.branch'), 'Branch-specific academy exam banks are missing');
+for (const branch of ['Terrafort Legion','Naval Defence','Aerial Defence','Concordant Vanguard Corps']) assert.ok(examBank.includes('"'+branch+'"'), 'Missing academy exam bank for '+branch);
+assert.ok(v2.includes('ACADEMY_CURRICULA') && v2.includes('Teaching style:'), 'Branch-specific academy curriculum and teaching style are missing');
+assert.ok(v2.includes('commanderResponses[data.academy.commanderStyle]'), 'Commander personality must shape academy feedback');
 assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
 assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
 assert.ok(v2.includes('gc-v2-season-spring') && v2.includes('gc-v2-season-summer') && v2.includes('gc-v2-season-autumn') && v2.includes('gc-v2-season-winter'), 'Four seasonal backdrop classes are required');
