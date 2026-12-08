@@ -489,9 +489,9 @@ export default {
     let rank=1;
     try{const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1}catch{}
     if(rank<mission.minRank)return json({error:"Your world rank is not high enough for this mission."},403,headers);
-    const existing=await env.DB.prepare("SELECT id,stage,collect_count,started_at,updated_at FROM v2_mission_attempts WHERE user_id=? AND mission_id=? AND completed_at IS NULL AND started_at>? ORDER BY started_at DESC LIMIT 1").bind(user.id,missionId,Date.now()-2*60*60*1000).first();
-    if(existing)return json({ok:true,attempt:existing,resumed:true},200,headers);
-    const now=Date.now(),attemptId=crypto.randomUUID();
+    const now=Date.now();
+    await env.DB.prepare("UPDATE v2_mission_attempts SET completed_at=? WHERE user_id=? AND mission_id=? AND completed_at IS NULL").bind(now,user.id,missionId).run();
+    const attemptId=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO v2_mission_attempts (id,user_id,mission_id,stage,collect_count,started_at,updated_at) VALUES (?,?,?,0,0,?,?)").bind(attemptId,user.id,missionId,now,now).run();
     return json({ok:true,attempt:{id:attemptId,stage:0,collect_count:0,started_at:now,updated_at:now},resumed:false},201,headers);
    }
@@ -502,7 +502,7 @@ export default {
     const attemptId=String(body?.attemptId||"");
     const event=String(body?.event||"");
     const expectedStage={contact:0,collect:1,defeat:2,cache:3,report:4};
-    const minimumDelay={contact:5000,collect:1200,defeat:10000,cache:5000,report:3000};
+    const minimumDelay={contact:5000,collect:700,defeat:5000,cache:5000,report:3000};
     if(!attemptId||!Object.hasOwn(expectedStage,event))return json({error:"Invalid mission objective event."},400,headers);
     const attempt=await env.DB.prepare("SELECT id,mission_id,stage,collect_count,updated_at,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=?").bind(attemptId,user.id).first();
     if(!attempt||attempt.completed_at)return json({error:"This mission attempt is not active."},404,headers);
