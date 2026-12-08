@@ -81,6 +81,7 @@
     $('gc2d-step-label').textContent='Objective '+Math.min(state.missionStep+1,4)+' of 4';
     $('gc2d-mission-title').textContent=mission.title;
     $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
+    $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
     $('gc2d-status').textContent=state.message;
   }
   function roundedRect(x,y,w,h,r,color){
@@ -335,9 +336,9 @@
     const generation=++state.serverAttemptGeneration;
     state.serverStartPromise=window.gcV2StartAuthoredMission(activeMission().id).then(payload=>{
       if(generation!==state.serverAttemptGeneration)return null;
-      state.serverAttemptId=payload?.attempt?.id||null;
+      state.serverAttemptId=payload?.attempt?.id||null;updateHud();
       return state.serverAttemptId;
-    }).catch(error=>{state.serverSyncError=error.message||'Mission start failed';return null});
+    }).catch(error=>{state.serverSyncError=error.message||'Mission start failed';updateHud();return null});
     return state.serverStartPromise;
   }
   function queueServerObjective(event){
@@ -347,7 +348,7 @@
       const attemptId=await state.serverStartPromise;
       if(!attemptId)return null;
       return await window.gcV2AdvanceAuthoredMission(attemptId,event);
-    }).catch(error=>{state.serverSyncError=error.message||'Objective sync failed';return null});
+    }).catch(error=>{state.serverSyncError=error.message||'Objective sync failed';updateHud();return null});
     return state.serverQueue;
   }
   function markEnemiesDefeated(){
