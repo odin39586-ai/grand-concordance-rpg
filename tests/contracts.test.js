@@ -213,3 +213,12 @@ test('new co-op members are blocked from joining after a shared mission has adva
   assert.match(progression, /type:'mission_start',missionId:String\(fieldStatus\.missionId\)/);
   assert.match(field, /gcV2Restart2DFieldMission=\(\)=>\{reset\(\)/);
 });
+
+
+test('co-op reconnect preserves in-progress local mission state and does not retry failed handshakes', async () => {
+  const progression = await read('version2.js');
+  assert.match(progression, /socketOpened=false/);
+  assert.match(progression, /socketOpened&&activeWorldRoomSocket===socket/);
+  assert.match(progression, /!reconnecting\|\|Number\(fieldStatus\.missionStep\|\|0\)===0/);
+  assert.match(progression, /if\(!reconnecting&&\(Number\(fieldStatus\.missionStep\|\|0\)>0\|\|fieldStatus\.complete\)\)/);
+});
