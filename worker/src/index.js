@@ -67,6 +67,8 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_base_outposts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')), realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')), level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 5), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,tier))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_base_outposts_realm_idx ON v2_base_outposts(realm_id)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_attempts (id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,mission_id TEXT NOT NULL,stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 5),collect_count INTEGER NOT NULL DEFAULT 0 CHECK(collect_count BETWEEN 0 AND 3),started_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,completed_at INTEGER)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_mission_attempts_user_idx ON v2_mission_attempts(user_id,mission_id,completed_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_rooms (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_members (room_id TEXT NOT NULL REFERENCES world_event_rooms(id) ON DELETE CASCADE, event_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, joined_at INTEGER NOT NULL, PRIMARY KEY(room_id,user_id), UNIQUE(event_id,user_id))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS world_event_rooms_event_idx ON world_event_rooms(event_id,created_at)").run();
@@ -476,13 +478,54 @@ export default {
     ]);
     return json({ok:true,base,resources:resources||{wood:0,stone:0,essence:0}},200,headers);
    }
+   if (url.pathname === "/api/v2/world/mission/start" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const missionId=String(body?.missionId||"");
+    const mission=V2_WORLD_MISSIONS[missionId];
+    if(!mission)return json({error:"Unknown Version 2 mission."},400,headers);
+    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let rank=1;
+    try{const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1}catch{}
+    if(rank<mission.minRank)return json({error:"Your world rank is not high enough for this mission."},403,headers);
+    const existing=await env.DB.prepare("SELECT id,stage,collect_count,started_at,updated_at FROM v2_mission_attempts WHERE user_id=? AND mission_id=? AND completed_at IS NULL AND started_at>? ORDER BY started_at DESC LIMIT 1").bind(user.id,missionId,Date.now()-2*60*60*1000).first();
+    if(existing)return json({ok:true,attempt:existing,resumed:true},200,headers);
+    const now=Date.now(),attemptId=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO v2_mission_attempts (id,user_id,mission_id,stage,collect_count,started_at,updated_at) VALUES (?,?,?,0,0,?,?)").bind(attemptId,user.id,missionId,now,now).run();
+    return json({ok:true,attempt:{id:attemptId,stage:0,collect_count:0,started_at:now,updated_at:now},resumed:false},201,headers);
+   }
+   if (url.pathname === "/api/v2/world/mission/objective" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const attemptId=String(body?.attemptId||"");
+    const event=String(body?.event||"");
+    const expectedStage={contact:0,collect:1,defeat:2,cache:3,report:4};
+    const minimumDelay={contact:5000,collect:1200,defeat:10000,cache:5000,report:3000};
+    if(!attemptId||!Object.hasOwn(expectedStage,event))return json({error:"Invalid mission objective event."},400,headers);
+    const attempt=await env.DB.prepare("SELECT id,mission_id,stage,collect_count,updated_at,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=?").bind(attemptId,user.id).first();
+    if(!attempt||attempt.completed_at)return json({error:"This mission attempt is not active."},404,headers);
+    if(attempt.stage!==expectedStage[event])return json({error:"Mission objectives must be completed in order."},409,headers);
+    if(Date.now()-attempt.updated_at<minimumDelay[event])return json({error:"The next objective cannot be recorded yet."},429,headers);
+    const now=Date.now(),collectCount=event==="collect"?attempt.collect_count+1:attempt.collect_count;
+    const stage=event==="collect"?(collectCount>=3?2:1):attempt.stage+1;
+    const completedAt=event==="report"?now:null;
+    const result=await env.DB.prepare("UPDATE v2_mission_attempts SET stage=?,collect_count=?,updated_at=?,completed_at=? WHERE id=? AND user_id=? AND stage=? AND collect_count=? AND completed_at IS NULL").bind(stage,collectCount,now,completedAt,attemptId,user.id,attempt.stage,attempt.collect_count).run();
+    if(!result?.meta?.changes)return json({error:"This objective was already recorded or the attempt changed."},409,headers);
+    return json({ok:true,attempt:{id:attemptId,missionId:attempt.mission_id,stage,collect_count:collectCount,completed_at:completedAt}},200,headers);
+   }
    if (url.pathname === "/api/v2/world/mission/complete" && request.method === "POST") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const body = await request.json().catch(()=>({}));
     const missionId=String(body?.missionId||"");
+    const attemptId=String(body?.attemptId||"");
     const mission=V2_WORLD_MISSIONS[missionId];
     if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
+    if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
+    const attempt=await env.DB.prepare("SELECT stage,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
+    if(!attempt||attempt.stage!==5||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     let rank=1;
     try { const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1; } catch {}
