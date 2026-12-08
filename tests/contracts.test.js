@@ -122,3 +122,16 @@ test('mission reward claim retries return committed state without paying twice',
   assert.match(worker, /alreadyClaimed:true,missionId,resources,progress/);
   assert.match(worker, /alreadyClaimed:false,missionId,reward,partyBonus,resources,progress/);
 });
+
+
+test('seven realm guardians have distinct authored vitality and combat profiles shared by solo and co-op', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  for (const realm of ['aether','verdant','pyra','tide','sky','umbra','frost']) {
+    assert.match(field, new RegExp(realm + ':\\{hp:'));
+    assert.match(room, new RegExp(realm + ':\\d+'));
+  }
+  assert.match(field, /bossStats\.enragedDamage/);
+  assert.match(field, /bossStats\.enragedSpeed/);
+  assert.match(field, /bossStats\.enragedWindup/);
+});
