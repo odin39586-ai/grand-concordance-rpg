@@ -19,3 +19,15 @@ assert.ok(source.includes('gc3dPrototypeProgress'), 'Prototype save key is missi
 assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D stage styling is missing');
 
 console.log('Version 2 prototype static audit passed.');
+
+const v2 = readFileSync('version2.js', 'utf8');
+for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES=', 'ACADEMY_LESSONS=', 'EXAM_QUESTIONS=', 'function generateGear', 'function renderMissions', 'function renderWorld', 'function renderEvents', 'function renderAchievements', 'window.gcV2Show']) {
+  assert.ok(v2.includes(feature), `Missing Version 2 system: ${feature}`);
+}
+assert.ok(v2.includes('practiceAttempts>=3'), 'Vanguard practice attempt limit is missing');
+assert.ok(v2.includes('officialAttempts>=2'), 'Vanguard official attempt limit is missing');
+assert.ok(v2.includes('percent>=90'), 'Vanguard official pass threshold is missing');
+assert.ok(v2.includes('percent>=80'), 'Academy pass threshold is missing');
+assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
+assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
+console.log('Version 2 progression systems audit passed.');
