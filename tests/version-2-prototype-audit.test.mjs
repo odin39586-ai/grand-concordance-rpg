@@ -12,6 +12,8 @@ for (const id of ['field3d', 'gc3d-canvas', 'gc3d-health-bar', 'gc3d-objective',
 assert.ok(html.includes('https://cdn.babylonjs.com/babylon.js'), 'Babylon.js CDN loader is missing');
 assert.ok(html.includes('world3d.js'), '3D prototype script is not included');
 assert.ok(source.includes('BABYLON.ArcRotateCamera'), 'Third-person camera is missing');
+assert.match(source, /lastHeal\s*=\s*0/, 'Healing specialty timer must be initialized before the render loop');
+assert.ok(source.includes('performance.now()-lastHeal>5000'), 'Healing specialty regeneration timer is missing');
 assert.ok(source.includes("keys.has('KeyW')") && source.includes("keys.has('KeyA')"), 'WASD movement is missing');
 assert.ok(source.includes("e.code==='KeyE'") && source.includes("e.code==='KeyQ'"), 'Interaction or ability control is missing');
 assert.ok(source.includes('createHumanoid') && source.includes('ScoutElowen'), 'Character and NPC prototype are missing');
