@@ -60,6 +60,7 @@ const worker = readFileSync('worker/src/index.js', 'utf8');
 const worldWorker = readFileSync('worker/src/v2-world.js', 'utf8');
 const worldRoom = readFileSync('worker/src/world-room.js', 'utf8');
 const wrangler = readFileSync('worker/wrangler.toml', 'utf8');
+const schema = readFileSync('worker/schema.sql', 'utf8');
 assert.ok(worker.includes('/api/v2/world/room/ticket') && worker.includes('/api/v2/world/room/connect') && worker.includes('v2_room_tickets') && worker.includes('allowedOrigins.includes(origin)'), 'Authenticated co-op room ticket endpoints or origin validation are missing');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_room_tickets'), 'Single-use co-op ticket schema is missing');
 assert.ok(v2.includes('gcV2JoinWorldRoom') && v2.includes('gcV2GetCoopPlayers') && v2.includes('gcV2LeaveWorldRoom'), 'Client co-op connection and roster bridge is missing');
@@ -67,7 +68,6 @@ assert.ok(worldRoom.includes('acceptWebSocket') && worldRoom.includes('player_st
 assert.ok(wrangler.includes('name = "WORLD_ROOMS"') && wrangler.includes('class_name = "WorldRoom"') && wrangler.includes('new_classes = ["WorldRoom"]'), 'Co-op Durable Object binding or migration is missing');
 assert.ok(worldWorker.includes("'verdant-01':{realm:'verdant',minRank:1"), 'The starting Verdant Reach mission must be available to new commanders');
 const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
-const schema = readFileSync('worker/schema.sql', 'utf8');
 const assetsIgnore = readFileSync('.assetsignore', 'utf8');
 assert.ok(assetsIgnore.split('\n').includes('worker/'), 'Server-only Worker source must not be published as a static asset');
 assert.ok(assetsIgnore.split('\n').includes('tests/'), 'Development tests must not be published as static assets');
