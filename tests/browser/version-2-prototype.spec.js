@@ -28,6 +28,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   });
 
   page.on('pageerror', error => console.log('BROWSER PAGE ERROR:', error.stack || error.message));
+  page.on('console', message => { if (message.type() === 'error') console.log('BROWSER CONSOLE ERROR:', message.text(), JSON.stringify(message.location())); });
   await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; window.addEventListener('error', e => console.log('WINDOW ERROR:', e.message, e.filename, e.lineno, e.colno, e.error?.stack)); });
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => window.gcV2ModuleLoaded === true), { timeout: 10000 }).toBe(true);
