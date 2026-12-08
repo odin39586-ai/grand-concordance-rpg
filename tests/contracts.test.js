@@ -274,3 +274,10 @@ test('all co-op enemy attacks wait for the shared party objective stage', async 
   assert.match(field, /roomSocket\?\.readyState===1&&Number\(state\.coopMission\?\.stage\|\|0\)<2/);
   assert.match(room, /world\.mission\.stage < 2/);
 });
+
+
+test('mission reward recovery failure does not block normal server world-state synchronization', async () => {
+  const progression = await read('version2.js');
+  assert.match(progression, /try\{await window\.gcV2RecoverPendingMissionReward\(\);pendingRewardRecoveryChecked=true\}catch\(error\)/);
+  assert.ok(progression.indexOf("catch(error){console.warn('Pending mission reward recovery will retry later:'") < progression.indexOf("serverWorldState=await v2Request('/api/v2/world/state')"));
+});
