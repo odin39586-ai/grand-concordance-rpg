@@ -107,14 +107,16 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await page.evaluate(() => {
     window.gc3dPlayer.position.set(4,0,7);
   });
-  await page.keyboard.press('e');
+  await expect(page.locator('#gc3d-interaction')).toBeVisible();
+  await page.locator('#gc3d-interaction').click();
   await expect(page.locator('#gc3d-dialogue')).toBeVisible();
   await expect(page.locator('#gc3d-dialogue-title')).toHaveText('Scout Elowen');
   await page.locator('#gc3d-dialogue-close').click();
   await page.evaluate(() => {
     window.gc3dPlayer.position.set(8,0,20);
   });
-  await page.keyboard.press('e');
+  await expect(page.locator('#gc3d-interaction')).toBeVisible();
+  await page.locator('#gc3d-interaction').click();
   await expect(page.locator('#gc3d-dialogue')).toBeVisible();
   await expect(page.locator('#gc3d-dialogue-title')).toHaveText('Supply cache secured');
   const savedField = await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.progression.fieldTrial);
