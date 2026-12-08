@@ -27,7 +27,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
   });
 
-  page.on('pageerror', error => console.log('BROWSER PAGE ERROR:', error.message));
+  page.on('pageerror', error => console.log('BROWSER PAGE ERROR:', error.stack || error.message));
   await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; });
   await page.goto('/');
   await expect(page.locator('#gc-auth')).toBeVisible();
