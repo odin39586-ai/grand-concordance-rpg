@@ -149,7 +149,7 @@
   }
   function renderAcademy(){
     const a=data.academy;
-    return '<div class="gc-v2-panel"><div class="eyebrow">BRANCH ACADEMY</div><h3>'+(a.graduated?'Academy graduate':'Your branch academy')+'</h3><p class="muted">Complete the lessons before attempting graduation. Your commander’s style affects the relationship context, while the approval score reflects your choices.</p><div class="gc-v2-stats"><div><strong>'+a.completed.length+'/10</strong><span>Lessons completed</span></div><div><strong>'+a.approval+'%</strong><span>Commander approval</span></div><div><strong>'+a.examAttempts+'</strong><span>Graduation attempts</span></div><div><strong>'+(a.graduated?'Graduated':'In training')+'</strong><span>Academy status</span></div></div><label>Commander temperament<select id="v2-commander-style">'+['Friendly','Balanced','Strict','Demanding'].map(x=>'<option '+(a.commanderStyle===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-v2-lessons">'+ACADEMY_LESSONS.map((x,i)=>'<label class="gc-v2-lesson"><input type="checkbox" data-lesson="'+i+'" '+(a.completed.includes(i)?'checked':'')+'><span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></span></label>').join('')+'</div><div class="gc-v2-actions"><button class="button button-gold" id="v2-academy-exam" '+(a.completed.length<10||a.graduated?'disabled':'')+'>Take graduation examination</button></div><div id="v2-academy-exam-area"></div><p class="gc-v2-note">Passing requires 80%. A failed attempt reduces commander approval by 10 percentage points. Passing grants your first branch promotion.</p></div>';
+    return '<div class="gc-v2-panel"><div class="eyebrow">BRANCH ACADEMY</div><h3>'+(a.graduated?'Academy graduate':(data.character.branch==='Unassigned'?'Branch Academy':esc(data.character.branch)+' Academy'))+'</h3><p class="muted">Complete the lessons before attempting graduation. Your commander’s style affects the relationship context, while the approval score reflects your choices.</p><div class="gc-v2-stats"><div><strong>'+a.completed.length+'/10</strong><span>Lessons completed</span></div><div><strong>'+a.approval+'%</strong><span>Commander approval</span></div><div><strong>'+a.examAttempts+'</strong><span>Graduation attempts</span></div><div><strong>'+(a.graduated?'Graduated':'In training')+'</strong><span>Academy status</span></div></div><label>Commander temperament<select id="v2-commander-style">'+['Friendly','Balanced','Strict','Demanding'].map(x=>'<option '+(a.commanderStyle===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-v2-lessons">'+ACADEMY_LESSONS.map((x,i)=>'<label class="gc-v2-lesson"><input type="checkbox" data-lesson="'+i+'" '+(a.completed.includes(i)?'checked':'')+'><span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></span></label>').join('')+'</div><div class="gc-v2-actions"><button class="button button-gold" id="v2-academy-exam" '+(a.completed.length<10||a.graduated?'disabled':'')+'>Take graduation examination</button></div><div id="v2-academy-exam-area"></div><p class="gc-v2-note">Passing requires 80%. A failed attempt reduces commander approval by 10 percentage points. Passing grants your first branch promotion.</p></div>';
   }
   function itemName(type,rarity,index,species){
     const a=['Dawn','Elder','Storm','Warden','Moon','Ember','Verdant','Astral','Runic','Oathbound','Frost','Shadow','Crown','Whisper','Sunfire','Deep'];
@@ -328,7 +328,7 @@
     const name=prompt('Name your companion:',number===2?'Second Companion':'Final Companion');
     if(!name)return;
     const jobs=['Vanguard','Pathfinder','Spellkeeper'];
-    data.progression.companions.push({slot:number,name:name.trim().slice(0,24),variant,job:jobs[number-2],level:1,equipment:{Armor:null,Weapon:null,Tool:null},moves:['Basic strike','Guard','Signature ability']});
+    data.progression.companions.push({slot:number,name:name.trim().slice(0,24),branch:data.character.branch,variant,job:jobs[number-2],level:1,equipment:{Armor:null,Weapon:null,Tool:null},moves:['Basic strike','Guard','Signature ability']});
     data.progression.characters=data.progression.companions.length+1;
     persist();
   }
@@ -340,6 +340,7 @@
     const areaId=type==='academy'?'v2-academy-exam-area':'v2-exam-area';
     const area=$(areaId);
     area.innerHTML='<h4>'+(type==='academy'?'Academy graduation examination':type==='official'?'Vanguard Corps official examination':'Vanguard Corps practice examination')+'</h4>'+makeExamMarkup(items,type);
+    area.querySelector('[data-exit-exam]').addEventListener('click',()=>{if(confirm('Exit this examination? Your current answers and attempt will not be saved.'))area.innerHTML='<p class="gc-v2-note">Examination exited. No attempt was recorded.</p>'});
     area.querySelector('form').addEventListener('submit',e=>{
       e.preventDefault();const form=e.currentTarget;let score=0,incorrect=[];
       items.forEach((q,i)=>{const chosen=Number(new FormData(form).get('q'+i));if(chosen===q.c)score++;else incorrect.push(q)});
