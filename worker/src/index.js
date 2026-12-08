@@ -453,7 +453,8 @@ export default {
     const existing=await env.DB.prepare("SELECT tier,realm_id,level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
     if(existing)return json({error:"You already established an outpost in this tier."},409,headers);
     const now=Date.now();
-    await env.DB.prepare("INSERT INTO v2_base_outposts (user_id,tier,realm_id,level,created_at,updated_at) VALUES (?,?,?,1,?,?)").bind(user.id,tier,realmId,now,now).run();
+    const created=await env.DB.prepare("INSERT OR IGNORE INTO v2_base_outposts (user_id,tier,realm_id,level,created_at,updated_at) VALUES (?,?,?,1,?,?)").bind(user.id,tier,realmId,now,now).run();
+    if(!created?.meta?.changes)return json({error:"You already established an outpost in this tier."},409,headers);
     const base=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
     return json({ok:true,base},201,headers);
    }
