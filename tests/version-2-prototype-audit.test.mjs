@@ -33,6 +33,7 @@ for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES
   assert.ok(v2.includes(feature), `Missing Version 2 system: ${feature}`);
 }
 const worker = readFileSync('worker/src/index.js', 'utf8');
+const worldWorker = readFileSync('worker/src/v2-world.js', 'utf8');
 const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
 const schema = readFileSync('worker/schema.sql', 'utf8');
 const assetsIgnore = readFileSync('.assetsignore', 'utf8');
@@ -107,3 +108,11 @@ assert.ok(world.includes('const realm=activeRealm(),palette=realm?.palette'), '3
 assert.ok(world.includes("scene?.dispose();buildScene()"), 'Changing realms must rebuild the environment');
 assert.ok(styles.includes('.gc3d-realm-picker'), 'Responsive realm picker styles are missing');
 console.log('Version 2 authored seven-realm content audit passed.');
+
+assert.ok(worker.includes('/api/v2/world/mission/complete')&&worker.includes('/api/v2/world/craft'),'Server-owned Version 2 mission and crafting endpoints are missing');
+assert.ok(worker.includes('sessionUser(request,env)')&&worker.includes('V2_WORLD_MISSIONS[missionId]'),'World reward endpoints must authenticate and whitelist mission identifiers');
+assert.ok(worker.includes('INSERT OR IGNORE INTO v2_mission_claims'),'Mission reward claims must be idempotent');
+assert.ok(worker.includes('wood>=? AND stone>=? AND essence>=?'),'Crafting must verify and deduct server-recorded materials');
+assert.ok(worldWorker.includes('Object.freeze')&&worldWorker.includes('fieldblade-ii'),'Server-owned mission and recipe catalogues are missing');
+assert.ok(v2.includes('gcV2CompleteAuthoredMission')&&v2.includes('gcV2CraftAuthoredItem'),'Browser-to-server Version 2 progression bridge is missing');
+console.log('Version 2 server-owned progression and crafting audit passed.');
