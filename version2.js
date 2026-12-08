@@ -173,7 +173,7 @@
   }
   function renderMissions(){
     const rank=data.progression.worldRank,tier=realmTier(rank);
-    return '<div class="gc-v2-panel"><div class="eyebrow">THE SEVEN REALMS · 60 WORLD RANKS</div><h3>Mission board</h3><div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Catalogue missions completed</span></div><div><strong>140</strong><span>Mission framework entries</span></div></div><p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. Mission entries below are narrative briefs and progression scaffolding; they are not yet full 10–30 minute explorable 3D missions.</p>'+REALM_NAMES.map((realm,ri)=>{
+    return '<div class="gc-v2-panel"><div class="eyebrow">THE SEVEN REALMS · 60 WORLD RANKS</div><h3>Mission board</h3><div class="gc-v2-playable-mission"><div><strong>The Verdant Frontier Field Trial</strong><p>Meet Scout Elowen, secure the supply cache, and defeat the frontier sentinel in the 3D field prototype.</p><small>Playable prototype · Completion syncs into Version 2 progression</small></div><span>'+(data.progression.completedMissions.includes('field-trial-verdant-frontier')?'Completed':'Available')+'</span></div><div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Catalogue missions completed</span></div><div><strong>140</strong><span>Mission framework entries</span></div></div><p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. Mission entries below are narrative briefs and progression scaffolding; they are not yet full 10–30 minute explorable 3D missions.</p>'+REALM_NAMES.map((realm,ri)=>{
       const realmRank=ri===0?1:ri===1?6:ri===2?21:ri===3?26:ri===4?31:ri===5?41:ri===6?51;
       const unlocked=rank>=realmRank;
       return '<details class="gc-v2-realm" '+(ri===0?'open':'')+'><summary><strong>'+esc(realm)+'</strong><span>'+ (unlocked?'Available':'Unlocks at rank '+realmRank)+'</span></summary><div class="gc-v2-mission-list">'+MISSION_SEEDS.map((m,i)=>{
@@ -307,6 +307,14 @@
     render();
   }
   window.gcV2Show=showSystems;
+  window.gcV2CompleteFieldMission=function(){
+    const id='field-trial-verdant-frontier';
+    if(!data.progression.completedMissions.includes(id)){
+      data.progression.completedMissions.push(id);
+      data.progression.achievements.push('Verdant Frontier Surveyor');
+      persist();
+    }
+  };
   window.addEventListener('gc-v2-save-loaded',e=>{if(e.detail){data={...data,...e.detail};render()}});
   addView();
   render();
