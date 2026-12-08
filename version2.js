@@ -75,7 +75,7 @@
     {q:'What does responsible service require?',a:['Accountability for decisions and their effects','Seeking rank above all else','Hiding mistakes'],c:0,why:'Integrity and accountability sustain trust.'}
   ];
   const defaultV2=()=>({
-    version:2,character:{name:'',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Azure',insignia:'Dragon',pattern:'Chevron'}},
+    version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Azure',insignia:'Dragon',pattern:'Chevron'}},
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
     academy:{completed:[],graduated:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[]},
@@ -88,7 +88,7 @@
     try{
       const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
       return {...defaultV2(),...(main.version2||{}),
-        character:{...defaultV2().character,...(main.version2?.character||{}),banner:{...defaultV2().character.banner,...(main.version2?.character?.banner||{})}},
+        character:{...defaultV2().character,branch:main.character?.branch||'Unassigned',...(main.version2?.character||{}),banner:{...defaultV2().character.banner,...(main.version2?.character?.banner||{})}},
         corps:{...defaultV2().corps,...(main.version2?.corps||{})},
         academy:{...defaultV2().academy,...(main.version2?.academy||{})},
         equipment:{...defaultV2().equipment,...(main.version2?.equipment||{})},
@@ -177,9 +177,9 @@
       const realmRank=ri===0?1:ri===1?6:ri===2?21:ri===3?26:ri===4?31:ri===5?41:ri===6?51;
       const unlocked=rank>=realmRank;
       return '<details class="gc-v2-realm" '+(ri===0?'open':'')+'><summary><strong>'+esc(realm)+'</strong><span>'+ (unlocked?'Available':'Unlocks at rank '+realmRank)+'</span></summary><div class="gc-v2-mission-list">'+MISSION_SEEDS.map((m,i)=>{
-        const id='realm-'+ri+'-mission-'+i,required=Math.min(60,realmRank+Math.floor(i/4)*2);
+        const id='realm-'+ri+'-mission-'+i,required=Math.min(60,realmRank+Math.floor(i/4)*2),realmPrefix=['Crownwatch','Verdant','Emberfall','Frostbound','Starfall','Umbral','Tideward'][ri],missionTitle=realmPrefix+' · '+m[0],dropChance=35+(i*7+ri*11)%56,rareChance=4+(i*3+ri*5)%17;
         const done=data.progression.completedMissions.includes(id);
-        return '<div class="gc-v2-mission"><div><strong>'+esc(m[0])+'</strong><p>'+esc(m[1])+'</p><small>Rank '+required+' · 10–30 min target · Reward preview: '+esc(m[2])+'</small></div><button class="button" data-mission="'+id+'" data-rank="'+required+'" '+(!unlocked||rank<required||done?'disabled':'')+'>'+(done?'Completed':rank<required?'Locked':'Open briefing')+'</button></div>';
+        return '<div class="gc-v2-mission"><div><strong>'+esc(missionTitle)+'</strong><p>'+esc(m[1])+' The route and local hazards are unique to '+esc(realm)+'.</p><small>Rank '+required+' · 10–30 min target · '+esc(m[2])+' ('+dropChance+'% chance) · Rare cache ('+rareChance+'% chance)</small></div><button class="button" data-mission="'+id+'" data-rank="'+required+'" '+(!unlocked||rank<required||done?'disabled':'')+'>'+(done?'Completed':rank<required?'Locked':'Open briefing')+'</button></div>';
       }).join('')+'</div></details>';
     }).join('')+'<div class="gc-v2-actions"><button class="button" id="v2-advance-rank">Test progression grant (+1 rank)</button></div><p class="gc-v2-note">The rank control is a development test helper, not a live production progression grant.</p></div>';
   }
@@ -191,7 +191,7 @@
     const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
     const seasonal=currentBackdrop();
     const eligible=data.progression.worldRank>=15;
-    const eventName=['The Eclipse Convergence','The Verdant Awakening','The Shattered Comet','The Deepwater Omen','The Emberfall Siege','The Frostbound Hunt','The Celestial Accord','The Umbral Breach','The Waking Colossus','The Starforged Trial','The Tidal Reckoning','The Forgotten Crown'][now.getMonth()];
+    const eventNames=['The Eclipse Convergence','The Verdant Awakening','The Shattered Comet','The Deepwater Omen','The Emberfall Siege','The Frostbound Hunt','The Celestial Accord','The Umbral Breach','The Waking Colossus','The Starforged Trial','The Tidal Reckoning','The Forgotten Crown'];\n    const eventSeed=monthKey.split('').reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7);\n    const eventName=eventNames[eventSeed%eventNames.length];
     return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3><div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Planned players per event room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. This panel previews the schedule; automated asset swapping and reload-safe event orchestration remain to be integrated.</p><div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>Cooperative frontier event · Limited monthly appearance · Rank 15 minimum</p><button class="button button-gold" id="v2-event-join" '+(!eligible?'disabled':'')+'>'+(eligible?'Register interest':'Reach world rank 15 to unlock')+'</button><small id="v2-event-status">'+(data.events.joinedEvent===monthKey?'Interest registered for this month.':'Event coordination server integration pending.')+'</small></div><div class="gc-v2-event"><div class="eyebrow">SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>Seasonal reward ladder and limited missions are planned for this calendar period. The shop and timed reward track still require their production economy integration.</p></div></div>';
   }
   function renderAchievements(){
@@ -206,7 +206,18 @@
     ];
     return '<div class="gc-v2-panel"><div class="eyebrow">LONG-TERM HONORS</div><h3>Achievements and prestige</h3>'+checks.map(x=>'<div class="gc-v2-achievement"><span class="'+(x[1]?'earned':'')+'">'+(x[1]?'✦':'◇')+'</span><div><strong>'+esc(x[0])+'</strong><small>'+esc(x[2])+'</small></div><em>'+(x[1]?'Earned':'In progress')+'</em></div>').join('')+'</div>';
   }
+  function applyBackdrop(){
+    document.body.classList.remove('gc-v2-seasonal','gc-v2-branch-terrafort','gc-v2-branch-pyraxis','gc-v2-branch-umbral','gc-v2-branch-aetherion');
+    const day=new Date().getDate();
+    if(day>15)document.body.classList.add('gc-v2-seasonal');
+    else{
+      const b=(data.character.branch||'').toLowerCase();
+      const cls=b.includes('terra')?'gc-v2-branch-terrafort':b.includes('pyra')?'gc-v2-branch-pyraxis':b.includes('umbral')?'gc-v2-branch-umbral':b.includes('aether')?'gc-v2-branch-aetherion':null;
+      if(cls)document.body.classList.add(cls);
+    }
+  }
   function render(){
+    applyBackdrop();
     const root=$('gc-v2-content');if(!root)return;
     const sidebar=$('gc-v2-sidebar-banner');
     if(sidebar){const color=BANNER_COLORS.find(x=>x[0]===data.character.banner.color)?.[1]||'#3475bd';sidebar.style.setProperty('--banner',color);sidebar.querySelector('strong').textContent=data.character.banner.insignia;sidebar.querySelector('small').textContent=data.character.name||'Create your standard';}
