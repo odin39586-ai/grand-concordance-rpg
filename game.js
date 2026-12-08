@@ -88,6 +88,12 @@ async function syncCloudSave(){if(!cloudToken())return;setSaveStatus('↻ Syncin
 window.addEventListener('gc-authenticated',syncCloudSave);
 function saveState(){localStorage.setItem('grandConcordanceSave',JSON.stringify(state));const el=document.getElementById('saveStatus');if(el)el.textContent=cloudReady?'● Saved locally · syncing…':'● Saved locally';queueCloudSave();}
 window.gcV2GetLegacyInventory=()=>structuredClone(state.inventory||[]);
+window.gcV2RestoreLegacyInventory=function(items){
+ if(!Array.isArray(items)||!items.length)return;
+ const current=Array.isArray(state.inventory)?state.inventory:[],keys=new Set(current.map(item=>[item?.name,item?.type,item?.rarity].join('|')));
+ for(const item of items){const key=[item?.name,item?.type,item?.rarity].join('|');if(!keys.has(key)){current.push(structuredClone(item));keys.add(key)}}
+ state.inventory=current;saveState();
+};
 window.gcV2GetCommander=function(){return state.character.commander};
 window.gcV2Save=function(version2){state.version2=version2;if(version2?.character){state.character.version2Identity={name:version2.character.name,branch:state.character.branch,kind:version2.character.kind,variant:version2.character.variant,specialty:version2.character.specialty,banner:version2.character.banner};if(version2.corps?.officialPassed&&state.character.branch==='Concordant Vanguard Corps'){state.character.branchId='vanguard';state.character.branchChosen=true}}saveState()};
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
