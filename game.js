@@ -772,10 +772,10 @@ gcEnsureState=function(){
 let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcUiSoundListenerInstalled=false;
 let gcMusicTimer=null,gcMusicTrackKey=null,gcMusicStep=0,gcMusicVariationIndex=0;
 const GC_BRANCH_MUSIC={
- terrafort:{pad:[196,246.94,293.66],ambience:0.040,variations:[
-  {melody:[392,440,587.33,523.25,440,392,329.63,392],bass:[196,293.66,246.94,293.66],wave:'triangle',tempo:1750,lead:.15},
-  {melody:[392,493.88,587.33,659.25,587.33,493.88,440,392],bass:[196,246.94,293.66,246.94],wave:'sine',tempo:2050,lead:.14},
-  {melody:[587.33,523.25,440,392,329.63,392,440,493.88],bass:[146.83,220,196,246.94],wave:'triangle',tempo:1900,lead:.16}
+ terrafort:{pad:[261.63,329.63,392,523.25],ambience:0.038,sparkles:[1046.5,1174.66,1318.51,1567.98,1760],variations:[
+  {melody:[392,523.25,587.33,659.25,587.33,523.25,440,392],bass:[130.81,196,164.81,196],wave:'sine',tempo:2250,lead:.105},
+  {melody:[523.25,659.25,783.99,659.25,587.33,523.25,440,523.25],bass:[130.81,164.81,196,164.81],wave:'triangle',tempo:2450,lead:.095},
+  {melody:[392,440,523.25,659.25,783.99,659.25,523.25,440],bass:[146.83,196,174.61,130.81],wave:'sine',tempo:2150,lead:.11}
  ]},
  naval:{pad:[146.83,220,293.66],ambience:0.036,variations:[
   {melody:[293.66,349.23,440,392,349.23,293.66,261.63,293.66],bass:[146.83,220,196,220],wave:'sine',tempo:1900,lead:.15},
@@ -830,7 +830,8 @@ function gcStartAmbientAudio(){
   const variation=track.variations[gcMusicVariationIndex],step=gcMusicStep%8;
   gcScheduleMusicNote(variation.melody[step],2.0,variation.lead,variation.wave);
   if(gcMusicStep%2===0)gcScheduleMusicNote(variation.bass[(gcMusicStep/2|0)%variation.bass.length],1.35,.075,'sine');
-  if(gcMusicStep%4===0)gcScheduleMusicNote(track.pad[(gcMusicStep/4|0)%track.pad.length]*2,.85,.055,'sine');
+  if(gcMusicStep%4===0)gcScheduleMusicNote(track.pad[(gcMusicStep/4|0)%track.pad.length]*2,.85,.045,'sine');
+   if(track.sparkles&&gcMusicStep%3===0)gcScheduleMusicNote(track.sparkles[Math.floor(Math.random()*track.sparkles.length)],1.15,.022,'sine');
   gcMusicStep++;
   gcMusicTimer=setTimeout(playNext,variation.tempo);
  };
