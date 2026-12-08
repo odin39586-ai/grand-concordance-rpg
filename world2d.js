@@ -19,13 +19,16 @@
     frost:{ground:'#9aa8a7',foliage:'#6d8883',canopy:'#46636a',rock:'#aab8bd',water:'#6b9caf',path:'#c8c9bb',accent:'#d7f1f5'}
   };
   const state = {
-    realm:'verdant', width:960, height:600, last:0, running:false,
+    realm:'verdant', missionId:'verdant-01', missionStep:0, width:960, height:600, last:0, running:false,
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
     cooldown:0, time:0
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
+  const activeRealm = () => realmMap.get(state.realm) || fallback;
+  const missionsForRealm = () => activeRealm().missions || [];
+  const activeMission = () => missionsForRealm().find(m=>m.id===state.missionId) || missionsForRealm()[0] || {id:'field-trial',title:'Frontier Field Trial',act:'Field Operations',brief:'Secure the frontier.',objectives:['Meet the field scout','Recover three realm sigils','Defeat the corrupted sentinels','Open the supply cache and report back'],reward:{wood:1,stone:1,essence:1}};
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function resize(){
@@ -35,21 +38,28 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
   function reset(){
+    state.missionStep=0;
+    const missionSelect=$('gc2d-mission-select');
+    if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
     state.player={x:state.width*.5,y:state.height*.72,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0};
     state.sigils=[{x:state.width*.22,y:state.height*.3,found:false},{x:state.width*.78,y:state.height*.32,found:false},{x:state.width*.5,y:state.height*.16,found:false}];
     state.enemies=[{x:state.width*.72,y:state.height*.66,hp:65,maxHp:65,r:19,wind:0,cool:1.4,flash:0},{x:state.width*.3,y:state.height*.52,hp:38,maxHp:38,r:15,wind:0,cool:2.2,flash:0}];
     state.chest={x:state.width*.82,y:state.height*.78,opened:false};
     state.scout={x:state.width*.2,y:state.height*.3-100,spoken:false};
     state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;
-    state.message='Find the three realm sigils hidden around the frontier.';
+    state.message='Mission briefing: '+activeMission().brief;
     $('gc2d-completion').hidden=true;updateHud();
   }
   function updateHud(){
-    const p=state.player, found=state.sigils.filter(s=>s.found).length;
+    const p=state.player, found=state.sigils.filter(s=>s.found).length, mission=activeMission(), objectives=mission.objectives||[];
     $('gc2d-health-bar').style.width=(p.hp/p.maxHp*100)+'%';
     $('gc2d-health-value').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
     $('gc2d-sigil-count').textContent=found+' / 3';
-    $('gc2d-objective').textContent=found<3?'Find the three realm sigils':state.enemies.some(e=>e.hp>0)?'Defeat the corrupted sentinels':'Speak with the frontier scout';
+    $('gc2d-objective').textContent=objectives[Math.min(state.missionStep,objectives.length-1)]||'Report to command';
+    $('gc2d-mission-act').textContent=mission.act||'FIELD OPERATION';
+    $('gc2d-step-label').textContent='Objective '+Math.min(state.missionStep+1,4)+' of 4';
+    $('gc2d-mission-title').textContent=mission.title;
+    $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
     $('gc2d-status').textContent=state.message;
   }
   function roundedRect(x,y,w,h,r,color){
@@ -141,6 +151,7 @@
     state.cooldown=.42;state.player.attack=.32;
     const p=state.player;
     state.enemies.forEach(e=>{if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<94){e.hp=Math.max(0,e.hp-25);e.flash=.15;for(let i=0;i<7;i++)state.particles.push({x:e.x,y:e.y,life:.45,r:2+Math.random()*3,color:palette().accent});}});
+    if(state.missionStep===2&&state.enemies.every(e=>e.hp<=0))state.missionStep=3;
     state.message='Arcane burst released.';
     updateHud();
   }
@@ -148,13 +159,24 @@
     if(state.dialogue)return;
     const p=state.player;
     if(distance(p,state.scout)<58){
+      if(state.missionStep===0){state.missionStep=1;state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
+      else if(state.missionStep===4){completeMission();}
       state.dialogue=true;$('gc2d-dialogue-title').textContent='Scout Elowen';
-      $('gc2d-dialogue-text').textContent=state.sigils.every(s=>s.found)&&state.enemies.every(e=>e.hp<=0)?'The frontier is safe again. The sigils answer to the same ancient concordance mark. Our next journey must take us beyond this grove.':'The old ward-stones have gone dark. Recover the three realm sigils, then drive the corrupted sentinels away. I will keep watch while you explore.';
+      $('gc2d-dialogue-text').textContent=state.missionStep===0?'The field contact has shared the mission briefing. Begin your assignment and return when the objective is complete.':state.missionStep===4?'The assignment is complete. I will send your report to the military command.':'The mission is underway. Your journal records the current objective; return here when the field is secure.';
       $('gc2d-dialogue').hidden=false;state.scout.spoken=true;return;
     }
-    if(distance(p,state.chest)<55&&!state.chest.opened){state.chest.opened=true;state.player.hp=Math.min(100,state.player.hp+25);state.message='Supply cache opened. You recovered a field draught.';updateHud();return;}
+    if(distance(p,state.chest)<55&&!state.chest.opened){
+      if(state.missionStep<3){state.message='The supply cache is secured for now. Complete the current mission objective first.';updateHud();return;}
+      state.chest.opened=true;state.player.hp=Math.min(100,state.player.hp+25);state.missionStep=4;state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
+    }
     const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<32);
-    if(sigil){sigil.found=true;state.message='Realm sigil recovered.';updateHud();return;}
+    if(sigil){
+      if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
+      sigil.found=true;
+      if(state.sigils.every(s=>s.found)){state.missionStep=2;state.message=activeMission().objectives?.[2]||'Secure the area.';}
+      else state.message='Mission trace recovered ('+state.sigils.filter(x=>x.found).length+'/3).';
+      updateHud();return;
+    }
     state.message='Move closer to the scout, supply cache, or a glowing sigil.';updateHud();
   }
   function update(dt){
@@ -177,7 +199,23 @@
     }
     state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
     if(p.hp<=0){p.hp=100;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
-    if(state.sigils.every(s=>s.found)&&state.enemies.every(e=>e.hp<=0)&&distance(p,state.scout)<58&&!state.complete){state.complete=true;$('gc2d-completion').hidden=false;state.message='Expedition complete.';updateHud();}
+    if(state.missionStep===2&&state.enemies.every(e=>e.hp<=0)){state.missionStep=3;state.message=activeMission().objectives?.[3]||'Open the field cache.';updateHud();}
+  }
+  function completeMission(){
+    if(state.complete)return;
+    state.complete=true;
+    $('gc2d-completion-text').textContent=activeMission().reveal||'Your findings have been recorded for the Concordance.';
+    $('gc2d-completion').hidden=false;
+    state.message='Mission complete: '+activeMission().title;
+    updateHud();
+  }
+  function populateMissions(){
+    const select=$('gc2d-mission-select');
+    if(!select)return;
+    const list=missionsForRealm();
+    select.innerHTML=list.map(m=>'<option value="'+m.id+'">'+m.id.toUpperCase()+' · '+m.title+'</option>').join('');
+    if(!list.some(m=>m.id===state.missionId))state.missionId=list[0]?.id||'';
+    select.value=state.missionId;
   }
   function frame(now){
     const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;
@@ -188,6 +226,8 @@
     state.realm=realmMap.has(id)?id:'verdant';
     const select=$('gc2d-realm-select');if(select)select.value=state.realm;
     const realm=realmMap.get(state.realm)||fallback;
+    state.missionId=realm.missions?.[0]?.id||'';
+    populateMissions();
     reset();
     state.message='Entering '+realm.name+'. Recover the three sigils and protect the frontier.';
     updateHud();
@@ -201,6 +241,7 @@
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   window.addEventListener('blur',()=>state.keys.clear());
   $('gc2d-realm-select').addEventListener('change',e=>setRealm(e.target.value));
+  $('gc2d-mission-select').addEventListener('change',e=>{state.missionId=e.target.value;reset();state.message='Mission briefing: '+activeMission().brief;updateHud();});
   $('gc2d-dialogue-close').addEventListener('click',()=>{$('gc2d-dialogue').hidden=true;state.dialogue=false;});
   $('gc2d-restart').addEventListener('click',reset);
   $('gc2d-touch-attack').addEventListener('click',attack);
@@ -211,5 +252,5 @@
   });
   if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
   resize();setRealm('verdant');requestAnimationFrame(frame);
-  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,complete:state.complete});
+  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title});
 })();
