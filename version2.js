@@ -635,7 +635,10 @@
   window.gcV2GetServerBaseState=function(){return serverWorldState?{...serverWorldState,bases:[...(serverWorldState.bases||[])]}:null};
   window.gcV2ClaimBase=async function(tier,realmId){return await v2Request('/api/v2/world/base/claim',{tier:String(tier||''),realmId:String(realmId||'')})};
   window.gcV2UpgradeBase=async function(tier){return await v2Request('/api/v2/world/base/upgrade',{tier:String(tier||'')})};
-  window.gcV2CompleteAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||'')})};
+  window.gcV2IsAuthenticated=function(){return !!localStorage.getItem('gcSessionToken')};
+  window.gcV2StartAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/start',{missionId:String(missionId||'')})};
+  window.gcV2AdvanceAuthoredMission=async function(attemptId,event){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||'')})};
+  window.gcV2CompleteAuthoredMission=async function(missionId,attemptId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||''),attemptId:String(attemptId||'')})};
   window.gcV2CraftAuthoredItem=async function(recipeId){return await v2Request('/api/v2/world/craft',{recipeId:String(recipeId||'')})};
   window.gcV2GetPlayerVisual=function(){
     return {
