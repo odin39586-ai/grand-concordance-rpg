@@ -27,6 +27,9 @@ for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES
 const worker = readFileSync('worker/src/index.js', 'utf8');
 const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
 const schema = readFileSync('worker/schema.sql', 'utf8');
+const assetsIgnore = readFileSync('.assetsignore', 'utf8');
+assert.ok(assetsIgnore.split(/\\r?\\n/).includes('worker/'), 'Server-only Worker source must not be published as a static asset');
+assert.ok(assetsIgnore.split(/\\r?\\n/).includes('tests/'), 'Development tests must not be published as static assets');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_requests') && schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_attempts'), 'Account deletion schema tables must remain valid');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_progress') && schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_attempts'), 'Version 2 exam persistence schema is missing');
 assert.ok(v2.includes("v2Request('/api/v2/exam/start'") && v2.includes("v2Request('/api/v2/exam/submit'"), 'Client must use authenticated server-side examination endpoints');
