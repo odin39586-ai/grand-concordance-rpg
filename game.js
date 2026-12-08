@@ -73,7 +73,7 @@ window.gcV2UpdateLegacyCharacter=function(character){
  state.character.specialty=character.specialty||state.character.specialty;
  state.character.banner={...(character.banner||{})};
  state.character.appearance={banner:{...(character.banner||{})}};
- saveState();
+ saveState();renderAll();
 };
 function loadState(){try{const saved=JSON.parse(localStorage.getItem('grandConcordanceSave'));return saved?{...structuredClone(DEFAULT_STATE),...saved,character:{...DEFAULT_STATE.character,...saved.character},stats:{...DEFAULT_STATE.stats,...saved.stats},discovered:Array.isArray(saved.discovered)?saved.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(saved.completed)?saved.completed:[],accepted:Array.isArray(saved.accepted)?saved.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(saved.inventory)?saved.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(saved.activity)?saved.activity:[...DEFAULT_STATE.activity]}:structuredClone(DEFAULT_STATE)}catch(e){return structuredClone(DEFAULT_STATE)}}
 let cloudReady=false,cloudSaveTimer=null,cloudSaveBusy=false,cloudSaveAgain=false;
@@ -459,7 +459,19 @@ function initializeExpansion(){
 const oldRenderAll=renderAll;
 renderAll=function(){oldRenderAll();renderExpansion()};
 
-function renderAll(){renderDashboard();renderWorld();renderCareer();renderQuests();renderMagic();renderCombat();renderInventory()}renderAll();
+function updatePlayerBanner(){
+ const chip=document.getElementById('playerBannerChip');
+ if(!chip)return;
+ const banner=state.character.banner||state.character.appearance?.banner;
+ if(!state.character.name||!banner){chip.hidden=true;return}
+ const colors={Crimson:'#b53c42',Azure:'#3475bd',Emerald:'#39865d',Gold:'#c39a36',Violet:'#7754a5',Silver:'#aeb9c7',Obsidian:'#303641',Ivory:'#e6dfc9',Rose:'#c36e8d',Teal:'#328f91'};
+ const marks={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
+ chip.style.setProperty('--banner',colors[banner.color]||'#3475bd');
+ chip.querySelector('span').textContent=marks[banner.insignia]||'✦';
+ chip.querySelector('small').textContent=(banner.color||'Azure')+' · '+(banner.pattern||'Chevron');
+ chip.hidden=false;
+}
+function renderAll(){updatePlayerBanner();renderDashboard();renderWorld();renderCareer();renderQuests();renderMagic();renderCombat();renderInventory()}renderAll();
 
 
 /* VERSION 1 STAGES 6–8: campaign, achievements/events, equipment/economy */
