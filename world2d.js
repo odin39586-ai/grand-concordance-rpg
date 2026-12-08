@@ -238,6 +238,13 @@
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type:'action',action,value:String(value).slice(0,32)}))}catch{}}
   }
+  function sendCoopMission(type,value){
+    const socket=window.gcV2GetWorldRoomSocket?.();
+    if(socket?.readyState===1){
+      const payload=type==='mission_start'?{type,missionId:String(value||'')}:{type,event:String(value||'')};
+      try{socket.send(JSON.stringify(payload))}catch{}
+    }
+  }
   function branchKind(){
     const branch=String(window.gcV2GetPlayerVisual?.().branch||'').toLowerCase();
     if(branch.includes('terra'))return 'terrafort';
@@ -348,7 +355,9 @@
     const generation=++state.serverAttemptGeneration;
     state.serverStartPromise=window.gcV2StartAuthoredMission(activeMission().id).then(payload=>{
       if(generation!==state.serverAttemptGeneration)return null;
-      state.serverAttemptId=payload?.attempt?.id||null;updateHud();
+      state.serverAttemptId=payload?.attempt?.id||null;
+      if(state.serverAttemptId)sendCoopMission('mission_start',activeMission().id);
+      updateHud();
       return state.serverAttemptId;
     }).catch(error=>{state.serverSyncError=error.message||'Mission start failed';updateHud();return null});
     return state.serverStartPromise;
@@ -359,7 +368,9 @@
     state.serverQueue=state.serverQueue.then(async()=>{
       const attemptId=await state.serverStartPromise;
       if(!attemptId)return null;
-      return await window.gcV2AdvanceAuthoredMission(attemptId,event);
+      const result=await window.gcV2AdvanceAuthoredMission(attemptId,event);
+      sendCoopMission('mission_objective',event);
+      return result;
     }).catch(error=>{state.serverSyncError=error.message||'Objective sync failed';updateHud();return null});
     return state.serverQueue;
   }
@@ -394,9 +405,20 @@
   window.addEventListener('gc-v2-room-update',event=>{
     const message=event.detail?.message;
     const world=message?.world;
+    const mission=message?.mission||world?.mission;
+    if(mission?.id===activeMission().id){
+      state.missionStep=Math.min(4,Number(mission.stage)||0);
+      state.sigils.forEach((sigil,index)=>{sigil.found=index<Number(mission.collectCount||0)});
+      if(mission.completed){state.missionStep=4;state.chest.opened=true;}
+      updateHud();
+    }
     if(!world?.boss)return;
     const boss=state.enemies.find(enemy=>enemy.boss);
-    if(boss){boss.hp=Number(world.boss.hp)||0;boss.enraged=!!world.boss.enraged;if(world.boss.defeated){boss.hp=0;state.message='The allied commanders have defeated the shared realm guardian.';updateHud();}}
+    if(boss&&world.boss.missionId===activeMission().id){
+      boss.hp=Number(world.boss.hp)||0;
+      boss.enraged=!!world.boss.enraged;
+      if(world.boss.defeated){boss.hp=0;state.message='The allied commanders have defeated the shared realm guardian.';updateHud();}
+    }
   });
   function frame(now){
     const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;
