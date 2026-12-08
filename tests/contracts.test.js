@@ -238,3 +238,15 @@ test('realm relay challenges display realm-authored beacon names', async () => {
   const field = await read('world2d.js');
   for (const name of ['Crownwatch Beacon','Watchtower Lens','Forge Signal','Harbour Ward','Thunderstep Beacon','Lantern Signal','North Watchfire']) assert.ok(field.includes(name));
 });
+
+
+test('legacy weapons and armor migrate into the Version 2 equipment selector without discarding archived items', async () => {
+  const progression = await read('version2.js');
+  assert.match(progression, /function migrateLegacyEquipment\(\)/);
+  assert.match(progression, /category=\['Weapon','Armor','Tool'\]\.includes\(legacy\?\.type\)/);
+  assert.match(progression, /data\.equipment\.legacyItems\|\|\[\]/);
+  assert.match(progression, /legacy\?\.type\)\?legacy\.type:null/);
+  assert.match(progression, /data\.equipment\.legacyItems\|\|\[\]\)\.filter\(item=>item\.category===cat\)/);
+  assert.match(progression, /const legacyArchive=\(data\.legacyItems\|\|\[\]\)/);
+  assert.match(progression, /legacyMigrationVersion/);
+});
