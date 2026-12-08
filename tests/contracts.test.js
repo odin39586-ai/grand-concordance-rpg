@@ -243,6 +243,8 @@ test('realm relay challenges display realm-authored beacon names', async () => {
 test('legacy weapons and armor migrate into the Version 2 equipment selector without discarding archived items', async () => {
   const progression = await read('version2.js');
   assert.match(progression, /function migrateLegacyEquipment\(\)/);
+  assert.match(progression, /function syncLegacyInventoryFromSave\(\)/);
+  assert.match(progression, /if\(syncLegacyInventoryFromSave\(\)\)saveLegacyMigrationWithoutRender\(\)/);
   assert.match(progression, /category=\['Weapon','Armor','Tool'\]\.includes\(legacy\?\.type\)/);
   assert.match(progression, /data\.equipment\.legacyItems\|\|\[\]/);
   assert.match(progression, /legacy\?\.type\)\?legacy\.type:null/);
