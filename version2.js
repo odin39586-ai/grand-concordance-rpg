@@ -443,15 +443,17 @@
     };
     persist();
   };
+  window.gcV2HasCompletedFieldMission=function(){return data.progression.completedMissions.includes('field-trial-verdant-frontier')};
   window.gcV2CompleteFieldMission=function(){
     const id='field-trial-verdant-frontier',field=data.progression.fieldTrial;
-    if(!field?.npcMet||!field?.chestOpened||!field?.enemyDefeated||data.progression.completedMissions.includes(id))return;
+    if(!field?.npcMet||!field?.chestOpened||!field?.enemyDefeated||data.progression.completedMissions.includes(id))return false;
     data.progression.completedMissions.push(id);
     if(!data.progression.achievements.includes('Verdant Frontier Surveyor'))data.progression.achievements.push('Verdant Frontier Surveyor');
     data.progression.materials.wood+=3;
     data.progression.materials.stone+=2;
     data.progression.materials.essence+=1;
     persist();
+    return true;
   };
   window.addEventListener('gc-v2-save-loaded',()=>{data=load();ensureStarterGear();render();syncExamStatus()});
   window.gcV2ModuleLoaded=true;
