@@ -405,6 +405,7 @@
     data.academy.completed=[];
     tab='academy';
     if(typeof window.gcV2Save==='function')window.gcV2Save(data);
+    if(typeof window.assignBranchCommander==='function')window.assignBranchCommander();
     showSystems();
   };
   const previousShowView=window.showView;
