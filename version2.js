@@ -161,14 +161,14 @@
       const all=generateGear(species,cat);
       const available=all.filter(x=>data.progression.worldRank>=x.level||x.rarity==='Common');
       const equipped=selected[cat];
-      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div><h3>'+esc(equipped||'Not equipped')+'</h3><p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.slice(0,100).map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
+      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div><h3>'+esc(equipped||'Not equipped')+'</h3><p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
     }).join('');
     const power=calculatePower();
     return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div><div class="gc-v2-panel"><h3>Crafting bench</h3><p class="muted">Crafting recipes are generated per compatible equipment entry. Higher rarity requires more realm materials and refined essence.</p><p>Current crafting inventory: materials are tracked by the base game inventory; recipe consumption and server-authoritative grants are not yet connected.</p></div>';
   }
   function calculatePower(){
     const selected=data.equipment.selected||{};let p=10;
-    for(const cat of CATEGORIES){const id=selected[cat];if(!id)continue;const parts=id.split('-');const rarity=RARITIES.find(x=>x.name.toLowerCase()===parts[2]);if(rarity)p+=rarity.mult*10000}
+    for(const cat of CATEGORIES){const id=selected[cat];if(!id)continue;const rarity=RARITIES.find(x=>id.includes('-'+x.name.toLowerCase()+'-'));if(rarity)p+=rarity.mult*10000}
     const rank=Math.max(1,data.progression.worldRank);return Math.min(10_000_000_000_000,Math.round(p+rank*rank*2));
   }
   function renderMissions(){
@@ -214,6 +214,7 @@
     bindTab();
   }
   function bindTab(){
+    const root=$('gc-v2-content');
     $('v2-kind')?.addEventListener('change',e=>{const human=$('v2-human'),creature=$('v2-creature');human.disabled=e.target.value!=='Human';creature.disabled=e.target.value!=='Magical Creature'});
     if($('v2-kind')){$('v2-human').disabled=data.character.kind!=='Human';$('v2-creature').disabled=data.character.kind!=='Magical Creature'}
     $('v2-save-character')?.addEventListener('click',()=>{
@@ -252,11 +253,12 @@
     $('v2-event-join')?.addEventListener('click',()=>{data.events.joinedEvent=new Date().getFullYear()+'-'+(new Date().getMonth()+1);persist()});
   }
   function startQuiz(type){
-    if(type==='practice'&&data.corps.practiceAttempts>=3&&!data.corps.practicePassed)return;
+    if(type==='practice'&&data.corps.practiceAttempts>=3)return;
     if(type==='official'&&(!data.corps.practicePassed||data.corps.officialAttempts>=2||data.corps.officialPassed||data.corps.lockedOut))return;
     if(type==='academy'&&(data.academy.completed.length<10||data.academy.graduated))return;
     const items=questionSet(EXAM_QUESTIONS,type==='official'?10: type==='practice'?10:5);lastQuestions=items;
-    const area=$(type==='academy'?'v2-academy-exam-area':'v2-exam-area');
+    const areaId=type==='academy'?'v2-academy-exam-area':'v2-exam-area';
+    const area=$(areaId);
     area.innerHTML='<h4>'+(type==='academy'?'Academy graduation examination':type==='official'?'Vanguard Corps official examination':'Vanguard Corps practice examination')+'</h4>'+makeExamMarkup(items,type);
     area.querySelector('form').addEventListener('submit',e=>{
       e.preventDefault();const form=e.currentTarget;let score=0,incorrect=[];
@@ -270,13 +272,14 @@
         if(!data.corps.officialPassed&&data.corps.officialAttempts>=2)data.corps.lockedOut=true;
       }else{
         data.academy.examAttempts++;
-        if(percent>=80){data.academy.graduated=true;data.academy.approval=100;data.progression.worldRank=Math.max(2,data.progression.worldRank);data.progression.achievements.push('Academy Graduate')}
+        if(percent>=80){data.academy.graduated=true;data.academy.approval=100;data.progression.branchPromotion=1;data.progression.achievements.push('Academy Graduate')}
         else data.academy.approval=Math.max(0,data.academy.approval-10);
       }
       persist();
+      const updatedArea=$(areaId);
       const passed=type==='academy'?percent>=80:type==='official'?percent>=90:percent>=70;
-      area.innerHTML='<div class="gc-v2-result"><strong>'+percent+'%</strong><h4>'+(passed?'Assessment passed':'Assessment not passed')+'</h4><p>'+score+' of '+items.length+' correct. '+(type==='practice'?'Practice passing score: 70%.':type==='official'?'Official passing score: 90%.':'Academy passing score: 80%.')+'</p>'+(incorrect.length?'<details><summary>Review incorrect answers</summary>'+incorrect.map(q=>'<p><strong>'+esc(q.q)+'</strong><br>Correct answer: '+esc(q.a[q.c])+'<br>'+esc(q.why)+'</p>').join('')+'</details>':'')+'</div>';
-      if(type==='academy'&&passed)area.innerHTML+='<p class="gc-v2-note">Your commander approves your graduation. Your first branch promotion has been recorded in the Version 2 progression profile.</p>';
+      updatedArea.innerHTML='<div class="gc-v2-result"><strong>'+percent+'%</strong><h4>'+(passed?'Assessment passed':'Assessment not passed')+'</h4><p>'+score+' of '+items.length+' correct. '+(type==='practice'?'Practice passing score: 70%.':type==='official'?'Official passing score: 90%.':'Academy passing score: 80%.')+'</p>'+(incorrect.length?'<details><summary>Review incorrect answers</summary>'+incorrect.map(q=>'<p><strong>'+esc(q.q)+'</strong><br>Correct answer: '+esc(q.a[q.c])+'<br>'+esc(q.why)+'</p>').join('')+'</details>':'')+'</div>';
+      if(type==='academy'&&passed)updatedArea.innerHTML+='<p class="gc-v2-note">Your commander approves your graduation. Your first branch promotion has been recorded in the Version 2 progression profile.</p>';
     });
   }
   function addView(){
