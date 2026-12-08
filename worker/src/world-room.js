@@ -54,7 +54,7 @@ export class WorldRoom {
   getPlayers() {
     return this.state.getWebSockets().map(socket => {
       try {
-        const { lastMessageAt, ...player } = socket.deserializeAttachment() || {};
+        const { lastMessageAt, lastMoveAt, lastBossStrikeAt, lastEnemyStrikeAt, ...player } = socket.deserializeAttachment() || {};
         return player;
       } catch {
         return null;
@@ -96,7 +96,7 @@ export class WorldRoom {
       // Branch identity is supplied by the authenticated account save at ticket redemption.
       // Never accept client-reported branch changes for combat damage calculations.
       socket.serializeAttachment(player);
-      const { lastMessageAt, ...publicPlayer } = player;
+      const { lastMessageAt, lastMoveAt, lastBossStrikeAt, lastEnemyStrikeAt, ...publicPlayer } = player;
       socket.send(JSON.stringify({ type: "movement_authority", player: publicPlayer }));
       this.broadcast({ type: "player_state", player: publicPlayer }, socket);
       return;
