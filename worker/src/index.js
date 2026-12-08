@@ -606,6 +606,35 @@ export default {
     if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,resources,progress},200,headers);
     return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,resources,progress},200,headers);
    }
+   if (url.pathname === "/api/v2/world/season" && ["GET","POST"].includes(request.method)) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = request.method === "POST" ? await request.json().catch(()=>({})) : {};
+    const missionId = String(body?.missionId || "");
+    const nowDate = new Date(), month = nowDate.getUTCMonth(), year = nowDate.getUTCFullYear();
+    let season, seasonStart;
+    if (month === 11) { season = "winter"; seasonStart = Date.UTC(year,11,1); }
+    else if (month <= 1) { season = "winter"; seasonStart = Date.UTC(year-1,11,1); }
+    else if (month <= 4) { season = "spring"; seasonStart = Date.UTC(year,2,1); }
+    else if (month <= 7) { season = "summer"; seasonStart = Date.UTC(year,5,1); }
+    else { season = "autumn"; seasonStart = Date.UTC(year,8,1); }
+    const seasonKey = year + "-" + season;
+    if (request.method === "POST") {
+      if (!V2_WORLD_MISSIONS[missionId]) return json({error:"Unknown seasonal field mission."},400,headers);
+      if (String(body?.seasonKey || "") !== seasonKey) return json({error:"The seasonal campaign has changed. Refresh the event board and try again."},409,headers);
+      const completedAttempt = await env.DB.prepare("SELECT id FROM v2_mission_attempts WHERE user_id=? AND mission_id=? AND stage=5 AND completed_at>=? LIMIT 1").bind(user.id,missionId,seasonStart).first();
+      if (!completedAttempt) return json({error:"A server-verified mission completion in this season is required."},403,headers);
+    }
+    const completedRows = await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage=5 AND completed_at>=? AND completed_at IS NOT NULL").bind(user.id,seasonStart).all();
+    const missionIds = (completedRows.results || []).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id)).sort();
+    const claimId = "seasonal:" + seasonKey + ":banner-flourish";
+    let rewardUnlocked = !!(await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,claimId).first());
+    if (missionIds.length >= 3 && !rewardUnlocked) {
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,claimId,Date.now()).run();
+      rewardUnlocked = true;
+    }
+    return json({ok:true,seasonKey,missionIds,progress:Math.min(3,missionIds.length),rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+   }
    if (url.pathname === "/api/v2/world/craft" && request.method === "POST") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
