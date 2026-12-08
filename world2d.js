@@ -64,7 +64,7 @@
       ? [{x:state.width*.66,y:state.height*.49,hp:190,maxHp:190,r:27,wind:0,cool:1.5,flash:0,boss:true,enraged:false}]
       : [{x:state.width*.72,y:state.height*.66,hp:65,maxHp:65,r:19,wind:0,cool:1.4,flash:0},{x:state.width*.3,y:state.height*.52,hp:38,maxHp:38,r:15,wind:0,cool:2.2,flash:0}];
     state.chest={x:state.width*.82,y:state.height*.78,opened:false};
-    state.scout={x:state.width*.2,y:state.height*.3-100,spoken:false};
+    state.scout={x:state.width*.2,y:state.height*.3-170,spoken:false};
     state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
     state.message='Mission briefing: '+activeMission().brief;
     startServerMission(true);
