@@ -215,7 +215,7 @@
       aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
-    const skill=styles[kind];state.cooldown=skill.cooldown;state.player.attack=.32;
+    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},abilityPower=1+Number(effects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;
     state.enemies.forEach(e=>{
       if(e.hp<=0)return;
       const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
@@ -223,7 +223,7 @@
       if(d>skill.range)return;
       if(kind==='aerial'&&facing<.35)return;
       if(kind==='terrafort'&&d>skill.range*.78)return;
-      e.hp=Math.max(0,e.hp-(skill.damage+(e.boss?0:5)));e.flash=.15;
+      e.hp=Math.max(0,e.hp-Math.round((skill.damage+(e.boss?0:5))*abilityPower));e.flash=.15;
       if(kind==='naval'){e.x+=dx/(d||1)*22;e.y+=dy/(d||1)*22;}
       if(kind==='terrafort'){e.x+=dx/(d||1)*10;e.y+=dy/(d||1)*10;}
       for(let i=0;i<9;i++)state.particles.push({x:e.x,y:e.y,life:.5,r:2+Math.random()*4,color:branchColors()[1]});
@@ -236,18 +236,19 @@
   function interact(){
     if(state.dialogue)return;
     const p=state.player;
-    if(distance(p,state.scout)<58){
+    const reach=58+Number((window.gcV2GetSpecialtyEffects?.()||{}).interactionRange||0)*3;
+    if(distance(p,state.scout)<reach){
       if(state.missionStep===0){state.missionStep=1;state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
       else if(state.missionStep===4){completeMission();}
       state.dialogue=true;$('gc2d-dialogue-title').textContent='Scout Elowen';
       $('gc2d-dialogue-text').textContent=state.missionStep===0?'The field contact has shared the mission briefing. Begin your assignment and return when the objective is complete.':state.missionStep===4?'The assignment is complete. I will send your report to the military command.':'The mission is underway. Your journal records the current objective; return here when the field is secure.';
       $('gc2d-dialogue').hidden=false;state.scout.spoken=true;return;
     }
-    if(distance(p,state.chest)<55&&!state.chest.opened){
+    if(distance(p,state.chest)<reach&&!state.chest.opened){
       if(state.missionStep<3){state.message='The supply cache is secured for now. Complete the current mission objective first.';updateHud();return;}
       state.chest.opened=true;state.player.hp=Math.min(100,state.player.hp+25);state.missionStep=4;state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
     }
-    const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<32);
+    const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<Math.max(32,reach-20));
     if(sigil){
       if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
       sigil.found=true;
@@ -259,7 +260,8 @@
   }
   function update(dt){
     state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);
-    const p=state.player;p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
+    const p=state.player,effects=window.gcV2GetSpecialtyEffects?.()||{};
+    if(effects.healthRegen&&p.hp>0&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+Number(effects.healthRegen)*dt);p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
     let dx=0,dy=0;
     if(state.keys.has('KeyW')||state.keys.has('ArrowUp')||state.touch.has('up'))dy--;
     if(state.keys.has('KeyS')||state.keys.has('ArrowDown')||state.touch.has('down'))dy++;
@@ -272,7 +274,7 @@
     p.y=clamp(p.y+dy*p.speed*(running?1.45:1)*dt,55,state.height-22);
     for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
-      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const damage=e.boss?(e.enraged?23:18):13;p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
+      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const rawDamage=e.boss?(e.enraged?23:18):13,damage=rawDamage*(1-Number(effects.damageReduction||0));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
       else if(d>33){const speed=e.boss?(e.enraged?82:62):52;e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
       else if(e.cool<=0){e.wind=e.boss?(e.enraged ? 0.55 : 0.85):0.65;e.cool=e.boss?(e.enraged?1.35:1.8):2.1;state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
     }
