@@ -7,7 +7,7 @@
   let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
   let initialized = false, running = false, lastDamage = 0, abilityReadyAt = 0, jumpVelocity = 0, grounded = true;
   const keys = new Set();
-  let statusEl, interactionEl, dialogueEl, loadingEl, errorEl;
+  let statusEl, interactionEl, dialogueEl, completionEl, loadingEl, errorEl, completionShown=false;
   const say = message => { if (statusEl) statusEl.textContent = message; };
   const readProgress = () => {
     try {
@@ -20,7 +20,17 @@
     const progress={chestOpened,enemyDefeated,npcMet,playerHealth};
     try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch {}
     if(typeof window.gcV2SaveFieldProgress==='function')window.gcV2SaveFieldProgress(progress);
-    if(npcMet&&chestOpened&&enemyDefeated&&typeof window.gcV2CompleteFieldMission==='function')window.gcV2CompleteFieldMission();
+    if(npcMet&&chestOpened&&enemyDefeated&&!completionShown){
+      completionShown=true;
+      const firstClear=typeof window.gcV2CompleteFieldMission==='function'&&window.gcV2CompleteFieldMission();
+      if(completionEl){
+        $('gc3d-completion-title').textContent=firstClear?'Mission complete':'Replay complete';
+        $('gc3d-completion-summary').textContent='Scout Elowen confirms the supply route is secure and the frontier sentinel has been defeated. The Verdant Frontier field trial is complete.';
+        $('gc3d-completion-rewards').innerHTML=firstClear?'<span>+3 Wood</span><span>+2 Stone</span><span>+1 Essence</span>':'<span>First-clear rewards already claimed</span>';
+        $('gc3d-completion-progress').textContent=firstClear?'Mission record, achievement, and resources saved to your account.':'Your replay has been recorded locally; first-clear resources are not awarded again.';
+        completionEl.hidden=false;
+      }
+    }
   };
   const showDialogue = (title, message) => {
     $('gc3d-dialogue-title').textContent = title;
@@ -223,13 +233,14 @@
     window.addEventListener('keyup',e=>keys.delete(e.code));
     document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas)keys.clear();});
     $('gc3d-dialogue-close').addEventListener('click',hideDialogue);
+    $('gc3d-completion-close').addEventListener('click',()=>{completionEl.hidden=true});
     $('gc3d-reset').addEventListener('click',()=>resetField());
     $('gc3d-fullscreen').addEventListener('click',()=>{const stage=$('view-field3d').querySelector('.gc3d-stage');if(stage.requestFullscreen)stage.requestFullscreen();});
     $('gc3d-retry').addEventListener('click',()=>start());
     window.addEventListener('resize',()=>engine?.resize());
   }
   function resetField(){
-    chestOpened=false;enemyDefeated=false;npcMet=false;enemyHealth=100;playerHealth=100;
+    chestOpened=false;enemyDefeated=false;npcMet=false;enemyHealth=100;playerHealth=100;completionShown=false;if(completionEl)completionEl.hidden=true;
     if(enemy){enemy.setEnabled(true);enemy.position.set(-7,0,17);}
     if(player){player.position.set(0,0,-3);player.rotation.y=0;}
     if(window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=0;
@@ -262,7 +273,7 @@
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&initialized)engine?.resize();});
   }
   document.addEventListener('DOMContentLoaded',()=>{
-    statusEl=$('gc3d-status');interactionEl=$('gc3d-interaction');dialogueEl=$('gc3d-dialogue');loadingEl=$('gc3d-loading');errorEl=$('gc3d-error');
+    statusEl=$('gc3d-status');interactionEl=$('gc3d-interaction');dialogueEl=$('gc3d-dialogue');completionEl=$('gc3d-completion');loadingEl=$('gc3d-loading');errorEl=$('gc3d-error');
     watchNavigation();
   });
 })();
