@@ -221,7 +221,7 @@
     if(!localStorage.getItem('gcSessionToken'))return null;
     try{
       serverWorldState=await v2Request('/api/v2/world/state');
-      try{const seasonStatus=await v2Request('/api/v2/world/season');applyServerSeasonStatus(seasonStatus)}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
+      try{const seasonStatus=await v2Request('/api/v2/world/season');applyServerSeasonStatus(seasonStatus);persist()}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
       if(tab==='world'||tab==='equipment'||tab==='events')render();
       return serverWorldState;
