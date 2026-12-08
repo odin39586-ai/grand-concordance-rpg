@@ -132,10 +132,13 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect(page.locator('#v2-official')).toBeDisabled();
   await page.locator('[data-v2-tab="world"]').click();
   await expect(page.locator('.gc-v2-base-card')).toHaveCount(3);
+  await expect.poll(() => page.evaluate(() => window.gcV2GetServerBaseState()?.bases?.length)).toBe(0);
   await page.locator('[data-base="Easy"]').selectOption('0');
+  await expect.poll(() => page.evaluate(() => window.gcV2GetServerBaseState()?.bases?.length)).toBe(1);
   await expect(page.locator('.gc-v2-base-card').first()).toContainText('Command Hall');
   expect(await page.evaluate(() => window.gcV2GetBaseBonuses().facilityLevels)).toBe(1);
   await page.locator('[data-base-upgrade="Easy"]').click();
+  await expect.poll(() => page.evaluate(() => window.gcV2GetServerBaseState()?.bases?.[0]?.level)).toBe(2);
   await expect(page.locator('.gc-v2-base-card').first()).toContainText('Quartermaster Stores');
   expect(await page.evaluate(() => window.gcV2GetBaseBonuses().facilityLevels)).toBe(2);
   await page.locator('#mainNav [data-view="field2d"]').click();
