@@ -494,7 +494,7 @@
     if(state.serverStartPromise){
       queueServerObjective('report').then(async()=>{
         if(!state.serverAttemptId)throw new Error(state.serverSyncError||'No active server mission attempt.');
-        return await window.gcV2CompleteAuthoredMission(activeMission().id,state.serverAttemptId);
+        return await window.gcV2CompleteAuthoredMission(activeMission().id,state.serverAttemptId,window.gcV2GetActiveWorldRoomId?.()||'');
       }).then(result=>{window.gcV2RecordSeasonalMission?.(activeMission().id);state.message='Mission rewards recorded by the account server.';updateHud();window.gcV2RefreshServerWorldState?.()}).catch(error=>{state.message='Field mission complete; server reward pending: '+(error.message||'verification failed');updateHud()});
     }else {window.gcV2RecordSeasonalMission?.(activeMission().id);state.message='Field mission complete. Sign in to record server rewards.';}
     $('gc2d-completion-text').textContent=activeMission().reveal||'Your findings have been recorded for the Concordance.';
