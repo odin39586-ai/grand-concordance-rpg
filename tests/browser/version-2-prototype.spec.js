@@ -5,6 +5,8 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   const user = { id: 'test-version2-field-smoke', username, email: username + '@example.test', role: 'player', createdAt: '2026-01-01T00:00:00.000Z' };
   let cloudSave = null;
   let activeExamType = null;
+  let baseOutposts = [];
+  let baseResources = {wood:5,stone:5,essence:2};
   const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
   await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
     const request = route.request();
@@ -128,6 +130,14 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await page.locator('[data-v2-tab="corps"]').click();
   await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
   await expect(page.locator('#v2-official')).toBeDisabled();
+  await page.locator('[data-v2-tab="world"]').click();
+  await expect(page.locator('.gc-v2-base-card')).toHaveCount(3);
+  await page.locator('[data-base="Easy"]').selectOption('0');
+  await expect(page.locator('.gc-v2-base-card').first()).toContainText('Command Hall');
+  expect(await page.evaluate(() => window.gcV2GetBaseBonuses().facilityLevels)).toBe(1);
+  await page.locator('[data-base-upgrade="Easy"]').click();
+  await expect(page.locator('.gc-v2-base-card').first()).toContainText('Quartermaster Stores');
+  expect(await page.evaluate(() => window.gcV2GetBaseBonuses().facilityLevels)).toBe(2);
   await page.locator('#mainNav [data-view="field2d"]').click();
   await expect(page.locator('#view-field2d')).toHaveClass(/active/);
   await page.locator('#gc2d-realm-select').selectOption('pyra');
