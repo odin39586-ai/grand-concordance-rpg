@@ -5,6 +5,12 @@ export class WorldRoom {
   }
 
   async fetch(request) {
+    const requestUrl = new URL(request.url);
+    // This path is called only through the Worker-owned Durable Object binding;
+    // the public Worker exposes no route that forwards arbitrary reads here.
+    if (request.method === "GET" && requestUrl.pathname === "/internal/state") {
+      return new Response(JSON.stringify(await this.getWorldState()), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+    }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("WebSocket upgrade required.", { status: 426 });
     }
