@@ -142,3 +142,14 @@ This checklist records what has actually been implemented and what still require
 - [x] Align the strategic atlas realm labels with the authored seven-realm world registry.
 - [ ] Move base charters, facility upgrades and material deductions to authenticated server-owned transactions.
 - [ ] Add automated seasonal event schedules, event objectives, reward tracks and server-coordinated event sessions.
+
+
+## Server-owned mission, base and crafting milestone
+- [x] Persist mission attempts in D1 and validate ordered objective stages with timing gates.
+- [x] Require a completed server-tracked mission attempt before fixed rewards can be claimed.
+- [x] Add rank-gated server-owned base charters for Easy, Medium and Hard tiers.
+- [x] Add atomic server material deductions for base upgrades up to level 5.
+- [x] Add authenticated server-owned crafting for three fixed equipment recipes and persist ownership.
+- [x] Synchronize server resources, outposts and owned equipment into the Version 2 interface.
+- [ ] Replace client-submitted objective event names with server-simulated player/combat state and independently verified objectives; current ordered/timed events are not full anti-cheat.
+- [ ] Complete migration of legacy local materials and equipment into the server ledger without data loss.
