@@ -93,7 +93,7 @@
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
     academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[]},
-    progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[]},
+    progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
     events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null},
     loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
     lastUpdated:new Date().toISOString()
@@ -106,7 +106,7 @@
         corps:{...defaultV2().corps,...(main.version2?.corps||{})},
         academy:{...defaultV2().academy,...(main.version2?.academy||{})},
         equipment:{...defaultV2().equipment,...(main.version2?.equipment||{})},
-        progression:{...defaultV2().progression,...(main.version2?.progression||{}),baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})}},
+        progression:{...defaultV2().progression,...(main.version2?.progression||{}),baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})},fieldTrial:main.version2?.progression?.fieldTrial||null},
         events:{...defaultV2().events,...(main.version2?.events||{})}
       };
     }catch{return defaultV2()}
@@ -459,13 +459,26 @@
       return previousShowView(name);
     };
   }
+  window.gcV2GetFieldProgress=function(){return data.progression.fieldTrial?{...data.progression.fieldTrial}:null};
+  window.gcV2SaveFieldProgress=function(progress){
+    const p=progress||{};
+    data.progression.fieldTrial={
+      npcMet:!!p.npcMet,
+      chestOpened:!!p.chestOpened,
+      enemyDefeated:!!p.enemyDefeated,
+      playerHealth:Math.max(0,Math.min(100,Number.isFinite(Number(p.playerHealth))?Number(p.playerHealth):100))
+    };
+    persist();
+  };
   window.gcV2CompleteFieldMission=function(){
-    const id='field-trial-verdant-frontier';
-    if(!data.progression.completedMissions.includes(id)){
-      data.progression.completedMissions.push(id);
-      data.progression.achievements.push('Verdant Frontier Surveyor');
-      persist();
-    }
+    const id='field-trial-verdant-frontier',field=data.progression.fieldTrial;
+    if(!field?.npcMet||!field?.chestOpened||!field?.enemyDefeated||data.progression.completedMissions.includes(id))return;
+    data.progression.completedMissions.push(id);
+    if(!data.progression.achievements.includes('Verdant Frontier Surveyor'))data.progression.achievements.push('Verdant Frontier Surveyor');
+    data.progression.materials.wood+=3;
+    data.progression.materials.stone+=2;
+    data.progression.materials.essence+=1;
+    persist();
   };
   window.addEventListener('gc-v2-save-loaded',()=>{data=load();ensureStarterGear();render();syncExamStatus()});
   window.gcV2ModuleLoaded=true;
