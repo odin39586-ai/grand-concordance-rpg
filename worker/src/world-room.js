@@ -31,7 +31,7 @@ export class WorldRoom {
       lastMessageAt: 0
     };
     server.serializeAttachment(player);
-    server.send(JSON.stringify({ type: "welcome", player, players: this.getPlayers() }));
+    server.send(JSON.stringify({ type: "welcome", player, players: this.getPlayers().filter(item => item.playerId !== playerId) }));
     this.broadcast({ type: "player_joined", player }, server);
     return new Response(null, { status: 101, webSocket: client });
   }
