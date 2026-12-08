@@ -151,7 +151,7 @@ export class WorldRoom {
     if (message.type === "enemy_strike") {
       if (now - Number(player.lastEnemyStrikeAt || 0) < 420) return;
       const world = await this.getWorldState();
-      if (!world.mission?.id || world.mission.stage < 2 || world.mission.id.endsWith("-03") || world.mission.completed) return;
+      if (!world.mission?.id || world.mission.stage < 1 || world.mission.id.endsWith("-03") || world.mission.completed) return;
       const enemy = world.enemies.find(item=>item.id===String(message.enemyId||""));
       if (!enemy || enemy.defeated) return;
       if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075) return;
