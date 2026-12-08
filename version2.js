@@ -79,7 +79,7 @@
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
     academy:{completed:[],graduated:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[]},
-    progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,power:10,baseByTier:{Easy:null,Medium:null,Hard:null},achievements:[]},
+    progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[]},
     events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null},
     loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
     lastUpdated:new Date().toISOString()
@@ -92,7 +92,7 @@
         corps:{...defaultV2().corps,...(main.version2?.corps||{})},
         academy:{...defaultV2().academy,...(main.version2?.academy||{})},
         equipment:{...defaultV2().equipment,...(main.version2?.equipment||{})},
-        progression:{...defaultV2().progression,...(main.version2?.progression||{})},
+        progression:{...defaultV2().progression,...(main.version2?.progression||{}),baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})}},
         events:{...defaultV2().events,...(main.version2?.events||{})}
       };
     }catch{return defaultV2()}
@@ -131,7 +131,7 @@
   }
   function renderCharacter(){
     const c=data.character;
-    return '<div class="gc-v2-grid"><article class="gc-v2-panel"><div class="eyebrow">PLAYER IDENTITY</div><h3>Create your character</h3><p class="muted">This dedicated character workshop stores your Version 2 identity separately from your existing profile.</p><label>Character name<input id="v2-name" maxlength="24" value="'+esc(c.name)+'" placeholder="Enter a character name"></label><label>Character family<select id="v2-kind"><option '+(c.kind==='Human'?'selected':'')+'>Human</option><option '+(c.kind==='Magical Creature'?'selected':'')+'>Magical Creature</option></select></label><label>Human variant<select id="v2-human">'+HUMAN.map(x=>'<option '+(c.kind==='Human'&&c.variant===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Magical creature<select id="v2-creature">'+CREATURES.map(x=>'<option '+(c.kind==='Magical Creature'&&c.variant===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Specialty<select id="v2-specialty">'+SPECIALTIES.map(x=>'<option '+(c.specialty===x[0]?'selected':'')+'>'+x[0]+'</option>').join('')+'</select></label><div class="gc-v2-actions"><button class="button button-gold" id="v2-save-character" type="button">Save character</button></div></article><article class="gc-v2-panel"><div class="eyebrow">PERSONAL BANNER</div><h3>Your field standard</h3><p class="muted">The banner is designed to represent your character throughout the game.</p><div class="gc-v2-banner" id="v2-banner-preview" style="--banner:'+esc(BANNER_COLORS.find(x=>x[0]===c.banner.color)?.[1]||'#3475bd')+'"><span>'+esc(c.banner.insignia==='Dragon'?'♜':c.banner.insignia==='Star'?'✦':c.banner.insignia==='Crown'?'♛':c.banner.insignia==='Oak'?'❧':'✺')+'</span><small>'+esc(c.banner.pattern)+'</small></div><label>Banner color<select id="v2-banner-color">'+BANNER_COLORS.map(x=>'<option '+(c.banner.color===x[0]?'selected':'')+'>'+x[0]+'</option>').join('')+'</select></label><label>Insignia<select id="v2-banner-insignia">'+INSIGNIA.map(x=>'<option '+(c.banner.insignia===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Banner pattern<select id="v2-banner-pattern">'+PATTERNS.map(x=>'<option '+(c.banner.pattern===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><p class="gc-v2-note">The banner preview updates when you save your identity.</p></article></div><article class="gc-v2-panel gc-v2-summary"><div class="eyebrow">SPECIALTY PATHS</div><div class="gc-v2-specialties">'+SPECIALTIES.map(x=>'<div><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p></div>').join('')+'</div></article>';
+    return '<div class="gc-v2-grid"><article class="gc-v2-panel"><div class="eyebrow">PLAYER IDENTITY</div><h3>Create your character</h3><p class="muted">This dedicated character workshop stores your Version 2 identity separately from your existing profile.</p><label>Character name<input id="v2-name" maxlength="24" value="'+esc(c.name)+'" placeholder="Enter a character name"></label><label>Character family<select id="v2-kind"><option '+(c.kind==='Human'?'selected':'')+'>Human</option><option '+(c.kind==='Magical Creature'?'selected':'')+'>Magical Creature</option></select></label><label>Human variant<select id="v2-human">'+HUMAN.map(x=>'<option '+(c.kind==='Human'&&c.variant===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Magical creature<select id="v2-creature">'+CREATURES.map(x=>'<option '+(c.kind==='Magical Creature'&&c.variant===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Specialty<select id="v2-specialty">'+SPECIALTIES.map(x=>'<option '+(c.specialty===x[0]?'selected':'')+'>'+x[0]+'</option>').join('')+'</select></label><div class="gc-v2-actions"><button class="button button-gold" id="v2-save-character" type="button">Save character</button></div></article><article class="gc-v2-panel"><div class="eyebrow">PERSONAL BANNER</div><h3>Your field standard</h3><p class="muted">The banner is designed to represent your character throughout the game.</p><div class="gc-v2-banner" id="v2-banner-preview" style="--banner:'+esc(BANNER_COLORS.find(x=>x[0]===c.banner.color)?.[1]||'#3475bd')+'"><span>'+esc(c.banner.insignia==='Dragon'?'♜':c.banner.insignia==='Star'?'✦':c.banner.insignia==='Crown'?'♛':c.banner.insignia==='Oak'?'❧':'✺')+'</span><small>'+esc(c.banner.pattern)+'</small></div><label>Banner color<select id="v2-banner-color">'+BANNER_COLORS.map(x=>'<option '+(c.banner.color===x[0]?'selected':'')+'>'+x[0]+'</option>').join('')+'</select></label><label>Insignia<select id="v2-banner-insignia">'+INSIGNIA.map(x=>'<option '+(c.banner.insignia===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Banner pattern<select id="v2-banner-pattern">'+PATTERNS.map(x=>'<option '+(c.banner.pattern===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><p class="gc-v2-note">The banner preview updates when you save your identity.</p></article></div><article class="gc-v2-panel"><div class="eyebrow">COMPANION ROSTER</div><h3>Additional characters</h3><p class="muted">Your second character unlocks after completing all seven realms. Your third and final character unlocks at world rank 60. These companions share your branch and skip the academy.</p><div class="gc-v2-stats"><div><strong>'+data.progression.characters+'/3</strong><span>Characters unlocked</span></div><div><strong>'+data.progression.completedRealms.length+'/7</strong><span>Realms completed</span></div></div><div class="gc-v2-actions"><button class="button" id="v2-unlock-second" '+(data.progression.completedRealms.length<7||data.progression.characters>=2?'disabled':'')+'>Unlock second character</button><button class="button" id="v2-unlock-third" '+(data.progression.worldRank<60||data.progression.characters<2||data.progression.characters>=3?'disabled':'')+'>Unlock final character</button></div>'+(data.progression.companions||[]).map(x=>'<p><strong>'+esc(x.name)+'</strong> · '+esc(x.variant)+' · '+esc(x.job)+'</p>').join('')+'</article><article class="gc-v2-panel gc-v2-summary"><div class="eyebrow">SPECIALTY PATHS</div><div class="gc-v2-specialties">'+SPECIALTIES.map(x=>'<div><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p></div>').join('')+'</div></article>';
   }
   function renderCorps(){
     const x=data.corps;
@@ -185,13 +185,14 @@
   }
   function renderWorld(){
     const rank=data.progression.worldRank;
-    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>Seven Realms</h3><p class="muted">Realm access follows the world-rank gates. Your base charter permits one outpost in each difficulty tier.</p><div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=[1,6,21,26,31,41,51][i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=[1,6,21,26,31,41,51][i]?'Discovered':'Rank '+[1,6,21,26,31,41,51][i]+' required')+'</small></div>').join('')+'</div><h3>Outpost charters</h3><div class="gc-v2-grid">'+['Easy','Medium','Hard'].map((t,i)=>'<div class="gc-v2-panel"><strong>'+t+' territory</strong><p class="muted">One base permitted in this difficulty tier.</p><label>Choose realm<select data-base="'+t+'"><option value="">No base established</option>'+REALM_NAMES.map((r,j)=>'<option value="'+j+'" '+(data.progression.baseByTier[t]===j?'selected':'')+' '+(rank<[1,21,41][i]?'disabled':'')+'>'+esc(r)+'</option>').join('')+'</select></label><small>'+(data.progression.baseByTier[t]===null?'No outpost yet':'Outpost established in '+REALM_NAMES[data.progression.baseByTier[t]])+'</small></div>').join('')+'</div></div>';
+    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>Seven Realms</h3><p class="muted">Realm access follows the world-rank gates. Your base charter permits one outpost in each difficulty tier.</p><div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=[1,6,21,26,31,41,51][i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=[1,6,21,26,31,41,51][i]?'Discovered':'Rank '+[1,6,21,26,31,41,51][i]+' required')+'</small></div>').join('')+'</div><h3>Outpost charters</h3><div class="gc-v2-grid">'+['Easy','Medium','Hard'].map((t,i)=>'<div class="gc-v2-panel"><strong>'+t+' territory</strong><p class="muted">One base permitted in this difficulty tier.</p><label>Choose realm<select data-base="'+t+'"><option value="">No base established</option>'+REALM_NAMES.map((r,j)=>'<option value="'+j+'" '+(data.progression.baseByTier[t]===j?'selected':'')+' '+(rank<[1,21,41][i]?'disabled':'')+'>'+esc(r)+'</option>').join('')+'</select></label><small>'+(data.progression.baseByTier[t]===null?'No outpost yet':'Outpost established in '+REALM_NAMES[data.progression.baseByTier[t]])+'</small><button class="button" data-base-upgrade="'+t+'" '+(data.progression.baseByTier[t]===null||data.progression.baseLevels[t]>=5||data.progression.materials.wood<3||data.progression.materials.stone<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></div>').join('')+'</div></div>';
   }
   function renderEvents(){
     const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
     const seasonal=currentBackdrop();
     const eligible=data.progression.worldRank>=15;
-    const eventNames=['The Eclipse Convergence','The Verdant Awakening','The Shattered Comet','The Deepwater Omen','The Emberfall Siege','The Frostbound Hunt','The Celestial Accord','The Umbral Breach','The Waking Colossus','The Starforged Trial','The Tidal Reckoning','The Forgotten Crown'];\n    const eventSeed=monthKey.split('').reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7);\n    const eventName=eventNames[eventSeed%eventNames.length];
+    const eventNames=['The Eclipse Convergence','The Verdant Awakening','The Shattered Comet','The Deepwater Omen','The Emberfall Siege','The Frostbound Hunt','The Celestial Accord','The Umbral Breach','The Waking Colossus','The Starforged Trial','The Tidal Reckoning','The Forgotten Crown'];
+    const eventSeed=monthKey.split('').reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7);\n    const eventName=eventNames[eventSeed%eventNames.length];
     return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3><div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Planned players per event room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. This panel previews the schedule; automated asset swapping and reload-safe event orchestration remain to be integrated.</p><div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>Cooperative frontier event · Limited monthly appearance · Rank 15 minimum</p><button class="button button-gold" id="v2-event-join" '+(!eligible?'disabled':'')+'>'+(eligible?'Register interest':'Reach world rank 15 to unlock')+'</button><small id="v2-event-status">'+(data.events.joinedEvent===monthKey?'Interest registered for this month.':'Event coordination server integration pending.')+'</small></div><div class="gc-v2-event"><div class="eyebrow">SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>Seasonal reward ladder and limited missions are planned for this calendar period. The shop and timed reward track still require their production economy integration.</p></div></div>';
   }
   function renderAchievements(){
@@ -231,6 +232,8 @@
     const root=$('gc-v2-content');
     $('v2-kind')?.addEventListener('change',e=>{const human=$('v2-human'),creature=$('v2-creature');human.disabled=e.target.value!=='Human';creature.disabled=e.target.value!=='Magical Creature'});
     if($('v2-kind')){$('v2-human').disabled=data.character.kind!=='Human';$('v2-creature').disabled=data.character.kind!=='Magical Creature'}
+    $('v2-unlock-second')?.addEventListener('click',()=>unlockCompanion(2));
+    $('v2-unlock-third')?.addEventListener('click',()=>unlockCompanion(3));
     $('v2-save-character')?.addEventListener('click',()=>{
       const kind=$('v2-kind').value;data.character={...data.character,name:$('v2-name').value.trim(),kind,variant:kind==='Human'?$ ('v2-human').value:$('v2-creature').value,specialty:$('v2-specialty').value,banner:{color:$('v2-banner-color').value,insignia:$('v2-banner-insignia').value,pattern:$('v2-banner-pattern').value}};
       if(!data.character.name){alert('Enter a character name first.');return}persist();
@@ -258,13 +261,39 @@
       if(data.progression.worldRank<required)return;
       const m=MISSION_SEEDS[Number(id.split('-').pop())];
       const ok=confirm('MISSION BRIEFING\\n\\n'+m[0]+'\\n\\n'+m[1]+'\\n\\nPossible reward: '+m[2]+'\\n\\nThis is currently a briefing/progression prototype, not a playable 3D mission. Mark this test entry complete?');
-      if(ok){data.progression.completedMissions.push(id);persist()}
+      if(ok){
+        data.progression.completedMissions.push(id);
+        data.progression.materials.wood+=1+(Math.random()*3|0);
+        data.progression.materials.stone+=1+(Math.random()*2|0);
+        if(Math.random()<.35)data.progression.materials.essence++;
+        const realmIndex=Number(id.split('-')[1]);
+        const realmMissions=Array.from({length:20},(_,n)=>'realm-'+realmIndex+'-mission-'+n);
+        if(realmMissions.every(x=>data.progression.completedMissions.includes(x))&&!data.progression.completedRealms.includes(realmIndex)){
+          data.progression.completedRealms.push(realmIndex);
+          if(data.progression.completedRealms.length===7)data.progression.achievements.push('Seven Realms Complete');
+        }
+        persist();
+      }
     }));
+    root.querySelectorAll('[data-base-upgrade]').forEach(button=>button.addEventListener('click',()=>{const tier=button.dataset.baseUpgrade;if(data.progression.materials.wood<3||data.progression.materials.stone<2||data.progression.baseLevels[tier]>=5)return;data.progression.materials.wood-=3;data.progression.materials.stone-=2;data.progression.baseLevels[tier]++;persist()}));
     root.querySelectorAll('[data-base]').forEach(select=>select.addEventListener('change',()=>{
       data.progression.baseByTier[select.dataset.base]=select.value===''?null:Number(select.value);persist();
     }));
     $('v2-advance-rank')?.addEventListener('click',()=>{if(data.progression.worldRank<60){data.progression.worldRank++;persist()}});
     $('v2-event-join')?.addEventListener('click',()=>{data.events.joinedEvent=new Date().getFullYear()+'-'+(new Date().getMonth()+1);persist()});
+  }
+  function unlockCompanion(number){
+    const owned=new Set([data.character.variant,...(data.progression.companions||[]).map(x=>x.variant)]);
+    const options=[...HUMAN,...CREATURES].filter(x=>!owned.has(x));
+    if(!options.length)return;
+    const variant=prompt('Choose an unused character type:\n'+options.join(', '),options[0]);
+    if(!variant||!options.includes(variant))return;
+    const name=prompt('Name your companion:',number===2?'Second Companion':'Final Companion');
+    if(!name)return;
+    const jobs=['Vanguard','Pathfinder','Spellkeeper'];
+    data.progression.companions.push({slot:number,name:name.trim().slice(0,24),variant,job:jobs[number-2],level:1,equipment:{Armor:null,Weapon:null,Tool:null},moves:['Basic strike','Guard','Signature ability']});
+    data.progression.characters=data.progression.companions.length+1;
+    persist();
   }
   function startQuiz(type){
     if(type==='practice'&&data.corps.practiceAttempts>=3)return;
