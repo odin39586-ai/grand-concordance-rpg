@@ -311,3 +311,13 @@ test('legacy equipment migration reads the live Version 1 inventory as well as i
   assert.match(game, /gcV2GetLegacyInventory=\(\)=>structuredClone\(state\.inventory\|\|\[\]\)/);
   assert.match(progression, /window\.gcV2GetLegacyInventory\?\.\(\)/);
 });
+
+
+test('legacy migration restores archived inventory to the live Version 1 save before syncing Version 2', async () => {
+  const game = await read('game.js');
+  const progression = await read('version2.js');
+  assert.match(game, /gcV2RestoreLegacyInventory=function\(items\)/);
+  assert.match(game, /current\.push\(structuredClone\(item\)\)/);
+  assert.match(progression, /gcV2RestoreLegacyInventory\?\.\(data\.legacyItems\)/);
+  assert.match(progression, /gcV2RestoreLegacyInventory\?\.\(incoming\)/);
+});
