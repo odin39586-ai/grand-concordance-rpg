@@ -6,7 +6,7 @@
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
-  const worlds = window.GC_V2_WORLDS || [];
+  const worlds = window.GC_V2_WORLDS?.realms || [];
   const realmMap = new Map(worlds.map(realm => [realm.id, realm]));
   const fallback = {id:'verdant',name:'Verdant Reach',palette:{sky:'#172a2c',ground:'#536b48',foliage:'#526c45',canopy:'#38533d',rock:'#77796a',water:'#527d8a',path:'#a58d65',accent:'#d7b75e'}};
   const palettes = {
