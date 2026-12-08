@@ -71,9 +71,35 @@
   }
   function missionMechanic(){
     const index=Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId));
-    if(index===0)return {id:'resonance-sequence',name:'Resonance sequence',hint:'Recover the three seals in the numbered order. The archive only accepts the correct harmonic sequence.'};
-    if(index===1)return {id:'beacon-relay',name:'Signal-beacon relay',hint:'Activate both field beacons before collecting the realm traces. The route will remain unstable until both lights answer.'};
-    return {id:'guardian-trial',name:'Guardian trial',hint:'The realm guardian adapts at half vitality. Read its warning ring, evade the strike, and finish the trial.'};
+    const archetype=index===0
+      ? {id:'resonance-sequence',name:'Resonance sequence',hint:'Recover the three seals in the numbered order. The field only accepts the correct harmonic sequence.'}
+      : index===1
+        ? {id:'beacon-relay',name:'Signal-beacon relay',hint:'Activate both field beacons before collecting the realm traces. The route remains unstable until both lights answer.'}
+        : {id:'guardian-trial',name:'Guardian trial',hint:'The realm guardian adapts at half vitality. Read its warning ring, evade the strike, and finish the trial.'};
+    const authored={
+      'aether-01':['Harmonic Archive Cipher','The treaty vault has hidden its warning inside three ordered resonance seals. Recover them in the sequence shown by their markings.'],
+      'aether-02':['Crownwatch Courier Signal','Reignite both Crownwatch beacons to reveal the courier route, then recover the sealed dispatch before the oathbound patrol closes in.'],
+      'aether-03':['Seven-Emblem Tribunal','The buried tribunal judges every intruder. Read the seven-emblem chamber, survive the Chancellor’s changing attack rhythm, and break the false verdict.'],
+      'verdant-01':['Whisperleaf Trail','The forest repeats false paths. Follow the whisperleaf traces in their natural order and avoid the rootbound sentries guarding the living wound.'],
+      'verdant-02':['Watchtower Memory Lens','The watchtower projects a false battle. Restore both signal relays to stabilize its lens, then gather the scattered memory echoes.'],
+      'verdant-03':['Heartwood Rune Trial','Three heartwood runes protect the wounded tree. The Thornwake Guardian changes its rhythm when its vitality is halved.'],
+      'pyra-01':['Emberglass Vent Survey','Ashfall conceals unstable vents along the trade road. Trace the vent sequence, then withstand the cinderbound overseer’s heavy blows.'],
+      'pyra-02':['Master Forge Pattern','The silent forge responds to two signal relays. Restore the pattern route before the furnace cools beyond recovery.'],
+      'pyra-03':['Living-Fire Covenant','The Heartforge wards feed a sentient flame. Break the ordered seals and prepare for the Covenant’s faster second phase.'],
+      'tide-01':['Tideward Calibration','The harbour wardstones answer in a tide sequence. Recover the fragments and keep clear of the undertow currents.'],
+      'tide-02':['Reliquary Tide Script','The drowned tablets are scattered through the reliquary. Activate the paired sea-gates, then recover the erased chart-name.'],
+      'tide-03':['Leviathan False Beacon','The trench song is carried by a false beacon. Disable the paired signal relays before facing the Choir of the Deep.'],
+      'sky-01':['Thunderstep Conductor Chain','The storm beacons must be restored in sequence. Follow the focusing trail and avoid the crosswinds along the exposed ridge.'],
+      'sky-02':['Aurelion Raider Signal','Two lift-platform relays reveal the raider route. Reclaim their signal flags before the stormwing captain can regroup.'],
+      'sky-03':['Tempest Bastion Trial','Ground the conductors and read the Thunder Regent’s dive warnings. Its attack cadence accelerates when the storm core weakens.'],
+      'umbra-01':['Lanternless Observatory Trail','The lanterns have lost their flame. Follow the shadow marks in order and do not mistake the rift echoes for safe ground.'],
+      'umbra-02':['Hollow Observatory Mirrors','The observatory mirrors must answer together. Restore both relays to expose the hidden name in the shadow tablets.'],
+      'umbra-03':['Mirror Archivist Duel','The Mirror Archivist copies familiar attacks, then changes tempo at half vitality. Watch the warning ring rather than the reflection.'],
+      'frost-01':['Glacier Watchfire Sequence','The watchfires mark a safe route across the ice. Recover the three frozen traces in order and brace against sliding ground.'],
+      'frost-02':['Glacial Seal Relay','The glacial seals are linked to two watch beacons. Restore both signals before collecting the frozen fragments.'],
+      'frost-03':['Frostbound Guardian Trial','The guardian’s heavy strikes are slow but punishing. Evade the first warning ring and prepare for its faster enrage phase.']
+    }[state.missionId];
+    return authored?{...archetype,name:authored[0],hint:authored[1]}:archetype;
   }
   function realmBossStats(){
     const profiles={
