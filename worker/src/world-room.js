@@ -81,10 +81,15 @@ export class WorldRoom {
       const x = Number(message.x), y = Number(message.y);
       if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return;
       if (player.lastMoveAt) {
-        const elapsed = Math.min(1, Math.max(0, (now - player.lastMoveAt) / 1000));
+        const elapsed = Math.min(0.75, Math.max(0.04, (now - player.lastMoveAt) / 1000));
         const distance = Math.hypot(x - player.x, y - player.y);
-        // Allow normal sprinting across phone and desktop map sizes, but reject obvious position teleports.
-        if (distance > 0.42 * elapsed + 0.018) return;
+        // Conservative normalized speed envelope for the current field dimensions,
+        // including sprinting and small network jitter. This is a guardrail, not
+        // a substitute for fully server-simulated movement and collision.
+        if (distance > 0.25 * elapsed + 0.008) {
+          socket.send(JSON.stringify({ type: "movement_rejected", reason: "Movement exceeded the field speed limit." }));
+          return;
+        }
       }
       player.x = x;
       player.y = y;
@@ -143,7 +148,10 @@ export class WorldRoom {
       const boss = world.boss;
       if (!world.mission?.id?.endsWith("-03") || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated) return;
       const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
-      if (distance > 0.19) return;
+      if (distance > 0.13) {
+        socket.send(JSON.stringify({ type: "boss_strike_rejected", reason: "Move closer to the shared guardian before striking." }));
+        return;
+      }
       const branchDamage = { terrafort: 30, naval: 23, aerial: 21, vanguard: 26 };
       const damage = branchDamage[player.branch] || 20;
       boss.hp = Math.max(0, boss.hp - damage);
