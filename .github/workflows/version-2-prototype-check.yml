@@ -30,6 +30,7 @@ jobs:
           node --check world3d.js
           node --check version2.js
           node --check worker/src/index.js
+          node --check worker/src/world-room.js
           node --check worker/src/v2-exams.js
           node --check worker/src/v2-world.js
           node --check tests/browser/version-2-prototype.spec.js
