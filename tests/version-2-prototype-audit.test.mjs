@@ -4,14 +4,21 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync('index.html', 'utf8');
 const source = readFileSync('world3d.js', 'utf8');
+const source2d = readFileSync('world2d.js', 'utf8');
 const styles = readFileSync('styles.css', 'utf8');
 const worldContent = readFileSync('version2-content.js', 'utf8');
 
-for (const id of ['field3d', 'gc3d-canvas', 'gc3d-health-bar', 'gc3d-objective', 'gc3d-interaction', 'gc3d-dialogue', 'gc3d-completion', 'gc3d-error']) {
-  assert.ok(html.includes(id), `Missing Version 2 UI element: ${id}`);
+for (const id of ['field2d', 'gc2d-canvas', 'gc2d-health-bar', 'gc2d-objective', 'gc2d-sigil-count', 'gc2d-dialogue', 'gc2d-completion', 'gc2d-realm-select']) {
+  assert.ok(html.includes(id), `Missing Version 2 2D UI element: ${id}`);
 }
-assert.ok(html.includes('https://cdn.babylonjs.com/babylon.js'), 'Babylon.js CDN loader is missing');
-assert.ok(html.includes('world3d.js'), '3D prototype script is not included');
+assert.ok(html.includes('world2d.js'), '2D adventure script is not included');
+assert.equal(html.includes('https://cdn.babylonjs.com/babylon.js'), false, 'The 2D game entry must not load the 3D engine');
+assert.equal(html.includes('world3d.js'), false, 'The archived 3D prototype must not be loaded in the 2D game');
+assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes('getContext(\'2d\')'), '2D canvas game loop is missing');
+assert.ok(source2d.includes('function attack()') && source2d.includes('enemyWindupUntil')===false, '2D real-time combat implementation is missing');
+assert.ok(source2d.includes('data-move') && source2d.includes('gc2d-touch-attack'), 'Touch controls are missing');
+assert.ok(source2d.includes('function setRealm') && source2d.includes('palettes'), 'Seven-realm palette switching is missing');
+assert.ok(styles.includes('.gc2d-stage') && styles.includes('.gc2d-mobile-controls'), '2D field and mobile control styles are missing');
 assert.ok(source.includes('BABYLON.ArcRotateCamera'), 'Third-person camera is missing');
 assert.match(source, /lastHeal\s*=\s*0/, 'Healing specialty timer must be initialized before the render loop');
 assert.ok(source.includes('performance.now()-lastHeal>5000'), 'Healing specialty regeneration timer is missing');
@@ -98,8 +105,8 @@ assert.ok(v2.includes("data-exit-exam"), 'Examination exit control is missing');
 assert.ok(v2.includes("field-trial-verdant-frontier"), 'Playable field mission progression link is missing');
 console.log('Version 2 academy and branch qualification audit passed.');
 
-assert.ok(html.includes('version2-content.js'), 'Authored realm content must load before the 3D runtime');
-assert.ok(html.includes('gc3d-realm-select'), 'The 3D field must expose a seven-realm selector');
+assert.ok(html.includes('version2-content.js'), 'Authored realm content must load before the 2D runtime');
+assert.ok(html.includes('gc2d-realm-select'), 'The 2D field must expose a seven-realm selector');
 assert.ok(worldContent.includes('window.GC_V2_WORLDS'), 'Seven-realm world bible registry is missing');
 for (const id of ['aether','verdant','pyra','tide','sky','umbra','frost']) assert.ok(worldContent.includes("id:'"+id+"'"), 'Missing authored realm: '+id);
 assert.equal((worldContent.match(/id:'(?:aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]'/g)||[]).length,21,'Each realm must have three authored mission briefs');
