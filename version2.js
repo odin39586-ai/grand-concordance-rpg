@@ -88,6 +88,57 @@
     ['Realm stewardship','Working with local communities and protecting the Seven Realms.']
   ];
 
+  const ACADEMY_CURRICULA={
+    'Terrafort Legion':[
+      ['Shieldwall and formation','Hold ground, rotate defensive lines, and protect allies under pressure.'],
+      ['Fortifications and siegecraft','Read fortress layouts, fieldworks, and safe approaches to defended positions.'],
+      ['Ground reconnaissance','Map routes, elevation, cover, and risks before committing a unit.'],
+      ['Convoy and supply defence','Protect provisions, repair routes, and keep a force operational.'],
+      ['Terrafort combat doctrine','Coordinate infantry, cavalry, shields, and defensive magic.'],
+      ['Battlefield engineering','Build temporary crossings, barriers, and safe evacuation corridors.'],
+      ['Command under pressure','Issue clear orders, maintain reserves, and adapt formations.'],
+      ['Civilian protection','Secure shelters, evacuation paths, and essential services during conflict.'],
+      ['Specialist careers','Explore scout, engineer, quartermaster, healer, and field officer duties.'],
+      ['The Legion’s oath','Apply discipline, accountability, restraint, and service to the realm.']
+    ],
+    'Naval Defence':[
+      ['Maritime law and watch','Understand shipboard conduct, watch rotations, and rescue obligations.'],
+      ['Navigation and chart reading','Use charts, landmarks, and instruments to plan safe routes.'],
+      ['Tides, currents, and weather','Read changing sea conditions and prepare for dangerous crossings.'],
+      ['Fleet formations','Coordinate escorts, patrols, and vessel spacing in changing conditions.'],
+      ['Maritime rescue','Recover shipwreck survivors and protect civilian vessels.'],
+      ['Underwater hazards','Identify reefs, deep currents, pressure zones, and submerged threats.'],
+      ['Ship maintenance and stores','Keep hulls, sails, engines, and supplies ready for deployment.'],
+      ['Coastal and port defence','Protect harbours, trade routes, and shoreline communities.'],
+      ['Water magic discipline','Use water-based abilities safely without endangering friendly crews.'],
+      ['Fleet careers and stewardship','Learn navigator, deck officer, rescue diver, and harbour command duties.']
+    ],
+    'Aerial Defence':[
+      ['Flight discipline and safety','Maintain formation spacing, safe altitude, and clear flight procedures.'],
+      ['Weather and airspace','Read wind, cloud, storm, and visibility conditions before takeoff.'],
+      ['Aerial reconnaissance','Survey terrain from above and report verified observations.'],
+      ['Dragon and airship formations','Coordinate riders, airships, escorts, and ground support.'],
+      ['High-altitude survival','Manage exposure, equipment, stamina, and emergency descent.'],
+      ['Sky rescue operations','Recover stranded travellers and assist damaged craft.'],
+      ['Aerial tactics and evasion','Use altitude, visibility, and controlled manoeuvres responsibly.'],
+      ['Landing zones and extraction','Secure landing areas and plan safe extraction routes.'],
+      ['Signals and joint coordination','Communicate with ground and naval teams using shared signals.'],
+      ['The skyward oath','Balance courage with restraint, teamwork, and protection of the realms.']
+    ],
+    'Concordant Vanguard Corps':[
+      ['Joint-operations doctrine','Coordinate land, sea, and aerial teams under one mission objective.'],
+      ['Strategic intelligence','Assess sources, verify reports, and protect sensitive information.'],
+      ['Campaign history and lessons','Study historic operations without blindly repeating past tactics.'],
+      ['Mission design and contingencies','Build objectives, fallback plans, and clear success conditions.'],
+      ['Tactical decision-making','Choose proportionate responses as conditions change.'],
+      ['Interbranch coordination','Resolve conflicting priorities and maintain shared situational awareness.'],
+      ['Arcane threat analysis','Identify magical risks, countermeasures, and safe containment options.'],
+      ['Crisis negotiation','Use communication and de-escalation to protect lives.'],
+      ['Ethics and proportionality','Apply accountability, restraint, and civilian protection in complex operations.'],
+      ['Command simulation','Demonstrate leadership, resource allocation, and disciplined judgement.']
+    ]
+  };
+
   const defaultV2=()=>({
     version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Azure',insignia:'Dragon',pattern:'Chevron'}},
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
@@ -149,8 +200,12 @@
   function renderAcademy(){
     const a=data.academy;
     const academyNames={'Terrafort Legion':'Terrafort War College','Naval Defence':'Maritime Defence Academy','Aerial Defence':'Skyward Defence Academy','Concordant Vanguard Corps':'Vanguard Strategic Institute'};
+    const academyStyles={'Terrafort Legion':'Field drills, formations, fortification exercises, and practical command simulations.','Naval Defence':'Navigation labs, fleet exercises, maritime rescue drills, and coastal defence scenarios.','Aerial Defence':'Flight simulations, aerial reconnaissance, weather reading, and coordinated sky patrols.','Concordant Vanguard Corps':'Strategic simulations, intelligence analysis, joint operations, and ethical decision exercises.'};
     const academyTitle=academyNames[data.character.branch]||'Branch Academy';
-    return '<div class="gc-v2-panel"><div class="eyebrow">BRANCH ACADEMY</div><h3>'+(a.graduated?'Academy graduate':esc(academyTitle))+'</h3><p class="muted">Commander: '+esc(a.commander)+'. Complete the lessons before attempting graduation. Your commander’s temperament shapes their guidance and future relationship responses.</p><div class="gc-v2-approval"><div><strong>Commander approval</strong><span>'+a.approval+'%</span></div><div class="gc-v2-approval-track"><i style="width:'+a.approval+'%"></i></div></div><div class="gc-v2-stats"><div><strong>'+a.completed.length+'/10</strong><span>Lessons completed</span></div><div><strong>'+a.approval+'%</strong><span>Commander approval</span></div><div><strong>'+a.examAttempts+'</strong><span>Graduation attempts</span></div><div><strong>'+(a.graduated?'Graduated':'In training')+'</strong><span>Academy status</span></div></div><label>Commander temperament<select id="v2-commander-style">'+['Friendly','Balanced','Strict','Demanding'].map(x=>'<option '+(a.commanderStyle===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-v2-lessons">'+ACADEMY_LESSONS.map((x,i)=>'<label class="gc-v2-lesson"><input type="checkbox" data-lesson="'+i+'" '+(a.completed.includes(i)?'checked':'')+'><span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></span></label>').join('')+'</div><div class="gc-v2-actions"><button class="button button-gold" id="v2-academy-exam" '+(a.completed.length<10||a.graduated?'disabled':'')+'>Take graduation examination</button></div><div id="v2-academy-exam-area"></div><p class="gc-v2-note">Passing requires 80%. A failed attempt reduces commander approval by 10 percentage points. Passing grants your first branch promotion.</p></div>';
+    const teachingStyle=academyStyles[data.character.branch]||'Branch-specific instruction and field exercises.';
+    const lessons=ACADEMY_CURRICULA[data.character.branch]||ACADEMY_LESSONS;
+    const commanderGuidance={Friendly:'Your commander offers encouragement and additional guidance while expecting steady improvement.',Balanced:'Your commander gives measured feedback and expects you to learn from each result.',Strict:'Your commander expects disciplined preparation and a clear improvement plan.',Demanding:'Your commander expects exceptional preparation and will closely review your next performance.'};
+    return '<div class="gc-v2-panel"><div class="eyebrow">BRANCH ACADEMY</div><h3>'+(a.graduated?'Academy graduate':esc(academyTitle))+'</h3><p class="muted">Commander: '+esc(a.commander)+'. Complete the lessons before attempting graduation. Your commander’s temperament shapes their guidance and relationship responses.</p><p class="gc-v2-note"><strong>Teaching style:</strong> '+esc(teachingStyle)+'</p><div class="gc-v2-approval"><div><strong>Commander approval</strong><span>'+a.approval+'%</span></div><div class="gc-v2-approval-track"><i style="width:'+a.approval+'%"></i></div></div><div class="gc-v2-stats"><div><strong>'+a.completed.length+'/10</strong><span>Lessons completed</span></div><div><strong>'+a.approval+'%</strong><span>Commander approval</span></div><div><strong>'+a.examAttempts+'</strong><span>Graduation attempts</span></div><div><strong>'+(a.graduated?'Graduated':'In training')+'</strong><span>Academy status</span></div></div><p class="gc-v2-note"><strong>Commander style:</strong> '+esc(a.commanderStyle)+'. '+esc(commanderGuidance[a.commanderStyle]||commanderGuidance.Balanced)+'</p><div class="gc-v2-lessons">'+lessons.map((x,i)=>'<label class="gc-v2-lesson"><input type="checkbox" data-lesson="'+i+'" '+(a.completed.includes(i)?'checked':'')+'><span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></span></label>').join('')+'</div><div class="gc-v2-actions"><button class="button button-gold" id="v2-academy-exam" '+(a.completed.length<10||a.graduated?'disabled':'')+'>Take graduation examination</button></div><div id="v2-academy-exam-area"></div><p class="gc-v2-note">Passing requires 80%. A failed attempt reduces commander approval by 10 percentage points. Passing grants your first branch promotion.</p></div>';
   }
   function itemName(type,rarity,index,species){
     const a=['Dawn','Elder','Storm','Warden','Moon','Ember','Verdant','Astral','Runic','Oathbound','Frost','Shadow','Crown','Whisper','Sunfire','Deep'];
@@ -309,7 +364,6 @@
     $('v2-practice')?.addEventListener('click',()=>startQuiz('practice'));
     $('v2-official')?.addEventListener('click',()=>startQuiz('official'));
     $('v2-academy-exam')?.addEventListener('click',()=>startQuiz('academy'));
-    $('v2-commander-style')?.addEventListener('change',e=>{data.academy.commanderStyle=e.target.value;persist()});
     root.querySelectorAll('[data-lesson]').forEach(input=>input.addEventListener('change',()=>{
       const n=Number(input.dataset.lesson);data.academy.completed=input.checked?[...new Set([...data.academy.completed,n])]:data.academy.completed.filter(x=>x!==n);persist();
     }));
@@ -356,7 +410,7 @@
     const area=$(areaId);
     area.innerHTML='<p class="gc-v2-note">Preparing a secure examination…</p>';
     try{
-      const started=await v2Request('/api/v2/exam/start',{type,completedLessons:data.academy.completed});
+      const started=await v2Request('/api/v2/exam/start',{type,branch:data.character.branch,completedLessons:data.academy.completed});
       const items=Array.isArray(started.questions)?started.questions:[];
       if(!started.attemptId||!items.length)throw new Error('The examination service returned an invalid attempt.');
       if(window.__GC_V2_TEST_MODE__&&Array.isArray(started.testAnswers))window.gcV2TestAnswers=()=>started.testAnswers;
