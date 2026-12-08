@@ -1,0 +1,188 @@
+/* The Grand Concordance — 2D top-down adventure foundation.
+   Canvas renderer, keyboard/touch controls, realm palette switching, combat and interactions. */
+(() => {
+  'use strict';
+  const canvas = document.getElementById('gc2d-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const worlds = window.GC_V2_WORLDS || [];
+  const realmMap = new Map(worlds.map(realm => [realm.id, realm]));
+  const fallback = {id:'verdant',name:'Verdant Reach',palette:{sky:'#172a2c',ground:'#536b48',foliage:'#526c45',canopy:'#38533d',rock:'#77796a',water:'#527d8a',path:'#a58d65',accent:'#d7b75e'}};
+  const palettes = {
+    aether:{ground:'#8a8059',foliage:'#65754b',canopy:'#40533d',rock:'#77796a',water:'#527d8a',path:'#b49a6c',accent:'#f0d28a'},
+    verdant:{ground:'#536b48',foliage:'#526c45',canopy:'#294b39',rock:'#66715a',water:'#427b7c',path:'#a58d65',accent:'#d7b75e'},
+    pyra:{ground:'#65483c',foliage:'#76503a',canopy:'#422d2a',rock:'#66504b',water:'#8d5142',path:'#b47b55',accent:'#ff9b52'},
+    tide:{ground:'#54716d',foliage:'#527b70',canopy:'#315a57',rock:'#627b7e',water:'#347e98',path:'#b6a47a',accent:'#80d7d5'},
+    sky:{ground:'#718078',foliage:'#66806e',canopy:'#3e5d62',rock:'#87939a',water:'#6ba0b2',path:'#b8b7a0',accent:'#b9dfff'},
+    umbra:{ground:'#403f50',foliage:'#4e5361',canopy:'#292d40',rock:'#55566b',water:'#444d70',path:'#777184',accent:'#bd9be8'},
+    frost:{ground:'#9aa8a7',foliage:'#6d8883',canopy:'#46636a',rock:'#aab8bd',water:'#6b9caf',path:'#c8c9bb',accent:'#d7f1f5'}
+  };
+  const state = {
+    realm:'verdant', width:960, height:600, last:0, running:false,
+    player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
+    keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
+    scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
+    cooldown:0, time:0
+  };
+  const palette = () => palettes[state.realm] || palettes.verdant;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  function resize(){
+    const rect=canvas.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+    state.width=Math.max(320,rect.width); state.height=Math.max(380,rect.height);
+    canvas.width=Math.round(state.width*dpr); canvas.height=Math.round(state.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function reset(){
+    state.player={x:state.width*.5,y:state.height*.72,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0};
+    state.sigils=[{x:state.width*.22,y:state.height*.3,found:false},{x:state.width*.78,y:state.height*.32,found:false},{x:state.width*.5,y:state.height*.16,found:false}];
+    state.enemies=[{x:state.width*.72,y:state.height*.66,hp:65,maxHp:65,r:19,wind:0,cool:1.4,flash:0},{x:state.width*.3,y:state.height*.52,hp:38,maxHp:38,r:15,wind:0,cool:2.2,flash:0}];
+    state.chest={x:state.width*.82,y:state.height*.78,opened:false};
+    state.scout={x:state.width*.2,y:state.height*.3-52,spoken:false};
+    state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;
+    state.message='Find the three realm sigils hidden around the frontier.';
+    $('gc2d-completion').hidden=true;updateHud();
+  }
+  function updateHud(){
+    const p=state.player, found=state.sigils.filter(s=>s.found).length;
+    $('gc2d-health-bar').style.width=(p.hp/p.maxHp*100)+'%';
+    $('gc2d-health-value').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
+    $('gc2d-sigil-count').textContent=found+' / 3';
+    $('gc2d-objective').textContent=found<3?'Find the three realm sigils':state.enemies.some(e=>e.hp>0)?'Defeat the corrupted sentinels':'Speak with the frontier scout';
+    $('gc2d-status').textContent=state.message;
+  }
+  function roundedRect(x,y,w,h,r,color){
+    ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+  }
+  function drawTree(x,y,scale,p){
+    ctx.fillStyle='#171f1b55';ctx.beginPath();ctx.ellipse(x+5,y+12,19*scale,9*scale,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=p.rock;ctx.fillRect(x-4*scale,y-3*scale,8*scale,22*scale);
+    ctx.fillStyle=p.canopy;ctx.beginPath();ctx.arc(x,y-9*scale,20*scale,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=p.foliage;ctx.beginPath();ctx.arc(x-8*scale,y-14*scale,12*scale,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ffffff18';ctx.beginPath();ctx.arc(x-5*scale,y-20*scale,6*scale,0,Math.PI*2);ctx.fill();
+  }
+  function drawWorld(){
+    const p=palette(),w=state.width,h=state.height;
+    ctx.fillStyle=p.ground;ctx.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=42)for(let x=0;x<w;x+=42){
+      const n=Math.abs(Math.sin(x*12.9898+y*78.233))*0.12;
+      ctx.fillStyle='rgba(15,25,20,'+n+')';ctx.fillRect(x,y,40,40);
+    }
+    ctx.fillStyle=p.path;ctx.globalAlpha=.75;ctx.beginPath();ctx.moveTo(w*.45,h+20);ctx.bezierCurveTo(w*.37,h*.72,w*.63,h*.55,w*.48,h*.2);ctx.lineTo(w*.55,h*.2);ctx.bezierCurveTo(w*.7,h*.55,w*.43,h*.72,w*.54,h+20);ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle=p.water;ctx.beginPath();ctx.ellipse(w*.5,h*.12,w*.17,24,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#ffffff22';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(w*.5,h*.12,w*.13,12,0,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<28;i++){const x=(i*137+41)%(w-30)+15,y=(i*83+17)%(h-40)+20; if(Math.abs(x-w*.5)>w*.16||y>h*.25)drawTree(x,y,.72+(i%4)*.12,p);}
+    for(let i=0;i<7;i++){const x=(i*149+70)%(w-60)+30,y=(i*97+95)%(h-100)+50;ctx.fillStyle=p.rock;ctx.beginPath();ctx.ellipse(x,y,8+i%4*2,6+i%3*2,.3,0,Math.PI*2);ctx.fill();}
+    roundedRect(w*.43,h*.03,w*.14,35,8,'#111a25aa');
+    ctx.fillStyle='#f5e8c8';ctx.font='12px Inter, sans-serif';ctx.textAlign='center';ctx.fillText((realmMap.get(state.realm)||fallback).name,w*.5,h*.03+22);
+  }
+  function drawSigils(){
+    for(const s of state.sigils){if(s.found)continue;const pulse=1+Math.sin(state.time*3+s.x)*.12;
+      ctx.save();ctx.translate(s.x,s.y);ctx.scale(pulse,pulse);ctx.shadowBlur=22;ctx.shadowColor=palette().accent;ctx.fillStyle=palette().accent;
+      ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(10,0);ctx.lineTo(0,13);ctx.lineTo(-10,0);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#fff4cf';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+  }
+  function drawCharacter(x,y,color,accent,faceX,faceY,kind='player'){
+    ctx.fillStyle='#10182066';ctx.beginPath();ctx.ellipse(x,y+12,16,7,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=accent;ctx.beginPath();ctx.arc(x,y-3,8,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#f6e8cf';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+faceX*7,y+faceY*7);ctx.lineTo(x+faceX*13,y+faceY*13);ctx.stroke();
+    if(kind==='enemy'){ctx.fillStyle='#ffcfaa';ctx.fillRect(x-5,y-3,3,3);ctx.fillRect(x+3,y-3,3,3);}
+  }
+  function drawEnemy(e){
+    if(e.hp<=0)return;
+    const p=palette();ctx.save();
+    if(e.wind>0){ctx.strokeStyle='#ffbd72';ctx.lineWidth=3;ctx.globalAlpha=.45+Math.sin(state.time*18)*.35;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,Math.PI*2);ctx.stroke();}
+    drawCharacter(e.x,e.y,'#463d50','#b66b72',0,1,'enemy');
+    roundedRect(e.x-19,e.y-29,38,5,3,'#1c1820');roundedRect(e.x-19,e.y-29,38*e.hp/e.maxHp,5,3,'#d56f73');
+    ctx.restore();
+  }
+  function draw(){
+    drawWorld();drawSigils();
+    const s=state.scout;drawCharacter(s.x,s.y,'#496e78','#d6bd86',0,1);
+    ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('Scout Elowen',s.x,s.y-24);
+    if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
+    state.enemies.forEach(drawEnemy);
+    const p=state.player;drawCharacter(p.x,p.y,'#263e59',palette().accent,p.faceX,p.faceY);
+    if(p.attack>0){ctx.strokeStyle=palette().accent;ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
+    for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+    ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact',16,state.height-18);ctx.textAlign='right';ctx.fillText('SPACE  Arcane burst',state.width-16,state.height-18);
+  }
+  function attack(){
+    if(state.cooldown>0||state.dialogue||state.complete)return;
+    state.cooldown=.42;state.player.attack=.32;
+    const p=state.player;
+    state.enemies.forEach(e=>{if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<94){e.hp=Math.max(0,e.hp-25);e.flash=.15;for(let i=0;i<7;i++)state.particles.push({x:e.x,y:e.y,life:.45,r:2+Math.random()*3,color:palette().accent});}});
+    state.message='Arcane burst released.';
+    updateHud();
+  }
+  function interact(){
+    if(state.dialogue)return;
+    const p=state.player;
+    if(distance(p,state.scout)<58){
+      state.dialogue=true;$('gc2d-dialogue-title').textContent='Scout Elowen';
+      $('gc2d-dialogue-text').textContent=state.sigils.every(s=>s.found)&&state.enemies.every(e=>e.hp<=0)?'The frontier is safe again. The sigils answer to the same ancient concordance mark. Our next journey must take us beyond this grove.':'The old ward-stones have gone dark. Recover the three realm sigils, then drive the corrupted sentinels away. I will keep watch while you explore.';
+      $('gc2d-dialogue').hidden=false;state.scout.spoken=true;return;
+    }
+    if(distance(p,state.chest)<55&&!state.chest.opened){state.chest.opened=true;state.player.hp=Math.min(100,state.player.hp+25);state.message='Supply cache opened. You recovered a field draught.';updateHud();return;}
+    const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<32);
+    if(sigil){sigil.found=true;state.message='Realm sigil recovered.';updateHud();return;}
+    state.message='Move closer to the scout, supply cache, or a glowing sigil.';updateHud();
+  }
+  function update(dt){
+    state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);
+    const p=state.player;p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
+    let dx=0,dy=0;
+    if(state.keys.has('KeyW')||state.keys.has('ArrowUp')||state.touch.has('up'))dy--;
+    if(state.keys.has('KeyS')||state.keys.has('ArrowDown')||state.touch.has('down'))dy++;
+    if(state.keys.has('KeyA')||state.keys.has('ArrowLeft')||state.touch.has('left'))dx--;
+    if(state.keys.has('KeyD')||state.keys.has('ArrowRight')||state.touch.has('right'))dx++;
+    const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;p.faceX=dx;p.faceY=dy;}
+    const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
+    p.x=clamp(p.x+dx*p.speed*(running?1.45:1)*dt,22,state.width-22);
+    p.y=clamp(p.y+dy*p.speed*(running?1.45:1)*dt,55,state.height-22);
+    for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
+      const d=distance(e,p);
+      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){p.hp=Math.max(0,p.hp-13);p.invuln=.8;state.message='The sentinel struck you. Evade when its warning ring appears.';updateHud();}}
+      else if(d>33){e.x+=(p.x-e.x)/Math.max(d,1)*52*dt;e.y+=(p.y-e.y)/Math.max(d,1)*52*dt;}
+      else if(e.cool<=0){e.wind=.65;e.cool=2.1;state.message='Sentinel preparing a heavy strike — move away!';updateHud();}
+    }
+    state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
+    if(p.hp<=0){p.hp=100;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
+    if(state.sigils.every(s=>s.found)&&state.enemies.every(e=>e.hp<=0)&&distance(p,state.scout)<58&&!state.complete){state.complete=true;$('gc2d-completion').hidden=false;state.message='Expedition complete.';updateHud();}
+  }
+  function frame(now){
+    const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;
+    if(!state.dialogue&&!state.complete)update(dt);
+    draw();requestAnimationFrame(frame);
+  }
+  function setRealm(id){
+    state.realm=realmMap.has(id)?id:'verdant';
+    const select=$('gc2d-realm-select');if(select)select.value=state.realm;
+    const realm=realmMap.get(state.realm)||fallback;
+    state.message='Entering '+realm.name+'. Recover the three sigils and protect the frontier.';
+    reset();
+  }
+  window.addEventListener('keydown',e=>{
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+    state.keys.add(e.code);
+    if(e.code==='Space'&&!e.repeat)attack();
+    if(e.code==='KeyE'&&!e.repeat)interact();
+  });
+  window.addEventListener('keyup',e=>state.keys.delete(e.code));
+  window.addEventListener('blur',()=>state.keys.clear());
+  $('gc2d-realm-select').addEventListener('change',e=>setRealm(e.target.value));
+  $('gc2d-dialogue-close').addEventListener('click',()=>{$('gc2d-dialogue').hidden=true;state.dialogue=false;});
+  $('gc2d-restart').addEventListener('click',reset);
+  $('gc2d-touch-attack').addEventListener('click',attack);
+  document.querySelectorAll('[data-move]').forEach(button=>{
+    const direction=button.dataset.move;
+    button.addEventListener('pointerdown',e=>{e.preventDefault();state.touch.add(direction);button.setPointerCapture(e.pointerId);});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(type=>button.addEventListener(type,()=>state.touch.delete(direction)));
+  });
+  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
+  resize();setRealm('verdant');requestAnimationFrame(frame);
+  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,complete:state.complete});
+})();
