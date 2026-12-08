@@ -216,10 +216,21 @@
     const out=[];let index=0;
     for(const r of RARITIES)for(let i=0;i<r.count;i++){
       const stat=Math.round((index+1)*r.mult*3);
-      out.push({id:[species,category,r.name,index].join('-').toLowerCase().replace(/[^a-z0-9-]/g,''),name:itemName(category,r.name,i,species),species,category,rarity:r.name,color:r.color,level:Math.max(1,Math.ceil((index+1)/2)),power:stat,defense:category==='Armor'?stat:Math.floor(stat*.25),crafting:[{material:'wood',quantity:1+Math.floor(index/18)},{material:'stone',quantity:1+Math.floor(index/24)},{material:'essence',quantity:Math.max(0,RARITIES.indexOf(r)-1)}]});
+      out.push({id:[species,category,r.name,index].join('-').toLowerCase().replace(/[^a-z0-9-]/g,''),name:itemName(category,r.name,i,species),species,category,rarity:r.name,color:r.color,iconSeed:index+1,icon:category==='Armor'?'🛡️':category==='Weapon'?'⚔️':'🧭',level:Math.max(1,Math.ceil((index+1)/2)),power:stat,defense:category==='Armor'?stat:Math.floor(stat*.25),crafting:[{material:'wood',quantity:1+Math.floor(index/18)},{material:'stone',quantity:1+Math.floor(index/24)},{material:'essence',quantity:Math.max(0,RARITIES.indexOf(r)-1)}]});
       index++;
     }
     return out;
+  }
+  function gearIconMarkup(item){
+    if(!item)return '';
+    const seed=item.iconSeed||1,symbols=['✦','✧','◆','◈','✺','✥','✪','✵','✶','✹'];
+    const mark=symbols[(seed-1)%symbols.length];
+    const shape=item.category==='Armor'
+      ? '<path d="M32 5 52 14v17c0 12-8 22-20 28C20 53 12 43 12 31V14z"/>'
+      : item.category==='Weapon'
+        ? '<path d="m32 4 7 8-4 4 14 14-7 7-14-14-4 4-8-8zM28 29l7 7-14 14-7-7z"/>'
+        : '<circle cx="32" cy="30" r="22"/><path d="M32 11v38M13 30h38M32 21l7 9-7 9-7-9z"/>';
+    return '<span class="gc-v2-gear-icon" style="--gear-rarity:'+item.color+'"><svg viewBox="0 0 64 64" role="img" aria-label="'+esc(item.name)+' icon">'+shape+'<text x="32" y="36" text-anchor="middle">'+mark+'</text><text x="32" y="60" text-anchor="middle">'+String(seed).padStart(3,'0')+'</text></svg></span>';
   }
   function renderEquipment(){
     ensureStarterGear();
@@ -227,8 +238,9 @@
     const cards=CATEGORIES.map(cat=>{
       const all=generateGear(species,cat);
       const available=all.filter(x=>data.progression.worldRank>=x.level||x.rarity==='Common');
-      const equipped=selected[cat];
-      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div><h3>'+esc(equipped||'Not equipped')+'</h3><p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+(data.equipment.unlocked.includes(x.id)?' · Owned':' · Craft required')+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
+      const equipped=selected[cat],item=all.find(x=>x.id===equipped);
+      const details=item?'<div class="gc-v2-gear-detail">'+gearIconMarkup(item)+'<div><h3>'+esc(item.name)+'</h3><p>'+esc(item.rarity)+' · Level '+item.level+' · Power '+item.power+' · Defense '+item.defense+'</p><small>Recipe: '+item.crafting.map(x=>x.quantity+' '+x.material).join(' · ')+'</small></div></div>':'<h3>Not equipped</h3>';
+      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div>'+details+'<p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+(data.equipment.unlocked.includes(x.id)?' · Owned':' · Craft required')+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
     }).join('');
     const power=calculatePower();
     return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div><div class="gc-v2-panel"><h3>Crafting bench</h3><p class="muted">Crafting recipes are generated per compatible equipment entry. Higher rarity requires more realm materials and refined essence.</p><p>Current Version 2 materials are saved with your account. The Verdant Frontier field trial awards starter resources; secure server-side crafting validation and additional mission resource drops remain in development.</p></div>';
