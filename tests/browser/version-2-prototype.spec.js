@@ -77,6 +77,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   for (let i = 0; i < academyAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="' + academyAnswers[i] + '"]').check();
   await page.locator('#v2-academy-exam-area button[type="submit"]').click();
   await expect(page.locator('#v2-starter-equipment')).toBeVisible();
+  await expect(page.locator('#playerBannerChip')).toBeVisible();
   await page.locator('#v2-starter-equipment').click();
   await expect(page.locator('[data-gear="Armor"]')).toBeVisible();
 
@@ -102,6 +103,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   const savedV2 = await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2);
   expect(savedV2.character.name).toBe('Aster Vale');
   expect(savedV2.character.banner.color).toBe('Emerald');
+  await expect(page.locator('#playerBannerChip')).toContainText('Emerald');
   expect(savedV2.character.banner.insignia).toBe('Phoenix');
   await expect.poll(() => page.evaluate(() => window.gc3dPlayerVisual?.banner?.color)).toBe('Emerald');
   await page.locator('[data-v2-tab="equipment"]').click();
