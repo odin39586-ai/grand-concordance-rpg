@@ -367,6 +367,7 @@ export default {
       if (lessons.length!==10 || lessons.some(x=>!Number.isInteger(x)||x<0||x>9) || progress.academyGraduated) return json({error:"Complete all ten academy lessons before starting graduation."},403,headers);
     }
     const now=Date.now();
+    await env.DB.prepare("DELETE FROM v2_exam_attempts WHERE user_id=? AND submitted_at IS NULL AND expires_at<=?").bind(user.id,now).run();
     const active=await env.DB.prepare("SELECT id,questions_json,expires_at FROM v2_exam_attempts WHERE user_id=? AND exam_type=? AND submitted_at IS NULL AND expires_at>? ORDER BY created_at DESC LIMIT 1").bind(user.id,type,now).first();
     if (active) return json({ok:true,attemptId:active.id,questions:JSON.parse(active.questions_json),expiresAt:active.expires_at,progress},200,headers);
     const count=type==="official"?20:10;
