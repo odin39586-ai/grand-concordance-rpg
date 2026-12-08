@@ -106,17 +106,15 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect.poll(() => page.evaluate(() => window.gc3dPrototypeReady === true), { timeout: 20000 }).toBe(true);
   await page.evaluate(() => {
     window.gc3dPlayer.position.set(4,0,7);
-    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));
-    window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyE'}));
   });
+  await page.keyboard.press('e');
   await expect(page.locator('#gc3d-dialogue')).toBeVisible();
   await expect(page.locator('#gc3d-dialogue-title')).toHaveText('Scout Elowen');
   await page.locator('#gc3d-dialogue-close').click();
   await page.evaluate(() => {
     window.gc3dPlayer.position.set(8,0,20);
-    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));
-    window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyE'}));
   });
+  await page.keyboard.press('e');
   await expect(page.locator('#gc3d-dialogue')).toBeVisible();
   await expect(page.locator('#gc3d-dialogue-title')).toHaveText('Supply cache secured');
   const savedField = await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.progression.fieldTrial);
