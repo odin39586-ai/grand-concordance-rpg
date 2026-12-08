@@ -222,9 +222,11 @@
     return changed;
   }
   const legacyEquipmentMigrated=migrateLegacyEquipment();
+  if(legacyEquipmentMigrated)window.gcV2RestoreLegacyInventory?.(data.legacyItems);
   function syncLegacyInventoryFromSave(){
     let incoming=[];try{const live=window.gcV2GetLegacyInventory?.();if(Array.isArray(live)&&live.length)incoming=live;else{const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');incoming=Array.isArray(main.inventory)?main.inventory:[]}}catch{}
     if(!incoming.length)return false;
+    window.gcV2RestoreLegacyInventory?.(incoming);
     const previous=JSON.stringify(data.legacyItems||[]);data.legacyItems=incoming;
     const migrated=migrateLegacyEquipment();
     return migrated||previous!==JSON.stringify(incoming);
