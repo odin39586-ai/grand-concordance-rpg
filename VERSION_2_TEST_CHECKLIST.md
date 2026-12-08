@@ -11,7 +11,7 @@ This checklist records what has actually been implemented and what still require
 - [x] Existing Version 1 static audit test passed in the Version 2 GitHub Actions static-audit job.
 - [ ] Verify a real signed-in account can still cloud-save and restore after the Version 2 branch is merged.
 
-## 3D prototype slice
+## Archived 3D prototype reference (not part of the active game)
 - [x] Added a seven-realm authored world bible with distinct biome palettes, capitals, landmarks, faction threats, boss identities, and 21 mission briefs across a connected twelve-act campaign outline.
 - [x] Added a seven-realm selector to the 3D field; changing realms rebuilds the environment using the selected realm's sky, fog, terrain, vegetation, stone, water, trail, and accent palette.
 - [x] Added seasonal event concepts and four branch-specific military base room/facility plans to the shared world-content registry.
@@ -38,6 +38,20 @@ This checklist records what has actually been implemented and what still require
 - [ ] Replace primitive placeholder geometry with production-quality models, rigs, animation, materials, and sound.
 - [x] Added a save bridge for field-trial state and first-completion records into the existing `grandConcordanceSave` object.
 - [ ] Verify a real signed-in account can cloud-save and restore Version 2 character and field-trial progress across sessions/devices.
+
+## Active 2D adventure foundation
+- [x] Replaced the 3D field navigation entry with a 2D Adventure screen.
+- [x] Removed the Babylon.js CDN and 3D runtime from the active game page; the old 3D source remains archived only.
+- [x] Added a Canvas 2D top-down field with keyboard movement, sprinting, touch controls, and responsive HUD.
+- [x] Added seven realm palette identities and a realm selector.
+- [x] Added a scout interaction, supply cache, collectible realm sigils, enemy pursuit, telegraphed attacks, arcane burst, vitality, and expedition completion condition.
+- [x] Updated browser regression coverage and static audits for the 2D runtime.
+- [ ] Replace primitive Canvas shapes with production-quality authored character, creature, environment, and effects sprite sheets.
+- [ ] Build seven distinct explorable 2D realm maps with unique terrain, points of interest, NPCs, and traversal mechanics.
+- [ ] Turn the 21 authored mission briefs into fully playable multi-stage 2D quests with dialogue, boss phases, and unique objectives.
+- [ ] Add complete animation state machines, sound effects, accessibility controls, and controller support.
+- [ ] Verify combat, mission completion, and reward issuance through server-observed events before enabling authoritative rewards.
+- [ ] Implement and load-test real-time cooperative play for the 2D world.
 
 ## Server-side Version 2 progression foundations
 - [x] Added authenticated world-state read endpoint backed by dedicated D1 progression, resources, mission-claim, and owned-equipment tables.
@@ -89,3 +103,9 @@ This checklist records what has actually been implemented and what still require
 - [ ] Cloud save migration and rollback plan verified.
 - [ ] Production Worker and static assets deployed and health-checked.
 - [ ] Final game advertisement and live URL verified.
+
+
+## 2D pivot release note
+- Active game direction is now 2D top-down action RPG, per the user's decision on 2026-12-08.
+- The 3D prototype is not the active gameplay target and must not be presented as the current Version 2 direction.
+- The first 2D canvas field is a playable foundation only; all production-art, seven-map, complete mission, server-authority, multiplayer, and final release gates remain open.
