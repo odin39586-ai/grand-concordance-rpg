@@ -143,3 +143,12 @@ CREATE TABLE IF NOT EXISTS v2_mission_attempts (
   completed_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS v2_mission_attempts_user_idx ON v2_mission_attempts(user_id,mission_id,completed_at);
+
+CREATE TABLE IF NOT EXISTS v2_room_tickets (
+  ticket_id TEXT PRIMARY KEY,
+  room_id TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL,
+  consumed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS v2_room_tickets_expiry_idx ON v2_room_tickets(expires_at);
