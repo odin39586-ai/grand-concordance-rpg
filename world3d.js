@@ -210,6 +210,7 @@
   }
   function bindControls(){
     const canvas=$('gc3d-canvas');
+    interactionEl.addEventListener('click',interact);
     canvas.addEventListener('click',()=>{if(document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});
     window.addEventListener('keydown',e=>{
       if(!document.getElementById('view-field3d')?.classList.contains('active'))return;
