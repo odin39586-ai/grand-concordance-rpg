@@ -387,7 +387,7 @@
       loadingEl.hidden=true;say('The frontier is ready. Click the field to look around and begin exploring.');
     }catch(error){window.gc3dPrototypeReady=false;console.error('3D prototype initialization failed:',error);loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The 3D scene could not start: '+error.message;}
   }
-  window.addEventListener('gc-v2-character-updated',()=>{if(running&&scene&&player)rebuildPlayerAvatar()});
+  window.addEventListener('gc-v2-character-updated',()=>{if(scene&&player)rebuildPlayerAvatar()});
   function watchNavigation(){
     document.getElementById('mainNav')?.addEventListener('click',event=>{
       const button=event.target.closest('[data-view="field3d"]');
