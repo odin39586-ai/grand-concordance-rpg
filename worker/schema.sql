@@ -131,3 +131,15 @@ CREATE TABLE IF NOT EXISTS v2_base_outposts (
   PRIMARY KEY(user_id,tier)
 );
 CREATE INDEX IF NOT EXISTS v2_base_outposts_realm_idx ON v2_base_outposts(realm_id);
+
+CREATE TABLE IF NOT EXISTS v2_mission_attempts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mission_id TEXT NOT NULL,
+  stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 5),
+  collect_count INTEGER NOT NULL DEFAULT 0 CHECK(collect_count BETWEEN 0 AND 3),
+  started_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  completed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS v2_mission_attempts_user_idx ON v2_mission_attempts(user_id,mission_id,completed_at);
