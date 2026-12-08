@@ -631,6 +631,7 @@
     const tiers=['Easy','Medium','Hard'],total=serverWorldState? (serverWorldState.bases||[]).reduce((sum,b)=>sum+(Number(b.level)||1),0):tiers.reduce((sum,t)=>sum+(data.progression.baseByTier[t]===null?0:Number(data.progression.baseLevels[t])||1),0);
     return {maxHealth:total*4,abilityDamage:total*.015,damageReduction:Math.min(.12,total*.01),healthRegen:total>=4?.35:0,facilityLevels:total};
   };
+  window.gcV2RefreshServerWorldState=refreshServerWorldState;
   window.gcV2GetServerWorldState=async function(){serverWorldState=await v2Request('/api/v2/world/state');return serverWorldState};
   window.gcV2GetServerBaseState=function(){return serverWorldState?{...serverWorldState,bases:[...(serverWorldState.bases||[])]}:null};
   window.gcV2ClaimBase=async function(tier,realmId){return await v2Request('/api/v2/world/base/claim',{tier:String(tier||''),realmId:String(realmId||'')})};
