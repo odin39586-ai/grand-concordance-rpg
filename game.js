@@ -772,10 +772,10 @@ gcEnsureState=function(){
 let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcUiSoundListenerInstalled=false;
 let gcMusicTimer=null,gcMusicTrackKey=null,gcMusicStep=0;
 const GC_BRANCH_MUSIC={
- terrafort:{pad:[196,246.94,293.66],melody:[392,440,587.33,523.25,440,392,329.63,392],wave:'triangle',tempo:2300,ambience:0.018},
- naval:{pad:[146.83,220,293.66],melody:[293.66,349.23,440,392,349.23,293.66,261.63,293.66],wave:'sine',tempo:2550,ambience:0.016},
- aerial:{pad:[174.61,261.63,349.23],melody:[523.25,587.33,698.46,783.99,698.46,587.33,523.25,440],wave:'sine',tempo:2050,ambience:0.015},
- vanguard:{pad:[130.81,196,261.63,329.63],melody:[392,493.88,587.33,659.25,587.33,493.88,440,392],wave:'triangle',tempo:1900,ambience:0.019}
+ terrafort:{pad:[196,246.94,293.66],melody:[392,440,587.33,523.25,440,392,329.63,392],wave:'triangle',tempo:2300,ambience:0.040},
+ naval:{pad:[146.83,220,293.66],melody:[293.66,349.23,440,392,349.23,293.66,261.63,293.66],wave:'sine',tempo:2550,ambience:0.036},
+ aerial:{pad:[174.61,261.63,349.23],melody:[523.25,587.33,698.46,783.99,698.46,587.33,523.25,440],wave:'sine',tempo:2050,ambience:0.034},
+ vanguard:{pad:[130.81,196,261.63,329.63],melody:[392,493.88,587.33,659.25,587.33,493.88,440,392],wave:'triangle',tempo:1900,ambience:0.042}
 };
 function gcCurrentMusicBranch(){return state.character?.branchId||'terrafort'}
 function gcScheduleMusicNote(frequency,duration=1.8,volume=.12,wave='sine'){
@@ -802,13 +802,13 @@ function gcStartAmbientAudio(){
  track.pad.forEach((frequency,index)=>{
   const osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain();
   osc.type=index===0?'sine':'triangle';osc.frequency.value=frequency;osc.detune.value=(index-1)*3;
-  gain.gain.value=index===0?.25:.09;osc.connect(gain);gain.connect(gcAmbientGain);osc.start();gcAmbientOscillators.push(osc);
+  gain.gain.value=index===0?.30:.12;osc.connect(gain);gain.connect(gcAmbientGain);osc.start();gcAmbientOscillators.push(osc);
  });
  const playNext=()=>{
   if(!state.presentation?.sound||gcMusicTrackKey!==branchId)return;
   const note=track.melody[gcMusicStep%track.melody.length];
-  gcScheduleMusicNote(note,2.15,.10,track.wave);
-  if(gcMusicStep%4===0)gcScheduleMusicNote(track.pad[(gcMusicStep/4|0)%track.pad.length]*2,.9,.035,'sine');
+  gcScheduleMusicNote(note,2.15,.16,track.wave);
+  if(gcMusicStep%4===0)gcScheduleMusicNote(track.pad[(gcMusicStep/4|0)%track.pad.length]*2,.9,.055,'sine');
   gcMusicStep++;
  };
  playNext();gcMusicTimer=setInterval(playNext,track.tempo);
