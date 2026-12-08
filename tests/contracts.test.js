@@ -71,3 +71,11 @@ test('four branch-specific commander SVGs are present and wired into the field r
     assert.match(field, new RegExp(branch + ":'assets/sprites/commander-" + branch + "\\.svg'"));
   }
 });
+
+test('all 21 mission layouts use the same deterministic realm/mission offset in solo and co-op', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  assert.match(field, /\(\(\(realmIndex\*3\+index\)%7\)-3\)\*\.012/);
+  assert.match(room, /\(\(\(realmIndex \* 3 \+ missionIndex\) % 7\) - 3\) \* 0\.012/);
+  assert.match(room, /world\.mission\.stage < 2 \|\| world\.mission\.id\.endsWith\("-03"\)/);
+});
