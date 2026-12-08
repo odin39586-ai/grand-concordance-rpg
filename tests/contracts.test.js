@@ -250,3 +250,17 @@ test('legacy weapons and armor migrate into the Version 2 equipment selector wit
   assert.match(progression, /const legacyArchive=\(data\.legacyItems\|\|\[\]\)/);
   assert.match(progression, /legacyMigrationVersion/);
 });
+
+
+test('completed but unclaimed mission rewards can be recovered safely after reconnect', async () => {
+  const worker = await read('worker/src/index.js');
+  const progression = await read('version2.js');
+  assert.match(worker, /api\/v2\/world\/mission\/recover/);
+  assert.match(worker, /LEFT JOIN v2_mission_claims c ON c\.user_id=a\.user_id AND c\.mission_id=a\.mission_id/);
+  assert.match(worker, /a\.stage=5 AND a\.completed_at IS NOT NULL AND c\.mission_id IS NULL/);
+  assert.match(progression, /gcV2RecoverPendingMissionReward=async function/);
+  assert.match(progression, /gcV2LastWorldRoomId/);
+  assert.match(progression, /window\.gcV2CompleteAuthoredMission\(attempt\.missionId,attempt\.id,roomId\)/);
+  assert.match(progression, /if\(!preserveRecovery\)localStorage\.removeItem\('gcV2LastWorldRoomId'\)/);
+  assert.match(progression, /gcV2LeaveWorldRoom\(true\)/);
+});
