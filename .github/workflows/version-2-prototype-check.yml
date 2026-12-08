@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: version-2-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   static-audit:
     runs-on: ubuntu-latest
