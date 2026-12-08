@@ -563,6 +563,13 @@ export default {
     if(!result?.meta?.changes)return json({error:"This objective was already recorded or the attempt changed."},409,headers);
     return json({ok:true,attempt:{id:attemptId,missionId:attempt.mission_id,stage,collect_count:collectCount,completed_at:completedAt}},200,headers);
    }
+   if (url.pathname === "/api/v2/world/mission/recover" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const attempt = await env.DB.prepare("SELECT a.id,a.mission_id,a.completed_at FROM v2_mission_attempts a LEFT JOIN v2_mission_claims c ON c.user_id=a.user_id AND c.mission_id=a.mission_id WHERE a.user_id=? AND a.stage=5 AND a.completed_at IS NOT NULL AND c.mission_id IS NULL ORDER BY a.completed_at DESC LIMIT 1").bind(user.id).first();
+    if (!attempt || !V2_WORLD_MISSIONS[attempt.mission_id]) return json({ok:true,attempt:null},200,headers);
+    return json({ok:true,attempt:{id:attempt.id,missionId:attempt.mission_id,completedAt:attempt.completed_at}},200,headers);
+   }
    if (url.pathname === "/api/v2/world/mission/complete" && request.method === "POST") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
