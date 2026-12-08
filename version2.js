@@ -174,7 +174,7 @@
     version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Blue',insignia:'Dragon',pattern:'Chevron'}},
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
     academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
-    equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{}},
+    equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},
     progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
     events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null,seasonMissionIds:[],seasonRewardKeys:[],legacyMigrationVersion:0},
     loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
@@ -192,7 +192,7 @@
         character:{...defaultV2().character,name:legacy.name||defaultV2().character.name,kind:isCreature?'Magical Creature':'Human',variant:legacyVariant,specialty:legacy.specialty||defaultV2().character.specialty,branch:legacy.branch||'Unassigned',...savedCharacter,banner:{...defaultV2().character.banner,...(legacy.banner||legacy.appearance?.banner||{}),...(savedCharacter.banner||{})}},
         corps:{...defaultV2().corps,...(main.version2?.corps||{})},
         academy:{...defaultV2().academy,...(main.version2?.academy||{})},
-        equipment:{...defaultV2().equipment,...(main.version2?.equipment||{}),selected:{...defaultV2().equipment.selected,...(main.version2?.equipment?.selected||{})},upgrades:{...(main.version2?.equipment?.upgrades||{})}},
+        equipment:{...defaultV2().equipment,...(main.version2?.equipment||{}),selected:{...defaultV2().equipment.selected,...(main.version2?.equipment?.selected||{})},upgrades:{...(main.version2?.equipment?.upgrades||{})},legacyItems:Array.isArray(main.version2?.equipment?.legacyItems)?main.version2.equipment.legacyItems:[]},
         progression:{...defaultV2().progression,...(main.version2?.progression||{}),baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})},fieldTrial:main.version2?.progression?.fieldTrial||null},
         events:{
           ...defaultV2().events,
@@ -206,6 +206,22 @@
     }catch{return defaultV2()}
   }
   let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null;
+  function migrateLegacyEquipment(){
+    const mapped=data.equipment.legacyItems||[],known=new Set(mapped.map(item=>item.id));let changed=false;
+    (data.legacyItems||[]).forEach((legacy,index)=>{
+      const category=['Weapon','Armor','Tool'].includes(legacy?.type)?legacy.type:null;if(!category)return;
+      const name=String(legacy.name||'Legacy '+category),slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      const id='legacy-'+category.toLowerCase()+'-'+index+'-'+slug;if(known.has(id))return;
+      const rawRarity=String(legacy.rarity||'Common'),rarityName=rawRarity==='Uncommon'?'Rare':(RARITIES.some(item=>item.name===rawRarity)?rawRarity:'Common');
+      const rarity=RARITIES.find(item=>item.name===rarityName)||RARITIES[0],rarityIndex=RARITIES.indexOf(rarity);
+      mapped.push({id,name,species:data.character.variant||'Hybrid',category,rarity:rarity.name,color:rarity.color,iconSeed:index+1,icon:legacy.icon||'✦',level:1,power:5+rarityIndex*4,defense:category==='Armor'?5+rarityIndex*4:0,crafting:[],legacy:true,description:String(legacy.desc||'Preserved from the earlier equipment inventory.')});
+      if(!data.equipment.unlocked.includes(id))data.equipment.unlocked.push(id);known.add(id);changed=true;
+    });
+    data.equipment.legacyItems=mapped;
+    if(changed)data.events.legacyMigrationVersion=Math.max(1,Number(data.events.legacyMigrationVersion)||0);
+    return changed;
+  }
+  const legacyEquipmentMigrated=migrateLegacyEquipment();
   function persist(){
     data.lastUpdated=new Date().toISOString();
     try{
@@ -217,6 +233,7 @@
     const status=$('gc-v2-save-status');if(status)status.textContent='Saved · '+new Date().toLocaleTimeString();
     render();
   }
+  if(legacyEquipmentMigrated)persist();
   async function refreshServerWorldState(){
     if(!localStorage.getItem('gcSessionToken'))return null;
     try{
@@ -289,7 +306,7 @@
     ensureStarterGear();
     const species=data.character.variant||'Hybrid',selected=data.equipment.selected;
     const cards=CATEGORIES.map(cat=>{
-      const all=generateGear(species,cat);
+      const all=[...(data.equipment.legacyItems||[]).filter(item=>item.category===cat),...generateGear(species,cat)];
       const available=all.filter(x=>data.progression.worldRank>=x.level||x.rarity==='Common');
       let equipped=selected[cat],item=all.find(x=>x.id===equipped);
       if(!item&&all.length){item=all[0];equipped=item.id;data.equipment.selected[cat]=item.id;if(!data.equipment.unlocked.includes(item.id))data.equipment.unlocked.push(item.id);}
@@ -303,7 +320,9 @@
     const power=calculatePower();
     const ledger=serverWorldState?.resources||{wood:0,stone:0,essence:0},owned=serverWorldState?.equipment||[];
     const serverCraft='<div class="gc-v2-panel gc-v2-server-crafting"><div class="eyebrow">SECURE ACCOUNT INVENTORY</div><h3>Server-owned crafting</h3><p class="muted">These three recipes are validated against your authenticated account ledger. Owned items are recorded by the Worker, not just in this browser.</p><p class="gc-v2-note">Server materials · Wood '+ledger.wood+' · Stone '+ledger.stone+' · Essence '+ledger.essence+'</p><div class="gc-v2-grid">'+SERVER_RECIPES.map(recipe=>'<article class="gc-v2-panel"><strong>'+esc(recipe.name)+'</strong><p class="muted">'+esc(recipe.slot)+' · Power '+recipe.power+'</p><small>Cost: '+recipe.wood+' wood · '+recipe.stone+' stone · '+recipe.essence+' essence</small><button class="button" data-server-craft="'+recipe.id+'" '+(recipe.wood>ledger.wood||recipe.stone>ledger.stone||recipe.essence>ledger.essence?'disabled':'')+'>Craft on server</button></article>').join('')+'</div><p class="gc-v2-note">Server-owned items: '+(owned.length?owned.map(item=>esc(SERVER_RECIPES.find(x=>x.id===item.recipe_id)?.name||item.recipe_id)).join(' · '):'No server-crafted equipment yet')+'</p></div>';
-    return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div>'+serverCraft+'<div class="gc-v2-panel"><h3>Legacy equipment catalogue preview</h3><p class="muted">The generated catalogue remains a local preview. Only items shown in the secure account inventory above are currently recorded as server-owned equipment.</p></div>';
+    const legacyArchive=(data.legacyItems||[]).filter(item=>!['Weapon','Armor','Tool'].includes(item?.type));
+    const legacyArchiveMarkup=legacyArchive.length?'<div class="gc-v2-panel"><h3>Preserved legacy inventory</h3><p class="muted">Earlier consumables and collectibles are safely retained. They will become usable when the corresponding Version 2 item systems are implemented.</p><ul>'+legacyArchive.map(item=>'<li>'+esc(item.name||'Legacy item')+' · '+esc(item.type||'Item')+'</li>').join('')+'</ul></div>':'';
+    return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div>'+serverCraft+legacyArchiveMarkup+'<div class="gc-v2-panel"><h3>Legacy equipment catalogue preview</h3><p class="muted">The generated catalogue remains a local preview. Only items shown in the secure account inventory above are currently recorded as server-owned equipment.</p></div>';
   }
   function ensureStarterGear(){
     const species=data.character.variant||'Hybrid';
@@ -317,6 +336,8 @@
     const selected=data.equipment.selected||{};let p=10;
     for(const cat of CATEGORIES){
       const id=selected[cat];if(!id)continue;
+      const legacy=(data.equipment.legacyItems||[]).find(item=>item.id===id);
+      if(legacy){p+=Math.max(0,Number(legacy.power)||0)*100*(1+(data.equipment.upgrades?.[id]||0)*.15);continue;}
       const rarity=RARITIES.find(x=>id.includes('-'+x.name.toLowerCase()+'-'));
       const match=id.match(/-([0-9]+)$/),itemIndex=match?Number(match[1])+1:1;
       if(rarity)p+=Math.pow(itemIndex,4)*rarity.mult*2000*(1+(data.equipment.upgrades?.[id]||0)*.15);
