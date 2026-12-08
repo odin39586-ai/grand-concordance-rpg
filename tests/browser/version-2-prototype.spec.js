@@ -27,6 +27,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
   });
 
+  page.on('pageerror', error => console.log('BROWSER PAGE ERROR:', error.message));
   await page.goto('/');
   await expect(page.locator('#gc-auth')).toBeVisible();
   await page.locator('#gc-username').fill(username);
@@ -53,6 +54,8 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect(page.locator('#gc3d-canvas')).toBeVisible();
   await expect(page.locator('#gc3d-objective')).toBeVisible();
   await expect(page.locator('.gc3d-controls')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.gcV2ModuleLoaded === true), { timeout: 10000 }).toBe(true);
+  await expect(page.locator('#mainNav [data-view="v2systems"]')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
   await expect(page.getByRole('heading', { name: 'The Concordance Expansion' })).toBeVisible();
