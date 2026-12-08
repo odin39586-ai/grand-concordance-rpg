@@ -61,7 +61,7 @@ This checklist records what has actually been implemented and what still require
 - [x] Added a server-owned 21-mission allowlist with rank gates, fixed XP/material rewards, and idempotent claim records; clients cannot choose reward amounts.
 - [x] Added server-owned crafting recipes with atomic material sufficiency checks and server-recorded equipment ownership.
 - [x] Added browser API bridge functions for reading server world state, claiming an authored mission reward, and crafting an authored item.
-- [ ] Connect actual mission objective/combat events to server-verified mission attempts; the current claim endpoint records a whitelisted claim but does not yet prove that the player completed the 3D objectives.
+- [ ] Connect actual mission objective/combat events to server-verified mission attempts; the current claim endpoint records a whitelisted claim but does not yet prove that the player completed the 2D objectives.
 - [ ] Reconcile server-owned world progression with existing save migration and make all gameplay rewards use the server ledger exclusively.
 
 ## Full roadmap
@@ -72,7 +72,7 @@ This checklist records what has actually been implemented and what still require
 - [x] Vanguard Corps removed from ordinary branch selection; separate practice/official exam flow with attempt limits.
 - [x] Branch academy onboarding gate, ten lessons, 80% graduation threshold, commander approval, and temperament-based penalties.
 - [x] Six rarity tiers and generated 120-item armor, weapon, and tool catalogues per character type; starter gear and material-cost crafting prototype.
-- [x] 60-rank tier model, 140 realm-specific mission briefing entries, and one playable 3D field trial.
+- [x] 60-rank tier model, 140 realm-specific mission briefing entries, and one earlier 3D prototype field trial (archived, not active).
 - [x] Companion unlock rules, seven-realm completion tracking, and three-tier base slots with upgrades.
 - [x] Four branch backdrops and seasonal backdrop themes.
 
@@ -82,8 +82,8 @@ This checklist records what has actually been implemented and what still require
 - [ ] Server-authoritative combat simulation, objective event validation, anti-replay/anti-cheat, and economy abuse testing.
 - [ ] Real-time multiplayer session transport, authoritative world snapshots, interpolation, reconnect/recovery, party management, and cross-region load testing.
 - [ ] Server-authoritative validation for exams, progression, crafting, rewards, and equipment ownership.
-- [ ] Full production-quality 3D character/creature rigs, animation, environment art, sound, and optimization.
-- [ ] Complete authored 3D missions (140–280), unique NPC dialogue, exploration, combat AI, chests, and replay rewards.
+- [ ] Full production-quality 2D character/creature sprite sheets, frame animation, environment art, sound, and optimization.
+- [ ] Complete authored 2D missions (140–280), unique NPC dialogue, exploration mechanics, combat AI, boss encounters, and replay rewards.
 - [ ] Fully playable second/third characters with unique jobs, movesets, gear, and character-level progression.
 - [ ] Complete base storage, resource production, crafting stations, decorations, and companion management.
 - [ ] Monthly event automation, holiday shop/reward ladder, and Durable Objects-based real-time cooperative rooms for up to ten players.
