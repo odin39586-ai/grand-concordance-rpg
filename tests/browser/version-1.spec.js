@@ -297,6 +297,9 @@ test('Vanguard Corps qualification disappears after two failed official attempts
 test('branch academy applies commander-specific feedback and restores approval after graduation', async ({ page }) => {
   await mockAccountService(page, 'academy-commander-feedback');
   await createCharacterAndBranch(page, { name: 'Aster', kind: 'Human', branch: 'terrafort' });
+  await page.locator('#gc-commander-continue').click();
+  await page.locator('#gc-tutorial-no').click();
+  await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
   await expect(page.getByRole('heading', { name: 'Terrafort War College' })).toBeVisible();
   for (let i = 0; i < 10; i++) await page.locator('[data-lesson="' + i + '"]').check();
   await page.locator('#v2-academy-exam').click();
