@@ -27,7 +27,7 @@
         $('gc3d-completion-title').textContent=firstClear?'Mission complete':'Replay complete';
         $('gc3d-completion-summary').textContent='Scout Elowen confirms the supply route is secure and the frontier sentinel has been defeated. The Verdant Frontier field trial is complete.';
         $('gc3d-completion-rewards').innerHTML=firstClear?'<span>+3 Wood</span><span>+2 Stone</span><span>+1 Essence</span>':'<span>First-clear rewards already claimed</span>';
-        $('gc3d-completion-progress').textContent=firstClear?'Mission record, achievement, and resources saved to your account.':'Your replay has been recorded locally; first-clear resources are not awarded again.';
+        $('gc3d-completion-progress').textContent=firstClear?'Mission record, achievement, and resources added to your profile. Online sync follows your account connection.':'Replay progress saved to your profile; first-clear resources are not awarded again.';
         completionEl.hidden=false;
       }
     }
