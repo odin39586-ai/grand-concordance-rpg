@@ -5,6 +5,7 @@ const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
 
 async function mockAccountService(page, username, role = 'player', staffUsers = []) {
   let cloudSave = null;
+  await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; });
   const worldRooms = [];
   const email = username + '@example.test';
   const user = { id: 'test-' + username, username, email, role, createdAt: '2026-01-01T00:00:00.000Z' };
@@ -93,6 +94,20 @@ async function finishWelcomeAndTutorial(page) {
   await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
   await page.locator('#gc-tutorial-no').click();
   await expect(page.locator('#gc-tutorial-choice')).toHaveCount(0);
+  // New branch selections must complete the Version 2 academy before other areas unlock.
+  await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
+  await expect(page.locator('#v2-academy-exam')).toBeDisabled();
+  for (let i = 0; i < 10; i++) await page.locator('[data-lesson="' + i + '"]').check();
+  await expect(page.locator('#v2-academy-exam')).toBeEnabled();
+  await page.locator('#v2-academy-exam').click();
+  const answers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < answers.length; i++) await page.locator('input[name="q' + i + '"][value="' + answers[i] + '"]').check();
+  await page.locator('#v2-academy-exam-area button[type="submit"]').click();
+  await expect(page.locator('#v2-starter-equipment')).toBeVisible();
+  await page.locator('#v2-starter-equipment').click();
+  await expect(page.locator('[data-gear="Armor"]')).toBeVisible();
+  await page.evaluate(() => showView('dashboard'));
+  await expect(page.locator('#view-dashboard')).toHaveClass(/active/);
 }
 
 test('human account can enter the game, study, complete an event, use the shop, and view profile data', async ({ page }) => {
