@@ -411,6 +411,7 @@
     if(typeof window.assignBranchCommander==='function')window.assignBranchCommander();
     const commander=typeof window.gcV2GetCommander==='function'?window.gcV2GetCommander():null;
     if(commander){data.academy.commander=commander.name||'Assigned Commander';const p=(commander.personality||'').toLowerCase();data.academy.commanderStyle=p.includes('compassion')||p.includes('patient')?'Friendly':p.includes('disciplined')||p.includes('direct')?'Strict':p.includes('exacting')||p.includes('demanding')?'Demanding':'Balanced';}
+    persist();
     showSystems();
   };
   const previousShowView=window.showView;
