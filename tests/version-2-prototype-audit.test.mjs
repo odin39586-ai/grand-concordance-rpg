@@ -25,6 +25,7 @@ assert.ok(source2d.includes('function completeMission') && source2d.includes('st
 assert.ok(source2d.includes("$('gc2d-mission-steps').innerHTML") && source2d.includes("mission.objectives"), 'Live authored quest journal is missing');
 assert.ok(styles.includes('.gc2d-mission-journal') && styles.includes('.gc2d-mission-journal li.current'), 'Quest journal progress styling is missing');
 assert.ok(source2d.includes('viewportWidth*2.2') && source2d.includes('ctx.translate(-state.cameraX,-state.cameraY)'), 'Scrollable camera-following realm maps are missing');
+assert.ok(source2d.includes('function realmHazards') && ['ward','grove','lava','current','gust','rift','ice'].every(k=>source2d.includes("kind:'"+k+"'")), 'Unique realm traversal hazards are missing');
 assert.ok(source2d.includes('function drawRealmLandmark') && source2d.includes('activeRealm().boss'), 'Realm-specific map landmarks or boss identity are missing');
 assert.ok(source2d.includes('const stride=moving?') && source2d.includes('state.moving=!!(dx||dy)'), 'Animated player movement is missing');
 assert.ok(source2d.includes("state.missionId.endsWith('-03')") && source2d.includes('e.enraged'), 'Third-mission boss phase system is missing');
