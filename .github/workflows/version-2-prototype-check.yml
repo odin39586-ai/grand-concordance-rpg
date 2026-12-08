@@ -1,0 +1,40 @@
+name: Version 2 prototype checks
+
+on:
+  push:
+    branches: [version-2-development]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript syntax
+        run: |
+          node --check game.js
+          node --check auth.js
+          node --check world3d.js
+          node --check worker/src/index.js
+          node --check tests/browser/version-2-prototype.spec.js
+      - name: Run existing and Version 2 static audits
+        run: |
+          node tests/version-1-audit.test.mjs
+          node tests/version-2-prototype-audit.test.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
