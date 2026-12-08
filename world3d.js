@@ -3,9 +3,9 @@
 (() => {
   const $ = id => document.getElementById(id);
   const progressKey = 'gc3dPrototypeProgress';
-  let engine = null, scene = null, player = null, camera = null, enemy = null, shadows = null, enemyHealth = 100;
+  let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
   let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
-  let initialized = false, running = false, lastDamage = 0, lastHeal = 0, abilityReadyAt = 0, jumpVelocity = 0, grounded = true;
+  let initialized = false, running = false, lastDamage = 0, lastHeal = 0, abilityReadyAt = 0, enemyAttackReadyAt = 0, enemyWindupUntil = 0, jumpVelocity = 0, grounded = true;
   const keys = new Set();
   let statusEl, interactionEl, dialogueEl, completionEl, loadingEl, errorEl, completionShown=false;
   const say = message => { if (statusEl) statusEl.textContent = message; };
@@ -244,6 +244,13 @@
     for(const x of [-.22,.22]){const eye=BABYLON.MeshBuilder.CreateSphere('sentinel-eye',{diameter:.12},scene);eye.parent=enemy;eye.position.set(x,1.42,1.27);eye.material=glowMat;}
     for(const x of [-.5,.5]){const leg=BABYLON.MeshBuilder.CreateCylinder('sentinel-leg',{height:.9,diameterTop:.2,diameterBottom:.3},scene);leg.parent=enemy;leg.position.set(x,.42,.15);leg.material=wolfMat;}
     enemy.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));window.gc3dEnemy=enemy;
+    const tellMat=new BABYLON.StandardMaterial('sentinel-attack-warning-material',scene);
+    tellMat.emissiveColor=new BABYLON.Color3(.95,.16,.08);
+    tellMat.alpha=.72;
+    enemyTell=BABYLON.MeshBuilder.CreateTorus('sentinel-attack-warning',{diameter:4.2,thickness:.1,tessellation:48},scene);
+    enemyTell.position.set(enemy.position.x,.08,enemy.position.z);
+    enemyTell.material=tellMat;
+    enemyTell.setEnabled(false);
     const chestMat=material('supply-cache-wood','#65452d'),goldMat=material('cache-brass','#c2a15d',.35,.6);
     const chest=new BABYLON.TransformNode('supplyCache',scene);chest.position.set(8,0,20);window.gc3dChest=chest;
     const box=BABYLON.MeshBuilder.CreateBox('cache-body',{width:1.8,height:1.1,depth:1.2},scene);box.parent=chest;box.position.y=.55;box.material=chestMat;
@@ -290,9 +297,44 @@
       if(!grounded){jumpVelocity-=18*dt;player.position.y+=jumpVelocity*dt;if(player.position.y<=0){player.position.y=0;grounded=true;jumpVelocity=0;}}
       camera.target.copyFrom(new BABYLON.Vector3(player.position.x,player.position.y+2,player.position.z));
       if(enemy&&!enemyDefeated){
-        const delta=player.position.subtract(enemy.position);delta.y=0;const distance=delta.length();
-        if(distance>2.3&&distance<18){delta.normalize();enemy.position.addInPlace(delta.scale(dt*1.25));enemy.rotation.y=Math.atan2(delta.x,delta.z);}
-        if(distance<2.3&&performance.now()-lastDamage>1400){const effects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{},incoming=Math.max(1,Math.round(7*(1-(effects.damageReduction||0))));playerHealth=Math.max(0,playerHealth-incoming);lastDamage=performance.now();updateHud();if(playerHealth<=0){playerHealth=100;player.position.set(0,0,0);say('The sentinel drove you back. You have recovered at the woodland entrance.');updateHud();}}
+        const now=performance.now();
+        const delta=player.position.subtract(enemy.position);delta.y=0;
+        const distance=delta.length();
+        if(distance>2.6&&distance<22&&enemyWindupUntil===0){
+          delta.normalize();
+          enemy.position.addInPlace(delta.scale(dt*1.7));
+          enemy.rotation.y=Math.atan2(delta.x,delta.z);
+        }
+        if(enemyTell){
+          enemyTell.position.x=enemy.position.x;
+          enemyTell.position.z=enemy.position.z;
+        }
+        if(distance<=3.5&&now>=enemyAttackReadyAt&&enemyWindupUntil===0){
+          enemyWindupUntil=now+720;
+          enemyAttackReadyAt=now+2850;
+          if(enemyTell)enemyTell.setEnabled(true);
+          say('The sentinel is winding up a heavy strike — evade now!');
+        }
+        if(enemyWindupUntil>0&&now>=enemyWindupUntil){
+          enemyWindupUntil=0;
+          if(enemyTell)enemyTell.setEnabled(false);
+          const impactDistance=player.position.subtract(enemy.position).length();
+          if(impactDistance<=3.9){
+            const effects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{};
+            const incoming=Math.max(1,Math.round(12*(1-(effects.damageReduction||0))));
+            playerHealth=Math.max(0,playerHealth-incoming);
+            lastDamage=now;
+            say('The sentinel lands its strike. Health lost: '+incoming+'.');
+            if(playerHealth<=0){
+              playerHealth=100;
+              player.position.set(0,0,0);
+              say('The sentinel drove you back. You have recovered at the woodland entrance.');
+            }
+            updateHud();
+          }else{
+            say('You evaded the sentinel’s heavy strike.');
+          }
+        }
       }
       const specialtyEffects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{};
       if(specialtyEffects.healthRegen&&playerHealth<100&&performance.now()-lastHeal>5000){playerHealth=Math.min(100,playerHealth+specialtyEffects.healthRegen);lastHeal=performance.now();updateHud();}
@@ -363,7 +405,7 @@
     window.addEventListener('resize',()=>engine?.resize());
   }
   function resetField(){
-    chestOpened=false;enemyDefeated=false;npcMet=false;enemyHealth=100;playerHealth=100;lastDamage=0;lastHeal=0;abilityReadyAt=0;completionShown=false;if(completionEl)completionEl.hidden=true;
+    chestOpened=false;enemyDefeated=false;npcMet=false;enemyHealth=100;playerHealth=100;lastDamage=0;lastHeal=0;abilityReadyAt=0;enemyAttackReadyAt=0;enemyWindupUntil=0;enemyTell?.setEnabled(false);completionShown=false;if(completionEl)completionEl.hidden=true;
     if(enemy){enemy.setEnabled(true);enemy.position.set(-7,0,17);}
     if(player){player.position.set(0,0,-3);player.rotation.y=0;}
     if(window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=0;
@@ -380,7 +422,7 @@
       engine=new BABYLON.Engine($('gc3d-canvas'),true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
       buildScene();
       window.gc3dPrototypeReady=true;
-      if(enemyDefeated)enemy.setEnabled(false);
+      if(enemyDefeated){enemy.setEnabled(false);enemyTell?.setEnabled(false);}
       if(chestOpened&&window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=-.7;
       updateHud();bindControls();initialized=true;running=true;
       engine.runRenderLoop(()=>{if(scene&&$('view-field3d')?.classList.contains('active'))scene.render();});
