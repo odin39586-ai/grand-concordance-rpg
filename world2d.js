@@ -332,7 +332,9 @@
     if(!window.gcV2IsAuthenticated?.()||!window.gcV2StartAuthoredMission)return null;
     if(!force&&(state.serverAttemptId||state.serverStartPromise))return state.serverStartPromise;
     state.serverAttemptId=null;state.serverSyncError='';state.serverQueue=Promise.resolve();
+    const generation=++state.serverAttemptGeneration;
     state.serverStartPromise=window.gcV2StartAuthoredMission(activeMission().id).then(payload=>{
+      if(generation!==state.serverAttemptGeneration)return null;
       state.serverAttemptId=payload?.attempt?.id||null;
       return state.serverAttemptId;
     }).catch(error=>{state.serverSyncError=error.message||'Mission start failed';return null});
