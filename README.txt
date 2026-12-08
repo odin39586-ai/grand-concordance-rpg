@@ -82,3 +82,7 @@ SERVER PROGRESSION UPDATE (2026-12-08)
 - Military base charters and upgrades are stored in D1, with rank gates and server-side material spending.
 - Three fixed equipment recipes can be crafted against the server resource ledger and owned equipment is recorded server-side.
 - Mission event names are still client-submitted; server-simulated combat and full anti-cheat remain required before this can be called fully authoritative.
+
+AUTOMATED CHECKS (2026-12-08)
+- GitHub Actions run 48152010202 passed static audit, Worker dry-run build, and browser tests (10/10).
+- This verifies the current development branch only; the full Version 2 game is not yet released or deployed.
