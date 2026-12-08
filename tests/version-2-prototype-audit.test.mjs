@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync('index.html', 'utf8');
 const source = readFileSync('world3d.js', 'utf8');
 const styles = readFileSync('styles.css', 'utf8');
+const worldContent = readFileSync('version2-content.js', 'utf8');
 
 for (const id of ['field3d', 'gc3d-canvas', 'gc3d-health-bar', 'gc3d-objective', 'gc3d-interaction', 'gc3d-dialogue', 'gc3d-completion', 'gc3d-error']) {
   assert.ok(html.includes(id), `Missing Version 2 UI element: ${id}`);
@@ -95,3 +96,14 @@ assert.ok(worker.includes('type==="official"?20:10'), 'Official exam must contai
 assert.ok(v2.includes("data-exit-exam"), 'Examination exit control is missing');
 assert.ok(v2.includes("field-trial-verdant-frontier"), 'Playable field mission progression link is missing');
 console.log('Version 2 academy and branch qualification audit passed.');
+
+assert.ok(html.includes('version2-content.js'), 'Authored realm content must load before the 3D runtime');
+assert.ok(html.includes('gc3d-realm-select'), 'The 3D field must expose a seven-realm selector');
+assert.ok(worldContent.includes('window.GC_V2_WORLDS'), 'Seven-realm world bible registry is missing');
+for (const id of ['aether','verdant','pyra','tide','sky','umbra','frost']) assert.ok(worldContent.includes("id:'"+id+"'"), 'Missing authored realm: '+id);
+assert.equal((worldContent.match(/id:'(?:aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]'/g)||[]).length,21,'Each realm must have three authored mission briefs');
+assert.ok(worldContent.includes('The Molten Covenant')&&worldContent.includes('The Titanwake Warden'),'Realm boss encounter briefs are incomplete');
+assert.ok(world.includes('const realm=activeRealm(),palette=realm?.palette'), '3D environment must use the selected realm palette');
+assert.ok(world.includes("scene?.dispose();buildScene()"), 'Changing realms must rebuild the environment');
+assert.ok(styles.includes('.gc3d-realm-picker'), 'Responsive realm picker styles are missing');
+console.log('Version 2 authored seven-realm content audit passed.');
