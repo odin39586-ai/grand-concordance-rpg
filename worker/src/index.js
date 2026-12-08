@@ -458,6 +458,9 @@ export default {
    }
    if (url.pathname === "/api/v2/world/room/connect" && request.method === "GET") {
     if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"WebSocket upgrade required."},426,headers);
+    const origin=request.headers.get("Origin")||"";
+    const allowedOrigins=(env.ALLOWED_ORIGIN||"").split(",").map(value=>value.trim());
+    if(!allowedOrigins.includes(origin))return json({error:"This origin is not allowed to connect to the co-op room."},403,headers);
     const ticket=String(url.searchParams.get("ticket")||"");
     if(!/^[0-9a-f-]{36}$/i.test(ticket))return json({error:"Invalid or expired co-op ticket."},401,headers);
     const now=Date.now();
