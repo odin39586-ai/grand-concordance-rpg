@@ -381,7 +381,9 @@
     const reach=58+Number((window.gcV2GetSpecialtyEffects?.()||{}).interactionRange||0)*3;
     const beacon=state.beacons.find(item=>!item.active&&distance(p,item)<reach);
     if(beacon){
-      beacon.active=true;sendCoopAction('interact',beacon.label);
+      const inCoop=window.gcV2GetWorldRoomSocket?.()?.readyState===1;
+      if(!inCoop)beacon.active=true;
+      sendCoopAction('interact',beacon.label);
       sendCoopMission('mission_objective','relay',{relayIndex:state.beacons.indexOf(beacon)});
       if(state.beacons.every(item=>item.active))state.message='Both relays are active. The signal chain is restored; recover the three realm traces.';
       else state.message=beacon.label+' activated. Find the remaining relay.';
