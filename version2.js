@@ -661,7 +661,7 @@
       if(message.type==='welcome'){worldRoomPlayers.clear();(message.players||[]).forEach(player=>worldRoomPlayers.set(player.playerId,player))}
       else if(message.type==='player_joined'||message.type==='player_state'){if(message.player)worldRoomPlayers.set(message.player.playerId,message.player)}
       else if(message.type==='player_left'){worldRoomPlayers.delete(message.playerId)}
-      window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:message.type,roomId:activeWorldRoomId}}));
+      window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:message.type,roomId:activeWorldRoomId,message}}));
     });
     socket.addEventListener('close',()=>{if(activeWorldRoomSocket===socket){activeWorldRoomSocket=null;worldRoomPlayers.clear()}window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:'closed',roomId:activeWorldRoomId}}))});
     await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',()=>reject(new Error('The live co-op connection failed.')), {once:true})});
