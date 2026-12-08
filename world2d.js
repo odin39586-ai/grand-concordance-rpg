@@ -64,6 +64,9 @@
       boss:[clamp(plan.boss[0]+shift,.12,.88),plan.boss[1]]
     };
   }
+  function missionContactName(){
+    return ({aether:'Archivist Maelin',verdant:'Scout Elowen',pyra:'Forgewarden Kera',tide:'Harbourmaster Neris',sky:'Aerial Captain Vael',umbra:'Lanternkeeper Sable',frost:'Watch-Captain Haldor'})[state.realm]||'Field Contact';
+  }
   function missionMechanic(){
     const index=Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId));
     if(index===0)return {id:'resonance-sequence',name:'Resonance sequence',hint:'Recover the three seals in the numbered order. The archive only accepts the correct harmonic sequence.'};
@@ -299,7 +302,7 @@
     ctx.save();ctx.translate(-state.cameraX,-state.cameraY);
     drawWorld();drawHazards();drawBeacons();drawSigils();
     const s=state.scout;drawCharacter(s.x,s.y,'#496e78','#d6bd86',0,1);
-    ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('Field Contact',s.x,s.y-24);
+    ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText(missionContactName(),s.x,s.y-24);
     if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
     state.enemies.forEach(drawEnemy);
     const remoteColors={terrafort:['#554a3a','#c3a36b'],naval:['#31566a','#75d0d0'],aerial:['#43566c','#c3e6f4'],vanguard:['#3f3c68','#c6a7ee']};
@@ -380,10 +383,16 @@
       updateHud();return;
     }
     if(distance(p,state.scout)<reach){
-      if(state.missionStep===0){state.missionStep=1;queueServerObjective('contact');state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
+      const briefing=state.missionStep===0;
+      if(briefing){state.missionStep=1;queueServerObjective('contact');state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
       else if(state.missionStep===4){completeMission();}
-      state.dialogue=true;$('gc2d-dialogue-title').textContent='Scout Elowen';
-      $('gc2d-dialogue-text').textContent=state.missionStep===0?'The field contact has shared the mission briefing. Begin your assignment and return when the objective is complete.':state.missionStep===4?'The assignment is complete. I will send your report to the military command.':'The mission is underway. Your journal records the current objective; return here when the field is secure.';
+      state.dialogue=true;$('gc2d-dialogue-title').textContent=missionContactName();
+      const mechanic=missionMechanic();
+      $('gc2d-dialogue-text').textContent=briefing
+        ? activeMission().brief+' Field challenge: '+mechanic.hint
+        : state.missionStep===4
+          ? 'The assignment is complete. I will send the findings to military command: '+(activeMission().reveal||'The field report is ready.')
+          : 'The mission is underway. '+mechanic.hint;
       $('gc2d-dialogue').hidden=false;state.scout.spoken=true;return;
     }
     if(distance(p,state.chest)<reach&&!state.chest.opened){
