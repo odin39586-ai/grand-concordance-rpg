@@ -664,7 +664,8 @@
   window.gcV2ClaimBase=async function(tier,realmId){return await v2Request('/api/v2/world/base/claim',{tier:String(tier||''),realmId:String(realmId||'')})};
   window.gcV2UpgradeBase=async function(tier){return await v2Request('/api/v2/world/base/upgrade',{tier:String(tier||'')})};
   window.addEventListener('gc-v2-room-update',()=>{const status=$('v2-event-room-status'),roster=$('v2-event-roster');if(status)status.textContent=activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room';if(roster)roster.textContent=[...worldRoomPlayers.values()].map(player=>player.username).join(' · ')||'Waiting for allied commanders…'});
-  window.gcV2JoinWorldRoom=async function(roomId){
+  window.gcV2JoinWorldRoom=async function(roomId,reconnecting=false){
+    if(!reconnecting)worldRoomReconnectAttempts=0;
     const targetRoomId=String(roomId||'');
     if(!targetRoomId)throw new Error('Choose a co-op room before connecting.');
     if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}
@@ -690,7 +691,7 @@
         worldRoomReconnectTimer=setTimeout(()=>{
           worldRoomReconnectTimer=null;
           if(!activeWorldRoomSocket&&activeWorldRoomId===targetRoomId){
-            window.gcV2JoinWorldRoom(targetRoomId).catch(error=>{
+            window.gcV2JoinWorldRoom(targetRoomId,true).catch(error=>{
               window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:'reconnect_failed',roomId:targetRoomId,error:error.message||'Connection could not be restored'}}));
             });
           }
