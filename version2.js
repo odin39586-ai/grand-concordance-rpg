@@ -245,15 +245,37 @@
     return '<div class="gc-v2-panel"><div class="eyebrow">LONG-TERM HONORS</div><h3>Achievements and prestige</h3>'+checks.map(x=>'<div class="gc-v2-achievement"><span class="'+(x[1]?'earned':'')+'">'+(x[1]?'✦':'◇')+'</span><div><strong>'+esc(x[0])+'</strong><small>'+esc(x[2])+'</small></div><em>'+(x[1]?'Earned':'In progress')+'</em></div>').join('')+'</div>';
   }
   function applyBackdrop(){
-    document.body.classList.remove('gc-v2-seasonal','gc-v2-branch-terrafort','gc-v2-branch-pyraxis','gc-v2-branch-umbral','gc-v2-branch-aetherion');
-    const day=new Date().getDate();
-    if(day>15)document.body.classList.add('gc-v2-seasonal');
-    else{
+    document.body.classList.remove('gc-v2-seasonal','gc-v2-season-spring','gc-v2-season-summer','gc-v2-season-autumn','gc-v2-season-winter','gc-v2-branch-terrafort','gc-v2-branch-naval','gc-v2-branch-aerial','gc-v2-branch-vanguard');
+    const d=new Date();
+    if(d.getDate()>15){
+      document.body.classList.add('gc-v2-seasonal','gc-v2-season-'+seasonFor(d).toLowerCase());
+    }else{
       const b=(data.character.branch||'').toLowerCase();
       const cls=b.includes('terra')?'gc-v2-branch-terrafort':b.includes('naval')?'gc-v2-branch-naval':b.includes('aerial')?'gc-v2-branch-aerial':b.includes('vanguard')?'gc-v2-branch-vanguard':null;
       if(cls)document.body.classList.add(cls);
     }
   }
+  function backdropKey(date=new Date()){
+    const mode=date.getDate()>15?'seasonal':'branch';
+    return date.getFullYear()+'-'+date.getMonth()+'-'+mode+'-'+(mode==='seasonal'?seasonFor(date):'');
+  }
+  let appliedBackdropKey=backdropKey(),pendingBackdropReload=false,backdropRefreshBusy=false;
+  async function refreshBackdropSchedule(){
+    const nextKey=backdropKey();
+    if(nextKey===appliedBackdropKey&&!pendingBackdropReload)return;
+    if(backdropRefreshBusy)return;
+    backdropRefreshBusy=true;
+    pendingBackdropReload=true;
+    try{
+      const saved=typeof window.gcV2FlushSave==='function'?await window.gcV2FlushSave():(persist(),false);
+      applyBackdrop();
+      appliedBackdropKey=nextKey;
+      if(saved){pendingBackdropReload=false;window.location.reload()}
+    }catch(error){console.warn('Seasonal backdrop save failed:',error.message);applyBackdrop();appliedBackdropKey=nextKey}
+    finally{backdropRefreshBusy=false}
+  }
+  window.setInterval(refreshBackdropSchedule,15*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBackdropSchedule()});
   function render(){
     applyBackdrop();
     const root=$('gc-v2-content');if(!root)return;
