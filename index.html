@@ -25,7 +25,7 @@
           <button class="nav-item" data-view="quests"><span>✧</span> Missions & Quests</button>
           <button class="nav-item" data-view="magic"><span>✺</span> Elemental Magic</button>
           <button class="nav-item" data-view="combat"><span>⚡</span> Combat Arena</button>
-          <button class="nav-item" data-view="field3d"><span>✦</span> 3D Field Prototype</button>
+          <button class="nav-item" data-view="field2d"><span>✦</span> 2D Adventure</button>
           <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
           <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
         </nav>
@@ -33,20 +33,19 @@
       </aside>
       <main class="main-content">
         <section class="view gc-character-standalone" id="view-character-creation" aria-label="Create your character"></section>
-        <section class="view gc3d-view" id="view-field3d">
-          <div class="page-heading"><div class="eyebrow">VERSION 2.0 · FIRST PLAYABLE SLICE</div><h2>The Verdant Frontier</h2><p class="muted">A third-person field prototype. Explore the woodland, meet a scout, test your ability, and discover a supply cache.</p></div>
-          <div class="gc3d-shell">
-            <div class="gc3d-toolbar"><div><span class="gc3d-live-dot"></span><strong>FIELD TEST</strong><span class="gc3d-toolbar-note">Third-person · Realistic fantasy direction</span></div><div class="gc3d-toolbar-actions"><label class="gc3d-realm-picker" for="gc3d-realm-select">Realm <select id="gc3d-realm-select"><option value="aether">Aetherion Crown</option><option value="verdant" selected>Verdant Reach</option><option value="pyra">Pyraxis Dominion</option><option value="tide">Tidemarch Expanse</option><option value="sky">Skyrend Heights</option><option value="umbra">Umbral Veil</option><option value="frost">Frostbound Marches</option></select></label><button class="button button-quiet" id="gc3d-reset">Reset field</button><button class="button button-gold" id="gc3d-fullscreen">Fullscreen</button></div></div>
-            <div class="gc3d-stage"><canvas id="gc3d-canvas" aria-label="Three-dimensional fantasy woodland field"></canvas><div class="gc3d-loading" id="gc3d-loading"><div class="gc3d-loader"></div><strong>Preparing the frontier</strong><span>Loading the 3D field…</span></div>
-              <div class="gc3d-hud"><div class="gc3d-hud-card"><span>FIELD VITALITY</span><div class="gc3d-health-track"><i id="gc3d-health-bar"></i></div><strong id="gc3d-health-value">100 / 100</strong></div><div class="gc3d-hud-card gc3d-objective"><span>CURRENT OBJECTIVE</span><strong id="gc3d-objective">Explore the Verdant Frontier</strong></div></div>
-              <div class="gc3d-crosshair">+</div><button class="gc3d-interaction" id="gc3d-interaction" type="button" hidden></button>
-              <div class="gc3d-completion" id="gc3d-completion" hidden><div class="eyebrow">MISSION REPORT</div><strong id="gc3d-completion-title">Field trial complete</strong><p id="gc3d-completion-summary">The Verdant Frontier has been surveyed.</p><div class="gc3d-reward-list" id="gc3d-completion-rewards"></div><p id="gc3d-completion-progress">Your account progress has been saved.</p><button class="button button-gold" id="gc3d-completion-close" type="button">Continue exploring</button></div>
-              <div class="gc3d-dialogue" id="gc3d-dialogue" hidden><div class="eyebrow">FIELD ENCOUNTER</div><strong id="gc3d-dialogue-title">Scout Elowen</strong><p id="gc3d-dialogue-text"></p><button class="button button-gold" id="gc3d-dialogue-close">Continue</button></div>
-              <div class="gc3d-error" id="gc3d-error" hidden><strong>3D field unavailable</strong><p id="gc3d-error-text">The 3D engine could not be loaded.</p><button class="button" id="gc3d-retry">Try again</button></div>
+        <section class="view gc2d-view" id="view-field2d">
+          <div class="page-heading"><div class="eyebrow">VERSION 2.0 · 2D ACTION RPG FOUNDATION</div><h2>The Seven Realms: Frontier Expedition</h2><p class="muted">Explore a hand-crafted-feeling top-down fantasy field, gather realm sigils, speak with allies, and fight the corrupted sentinel.</p></div>
+          <div class="gc2d-shell">
+            <div class="gc2d-toolbar"><div><span class="gc2d-live-dot"></span><strong>ADVENTURE FIELD</strong><span class="gc2d-toolbar-note">2D top-down · Real-time exploration and combat</span></div><label class="gc2d-realm-picker" for="gc2d-realm-select">Realm <select id="gc2d-realm-select"><option value="aether">Aetherion Crown</option><option value="verdant" selected>Verdant Reach</option><option value="pyra">Pyraxis Dominion</option><option value="tide">Tidemarch Expanse</option><option value="sky">Skyrend Heights</option><option value="umbra">Umbral Veil</option><option value="frost">Frostbound Marches</option></select></label></div>
+            <div class="gc2d-stage"><canvas id="gc2d-canvas" aria-label="Two-dimensional top-down fantasy adventure field"></canvas>
+              <div class="gc2d-hud"><div class="gc2d-hud-card"><span>VITALITY</span><div class="gc2d-health-track"><i id="gc2d-health-bar"></i></div><strong id="gc2d-health-value">100 / 100</strong></div><div class="gc2d-hud-card gc2d-objective"><span>EXPEDITION OBJECTIVE</span><strong id="gc2d-objective">Find the three realm sigils</strong></div><div class="gc2d-hud-card gc2d-sigil-count"><span>REALM SIGILS</span><strong id="gc2d-sigil-count">0 / 3</strong></div></div>
+              <div class="gc2d-dialogue" id="gc2d-dialogue" hidden><strong id="gc2d-dialogue-title">Scout Elowen</strong><p id="gc2d-dialogue-text"></p><button class="button button-gold" id="gc2d-dialogue-close" type="button">Continue</button></div>
+              <div class="gc2d-completion" id="gc2d-completion" hidden><div class="eyebrow">EXPEDITION REPORT</div><strong>Frontier expedition complete</strong><p>You recovered the realm sigils and defeated the corrupted sentinel. This is the first playable 2D vertical slice.</p><button class="button button-gold" id="gc2d-restart" type="button">Explore again</button></div>
             </div>
-            <div class="gc3d-controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div><div><kbd>SHIFT</kbd><span>Run</span></div><div><kbd>SPACE</kbd><span>Jump</span></div><div><kbd>E</kbd><span>Interact</span></div><div><kbd>Q</kbd><span>Arcane burst</span></div><div><kbd>Mouse</kbd><span>Look around</span></div></div>
-            <p class="gc3d-footnote">Click inside the field to capture the mouse. Press Escape to release it. This is an early technical prototype, not the completed Version 2.0 campaign.</p>
-            <div class="gc3d-status" id="gc3d-status" role="status" aria-live="polite">The frontier is waiting for you.</div><div class="gc3d-world-brief" id="gc3d-world-brief" aria-live="polite">Select a realm to read its field briefing.</div>
+            <div class="gc2d-controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div><div><kbd>SPACE</kbd><span>Arcane burst</span></div><div><kbd>E</kbd><span>Speak / interact</span></div><div><kbd>SHIFT</kbd><span>Run</span></div><div><kbd>Touch</kbd><span>On-screen controls</span></div></div>
+            <div class="gc2d-mobile-controls" aria-label="Touch movement controls"><button data-move="up" aria-label="Move up">▲</button><div><button data-move="left" aria-label="Move left">◀</button><button data-move="down" aria-label="Move down">▼</button><button data-move="right" aria-label="Move right">▶</button></div><button id="gc2d-touch-attack" aria-label="Cast arcane burst">✦</button></div>
+            <p class="gc2d-footnote">This is an early playable 2D foundation. Seven realm identities are selectable; full authored realm maps, finished art, complete mission chains, and online co-op remain in development.</p>
+            <div class="gc2d-status" id="gc2d-status" role="status" aria-live="polite">Your expedition is ready.</div>
           </div>
         </section>
         <section class="view active" id="view-dashboard">
@@ -88,9 +87,8 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="auth.js"></script>
   <script src="game.js"></script>
-  <script src="https://cdn.babylonjs.com/babylon.js"></script>
   <script src="version2-content.js"></script>
-  <script src="world3d.js"></script>
+  <script src="world2d.js"></script>
   <script src="version2.js"></script>
 </body>
 </html>
