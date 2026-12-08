@@ -218,6 +218,7 @@ test('Vanguard Corps is hidden from ordinary branch selection and uses its separ
   await expect(page.locator('[data-branch="vanguard"]')).toHaveCount(0);
   await page.locator('[data-branch="terrafort"]').click();
   await finishWelcomeAndTutorial(page);
+  await page.locator('#mainNav [data-view="v2systems"]').click();
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
   await page.locator('[data-v2-tab="corps"]').click();
   await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
