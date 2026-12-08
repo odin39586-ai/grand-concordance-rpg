@@ -192,7 +192,7 @@ test('human account can enter the game, study, complete an event, use the shop, 
   await expect(page.locator('#gc-auth')).toBeVisible();
 });
 
-test('creature character can pass the Vanguard exam and receives species-compatible gear', async ({ page }) => {
+test('Vanguard Corps is hidden from ordinary branch selection and uses its separate qualification pathway', async ({ page }) => {
   await mockAccountService(page, 'dragon-smoke');
   await page.locator('#gc-character-form input[name="name"]').fill('Ember');
   await page.locator('#gc-character-kind').selectOption('Creature');
@@ -200,27 +200,17 @@ test('creature character can pass the Vanguard exam and receives species-compati
   await page.locator('#gc-creature-species').selectOption('dragon');
   await page.getByRole('button', { name: 'Save character and continue' }).click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
-  await page.locator('[data-branch="vanguard"]').click();
-  const answers = await page.evaluate(() => VANGUARD_QUESTIONS.map(q => q.correct));
-  for (const answer of answers) {
-    await page.locator('input[name="vanguard-answer"][value="' + answer + '"]').check();
-    await page.locator('#gc-exam-submit').click();
-  }
+  await expect(page.locator('[data-branch="vanguard"]')).toHaveCount(0);
+  await page.locator('[data-branch="terrafort"]').click();
   await finishWelcomeAndTutorial(page);
-  const character = await page.evaluate(() => ({
-    race: state.character.race,
-    species: state.character.species,
-    branch: state.character.branchId,
-    passed: state.character.vanguardExamPassed
-  }));
-  expect(character).toEqual({ race: 'Dragon', species: 'dragon', branch: 'vanguard', passed: true });
-  await page.evaluate(() => { state.coins = 5000; state.rareCoins = 10; gcRenderEconomy(); });
-  await expect(page.locator('#gc-shop-content')).toContainText('Drakefire Talons');
-  await expect(page.locator('#gc-shop-content')).not.toContainText('Concordant Longsword');
-  await page.evaluate(() => gcBuyGear('dragon_claws'));
-  expect(await page.evaluate(() => state.inventory.some(x => x.gearId === 'dragon_claws'))).toBe(true);
+  await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
+  await page.locator('[data-v2-tab="corps"]').click();
+  await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
+  await expect(page.locator('#v2-practice')).toBeEnabled();
+  await expect(page.locator('#v2-official')).toBeDisabled();
+  const character = await page.evaluate(() => ({ race: state.character.race, species: state.character.species, branch: state.character.branchId }));
+  expect(character).toEqual({ race: 'Dragon', species: 'dragon', branch: 'terrafort' });
 });
-
 
 test('rank gates, hidden relics, hard-mode survival, and presentation controls behave correctly', async ({ page }) => {
   await mockAccountService(page, 'systems-smoke');
