@@ -32,7 +32,8 @@ assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
 assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
 console.log('Version 2 progression systems audit passed.');
 
-assert.ok(v2.includes("BRANCH_OPTIONS.filter(b=>!b.exam)"), 'Vanguard Corps must be hidden from ordinary branch selection');
+const gameSource = readFileSync('game.js', 'utf8');
+assert.ok(gameSource.includes("BRANCH_OPTIONS.filter(b=>!b.exam)"), 'Vanguard Corps must be hidden from ordinary branch selection');
 assert.ok(v2.includes("window.gcV2RequireAcademy"), 'Mandatory academy onboarding entry point is missing');
 assert.ok(v2.includes("data.academy.required&&!data.academy.graduated"), 'Academy navigation gate is missing');
 assert.ok(v2.includes("type==='official'?20:10"), 'Official exam must contain 20 questions');
