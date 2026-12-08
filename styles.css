@@ -245,3 +245,10 @@ body.gc-v2-seasonal.gc-v2-season-winter{background:radial-gradient(ellipse at 72
 .gc2d-mission-journal li.done:before{content:'✓';background:#527f69;color:#fff}
 #gc2d-step-label{display:block;margin-top:4px;color:#d2bc87;font-size:9px;letter-spacing:.08em}
 @media(max-width:760px){.gc2d-mission-journal{padding:10px}.gc2d-mission-journal ol{grid-template-columns:repeat(2,minmax(0,1fr))}.gc2d-realm-picker select{max-width:150px}}
+
+/* Military outpost facility progression */
+.gc-v2-facilities{display:grid;gap:6px;margin:12px 0}
+.gc-v2-facility{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:8px;border:1px solid #34465b;border-radius:6px;background:#111d2b}
+.gc-v2-facility>span{color:#d6bd86}.gc-v2-facility strong{display:block;font-size:11px;color:#e6dfd1}.gc-v2-facility small{display:block;margin-top:3px;color:#91a0b0;font-size:9px;line-height:1.4}
+.gc-v2-facility em{font-size:9px;font-style:normal;color:#9eacb8}.gc-v2-facility.unlocked{border-color:#527d68;background:#1b302b}.gc-v2-facility.unlocked>span,.gc-v2-facility.unlocked em{color:#9dd2ad}.gc-v2-facility.locked{opacity:.7}
+.gc-v2-base-card>strong{display:block;margin:5px 0;color:var(--gold2);font-size:15px}
