@@ -5,7 +5,7 @@
   const progressKey = 'gc3dPrototypeProgress';
   let engine = null, scene = null, player = null, camera = null, enemy = null, shadows = null, enemyHealth = 100;
   let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
-  let initialized = false, running = false, lastDamage = 0, abilityReadyAt = 0, jumpVelocity = 0, grounded = true;
+  let initialized = false, running = false, lastDamage = 0, lastHeal = 0, abilityReadyAt = 0, jumpVelocity = 0, grounded = true;
   const keys = new Set();
   let statusEl, interactionEl, dialogueEl, completionEl, loadingEl, errorEl, completionShown=false;
   const say = message => { if (statusEl) statusEl.textContent = message; };
@@ -363,7 +363,7 @@
     window.addEventListener('resize',()=>engine?.resize());
   }
   function resetField(){
-    chestOpened=false;enemyDefeated=false;npcMet=false;enemyHealth=100;playerHealth=100;completionShown=false;if(completionEl)completionEl.hidden=true;
+    chestOpened=false;enemyDefeated=false;npcMet=false;enemyHealth=100;playerHealth=100;lastDamage=0;lastHeal=0;abilityReadyAt=0;completionShown=false;if(completionEl)completionEl.hidden=true;
     if(enemy){enemy.setEnabled(true);enemy.position.set(-7,0,17);}
     if(player){player.position.set(0,0,-3);player.rotation.y=0;}
     if(window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=0;
