@@ -40,6 +40,28 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       data = { ok: true, score: 100, correct: count, total: count, passed: true, review: [], progress: examProgress };
       activeExamType = null;
     }
+    else if (url.pathname === '/api/v2/world/mission/start') data = {ok:true,attempt:{id:'mock-authored-attempt-000000000000000000000000000000000000',stage:0,collect_count:0}};
+    else if (url.pathname === '/api/v2/world/mission/objective') data = {ok:true,attempt:{id:body.attemptId,stage:1,collect_count:1}};
+    else if (url.pathname === '/api/v2/world/mission/complete') data = {ok:true,missionId:body.missionId,reward:{xp:100,wood:2,stone:1,essence:1}};
+    else if (url.pathname === '/api/v2/world/state') data = {ok:true,progress:{xp:0,completed_count:0},resources:baseResources,claims:[],equipment:ownedEquipment,bases:baseOutposts};
+    else if (url.pathname === '/api/v2/world/base/claim') {
+      const base={tier:body.tier,realm_id:body.realmId,level:1,created_at:Date.now(),updated_at:Date.now()};
+      baseOutposts.push(base);data={ok:true,base};
+    }
+    else if (url.pathname === '/api/v2/world/base/upgrade') {
+      const base=baseOutposts.find(x=>x.tier===body.tier);
+      if(base&&baseResources.wood>=3&&baseResources.stone>=2){base.level++;baseResources.wood-=3;baseResources.stone-=2;data={ok:true,base,resources:baseResources};}
+      else data={ok:false,error:'Not enough server materials.'};
+    }
+    else if (url.pathname === '/api/v2/world/craft') {
+      const costs={'fieldblade-ii':{wood:2,stone:2,essence:1},'warden-mantle':{wood:3,stone:1,essence:2},'arcane-focus':{wood:1,stone:2,essence:3}};
+      const cost=costs[body.recipeId];
+      if(cost&&Object.entries(cost).every(([key,value])=>baseResources[key]>=value)){
+        Object.entries(cost).forEach(([key,value])=>baseResources[key]-=value);
+        ownedEquipment.push({id:'mock-owned-'+body.recipeId,recipe_id:body.recipeId,created_at:Date.now()});
+        data={ok:true,item:{recipeId:body.recipeId}};
+      }else data={ok:false,error:'Not enough server materials.'};
+    }
     else if (url.pathname === '/api/leaderboards') data = { ok: true, totalPlayers: 1, players: [], worldLeaders: [], branchLeaders: [] };
     else if (url.pathname === '/api/world-events') data = { ok: true, rooms: [] };
     else if (url.pathname === '/api/profile') data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: null } };
@@ -105,9 +127,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().realm)).toBe('verdant');
   const initialField = await page.evaluate(() => window.gcV2Get2DFieldStatus());
   expect(initialField.worldSize.width).toBeGreaterThan(initialField.viewport.width);
-  await page.keyboard.down('KeyW');
+  await page.keyboard.down('w');
   await page.waitForTimeout(250);
-  await page.keyboard.up('KeyW');
+  await page.keyboard.up('w');
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus().player.y)).toBeLessThan(initialField.player.y);
   await expect(page.locator('#mainNav [data-view="v2systems"]')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
