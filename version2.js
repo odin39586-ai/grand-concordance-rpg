@@ -650,6 +650,7 @@
   window.gcV2GetServerBaseState=function(){return serverWorldState?{...serverWorldState,bases:[...(serverWorldState.bases||[])]}:null};
   window.gcV2ClaimBase=async function(tier,realmId){return await v2Request('/api/v2/world/base/claim',{tier:String(tier||''),realmId:String(realmId||'')})};
   window.gcV2UpgradeBase=async function(tier){return await v2Request('/api/v2/world/base/upgrade',{tier:String(tier||'')})};
+  window.addEventListener('gc-v2-room-update',()=>{const status=$('v2-event-room-status');if(status)status.textContent=activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room'});
   window.gcV2JoinWorldRoom=async function(roomId){
     const ticket=await v2Request('/api/v2/world/room/ticket',{roomId:String(roomId||'')});
     const socketUrl=API_BASE.replace(/^http/,'ws')+'/api/v2/world/room/connect?ticket='+encodeURIComponent(ticket.ticket);
