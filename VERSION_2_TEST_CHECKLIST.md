@@ -115,10 +115,10 @@ This checklist records what has actually been implemented and what still require
 
 
 ## 2D branch verification status
-- [ ] Fresh GitHub Actions static audit and Worker dry-run for `version-2-2d-development`.
-- [ ] Fresh Playwright run against the 2D adventure screen, realm switching, and existing account/academy/equipment flows.
+- [x] GitHub Actions static audit and Worker dry-run passed on commit `dd21bab2788af062322873cb129d2a7c883cf1ff` (run `48152010202`).
+- [x] Playwright browser suite passed 10/10, including the 2D adventure, realm switching, server-owned bases/crafting, and existing Version 1 regression flows (run `48152010202`).
 - [ ] Manual keyboard and touch-control playtest across desktop and mobile sizes.
-- [ ] Confirm no 3D engine is requested by the active game page and all existing Version 1 flows remain intact.
+- [x] Static/browser checks confirm the active game page does not load the 3D engine and Version 1 regression flows remain intact.
 
 
 ## 2D gameplay implementation update — 2026-12-08
@@ -130,7 +130,7 @@ This checklist records what has actually been implemented and what still require
 - [x] Add distinct branch combat abilities for Terrafort, Naval Defence, Aerial Defence, and Concordant Vanguard.
 - [x] Apply character specialty bonuses to ability damage, damage reduction, healing regeneration, and interaction reach.
 - [x] Add simple procedural movement animation.
-- [ ] Run fresh CI/static audit and browser tests on this 2D branch; workflow results have not yet been observed.
+- [x] Fresh CI/static audit and browser tests passed on run `48152010202`.
 - [ ] Replace placeholder artwork with authored sprite sheets and frame animation.
 - [ ] Replace the generic four-step mission loop with bespoke objective mechanics for all 21 authored missions.
 
@@ -140,7 +140,7 @@ This checklist records what has actually been implemented and what still require
 - [x] Add five staged military base facilities with unlock levels and descriptions.
 - [x] Connect base levels to passive vitality, combat, mitigation and recovery bonuses in the 2D field.
 - [x] Align the strategic atlas realm labels with the authored seven-realm world registry.
-- [ ] Move base charters, facility upgrades and material deductions to authenticated server-owned transactions.
+- [x] Move base charters, facility upgrades and material deductions to authenticated server-owned transactions.
 - [ ] Add automated seasonal event schedules, event objectives, reward tracks and server-coordinated event sessions.
 
 
