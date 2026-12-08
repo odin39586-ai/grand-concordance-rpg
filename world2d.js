@@ -191,19 +191,46 @@
     ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('Scout Elowen',s.x,s.y-24);
     if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
     state.enemies.forEach(drawEnemy);
-    const p=state.player;drawCharacter(p.x,p.y,'#263e59',palette().accent,p.faceX,p.faceY);
-    if(p.attack>0){ctx.strokeStyle=palette().accent;ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
+    const p=state.player;const playerColors=branchColors();drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY);
+    if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
-    ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact',16,state.height-18);ctx.textAlign='right';ctx.fillText('SPACE  Arcane burst',state.width-16,state.height-18);
+    ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact',16,state.height-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.width-16,state.height-18);
+  }
+  function branchKind(){
+    const branch=String(window.gcV2GetPlayerVisual?.().branch||'').toLowerCase();
+    if(branch.includes('terra'))return 'terrafort';
+    if(branch.includes('naval')||branch.includes('sea'))return 'naval';
+    if(branch.includes('aerial')||branch.includes('sky'))return 'aerial';
+    return 'vanguard';
+  }
+  function branchColors(){
+    return ({terrafort:['#554a3a','#c3a36b'],naval:['#31566a','#75d0d0'],aerial:['#43566c','#c3e6f4'],vanguard:['#3f3c68','#c6a7ee']})[branchKind()];
   }
   function attack(){
     if(state.cooldown>0||state.dialogue||state.complete)return;
-    state.cooldown=.42;state.player.attack=.32;
-    const p=state.player;
-    state.enemies.forEach(e=>{if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<94){e.hp=Math.max(0,e.hp-(e.boss?24:25));e.flash=.15;
-      if(e.boss&&e.hp<=e.maxHp*.5&&!e.enraged){e.enraged=true;state.message=(activeRealm().boss||'The guardian')+' enters its second phase!';}for(let i=0;i<7;i++)state.particles.push({x:e.x,y:e.y,life:.45,r:2+Math.random()*3,color:palette().accent});}});
+    const kind=branchKind(),p=state.player;
+    const styles={
+      terrafort:{range:84,damage:38,cooldown:.72,label:'Terrafort seismic cleave'},
+      naval:{range:116,damage:27,cooldown:.58,label:'Naval tide-surge'},
+      aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
+      vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
+    };
+    const skill=styles[kind];state.cooldown=skill.cooldown;state.player.attack=.32;
+    state.enemies.forEach(e=>{
+      if(e.hp<=0)return;
+      const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
+      const facing=(dx*p.faceX+dy*p.faceY)/(d||1);
+      if(d>skill.range)return;
+      if(kind==='aerial'&&facing<.35)return;
+      if(kind==='terrafort'&&d>skill.range*.78)return;
+      e.hp=Math.max(0,e.hp-(skill.damage+(e.boss?0:5)));e.flash=.15;
+      if(kind==='naval'){e.x+=dx/(d||1)*22;e.y+=dy/(d||1)*22;}
+      if(kind==='terrafort'){e.x+=dx/(d||1)*10;e.y+=dy/(d||1)*10;}
+      for(let i=0;i<9;i++)state.particles.push({x:e.x,y:e.y,life:.5,r:2+Math.random()*4,color:branchColors()[1]});
+      if(e.boss&&e.hp<=e.maxHp*.5&&!e.enraged){e.enraged=true;state.message=(activeRealm().boss||'The guardian')+' enters its second phase!';}
+    });
     if(state.missionStep===2&&state.enemies.every(e=>e.hp<=0))state.missionStep=3;
-    state.message='Arcane burst released.';
+    state.message=skill.label+' unleashed.';
     updateHud();
   }
   function interact(){
@@ -304,5 +331,5 @@
   });
   if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
   resize();setRealm('verdant');requestAnimationFrame(frame);
-  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title});
+  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind()});
 })();
