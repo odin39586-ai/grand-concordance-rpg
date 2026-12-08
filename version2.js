@@ -1,6 +1,6 @@
 /* Grand Concordance RPG — Version 2 progression systems.
-   This module adds a persistent, data-driven progression layer to the hybrid game shell.
-   It deliberately does not pretend that catalogue entries are finished 3D missions or live multiplayer. */
+   This module adds persistent progression, server-owned economy features, and live 2D co-op room presence.
+   Co-op presence is an early foundation; shared combat simulation and mission authority remain separate release gates. */
 (() => {
   'use strict';
   const SAVE_KEY='grandConcordanceSave';
@@ -198,7 +198,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null;
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null;
   function persist(){
     data.lastUpdated=new Date().toISOString();
     try{
@@ -358,8 +358,8 @@
     const eligible=data.progression.worldRank>=15,festivalActive=now.getDate()<=7;
     const eventNames=['The Eclipse Convergence','The Verdant Awakening','The Shattered Comet','The Deepwater Omen','The Emberfall Siege','The Frostbound Hunt','The Celestial Accord','The Umbral Breach','The Waking Colossus','The Starforged Trial','The Tidal Reckoning','The Forgotten Crown'];
     const eventSeed=monthKey.split('').reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7);
-    const eventName=eventNames[eventSeed%eventNames.length];
-    return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3><div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Planned players per event room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. This panel previews the schedule; automated asset swapping and reload-safe event orchestration remain to be integrated.</p>'+(eligible?'<div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>Cooperative frontier event · Limited monthly appearance · Up to ten players planned</p><button class="button button-gold" id="v2-event-join">Register interest</button><small id="v2-event-status">'+(data.events.joinedEvent===monthKey?'Interest registered for this month.':'Event coordination server integration pending.')+'</small></div>':'<p class="gc-v2-note">The monthly world event is hidden until you reach world rank 15.</p>')+(festivalActive?'<div class="gc-v2-event"><div class="eyebrow">LIMITED-TIME SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>Festival preview is available during the first seven days of the month. The shop and timed reward track still require production economy integration.</p></div>':'')+'</div>';
+    const eventName=eventNames[eventSeed%eventNames.length],eventId='concordance_m'+(now.getMonth()+1)+'-'+now.getFullYear();
+    return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3><div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Players per co-op room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. Monthly events now support authenticated room membership and live player presence.</p>'+(eligible?'<div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>Cooperative frontier event · Limited monthly appearance · Up to ten commanders</p><button class="button button-gold" id="v2-event-join" data-event-id="'+eventId+'">'+(data.events.joinedEvent===eventId?'Reconnect to co-op room':'Join live co-op event')+'</button><small id="v2-event-status">'+(data.events.joinedEvent===eventId?'You have joined this month’s event.':'Join to find a room and see other commanders in the 2D field.')+'</small><div class="gc-v2-room-status" id="v2-event-room-status">'+(activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room')+'</div></div>':'<p class="gc-v2-note">The monthly world event is hidden until you reach world rank 15.</p>')+(festivalActive?'<div class="gc-v2-event"><div class="eyebrow">LIMITED-TIME SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>Festival preview is available during the first seven days of the month. The reward track and seasonal mission chain still require production economy integration.</p></div>':'')+'</div>';
   }
   function renderAchievements(){
     const checks=[
@@ -482,7 +482,21 @@
       try{await window.gcV2ClaimBase(tier,REALM_IDS[realmIndex]);await refreshServerWorldState()}
       catch(error){select.value='';alert(error.message||'The outpost charter could not be created.')}
     }));
-    $('v2-event-join')?.addEventListener('click',()=>{data.events.joinedEvent=new Date().getFullYear()+'-'+(new Date().getMonth()+1);persist()});
+    $('v2-event-join')?.addEventListener('click',async buttonEvent=>{
+      const button=buttonEvent.currentTarget,status=$('v2-event-status'),roomStatus=$('v2-event-room-status');
+      button.disabled=true;if(status)status.textContent='Finding a co-op room…';
+      try{
+        const joined=await v2Request('/api/world-events/join',{eventId:button.dataset.eventId});
+        activeWorldRoomId=joined.roomId;
+        if(activeWorldRoomSocket&&activeWorldRoomSocket.readyState<2)activeWorldRoomSocket.close();
+        const connected=await window.gcV2JoinWorldRoom(joined.roomId);
+        data.events.joinedEvent=button.dataset.eventId;persist();
+        if(status)status.textContent='Event room joined. Your commander is connected.';
+        if(roomStatus)roomStatus.textContent='Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online';
+        button.textContent='Reconnect to co-op room';
+      }catch(error){if(status)status.textContent=error.message||'The co-op room could not be joined.'}
+      finally{button.disabled=false}
+    });
   }
   function unlockCompanion(number){
     const owned=new Set([data.character.variant,...(data.progression.companions||[]).map(x=>x.variant)]);
@@ -636,6 +650,24 @@
   window.gcV2GetServerBaseState=function(){return serverWorldState?{...serverWorldState,bases:[...(serverWorldState.bases||[])]}:null};
   window.gcV2ClaimBase=async function(tier,realmId){return await v2Request('/api/v2/world/base/claim',{tier:String(tier||''),realmId:String(realmId||'')})};
   window.gcV2UpgradeBase=async function(tier){return await v2Request('/api/v2/world/base/upgrade',{tier:String(tier||'')})};
+  window.gcV2JoinWorldRoom=async function(roomId){
+    const ticket=await v2Request('/api/v2/world/room/ticket',{roomId:String(roomId||'')});
+    const socketUrl=API_BASE.replace(/^http/,'ws')+'/api/v2/world/room/connect?ticket='+encodeURIComponent(ticket.ticket);
+    const socket=new WebSocket(socketUrl);activeWorldRoomSocket=socket;activeWorldRoomId=String(roomId||'');worldRoomPlayers.clear();
+    socket.addEventListener('message',event=>{
+      let message;try{message=JSON.parse(event.data)}catch{return}
+      if(message.type==='welcome'){worldRoomPlayers.clear();(message.players||[]).forEach(player=>worldRoomPlayers.set(player.playerId,player))}
+      else if(message.type==='player_joined'||message.type==='player_state'){if(message.player)worldRoomPlayers.set(message.player.playerId,message.player)}
+      else if(message.type==='player_left'){worldRoomPlayers.delete(message.playerId)}
+      window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:message.type,roomId:activeWorldRoomId}}));
+    });
+    socket.addEventListener('close',()=>{if(activeWorldRoomSocket===socket){activeWorldRoomSocket=null;worldRoomPlayers.clear()}window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:'closed',roomId:activeWorldRoomId}}))});
+    await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',()=>reject(new Error('The live co-op connection failed.')), {once:true})});
+    return {roomId:activeWorldRoomId,playerCount:worldRoomPlayers.size+1};
+  };
+  window.gcV2GetWorldRoomSocket=function(){return activeWorldRoomSocket};
+  window.gcV2GetCoopPlayers=function(){return [...worldRoomPlayers.values()]};
+  window.gcV2LeaveWorldRoom=function(){if(activeWorldRoomSocket)activeWorldRoomSocket.close(1000,'Commander left the room');activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear()};
   window.gcV2IsAuthenticated=function(){return !!localStorage.getItem('gcSessionToken')};
   window.gcV2StartAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/start',{missionId:String(missionId||'')})};
   window.gcV2AdvanceAuthoredMission=async function(attemptId,event){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||'')})};
