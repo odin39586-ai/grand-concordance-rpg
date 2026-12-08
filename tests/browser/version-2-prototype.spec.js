@@ -109,6 +109,9 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   });
   console.log('FIELD INTERACTION DIAGNOSTIC:', JSON.stringify(await page.evaluate(() => ({
     active: document.getElementById('view-field3d')?.classList.contains('active'),
+    activeViews: [...document.querySelectorAll('.view.active')].map(x=>x.id),
+    academy: state.version2?.academy,
+    character: {name:state.character?.name,branchId:state.character?.branchId,tutorialCompleted:state.tutorialCompleted},
     player: {x:window.gc3dPlayer.position.x,y:window.gc3dPlayer.position.y,z:window.gc3dPlayer.position.z},
     npc: {x:window.gc3dNPC.position.x,y:window.gc3dNPC.position.y,z:window.gc3dNPC.position.z},
     field: window.gcV2GetFieldProgress?.(),
