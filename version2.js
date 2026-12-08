@@ -193,7 +193,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[];
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null;
   function persist(){
     data.lastUpdated=new Date().toISOString();
     try{
@@ -205,7 +205,17 @@
     const status=$('gc-v2-save-status');if(status)status.textContent='Saved · '+new Date().toLocaleTimeString();
     render();
   }
-  function setTab(next){tab=next;render()}
+  async function refreshServerWorldState(){
+    if(!localStorage.getItem('gcSessionToken'))return null;
+    try{
+      serverWorldState=await v2Request('/api/v2/world/state');
+      if(serverWorldState.resources)data.progression.materials={wood:Number(serverWorldState.resources.wood)||0,stone:Number(serverWorldState.resources.stone)||0,essence:Number(serverWorldState.resources.essence)||0};
+      persist();
+      if(tab==='world')render();
+      return serverWorldState;
+    }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
+  }
+  function setTab(next){tab=next;render();if(next==='world')refreshServerWorldState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function seasonFor(date=new Date()){
     const m=date.getMonth();
@@ -326,12 +336,15 @@
     const rank=data.progression.worldRank;
     const gates=REALM_RANKS;
     const atlas='<div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=gates[i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=gates[i]?'Discovered':'Rank '+gates[i]+' required')+'</small></div>').join('')+'</div>';
+    const materials=serverWorldState?.resources||data.progression.materials;
     const bases=['Easy','Medium','Hard'].map((tier,i)=>{
-      const realmIndex=data.progression.baseByTier[tier],level=data.progression.baseLevels[tier]||1,required=[1,21,41][i];
+      const serverBase=serverWorldState?.bases?.find(b=>b.tier===tier);
+      const realmIndex=serverWorldState? (serverBase?REALM_IDS.indexOf(serverBase.realm_id):null):data.progression.baseByTier[tier];
+      const level=serverWorldState?(serverBase?.level||0):(realmIndex===null?0:(data.progression.baseLevels[tier]||1)),required=[1,21,41][i];
       const facilities=BASE_FACILITIES.map(f=>'<div class="gc-v2-facility '+(level>=f.level?'unlocked':'locked')+'"><span>'+(level>=f.level?'✦':'◇')+'</span><div><strong>'+esc(f.name)+'</strong><small>'+esc(f.description)+'</small></div><em>'+(level>=f.level?'Operational':'Level '+f.level)+'</em></div>').join('');
-      return '<article class="gc-v2-panel gc-v2-base-card"><div class="eyebrow">'+tier.toUpperCase()+' OUTPOST</div><strong>Base level '+level+' / 5</strong><p class="muted">One permanent charter is permitted in this difficulty tier. Required world rank: '+required+'.</p><label>Choose realm<select data-base="'+tier+'"><option value="">No base established</option>'+REALM_NAMES.map((name,j)=>'<option value="'+j+'" '+(realmIndex===j?'selected':'')+' '+(rank<Math.max(required,gates[j])?'disabled':'')+'>'+esc(name)+'</option>').join('')+'</select></label><div class="gc-v2-facilities">'+(realmIndex===null?'<p class="gc-v2-note">Establish an outpost to begin constructing its facilities.</p>':facilities)+'</div><small>'+(realmIndex===null?'No outpost yet':'Outpost established in '+REALM_NAMES[realmIndex])+'</small><button class="button" data-base-upgrade="'+tier+'" '+(realmIndex===null||level>=5||data.progression.materials.wood<3||data.progression.materials.stone<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></article>';
+      return '<article class="gc-v2-panel gc-v2-base-card"><div class="eyebrow">'+tier.toUpperCase()+' OUTPOST</div><strong>Base level '+level+' / 5</strong><p class="muted">One permanent charter is permitted in this difficulty tier. Required world rank: '+required+'.</p><label>Choose realm<select data-base="'+tier+'" '+(serverBase?'disabled':'')+'><option value="">No base established</option>'+REALM_NAMES.map((name,j)=>'<option value="'+j+'" '+(realmIndex===j?'selected':'')+' '+(rank<Math.max(required,gates[j])?'disabled':'')+'>'+esc(name)+'</option>').join('')+'</select></label><div class="gc-v2-facilities">'+(realmIndex===null?'<p class="gc-v2-note">Establish an outpost to begin constructing its facilities.</p>':facilities)+'</div><small>'+(realmIndex===null?'No outpost yet':'Outpost established in '+REALM_NAMES[realmIndex])+'</small><button class="button" data-base-upgrade="'+tier+'" '+(realmIndex===null||level>=5||Number(materials.wood)<3||Number(materials.stone)<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></article>';
     }).join('');
-    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">Explore the seven territories. Rank requirements control access to increasingly dangerous regions.</p>'+atlas+'<h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+data.progression.materials.wood+' · Stone: '+data.progression.materials.stone+' · Essence: '+data.progression.materials.essence+'</p><div class="gc-v2-grid">'+bases+'</div></div>';
+    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">Explore the seven territories. Rank requirements control access to increasingly dangerous regions.</p>'+atlas+'<h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+materials.wood+' · Stone: '+materials.stone+' · Essence: '+materials.essence'</p><div class="gc-v2-grid">'+bases+'</div></div>';
   }
   function renderEvents(){
     const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
@@ -447,9 +460,16 @@
       data.equipment.upgrades={...(data.equipment.upgrades||{}),[id]:level+1};
       data.progression.power=calculatePower();persist();
     }));
-    root.querySelectorAll('[data-base-upgrade]').forEach(button=>button.addEventListener('click',()=>{const tier=button.dataset.baseUpgrade;if(data.progression.materials.wood<3||data.progression.materials.stone<2||data.progression.baseLevels[tier]>=5)return;data.progression.materials.wood-=3;data.progression.materials.stone-=2;data.progression.baseLevels[tier]++;persist()}));
-    root.querySelectorAll('[data-base]').forEach(select=>select.addEventListener('change',()=>{
-      data.progression.baseByTier[select.dataset.base]=select.value===''?null:Number(select.value);persist();
+    root.querySelectorAll('[data-base-upgrade]').forEach(button=>button.addEventListener('click',async()=>{
+      const tier=button.dataset.baseUpgrade;
+      try{await window.gcV2UpgradeBase(tier);await refreshServerWorldState()}
+      catch(error){alert(error.message||'The outpost could not be upgraded.')}
+    }));
+    root.querySelectorAll('[data-base]').forEach(select=>select.addEventListener('change',async()=>{
+      const tier=select.dataset.base,realmIndex=Number(select.value);
+      if(!select.value||!Number.isInteger(realmIndex)||!REALM_IDS[realmIndex]){select.value='';return}
+      try{await window.gcV2ClaimBase(tier,REALM_IDS[realmIndex]);await refreshServerWorldState()}
+      catch(error){select.value='';alert(error.message||'The outpost charter could not be created.')}
     }));
     $('v2-event-join')?.addEventListener('click',()=>{data.events.joinedEvent=new Date().getFullYear()+'-'+(new Date().getMonth()+1);persist()});
   }
@@ -597,10 +617,12 @@
   }
   window.gcV2GetSpecialtyEffects=function(){return {...(SPECIALTY_EFFECTS[data.character.specialty]||{})}};
   window.gcV2GetBaseBonuses=function(){
-    const tiers=['Easy','Medium','Hard'],total=tiers.reduce((sum,t)=>sum+(data.progression.baseByTier[t]===null?0:Number(data.progression.baseLevels[t])||1),0);
+    const tiers=['Easy','Medium','Hard'],total=serverWorldState? (serverWorldState.bases||[]).reduce((sum,b)=>sum+(Number(b.level)||1),0):tiers.reduce((sum,t)=>sum+(data.progression.baseByTier[t]===null?0:Number(data.progression.baseLevels[t])||1),0);
     return {maxHealth:total*4,abilityDamage:total*.015,damageReduction:Math.min(.12,total*.01),healthRegen:total>=4?.35:0,facilityLevels:total};
   };
-  window.gcV2GetServerWorldState=async function(){return await v2Request('/api/v2/world/state')};
+  window.gcV2GetServerWorldState=async function(){serverWorldState=await v2Request('/api/v2/world/state');return serverWorldState};
+  window.gcV2ClaimBase=async function(tier,realmId){return await v2Request('/api/v2/world/base/claim',{tier:String(tier||''),realmId:String(realmId||'')})};
+  window.gcV2UpgradeBase=async function(tier){return await v2Request('/api/v2/world/base/upgrade',{tier:String(tier||'')})};
   window.gcV2CompleteAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||'')})};
   window.gcV2CraftAuthoredItem=async function(recipeId){return await v2Request('/api/v2/world/craft',{recipeId:String(recipeId||'')})};
   window.gcV2GetPlayerVisual=function(){
