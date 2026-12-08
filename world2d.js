@@ -221,11 +221,22 @@
     ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('Field Contact',s.x,s.y-24);
     if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
     state.enemies.forEach(drawEnemy);
+    const remoteColors={terrafort:['#554a3a','#c3a36b'],naval:['#31566a','#75d0d0'],aerial:['#43566c','#c3e6f4'],vanguard:['#3f3c68','#c6a7ee']};
+    for(const remote of (window.gcV2GetCoopPlayers?.()||[])){
+      const colors=remoteColors[String(remote.branch||'vanguard').toLowerCase()]||remoteColors.vanguard;
+      const rx=clamp(Number(remote.x)*state.width,20,state.width-20),ry=clamp(Number(remote.y)*state.height,45,state.height-20);
+      drawCharacter(rx,ry,colors[0],colors[1],0,1,'remote');
+      ctx.fillStyle='#f7ebd4';ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(String(remote.username||'Commander').slice(0,18),rx,ry-25);
+    }
     const p=state.player;const playerColors=branchColors();drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY);
     if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
     ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact',16,state.viewportHeight-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.viewportWidth-16,state.viewportHeight-18);
+  }
+  function sendCoopAction(action,value=''){
+    const socket=window.gcV2GetWorldRoomSocket?.();
+    if(socket?.readyState===1){try{socket.send(JSON.stringify({type:'action',action,value:String(value).slice(0,32)}))}catch{}}
   }
   function branchKind(){
     const branch=String(window.gcV2GetPlayerVisual?.().branch||'').toLowerCase();
@@ -246,7 +257,7 @@
       aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
-    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;
+    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;sendCoopAction('attack',skill.label);
     state.enemies.forEach(e=>{
       if(e.hp<=0)return;
       const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
@@ -384,6 +395,10 @@
     if(!state.dialogue&&!state.complete)update(dt);
     state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
+    const socket=window.gcV2GetWorldRoomSocket?.();
+    if(socket?.readyState===1&&now-state.lastCoopSent>100){
+      try{socket.send(JSON.stringify({type:'move',x:state.player.x/state.width,y:state.player.y/state.height,branch:branchKind()}));state.lastCoopSent=now}catch{}
+    }
     draw();requestAnimationFrame(frame);
   }
   function setRealm(id){
