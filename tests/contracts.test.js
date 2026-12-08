@@ -259,6 +259,7 @@ test('completed but unclaimed mission rewards can be recovered safely after reco
   assert.match(worker, /LEFT JOIN v2_mission_claims c ON c\.user_id=a\.user_id AND c\.mission_id=a\.mission_id/);
   assert.match(worker, /a\.stage=5 AND a\.completed_at IS NOT NULL AND c\.mission_id IS NULL/);
   assert.match(progression, /gcV2RecoverPendingMissionReward=async function/);
+  assert.match(progression, /gcV2RecoverPendingMissionReward\(\)\.then\(\(\)=>\{pendingRewardRecoveryChecked=true\}\)/);
   assert.match(progression, /gcV2LastWorldRoomId/);
   assert.match(progression, /window\.gcV2CompleteAuthoredMission\(attempt\.missionId,attempt\.id,roomId\)/);
   assert.match(progression, /if\(!preserveRecovery\)localStorage\.removeItem\('gcV2LastWorldRoomId'\)/);
