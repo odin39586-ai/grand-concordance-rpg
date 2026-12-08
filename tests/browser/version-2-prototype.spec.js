@@ -88,6 +88,14 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect(page.getByRole('heading', { name: 'The Seven Realms: Frontier Expedition' })).toBeVisible();
   await expect(page.locator('#gc2d-canvas')).toBeVisible();
   await expect(page.locator('#gc2d-objective')).toBeVisible();
+  await expect(page.locator('#gc2d-mission-select option')).toHaveCount(3);
+  await expect(page.locator('#gc2d-mission-journal')).toContainText('Whispers Beneath the Boughs');
+  await page.locator('#gc2d-realm-select').selectOption('pyra');
+  await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().missionId)).toBe('pyra-01');
+  await page.locator('#gc2d-mission-select').selectOption('pyra-03');
+  await expect(page.locator('#gc2d-mission-journal')).toContainText('A Covenant in Living Fire');
+  await page.locator('#gc2d-realm-select').selectOption('verdant');
+  await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().missionId)).toBe('verdant-01');
   await expect(page.locator('.gc2d-controls')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().realm)).toBe('verdant');
   await expect(page.locator('#mainNav [data-view="v2systems"]')).toBeVisible();
