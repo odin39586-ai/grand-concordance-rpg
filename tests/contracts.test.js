@@ -34,6 +34,8 @@ test('co-op room validates movement and shared guardian strike distance', async 
   assert.match(room, /boss_strike_rejected/);
   assert.match(room, /enemy_strike/);
   assert.match(room, /world\.enemies\.every\(enemy=>enemy\.defeated\)/);
+  assert.match(field, /const sharedDamage=e\.boss/);
+  assert.match(field, /markEnemiesDefeated\(\);/);
 });
 
 test('season campaign tracks unique field reports and a one-time seasonal reward', async () => {
