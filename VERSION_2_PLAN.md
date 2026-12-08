@@ -34,12 +34,14 @@
 
 ## Current 2D prototype scope
 - The active menu entry opens **2D Adventure**.
-- Canvas 2D top-down field with keyboard movement, sprinting, and touch controls.
-- Seven realm selectors with different palettes and biome-specific environmental silhouettes.
+- Canvas 2D top-down field with keyboard movement, sprinting, touch controls, a 2.2× scrolling world area, and a camera that follows the player.
+- Seven realm selectors with different palettes, biome-specific environmental silhouettes, and a unique major landmark in each realm.
 - Scout encounter and dialogue, a supply cache, three collectible realm sigils, and a completion condition.
-- Real-time arcane burst combat, pursuing enemies, telegraphed heavy attacks, evade opportunity, and vitality HUD.
+- Real-time branch-specific combat abilities for Terrafort, Naval Defence, Aerial Defence, and Concordant Vanguard; specialty bonuses affect damage, defence, healing, and interaction range.
+- Third mission in each realm spawns its named realm boss with a second, enraged combat phase and faster telegraphed attacks.
+- A first-pass mission loop now selects all 21 authored briefs, displays a live four-step quest journal, and tracks field contact, three traces, enemy defeat, supply cache, and final report. Objective mechanics are still generic and must be specialized mission by mission.
 - Responsive controls and status display.
-- Character/creature art is currently represented by simple Canvas shapes; production sprite sheets, rigs, animation state sets, and visual effects remain future work.
+- Characters now have simple procedural movement animation, and attack effects use branch identity. These are placeholder vector sprites, not production sprite sheets, hand-authored frame animation, or finished creature art.
 
 ## Important known limitations
 - The 2D field is an initial vertical slice, not seven complete maps or a complete campaign.
@@ -120,3 +122,13 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 
 ## 2D environment expansion
 - Added distinct environmental silhouettes for Aetherion, Pyraxis, Tidemarch, Skyrend, Umbral, and Frostbound rather than reusing a single tree set across all realms; Verdant Reach retains its woodland vegetation. These are early procedural shapes pending production sprite art.
+
+
+## 2D gameplay development update — 2026-12-08
+- Added selectable mission entries for each realm and a live quest journal with completed/current/future objective states.
+- Added scrollable realm fields at approximately 2.2× the viewport dimensions with player-following camera behavior.
+- Added unique realm landmarks and biome prop silhouettes.
+- Added named bosses for each realm's third mission, with a telegraphed first phase and faster enraged second phase.
+- Added four branch-specific combat styles and applied character specialty effects to damage, mitigation, regeneration, and interaction range.
+- Added basic walk-cycle animation to the player and enemy silhouettes.
+- The mission system is a first-pass reusable loop; it does not yet implement every individual authored objective, bespoke boss mechanics, or verified server-issued rewards.
