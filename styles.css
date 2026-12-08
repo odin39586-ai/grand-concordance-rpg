@@ -202,3 +202,8 @@ body.gc-v2-seasonal.gc-v2-season-winter{background:radial-gradient(ellipse at 72
 .gc-v2-upgrade-action{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px}
 .gc-v2-upgrade-action .button{padding:8px 12px;font-size:12px}
 .gc-v2-upgrade-action small{color:var(--muted);font-size:11px}
+
+.gc3d-realm-picker{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.gc3d-realm-picker select{max-width:180px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);padding:8px 10px;font:inherit;letter-spacing:normal;text-transform:none}
+.gc3d-world-brief{margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);line-height:1.6;font-size:13px}
+@media(max-width:760px){.gc3d-realm-picker{width:100%}.gc3d-realm-picker select{flex:1;max-width:none}.gc3d-toolbar-actions{flex-wrap:wrap}}
