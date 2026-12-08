@@ -222,6 +222,18 @@
     return changed;
   }
   const legacyEquipmentMigrated=migrateLegacyEquipment();
+  function syncLegacyInventoryFromSave(){
+    let incoming=[];try{const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');incoming=Array.isArray(main.inventory)?main.inventory:[]}catch{}
+    if(!incoming.length)return false;
+    const previous=JSON.stringify(data.legacyItems||[]);data.legacyItems=incoming;
+    const migrated=migrateLegacyEquipment();
+    return migrated||previous!==JSON.stringify(incoming);
+  }
+  function saveLegacyMigrationWithoutRender(){
+    data.lastUpdated=new Date().toISOString();
+    try{const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');main.version2=data;localStorage.setItem(SAVE_KEY,JSON.stringify(main))}catch{}
+    if(typeof window.gcV2Save==='function')window.gcV2Save(data);
+  }
   function persist(){
     data.lastUpdated=new Date().toISOString();
     try{
@@ -304,6 +316,7 @@
     return '<span class="gc-v2-gear-icon" style="--gear-rarity:'+item.color+'"><svg viewBox="0 0 64 64" role="img" aria-label="'+esc(item.name)+' icon">'+shape+'<text x="32" y="36" text-anchor="middle">'+mark+'</text><text x="32" y="60" text-anchor="middle">'+String(seed).padStart(3,'0')+'</text></svg></span>';
   }
   function renderEquipment(){
+    if(syncLegacyInventoryFromSave())saveLegacyMigrationWithoutRender();
     ensureStarterGear();
     const species=data.character.variant||'Hybrid',selected=data.equipment.selected;
     const cards=CATEGORIES.map(cat=>{
