@@ -1,0 +1,404 @@
+/* Grand Concordance RPG — Version 2.0 third-person field prototype.
+   Procedural placeholder geometry is used until production character/environment assets are commissioned. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const progressKey = 'gc3dPrototypeProgress';
+  let engine = null, scene = null, player = null, camera = null, enemy = null, shadows = null, enemyHealth = 100;
+  let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
+  let initialized = false, running = false, lastDamage = 0, abilityReadyAt = 0, jumpVelocity = 0, grounded = true;
+  const keys = new Set();
+  let statusEl, interactionEl, dialogueEl, completionEl, loadingEl, errorEl, completionShown=false;
+  const say = message => { if (statusEl) statusEl.textContent = message; };
+  const readProgress = () => {
+    try {
+      const synced=typeof window.gcV2GetFieldProgress==='function'?window.gcV2GetFieldProgress():null;
+      if(synced)return synced;
+      return JSON.parse(localStorage.getItem(progressKey)||'{}');
+    } catch { return {}; }
+  };
+  const saveProgress = () => {
+    const progress={chestOpened,enemyDefeated,npcMet,playerHealth};
+    try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch {}
+    if(typeof window.gcV2SaveFieldProgress==='function')window.gcV2SaveFieldProgress(progress);
+    if(npcMet&&chestOpened&&enemyDefeated&&!completionShown){
+      completionShown=true;
+      const firstClear=typeof window.gcV2CompleteFieldMission==='function'&&window.gcV2CompleteFieldMission();
+      if(completionEl){
+        $('gc3d-completion-title').textContent=firstClear?'Mission complete':'Replay complete';
+        $('gc3d-completion-summary').textContent='Scout Elowen confirms the supply route is secure and the frontier sentinel has been defeated. The Verdant Frontier field trial is complete.';
+        $('gc3d-completion-rewards').innerHTML=firstClear?'<span>+3 Wood</span><span>+2 Stone</span><span>+1 Essence</span>':'<span>First-clear rewards already claimed</span>';
+        $('gc3d-completion-progress').textContent=firstClear?'Mission record, achievement, and resources added to your profile. Online sync follows your account connection.':'Replay progress saved to your profile; first-clear resources are not awarded again.';
+        completionEl.hidden=false;
+      }
+    }
+  };
+  const showDialogue = (title, message) => {
+    $('gc3d-dialogue-title').textContent = title;
+    $('gc3d-dialogue-text').textContent = message;
+    dialogueEl.hidden = false;
+  };
+  const hideDialogue = () => { dialogueEl.hidden = true; };
+  const updateHud = () => {
+    $('gc3d-health-value').textContent = Math.max(0, Math.round(playerHealth)) + ' / 100';
+    $('gc3d-health-bar').style.width = Math.max(0, playerHealth) + '%';
+    $('gc3d-objective').textContent = enemyDefeated && chestOpened ? 'Frontier surveyed' : chestOpened ? 'Defeat the frontier guardian' : enemyDefeated ? 'Find the supply cache' : 'Explore · Meet the scout · Secure the cache';
+  };
+  const material = (name, color, roughness=0.9, metallic=0) => {
+    const m = new BABYLON.StandardMaterial(name, scene);
+    m.diffuseColor = BABYLON.Color3.FromHexString(color);
+    m.specularColor = new BABYLON.Color3(0.18,0.18,0.18);
+    m.roughness = roughness; m.metallic = metallic;
+    return m;
+  };
+  function createHumanoid(name, position, colors, scale=1) {
+    const root = new BABYLON.TransformNode(name+'Root', scene);
+    root.position.copyFrom(position); root.scaling.setAll(scale);
+    const skin=material(name+'Skin',colors.skin), cloth=material(name+'Cloth',colors.cloth), trim=material(name+'Trim',colors.trim,0.55,0.25);
+    const part=(mesh,mat,x,y,z,sx,sy,sz)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh;};
+    part(BABYLON.MeshBuilder.CreateBox(name+'Torso',{width:.8,height:1.05,depth:.42},scene),cloth,0,1.42,0,1,1,1);
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:1,segments:16},scene),skin,0,2.25,0,0.38,0.46,0.38);
+    part(BABYLON.MeshBuilder.CreateBox(name+'Belt',{width:.84,height:.13,depth:.46},scene),trim,0,.98,0,1,1,1);
+    const armL=part(BABYLON.MeshBuilder.CreateCapsule(name+'ArmL',{height:.8,radius:.13},scene),cloth,-.52,1.48,0,1,1,1);
+    const armR=part(BABYLON.MeshBuilder.CreateCapsule(name+'ArmR',{height:.8,radius:.13},scene),cloth,.52,1.48,0,1,1,1);
+    const legL=part(BABYLON.MeshBuilder.CreateCapsule(name+'LegL',{height:.88,radius:.16},scene),trim,-.22,.48,0,1,1,1);
+    const legR=part(BABYLON.MeshBuilder.CreateCapsule(name+'LegR',{height:.88,radius:.16},scene),trim,.22,.48,0,1,1,1);
+    root.metadata={arms:[armL,armR],legs:[legL,legR],baseY:position.y,anim:0};
+    return root;
+  }
+  function attachBanner(root,banner,y=1.55,z=-.48){
+    const colors={Red:'#b53c42',Blue:'#3475bd',Green:'#39865d',Yellow:'#c39a36',Purple:'#7754a5',Gray:'#aeb9c7',Black:'#303641',White:'#e6dfc9',Pink:'#c36e8d',Teal:'#328f91'};
+    const base=colors[banner?.color]||'#3475bd';
+    const texture=new BABYLON.DynamicTexture('player-field-banner',{width:128,height:192},scene,false);
+    const ctx=texture.getContext();
+    ctx.fillStyle=base;ctx.fillRect(0,0,128,192);
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=9;
+    if(banner?.pattern==='Split field'){ctx.fillStyle='rgba(10,15,20,.32)';ctx.fillRect(64,0,64,192)}
+    else if(banner?.pattern==='Crossed lines'){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(128,192);ctx.moveTo(128,0);ctx.lineTo(0,192);ctx.stroke()}
+    else if(banner?.pattern==='Radiant rays'){for(let a=0;a<Math.PI*2;a+=Math.PI/6){ctx.beginPath();ctx.moveTo(64,96);ctx.lineTo(64+Math.cos(a)*150,96+Math.sin(a)*220);ctx.stroke()}}
+    else if(banner?.pattern==='Waves'){for(let y0=38;y0<192;y0+=42){ctx.beginPath();for(let x=0;x<=128;x+=4){const y=y0+Math.sin(x/12)*8;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke()}}
+    else {ctx.beginPath();ctx.moveTo(0,30);ctx.lineTo(64,82);ctx.lineTo(128,30);ctx.moveTo(0,92);ctx.lineTo(64,144);ctx.lineTo(128,92);ctx.stroke()}
+    const marks={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
+    ctx.fillStyle='#f5dfaa';ctx.strokeStyle='rgba(20,20,20,.5)';ctx.lineWidth=3;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 58px serif';
+    ctx.strokeText(marks[banner?.insignia]||'✦',64,102);ctx.fillText(marks[banner?.insignia]||'✦',64,102);
+    texture.update();
+    const mat=new BABYLON.StandardMaterial('player-field-banner-material',scene);mat.diffuseTexture=texture;mat.backFaceCulling=false;mat.specularColor=new BABYLON.Color3(.28,.25,.18);
+    const flag=BABYLON.MeshBuilder.CreatePlane('player-field-banner',{width:.82,height:1.18,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
+    flag.parent=root;flag.position.set(0,y,z);flag.material=mat;flag.receiveShadows=true;
+    return flag;
+  }
+  function createDragonAvatar(name,position,colors,banner){
+    const root=new BABYLON.TransformNode(name+'Root',scene);root.position.copyFrom(position);
+    const scales=material(name+'Scales',colors.skin),membrane=material(name+'WingMembrane',colors.cloth,.8,.18),trim=material(name+'HornTrim',colors.trim,.5,.3);
+    const part=(mesh,mat,x,y,z,sx=1,sy=1,sz=1)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh};
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Body',{diameter:1,segments:18},scene),scales,0,1.12,0,.72,.48,1.18);
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Chest',{diameter:1,segments:16},scene),scales,0,1.28,.56,.52,.55,.58);
+    const neck=part(BABYLON.MeshBuilder.CreateCylinder(name+'Neck',{height:.92,diameterTop:.34,diameterBottom:.48,tessellation:12},scene),scales,0,1.5,.82,1,1,1);neck.rotation.x=Math.PI/2;
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:1,segments:16},scene),scales,0,1.78,1.12,.42,.35,.48);
+    part(BABYLON.MeshBuilder.CreateBox(name+'Muzzle',{width:.44,height:.22,depth:.46},scene),trim,0,1.62,1.47,1,1,1);
+    for(const side of [-1,1]){const horn=part(BABYLON.MeshBuilder.CreateCylinder(name+'Horn',{height:.42,diameterTop:0,diameterBottom:.16,tessellation:8},scene),trim,side*.25,2.08,1.05,1,1,1);horn.rotation.z=side*.28}
+    const legs=[];
+    for(const x of [-.42,.42])for(const z of [-.64,.58])legs.push(part(BABYLON.MeshBuilder.CreateCapsule(name+'Leg',{height:.72,radius:.14},scene),scales,x,.43,z,1,1,1));
+    const wings=[];
+    for(const side of [-1,1]){const wing=part(BABYLON.MeshBuilder.CreatePlane(name+'Wing',{width:1.55,height:1.22,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),membrane,side*.82,1.55,-.08,1,1,1);wing.rotation.z=side*-.32;wing.rotation.y=side*.12;wings.push(wing)}
+    const tail=part(BABYLON.MeshBuilder.CreateCylinder(name+'Tail',{height:1.55,diameterTop:.04,diameterBottom:.28,tessellation:10},scene),scales,0,1.1,-1.18,1,1,1);tail.rotation.x=Math.PI/2;
+    root.metadata={legs,arms:[],wings,tail,anim:0,avatarType:'dragon'};
+    attachBanner(root,banner,1.35,-.54);
+    return root;
+  }
+  function createWingedAvatar(name,position,colors,banner){
+    const root=new BABYLON.TransformNode(name+'Root',scene);root.position.copyFrom(position);
+    const feathers=material(name+'Feathers',colors.skin),wingMat=material(name+'WingFeathers',colors.cloth,.7,.2),trim=material(name+'Beak',colors.trim);
+    const part=(mesh,mat,x,y,z,sx=1,sy=1,sz=1)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh};
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Body',{diameter:1,segments:16},scene),feathers,0,1.12,0,.58,.58,.95);
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:.72,segments:14},scene),feathers,0,1.82,.72,.48,.48,.5);
+    const beak=part(BABYLON.MeshBuilder.CreateCylinder(name+'Beak',{height:.48,diameterTop:0,diameterBottom:.24,tessellation:8},scene),trim,0,1.72,1.08,1,1,1);beak.rotation.x=Math.PI/2;
+    const wings=[];
+    for(const side of [-1,1]){const wing=part(BABYLON.MeshBuilder.CreatePlane(name+'Wing',{width:1.8,height:1.15,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),wingMat,side*.8,1.55,-.12,1,1,1);wing.rotation.z=side*-.28;wings.push(wing)}
+    const legs=[];
+    for(const x of [-.25,.25])legs.push(part(BABYLON.MeshBuilder.CreateCapsule(name+'Leg',{height:.65,radius:.12},scene),trim,x,.48,.05,1,1,1));
+    const tail=part(BABYLON.MeshBuilder.CreatePlane(name+'TailPlume',{width:.75,height:.9,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),wingMat,0,.95,-1.02,1,1,1);
+    root.metadata={legs,arms:[],wings,tail,anim:0,avatarType:'winged'};
+    attachBanner(root,banner,1.35,-.48);
+    return root;
+  }
+  function createSerpentAvatar(name,position,colors,banner){
+    const root=new BABYLON.TransformNode(name+'Root',scene);root.position.copyFrom(position);
+    const scales=material(name+'Scales',colors.skin),trim=material(name+'Crest',colors.trim);
+    const part=(mesh,mat,x,y,z,sx=1,sy=1,sz=1)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh};
+    const segments=[];
+    for(let i=0;i<5;i++)segments.push(part(BABYLON.MeshBuilder.CreateSphere(name+'Coil',{diameter:1,segments:14},scene),scales,0,.78,-.22-i*.36,.46-i*.045,.38-i*.03,.55));
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:.82,segments:14},scene),scales,0,1.25,.88,.48,.42,.58);
+    part(BABYLON.MeshBuilder.CreateBox(name+'Snout',{width:.42,height:.2,depth:.5},scene),trim,0,1.12,1.28,1,1,1);
+    const crest=part(BABYLON.MeshBuilder.CreateCylinder(name+'Crest',{height:.36,diameterTop:0,diameterBottom:.22,tessellation:8},scene),trim,0,1.65,.76,1,1,1);
+    const tail=segments[segments.length-1];
+    root.metadata={legs:[],arms:[],bodySegments:segments,wings:[],tail,anim:0,avatarType:'serpent'};
+    attachBanner(root,banner,1.15,-.62);
+    return root;
+  }
+  function createBeastAvatar(name,position,colors,banner){
+    const root=new BABYLON.TransformNode(name+'Root',scene);root.position.copyFrom(position);
+    const fur=material(name+'Fur',colors.skin),trim=material(name+'Mane',colors.cloth,.7,.2);
+    const part=(mesh,mat,x,y,z,sx=1,sy=1,sz=1)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.material=mat;return mesh};
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Body',{diameter:1,segments:16},scene),fur,0,1.02,0,.72,.5,1.05);
+    part(BABYLON.MeshBuilder.CreateSphere(name+'Head',{diameter:.72,segments:14},scene),fur,0,1.48,.82,.48,.48,.5);
+    part(BABYLON.MeshBuilder.CreateBox(name+'Muzzle',{width:.38,height:.22,depth:.45},scene),trim,0,1.32,1.18,1,1,1);
+    for(const side of [-1,1]){const ear=part(BABYLON.MeshBuilder.CreateCylinder(name+'Ear',{height:.34,diameterTop:0,diameterBottom:.18,tessellation:8},scene),fur,side*.28,1.9,.75,1,1,1);ear.rotation.z=side*.3}
+    const legs=[];
+    for(const x of [-.4,.4])for(const z of [-.62,.58])legs.push(part(BABYLON.MeshBuilder.CreateCapsule(name+'Leg',{height:.7,radius:.14},scene),fur,x,.42,z,1,1,1));
+    const tail=part(BABYLON.MeshBuilder.CreateCylinder(name+'Tail',{height:.9,diameterTop:.04,diameterBottom:.18,tessellation:8},scene),fur,0,1.05,-.9,1,1,1);tail.rotation.x=Math.PI/2;
+    root.metadata={legs,arms:[],wings:[],tail,anim:0,avatarType:'beast'};
+    attachBanner(root,banner,1.35,-.5);
+    return root;
+  }
+  function createPlayerAvatar(visual,position,colors){
+    const variant=(visual.variant||'Hybrid').toLowerCase(),kind=visual.kind||'Human',name=visual.name||'Wayfarer',banner=visual.banner||{};
+    let avatar;
+    if(kind!=='Human'&&(variant.includes('dragon')||variant.includes('wyvern')||variant.includes('drake')))avatar=createDragonAvatar(name,position,colors,banner);
+    else if(kind!=='Human'&&(variant.includes('phoenix')||variant.includes('griffin')||variant.includes('hippogriff')||variant.includes('roc')||variant.includes('pegasus')))avatar=createWingedAvatar(name,position,colors,banner);
+    else if(kind!=='Human'&&(variant.includes('serpent')||variant.includes('leviathan')||variant.includes('naga')||variant.includes('basilisk')))avatar=createSerpentAvatar(name,position,colors,banner);
+    else if(kind!=='Human'&&(variant.includes('fox')||variant.includes('wolf')||variant.includes('stag')||variant.includes('elk')||variant.includes('manticore')||variant.includes('unicorn')))avatar=createBeastAvatar(name,position,colors,banner);
+    else{avatar=createHumanoid(name,position,colors,variant.includes('giant')?1.25:1);avatar.metadata.avatarType=kind==='Human'?'humanoid':'mystic-humanoid';attachBanner(avatar,banner,1.55,-.42)}
+    avatar.metadata.characterName=name;avatar.metadata.variant=visual.variant||'Hybrid';
+    return avatar;
+  }
+  function createCurrentPlayer(position){
+    const visual=typeof window.gcV2GetPlayerVisual==='function'?window.gcV2GetPlayerVisual():{name:'Wayfarer',kind:'Human',variant:'Hybrid',banner:{color:'Blue',insignia:'Star',pattern:'Chevron'}};
+    const palettes=[['#b8c6d6','#435a73','#d8c58f'],['#b76b4e','#713f35','#e2b26d'],['#a8c4cf','#3d6475','#d4e5ec'],['#809a65','#425c45','#c7a66a'],['#aaa0cf','#5c4d7a','#dfc9e8'],['#b7a08b','#645449','#d5bf91']];
+    const hash=Array.from(visual.variant||'Hybrid').reduce((n,ch)=>n+ch.charCodeAt(0),0),palette=palettes[hash%palettes.length];
+    const bannerHex={Red:'#b53c42',Blue:'#3475bd',Green:'#39865d',Yellow:'#c39a36',Purple:'#7754a5',Gray:'#aeb9c7',Black:'#303641',White:'#e6dfc9',Pink:'#c36e8d',Teal:'#328f91'};
+    const colors=visual.kind==='Human'?{skin:'#bd9676',cloth:bannerHex[visual.banner?.color]||'#354b55',trim:'#b59a62'}:{skin:palette[0],cloth:palette[1],trim:palette[2]};
+    window.gc3dPlayerVisual=visual;
+    return createPlayerAvatar(visual,position,colors);
+  }
+  function rebuildPlayerAvatar(){
+    if(!scene||!player)return;
+    const position=player.position.clone(),rotation=player.rotation.clone(),old=player;
+    old.getChildMeshes().forEach(mesh=>shadows?.removeShadowCaster(mesh));
+    old.dispose(false,true);
+    player=createCurrentPlayer(position);player.rotation.copyFrom(rotation);
+    player.getChildMeshes().forEach(mesh=>shadows?.addShadowCaster(mesh));
+    if(camera)camera.lockedTarget=player;
+    window.gc3dPlayer=player;
+  }
+  function createTree(x,z,size=1,woodMat,leafMats) {
+    const trunk=BABYLON.MeshBuilder.CreateCylinder('tree-trunk',{height:3.5*size,diameter:.55*size,tessellation:9},scene);
+    trunk.position.set(x,1.7*size,z); trunk.material=woodMat; trunk.receiveShadows=true;
+    const crown=BABYLON.MeshBuilder.CreateSphere('tree-canopy',{diameter:3.5*size,segments:10},scene);
+    crown.position.set(x,3.65*size,z); crown.scaling.y=1.15; crown.material=leafMats[Math.floor(Math.random()*leafMats.length)]; crown.receiveShadows=true;
+    const crown2=BABYLON.MeshBuilder.CreateSphere('tree-canopy-upper',{diameter:2.3*size,segments:9},scene);
+    crown2.position.set(x+.45*size,4.5*size,z-.15*size); crown2.material=leafMats[1];
+  }
+  function createRock(x,z,s=1,rockMat) {
+    const r=BABYLON.MeshBuilder.CreatePolyhedron('mossy-rock',{type:1,size:1},scene);
+    r.position.set(x,.25*s,z); r.scaling.set(1.4*s,.65*s,1*s); r.rotation.y=Math.random()*Math.PI;
+    r.material=rockMat; r.receiveShadows=true;
+  }
+  function buildScene() {
+    scene=new BABYLON.Scene(engine);
+    scene.clearColor=new BABYLON.Color4(.55,.68,.68,1);
+    scene.fogMode=BABYLON.Scene.FOGMODE_EXP2; scene.fogDensity=.008;
+    scene.fogColor=new BABYLON.Color3(.55,.66,.62);
+    const hemi=new BABYLON.HemisphericLight('softSky',new BABYLON.Vector3(0,1,0),scene); hemi.intensity=.78;
+    const sun=new BABYLON.DirectionalLight('lateAfternoonSun',new BABYLON.Vector3(-.45,-1,.35),scene);
+    sun.position=new BABYLON.Vector3(-25,40,-20); sun.intensity=1.25;
+    shadows=new BABYLON.ShadowGenerator(1024,sun); shadows.useBlurExponentialShadowMap=true; shadows.blurKernel=18;
+    const groundMat=material('forestFloor','#536c4c');
+    const ground=BABYLON.MeshBuilder.CreateGround('forest-floor',{width:180,height:180,subdivisions:48},scene);
+    ground.position.y=0; ground.material=groundMat; ground.receiveShadows=true;
+    const grass=material('grass-patch','#6c8055');
+    for(let i=0;i<30;i++){const patch=BABYLON.MeshBuilder.CreateDisc('moss-patch',{radius:1+Math.random()*4,tessellation:16},scene);patch.rotation.x=Math.PI/2;patch.position.set((Math.random()-.5)*130,.012,(Math.random()-.5)*130);patch.material=grass;}
+    const hillMat=material('distant-hills','#43594b');
+    for(let i=0;i<12;i++){const hill=BABYLON.MeshBuilder.CreateSphere('woodland-rise',{diameter:1,segments:10},scene);hill.scaling.set(9+Math.random()*9,2+Math.random()*4,7+Math.random()*7);hill.position.set((Math.random()-.5)*125,1,(Math.random()-.5)*125);hill.material=hillMat;}
+    const woodMat=material('tree-bark','#554332');
+    const leafMats=[material('deep-leaves','#304f3c'),material('sunlit-leaves','#486b46'),material('fern-leaves','#61794a')];
+    const rockMat=material('stone','#657066');
+    for(let i=0;i<95;i++){
+      const x=(Math.random()-.5)*135,z=(Math.random()-.5)*135;
+      if(Math.abs(x)<12&&Math.abs(z)<18)continue;
+      createTree(x,z,.7+Math.random()*.8,woodMat,leafMats);
+    }
+    for(let i=0;i<32;i++){const x=(Math.random()-.5)*95,z=(Math.random()-.5)*95;if(Math.abs(x)>10||Math.abs(z)>15)createRock(x,z,.5+Math.random()*1.2,rockMat);}
+    const pathMat=material('worn-earth-path','#8b795c');
+    const path=BABYLON.MeshBuilder.CreateGround('winding-path',{width:7,height:78,subdivisions:1},scene);
+    path.position.set(0,.025,0);path.rotation.y=.12;path.material=pathMat;
+    const waterMat=material('still-water','#496e70',.25,.1);
+    const pool=BABYLON.MeshBuilder.CreateCylinder('shallow-pool',{height:.08,diameter:15,tessellation:48},scene);
+    pool.position.set(25,.05,22);pool.material=waterMat;
+    // Small ruined arch gives the clearing a visible landmark.
+    const ruinMat=material('old-stone','#77796c');
+    for(const x of [-5,5]){const pillar=BABYLON.MeshBuilder.CreateBox('ruin-pillar',{width:1.1,height:5,depth:1.1},scene);pillar.position.set(x,2.5,28);pillar.material=ruinMat;pillar.receiveShadows=true;}
+    const lintel=BABYLON.MeshBuilder.CreateBox('ruin-lintel',{width:11,height:1.2,depth:1.3},scene);lintel.position.set(0,5,28);lintel.material=ruinMat;
+    player=createCurrentPlayer(new BABYLON.Vector3(0,0,0));
+    player.position.z=-3;window.gc3dPlayer=player;
+    shadows.addShadowCaster(player.getChildMeshes()[0]||player);
+    player.getChildMeshes().forEach(m=>{m.receiveShadows=true;shadows.addShadowCaster(m);});
+    const npcMaterials={skin:'#d2ae8a',cloth:'#526c4d',trim:'#b9a56d'};
+    const npc=createHumanoid('ScoutElowen',new BABYLON.Vector3(4,0,7),npcMaterials,.95);
+    npc.rotation.y=-.5; npc.metadata.kind='npc'; window.gc3dNPC=npc;
+    npc.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));
+    // Enemy sentinel is a temporary creature stand-in for combat and targeting tests.
+    const wolfMat=material('sentinel-hide','#554f48'),glowMat=material('sentinel-eyes','#d78b43',.35);
+    enemy=new BABYLON.TransformNode('frontierSentinel',scene); enemy.position.set(-7,0,17); enemyHealth=100;
+    const torso=BABYLON.MeshBuilder.CreateSphere('sentinel-body',{diameter:1.8,segments:12},scene);torso.parent=enemy;torso.position.y=1;torso.scaling.set(1.35,.75,.75);torso.material=wolfMat;
+    const head=BABYLON.MeshBuilder.CreateSphere('sentinel-head',{diameter:1,segments:12},scene);head.parent=enemy;head.position.set(0,1.35,.85);head.material=wolfMat;
+    for(const x of [-.22,.22]){const eye=BABYLON.MeshBuilder.CreateSphere('sentinel-eye',{diameter:.12},scene);eye.parent=enemy;eye.position.set(x,1.42,1.27);eye.material=glowMat;}
+    for(const x of [-.5,.5]){const leg=BABYLON.MeshBuilder.CreateCylinder('sentinel-leg',{height:.9,diameterTop:.2,diameterBottom:.3},scene);leg.parent=enemy;leg.position.set(x,.42,.15);leg.material=wolfMat;}
+    enemy.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));window.gc3dEnemy=enemy;
+    const chestMat=material('supply-cache-wood','#65452d'),goldMat=material('cache-brass','#c2a15d',.35,.6);
+    const chest=new BABYLON.TransformNode('supplyCache',scene);chest.position.set(8,0,20);window.gc3dChest=chest;
+    const box=BABYLON.MeshBuilder.CreateBox('cache-body',{width:1.8,height:1.1,depth:1.2},scene);box.parent=chest;box.position.y=.55;box.material=chestMat;
+    const lid=BABYLON.MeshBuilder.CreateBox('cache-lid',{width:1.9,height:.35,depth:1.3},scene);lid.parent=chest;lid.position.y=1.25;lid.material=goldMat;chest.metadata={lid};
+    const cameraTarget=new BABYLON.Vector3(0,2,0);
+    camera=new BABYLON.ArcRotateCamera('thirdPersonCamera',-Math.PI/2,1.12,10,cameraTarget,scene);
+    camera.lowerRadiusLimit=6;camera.upperRadiusLimit=15;camera.lowerBetaLimit=.65;camera.upperBetaLimit=1.42;
+    camera.panningSensibility=0;camera.wheelPrecision=55;camera.inertia=.82;camera.attachControl($('gc3d-canvas'),true);
+    camera.inputs.attached.pointers.buttons=[0,1,2];camera.angularSensibilityX=2400;camera.angularSensibilityY=2400;
+    camera.keysUp=[];camera.keysDown=[];camera.keysLeft=[];camera.keysRight=[];
+    camera.setTarget(cameraTarget);scene.activeCamera=camera;
+    scene.onBeforeRenderObservable.add(()=>{
+      if(!player)return;
+      const dt=Math.min(engine.getDeltaTime()/1000,.05);
+      const forward=new BABYLON.Vector3(-Math.cos(camera.alpha),0,-Math.sin(camera.alpha));
+      const right=new BABYLON.Vector3(forward.z,0,-forward.x);
+      let move=BABYLON.Vector3.Zero();
+      if(keys.has('KeyW'))move.addInPlace(forward);
+      if(keys.has('KeyS'))move.subtractInPlace(forward);
+      if(keys.has('KeyD'))move.addInPlace(right);
+      if(keys.has('KeyA'))move.subtractInPlace(right);
+      const moving=move.lengthSquared()>.001;
+      if(moving){
+        move.normalize();const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?8.2:4.5;
+        player.position.addInPlace(move.scale(speed*dt));
+        const targetYaw=Math.atan2(move.x,move.z);
+        let diff=((targetYaw-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
+        player.rotation.y+=diff*Math.min(1,dt*10);
+        player.metadata.anim+=dt*(speed>6?13:8);
+        const md=player.metadata,phase=md.anim;
+        if(md.legs?.length)md.legs.forEach((m,i)=>{m.rotation.x=Math.sin(phase+(i%2?Math.PI:0))*.48});
+        if(md.arms?.length>=2){md.arms[0].rotation.x=-Math.sin(phase)*.35;md.arms[1].rotation.x=Math.sin(phase)*.35}
+        if(md.wings?.length>=2){md.wings[0].rotation.z=-.28-Math.sin(phase)*.24;md.wings[1].rotation.z=.28+Math.sin(phase)*.24}
+        if(md.tail)md.tail.rotation.y=Math.sin(phase*.55)*.12;
+        if(md.bodySegments?.length)md.bodySegments.forEach((m,i)=>{m.rotation.y=Math.sin(phase*.65-i*.55)*.12});
+      } else {
+        const md=player.metadata;md.anim+=dt*1.3;
+        md.legs?.forEach(m=>m.rotation.x*=.8);
+        md.arms?.forEach(m=>m.rotation.x*=.8);
+        if(md.wings?.length>=2){md.wings[0].rotation.z=-.28-Math.sin(md.anim)*.08;md.wings[1].rotation.z=.28+Math.sin(md.anim)*.08}
+        if(md.tail)md.tail.rotation.y=Math.sin(md.anim*.4)*.08;
+        if(md.bodySegments?.length)md.bodySegments.forEach((m,i)=>{m.rotation.y=Math.sin(md.anim*.4-i*.55)*.06});
+      }
+      if(!grounded){jumpVelocity-=18*dt;player.position.y+=jumpVelocity*dt;if(player.position.y<=0){player.position.y=0;grounded=true;jumpVelocity=0;}}
+      camera.target.copyFrom(new BABYLON.Vector3(player.position.x,player.position.y+2,player.position.z));
+      if(enemy&&!enemyDefeated){
+        const delta=player.position.subtract(enemy.position);delta.y=0;const distance=delta.length();
+        if(distance>2.3&&distance<18){delta.normalize();enemy.position.addInPlace(delta.scale(dt*1.25));enemy.rotation.y=Math.atan2(delta.x,delta.z);}
+        if(distance<2.3&&performance.now()-lastDamage>1400){const effects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{},incoming=Math.max(1,Math.round(7*(1-(effects.damageReduction||0))));playerHealth=Math.max(0,playerHealth-incoming);lastDamage=performance.now();updateHud();if(playerHealth<=0){playerHealth=100;player.position.set(0,0,0);say('The sentinel drove you back. You have recovered at the woodland entrance.');updateHud();}}
+      }
+      const specialtyEffects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{};
+      if(specialtyEffects.healthRegen&&playerHealth<100&&performance.now()-lastHeal>5000){playerHealth=Math.min(100,playerHealth+specialtyEffects.healthRegen);lastHeal=performance.now();updateHud();}
+      if(player.position.length()>75){player.position.x=Math.max(-75,Math.min(75,player.position.x));player.position.z=Math.max(-75,Math.min(75,player.position.z));}
+      updateInteraction();
+    });
+    return scene;
+  }
+  function nearestInteractable(){
+    if(!player)return null;
+    const options=[],effects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{},interactionRange=effects.interactionRange||3.8;
+    if(!npcMet)options.push({kind:'npc',label:'Speak with Scout Elowen',position:new BABYLON.Vector3(4,0,7),distance:player.position.subtract(new BABYLON.Vector3(4,0,7)).length()});
+    if(!chestOpened)options.push({kind:'chest',label:'Open the supply cache',position:new BABYLON.Vector3(8,0,20),distance:player.position.subtract(new BABYLON.Vector3(8,0,20)).length()});
+    if(enemy&&!enemyDefeated)options.push({kind:'enemy',label:'Engage the frontier sentinel',position:enemy.position,distance:player.position.subtract(enemy.position).length()});
+    return options.filter(x=>x.distance<interactionRange).sort((a,b)=>a.distance-b.distance)[0]||null;
+  }
+  function updateInteraction(){
+    if(!interactionEl)return;const item=nearestInteractable();
+    interactionEl.hidden=!item;if(item)interactionEl.textContent='E  ·  '+item.label;
+  }
+  function interact(){
+    const item=nearestInteractable();
+    if(!item){say('Move closer to the scout, supply cache, or sentinel to interact.');return;}
+    if(item.kind==='npc'){
+      npcMet=true;saveProgress();showDialogue('Scout Elowen','You made it to the Verdant Frontier. The old road is quiet, but a sentinel has been prowling near the ruined arch. There is a supply cache beyond the clearing. Secure it, then deal with the guardian.');say('You met Scout Elowen.');updateHud();
+    } else if(item.kind==='chest'){
+      chestOpened=true;saveProgress();if(window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=-.7;
+      showDialogue('Supply cache secured','Inside you find a small bundle of field supplies and a weathered map fragment. The cache has been recorded in this prototype save.');say('Supply cache opened.');updateHud();
+    } else if(item.kind==='enemy'){
+      castAbility();
+    }
+  }
+  function castAbility(){
+    const now=performance.now();
+    if(now<abilityReadyAt){say('Your arcane burst is still recharging.');return;}
+    abilityReadyAt=now+1800;
+    if(enemy&&!enemyDefeated&&player.position.subtract(enemy.position).length()<16){
+      const effects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{},damage=Math.round(35*(1+(effects.abilityDamage||0)));
+      enemyHealth=Math.max(0,enemyHealth-damage);
+      const flash=BABYLON.MeshBuilder.CreateSphere('arcane-impact',{diameter:1.4,segments:8},scene);
+      flash.position.copyFrom(enemy.position.add(new BABYLON.Vector3(0,1,0)));
+      const fm=new BABYLON.StandardMaterial('arcane-impact-mat',scene);fm.emissiveColor=new BABYLON.Color3(.35,.75,1);fm.alpha=.75;flash.material=fm;
+      setTimeout(()=>{if(flash&&!flash.isDisposed())flash.dispose();},220);
+      if(enemyHealth<=0){enemyDefeated=true;enemy.setEnabled(false);saveProgress();say('The frontier sentinel has been defeated.');}
+      else say('Arcane burst struck the sentinel. Remaining vitality: '+enemyHealth+'.');
+    } else say('Arcane burst released. No hostile target was in range.');
+    updateHud();
+  }
+  function bindControls(){
+    const canvas=$('gc3d-canvas');
+    interactionEl.addEventListener('click',interact);
+    canvas.addEventListener('click',()=>{if(document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});
+    window.addEventListener('keydown',e=>{
+      if(!document.getElementById('view-field3d')?.classList.contains('active'))return;
+      if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code))e.preventDefault();
+      keys.add(e.code);
+      if(e.code==='KeyE'&&!e.repeat)interact();
+      if(e.code==='KeyQ'&&!e.repeat)castAbility();
+      if(e.code==='Space'&&!e.repeat&&grounded){grounded=false;jumpVelocity=7.2;}
+    },{passive:false});
+    window.addEventListener('keyup',e=>keys.delete(e.code));
+    document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas)keys.clear();});
+    $('gc3d-dialogue-close').addEventListener('click',hideDialogue);
+    $('gc3d-completion-close').addEventListener('click',()=>{completionEl.hidden=true});
+    $('gc3d-reset').addEventListener('click',()=>resetField());
+    $('gc3d-fullscreen').addEventListener('click',()=>{const stage=$('view-field3d').querySelector('.gc3d-stage');if(stage.requestFullscreen)stage.requestFullscreen();});
+    $('gc3d-retry').addEventListener('click',()=>start());
+    window.addEventListener('resize',()=>engine?.resize());
+  }
+  function resetField(){
+    chestOpened=false;enemyDefeated=false;npcMet=false;enemyHealth=100;playerHealth=100;completionShown=false;if(completionEl)completionEl.hidden=true;
+    if(enemy){enemy.setEnabled(true);enemy.position.set(-7,0,17);}
+    if(player){player.position.set(0,0,-3);player.rotation.y=0;}
+    if(window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=0;
+    saveProgress();hideDialogue();updateHud();say('Field progress reset. Explore the frontier again.');
+  }
+  function start(){
+    if(initialized){engine?.resize();return;}
+    window.gc3dPrototypeReady=false;
+    loadingEl.hidden=false;errorEl.hidden=true;
+    if(!window.BABYLON){loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The Babylon.js library did not load. Check your internet connection and refresh the game.';return;}
+    try{
+      const saved=readProgress();chestOpened=!!saved.chestOpened;enemyDefeated=!!saved.enemyDefeated;npcMet=!!saved.npcMet;playerHealth=Number.isFinite(saved.playerHealth)?saved.playerHealth:100;
+      if(!window.gcV2GetFieldProgress?.())saveProgress();
+      engine=new BABYLON.Engine($('gc3d-canvas'),true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
+      buildScene();
+      window.gc3dPrototypeReady=true;
+      if(enemyDefeated)enemy.setEnabled(false);
+      if(chestOpened&&window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=-.7;
+      updateHud();bindControls();initialized=true;running=true;
+      engine.runRenderLoop(()=>{if(scene&&$('view-field3d')?.classList.contains('active'))scene.render();});
+      loadingEl.hidden=true;say('The frontier is ready. Click the field to look around and begin exploring.');
+    }catch(error){window.gc3dPrototypeReady=false;console.error('3D prototype initialization failed:',error);loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The 3D scene could not start: '+error.message;}
+  }
+  window.gc3dRefreshPlayerAvatar=function(){if(scene&&player)rebuildPlayerAvatar();else if(typeof window.gcV2GetPlayerVisual==='function')window.gc3dPlayerVisual=window.gcV2GetPlayerVisual()};
+  window.addEventListener('gc-v2-character-updated',()=>window.gc3dRefreshPlayerAvatar());
+  function watchNavigation(){
+    document.getElementById('mainNav')?.addEventListener('click',event=>{
+      const button=event.target.closest('[data-view="field3d"]');
+      if(button){setTimeout(()=>{start();engine?.resize();},60);}
+    });
+    document.querySelectorAll('[data-go="field3d"]').forEach(button=>button.addEventListener('click',()=>setTimeout(start,60)));
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&initialized)engine?.resize();});
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    statusEl=$('gc3d-status');interactionEl=$('gc3d-interaction');dialogueEl=$('gc3d-dialogue');completionEl=$('gc3d-completion');loadingEl=$('gc3d-loading');errorEl=$('gc3d-error');
+    watchNavigation();
+  });
+})();
