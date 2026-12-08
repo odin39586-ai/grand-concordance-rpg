@@ -86,3 +86,9 @@ SERVER PROGRESSION UPDATE (2026-12-08)
 AUTOMATED CHECKS (2026-12-08)
 - GitHub Actions run 48152010202 passed static audit, Worker dry-run build, and browser tests (10/10).
 - This verifies the current development branch only; the full Version 2 game is not yet released or deployed.
+
+LIVE CO-OP UPDATE (2026-12-08)
+- Monthly event rooms now have a Cloudflare Durable Object presence relay for up to ten commanders.
+- Room entry uses authenticated membership and short-lived single-use WebSocket tickets; allowed origins are checked.
+- The 2D field shares commander positions and branch identity and broadcasts attack/interaction actions.
+- This is an early co-op presence foundation, not shared mission/combat simulation or a production multiplayer release.
