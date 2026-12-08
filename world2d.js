@@ -324,7 +324,7 @@
       else if(e.cool<=0){e.wind=e.boss?(e.enraged ? 0.55 : 0.85):0.65;e.cool=e.boss?(e.enraged?1.35:1.8):2.1;state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
     }
     state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
-    if(p.hp<=0){p.hp=100;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
+    if(p.hp<=0){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
     if(state.missionStep===2&&state.enemies.every(e=>e.hp<=0)){state.missionStep=3;state.message=activeMission().objectives?.[3]||'Open the field cache.';updateHud();}
   }
   function completeMission(){
