@@ -132,3 +132,11 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Added four branch-specific combat styles and applied character specialty effects to damage, mitigation, regeneration, and interaction range.
 - Added basic walk-cycle animation to the player and enemy silhouettes.
 - The mission system is a first-pass reusable loop; it does not yet implement every individual authored objective, bespoke boss mechanics, or verified server-issued rewards.
+
+
+## Realm hazards and military base progression — 2026-12-08
+- Added a distinct environmental hazard/restoration mechanic per realm: Aetherion ward fields, Verdant healing springs, Pyraxis lava fissures, Tidemarch undertows, Skyrend crosswinds, Umbral shadow rifts, and Frostbound ice sheets.
+- Expanded outpost cards into five unlockable facilities: Command Hall, Quartermaster Stores, Forge & Workshop, Infirmary & Barracks, and Realm Gate.
+- Added passive outpost benefits to player max vitality, ability damage, damage mitigation, and recovery.
+- Corrected the Version 2 atlas realm labels to match the seven realm names in the authored world registry.
+- Base selection and facility progression are still stored in the existing local account-save layer; server-owned base claims, material transactions, and anti-tamper validation remain release blockers.
