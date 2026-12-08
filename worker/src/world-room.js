@@ -115,7 +115,8 @@ export class WorldRoom {
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
-        const realmShift = ((realmIndex % 3) - 1) * 0.018;
+        // Keep shared enemy and guardian coordinates identical to the field client.
+        const realmShift = (((realmIndex * 3 + missionIndex) % 7) - 3) * 0.012;
         const enemyPoints = missionIndex === 0 ? [[0.68,0.64],[0.34,0.56]] : missionIndex === 1 ? [[0.42,0.48],[0.72,0.72]] : [];
         world.enemies = enemyPoints.map(([x,y],index)=>({id:missionId+"-sentinel-"+(index+1),x:Math.max(.12,Math.min(.88,x+(index?realmShift:-realmShift))),y,hp:index?38:65,maxHp:index?38:65,defeated:false}));
         world.boss = { id: missionId + "-guardian", missionId, x: 0.5 + realmShift, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false };
@@ -151,7 +152,7 @@ export class WorldRoom {
     if (message.type === "enemy_strike") {
       if (now - Number(player.lastEnemyStrikeAt || 0) < 420) return;
       const world = await this.getWorldState();
-      if (!world.mission?.id || world.mission.stage < 1 || world.mission.id.endsWith("-03") || world.mission.completed) return;
+      if (!world.mission?.id || world.mission.stage < 2 || world.mission.id.endsWith("-03") || world.mission.completed) return;
       const enemy = world.enemies.find(item=>item.id===String(message.enemyId||""));
       if (!enemy || enemy.defeated) return;
       if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075) return;
