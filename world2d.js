@@ -23,7 +23,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0
+    cooldown:0, time:0, moving:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -149,11 +149,28 @@
     }
   }
   function drawCharacter(x,y,color,accent,faceX,faceY,kind='player'){
-    ctx.fillStyle='#10182066';ctx.beginPath();ctx.ellipse(x,y+12,16,7,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=accent;ctx.beginPath();ctx.arc(x,y-3,8,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#f6e8cf';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+faceX*7,y+faceY*7);ctx.lineTo(x+faceX*13,y+faceY*13);ctx.stroke();
-    if(kind==='enemy'){ctx.fillStyle='#ffcfaa';ctx.fillRect(x-5,y-3,3,3);ctx.fillRect(x+3,y-3,3,3);}
+    const moving=kind==='player'?state.moving:kind==='enemy'&&state.enemies.some(e=>e.x===x&&e.y===y&&e.hp>0);
+    const stride=moving?Math.sin(state.time*13)*4:Math.sin(state.time*2+x)*.8;
+    ctx.save();
+    ctx.fillStyle='#10182066';ctx.beginPath();ctx.ellipse(x,y+13,17,8,0,0,Math.PI*2);ctx.fill();
+    // Cape and lower tunic silhouette
+    ctx.fillStyle=kind==='enemy'?'#392d3b':'#24364b';ctx.beginPath();ctx.moveTo(x-9,y-2);ctx.quadraticCurveTo(x-20,y+10,x-13,y+20);ctx.lineTo(x+12,y+20);ctx.quadraticCurveTo(x+19,y+8,x+8,y-2);ctx.closePath();ctx.fill();
+    // Animated legs and boots
+    ctx.strokeStyle=kind==='enemy'?'#342a38':'#1b2737';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x-5,y+9);ctx.lineTo(x-7-stride,y+18);ctx.moveTo(x+5,y+9);ctx.lineTo(x+7+stride,y+18);ctx.stroke();
+    // Shoulder and arm movement
+    ctx.strokeStyle=color;ctx.lineWidth=5;ctx.beginPath();
+    ctx.moveTo(x-8,y-2);ctx.lineTo(x-13-stride*.45,y+8);
+    ctx.moveTo(x+8,y-2);ctx.lineTo(x+13+stride*.45,y+8);ctx.stroke();
+    // Armoured torso
+    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y+1,12,14,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x+5,y+1);ctx.lineTo(x,y+10);ctx.lineTo(x-5,y+1);ctx.closePath();ctx.fill();
+    // Head, hair/helm and facing marker
+    ctx.fillStyle=kind==='enemy'?'#a87568':'#d7b58e';ctx.beginPath();ctx.arc(x,y-13,8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=kind==='enemy'?'#342a38':'#d8d0bd';ctx.beginPath();ctx.arc(x,y-17,8,Math.PI,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#f6e8cf';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x+faceX*6,y-13+faceY*5);ctx.lineTo(x+faceX*12,y-13+faceY*10);ctx.stroke();
+    if(kind==='enemy'){ctx.fillStyle='#ffcfaa';ctx.fillRect(x-4,y-14,2,2);ctx.fillRect(x+3,y-14,2,2);}
+    ctx.restore();
   }
   function drawEnemy(e){
     if(e.hp<=0)return;
@@ -223,13 +240,14 @@
     if(state.keys.has('KeyD')||state.keys.has('ArrowRight')||state.touch.has('right'))dx++;
     const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;p.faceX=dx;p.faceY=dy;}
     const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
+    state.moving=!!(dx||dy);
     p.x=clamp(p.x+dx*p.speed*(running?1.45:1)*dt,22,state.width-22);
     p.y=clamp(p.y+dy*p.speed*(running?1.45:1)*dt,55,state.height-22);
     for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
       if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const damage=e.boss?(e.enraged?23:18):13;p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
       else if(d>33){const speed=e.boss?(e.enraged?82:62):52;e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
-      else if(e.cool<=0){e.wind=e.boss?(e.enraged?.55:.85):.65;e.cool=e.boss?(e.enraged?1.35:1.8):2.1;state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
+      else if(e.cool<=0){e.wind=e.boss?(e.enraged ? 0.55 : 0.85):0.65;e.cool=e.boss?(e.enraged?1.35:1.8):2.1;state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
     }
     state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
     if(p.hp<=0){p.hp=100;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
