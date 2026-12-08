@@ -160,6 +160,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
 
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
+  await expect(page.locator('[data-gear="Weapon"] option').filter({hasText:'Terrafort Fieldblade'})).toHaveCount(1);
+  await expect(page.locator('.gc-v2-panel').filter({hasText:'Preserved legacy inventory'})).toContainText('Minor Mana Tonic');
   await expect(page.locator('.gc-v2-gear-detail h3').first()).not.toContainText('human-');
   await page.locator('[data-v2-tab="corps"]').click();
   await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
