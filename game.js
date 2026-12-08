@@ -314,6 +314,7 @@ function setupProfileActions(){
   if(!confirm("Reset this account's game progress? Your login will remain, but your current character and progress will be cleared."))return;
   reset.disabled=true;
   try{
+    gcStopAmbientAudio();
    clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
    while(cloudSaveBusy)await new Promise(resolve=>setTimeout(resolve,50));
    clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
@@ -325,6 +326,7 @@ function setupProfileActions(){
    state.character.branchChosen=false;
    state.characterCreationRequired=true;
    state.activity.unshift('Account progress was reset. Character setup restarted.');
+    state.presentation={sound:false,effects:true};
    battle=null;
    saveState();
    renderAll();
