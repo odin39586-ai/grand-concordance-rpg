@@ -88,3 +88,14 @@ test('co-op reconnect retries are bounded and explicit leave cancels recovery', 
   assert.match(progression, /clearTimeout\(worldRoomReconnectTimer\)/);
   assert.match(progression, /worldRoomReconnectAttempts=5/);
 });
+
+test('co-op party rewards require verified room membership and a completed shared mission', async () => {
+  const worker = await read('worker/src/index.js');
+  const room = await read('worker/src/world-room.js');
+  const client = await read('world2d.js');
+  assert.match(room, /requestUrl\.pathname === "\/internal\/state"/);
+  assert.match(worker, /world_event_members WHERE room_id=\? AND user_id=\?/);
+  assert.match(worker, /sharedWorld\?\.mission\?\.completed!==true/);
+  assert.match(worker, /partyBonus=\{xp:Math\.ceil\(mission\.xp\*\.1\),wood:1,essence:1\}/);
+  assert.match(client, /gcV2CompleteAuthoredMission\(activeMission\(\)\.id,state\.serverAttemptId,window\.gcV2GetActiveWorldRoomId/);
+});
