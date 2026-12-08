@@ -407,6 +407,10 @@
     const message=event.detail?.message;
     const world=message?.world;
     const mission=message?.mission||world?.mission;
+    if(message?.type==='mission_start_rejected'){
+      state.message='Your party is already on '+String(message.activeMissionId||'another mission')+'. Finish it before starting a different assignment.';
+      updateHud();
+    }
     if(mission?.id===activeMission().id){
       state.coopMission={...mission};
       updateHud();
