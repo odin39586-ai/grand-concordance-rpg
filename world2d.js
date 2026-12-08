@@ -266,6 +266,7 @@
       if(kind==='aerial'&&facing<.35)return;
       if(kind==='terrafort'&&d>skill.range*.78)return;
       e.hp=Math.max(0,e.hp-Math.round((skill.damage+(e.boss?0:5))*abilityPower));e.flash=.15;
+      if(e.boss){const socket=window.gcV2GetWorldRoomSocket?.();if(socket?.readyState===1){try{socket.send(JSON.stringify({type:'boss_strike'}))}catch{}}}
       if(kind==='naval'){e.x+=dx/(d||1)*22;e.y+=dy/(d||1)*22;}
       if(kind==='terrafort'){e.x+=dx/(d||1)*10;e.y+=dy/(d||1)*10;}
       for(let i=0;i<9;i++)state.particles.push({x:e.x,y:e.y,life:.5,r:2+Math.random()*4,color:branchColors()[1]});
@@ -390,6 +391,13 @@
     if(!list.some(m=>m.id===state.missionId))state.missionId=list[0]?.id||'';
     select.value=state.missionId;
   }
+  window.addEventListener('gc-v2-room-update',event=>{
+    const message=event.detail?.message;
+    const world=message?.world;
+    if(!world?.boss)return;
+    const boss=state.enemies.find(enemy=>enemy.boss);
+    if(boss){boss.hp=Number(world.boss.hp)||0;boss.enraged=!!world.boss.enraged;if(world.boss.defeated){boss.hp=0;state.message='The allied commanders have defeated the shared realm guardian.';updateHud();}}
+  });
   function frame(now){
     const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;
     if(!state.dialogue&&!state.complete)update(dt);
