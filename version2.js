@@ -223,7 +223,7 @@
   }
   const legacyEquipmentMigrated=migrateLegacyEquipment();
   function syncLegacyInventoryFromSave(){
-    let incoming=[];try{const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');incoming=Array.isArray(main.inventory)?main.inventory:[]}catch{}
+    let incoming=[];try{const live=window.gcV2GetLegacyInventory?.();if(Array.isArray(live)&&live.length)incoming=live;else{const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');incoming=Array.isArray(main.inventory)?main.inventory:[]}}catch{}
     if(!incoming.length)return false;
     const previous=JSON.stringify(data.legacyItems||[]);data.legacyItems=incoming;
     const migrated=migrateLegacyEquipment();
