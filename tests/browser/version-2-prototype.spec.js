@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('Version 2 2D adventure screen is reachable after signing in and entering the game', async ({ page }) => {
   const username = 'version2-field-smoke';
   const user = { id: 'test-version2-field-smoke', username, email: username + '@example.test', role: 'player', createdAt: '2026-01-01T00:00:00.000Z' };
-  let cloudSave = null;
+  let cloudSave = {inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]};
   let activeExamType = null;
   let baseOutposts = [];
   let ownedEquipment = [];
