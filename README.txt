@@ -59,3 +59,12 @@ UPDATE 4 — ACCOUNT CLOUD SAVES
 - Local browser storage remains as a fallback/backup.
 - Added authenticated GET/PUT /api/save endpoints and a player_saves D1 table.
 - Cloud saving is not active until the Cloudflare Worker is deployed and the updated worker/schema.sql is applied to the D1 database.
+
+
+VERSION 2 — UPDATED CREATIVE DIRECTION (2026-12-08)
+- Version 2 is now being developed as a 2D top-down fantasy action RPG, replacing the earlier third-person 3D direction.
+- The first Canvas 2D adventure field includes keyboard/touch movement, arcane combat, enemy attack warnings, a scout encounter, a supply cache, and realm sigils.
+- Seven realm visual identities are being developed: Aetherion Crown, Verdant Reach, Pyraxis Dominion, Tidemarch Expanse, Skyrend Heights, Umbral Veil, and Frostbound Marches.
+- The previous 3D prototype source remains archived for reference but is not loaded by the active game page.
+- The new 2D work is under development and has NOT been merged into production main or deployed to the Cloudflare Worker or GitHub Pages.
+- Production-quality character/creature sprites, complete realm maps, full missions, server-verified progression/rewards, co-op multiplayer, and final release testing remain in progress.
