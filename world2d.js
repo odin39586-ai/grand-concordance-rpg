@@ -18,6 +18,19 @@
     umbra:{ground:'#403f50',foliage:'#4e5361',canopy:'#292d40',rock:'#55566b',water:'#444d70',path:'#777184',accent:'#bd9be8'},
     frost:{ground:'#9aa8a7',foliage:'#6d8883',canopy:'#46636a',rock:'#aab8bd',water:'#6b9caf',path:'#c8c9bb',accent:'#d7f1f5'}
   };
+  const commanderSprites = {};
+  const commanderSpritePaths = {
+    terrafort:'assets/sprites/commander-terrafort.svg',
+    naval:'assets/sprites/commander-naval.svg',
+    aerial:'assets/sprites/commander-aerial.svg',
+    vanguard:'assets/sprites/commander-vanguard.svg'
+  };
+  for (const [branch,src] of Object.entries(commanderSpritePaths)) {
+    const sprite = new Image();
+    sprite.decoding = 'async';
+    sprite.onload = () => { commanderSprites[branch] = sprite; };
+    sprite.src = src;
+  }
   const state = {
     realm:'verdant', missionId:'verdant-01', missionStep:0, width:1920, height:1200, viewportWidth:960, viewportHeight:600, cameraX:0, cameraY:0, last:0, running:false,
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
@@ -237,10 +250,18 @@
       ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(beacon.active?'ONLINE':beacon.label,0,-31);ctx.restore();
     }
   }
-  function drawCharacter(x,y,color,accent,faceX,faceY,kind='player'){
+  function drawCharacter(x,y,color,accent,faceX,faceY,kind='player',branch=''){
     const moving=kind==='player'?state.moving:kind==='enemy'&&state.enemies.some(e=>e.x===x&&e.y===y&&e.hp>0);
     const stride=moving?Math.sin(state.time*13)*4:Math.sin(state.time*2+x)*.8;
     ctx.save();
+    const spriteBranch=String(branch||(kind==='player'?branchKind():'vanguard')).toLowerCase();
+    const sprite=kind==='player'||kind==='remote'?commanderSprites[spriteBranch]:null;
+    if(sprite?.complete&&sprite.naturalWidth){
+      const bob=moving?Math.sin(state.time*13)*1.8:Math.sin(state.time*2+x)*.7;
+      ctx.drawImage(sprite,x-23,y-31+bob,46,62);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle='#10182066';ctx.beginPath();ctx.ellipse(x,y+13,17,8,0,0,Math.PI*2);ctx.fill();
     // Cape and lower tunic silhouette
     ctx.fillStyle=kind==='enemy'?'#392d3b':'#24364b';ctx.beginPath();ctx.moveTo(x-9,y-2);ctx.quadraticCurveTo(x-20,y+10,x-13,y+20);ctx.lineTo(x+12,y+20);ctx.quadraticCurveTo(x+19,y+8,x+8,y-2);ctx.closePath();ctx.fill();
@@ -285,10 +306,10 @@
     for(const remote of (window.gcV2GetCoopPlayers?.()||[])){
       const colors=remoteColors[String(remote.branch||'vanguard').toLowerCase()]||remoteColors.vanguard;
       const rx=clamp(Number(remote.x)*state.width,20,state.width-20),ry=clamp(Number(remote.y)*state.height,45,state.height-20);
-      drawCharacter(rx,ry,colors[0],colors[1],0,1,'remote');
+      drawCharacter(rx,ry,colors[0],colors[1],0,1,'remote',remote.branch);
       ctx.fillStyle='#f7ebd4';ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(String(remote.username||'Commander').slice(0,18),rx,ry-25);
     }
-    const p=state.player;const playerColors=branchColors();drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY);
+    const p=state.player;const playerColors=branchColors();drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY,'player',branchKind());
     if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
