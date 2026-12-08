@@ -179,10 +179,6 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('#gc2d-canvas')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await page.locator('[data-v2-tab="equipment"]').click();
-  await expect(page.locator('.gc-v2-upgrade-action button').first()).toBeEnabled();
-  const upgradeId = await page.locator('.gc-v2-upgrade-action button').first().getAttribute('data-upgrade');
-  await page.locator('.gc-v2-upgrade-action button').first().click();
-  const upgradedSave = await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2);
-  expect(upgradedSave.equipment.upgrades[upgradeId]).toBe(1);
-  expect(upgradedSave.progression.materials).toMatchObject({wood:1,stone:1,essence:1});
+  await expect(page.locator('.gc-v2-server-crafting')).toBeVisible();
+  await expect(page.locator('.gc-v2-upgrade-action button').first()).toBeDisabled();
 });
