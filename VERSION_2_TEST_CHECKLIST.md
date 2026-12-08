@@ -21,6 +21,7 @@ This checklist records what has actually been implemented and what still require
 - [x] Added an interactable supply cache.
 - [x] Added a hostile sentinel stand-in.
 - [x] Added an arcane burst ability and basic enemy health.
+- [x] Added a telegraphed sentinel heavy attack, visible warning ring, attack cooldown, and evade feedback.
 - [x] Added health/objective HUD and local prototype progress.
 - [x] Added fullscreen, reset, and engine-load error handling.
 - [x] JavaScript syntax checks and static prototype audit passed in GitHub Actions.
