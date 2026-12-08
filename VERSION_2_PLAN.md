@@ -39,6 +39,7 @@
 - Scout NPC encounter and dialogue.
 - Supply cache interaction.
 - Frontier sentinel and arcane burst combat.
+- Sentinel combat now includes a visible wind-up warning, a timed heavy strike, a cooldown, and an evade window; this is prototype AI, not final production enemy AI.
 - Basic health display, objective text, fullscreen, and local prototype progress.
 - The 3D scene uses procedural placeholder geometry; production-quality character, creature, animation, and environment assets remain future work.
 
