@@ -75,6 +75,18 @@
     if(index===1)return {id:'beacon-relay',name:'Signal-beacon relay',hint:'Activate both field beacons before collecting the realm traces. The route will remain unstable until both lights answer.'};
     return {id:'guardian-trial',name:'Guardian trial',hint:'The realm guardian adapts at half vitality. Read its warning ring, evade the strike, and finish the trial.'};
   }
+  function realmBossStats(){
+    const profiles={
+      aether:{hp:190,speed:62,enragedSpeed:82,damage:18,enragedDamage:23,windup:.85,enragedWindup:.55,cooldown:1.8,enragedCooldown:1.35},
+      verdant:{hp:220,speed:55,enragedSpeed:72,damage:15,enragedDamage:20,windup:.9,enragedWindup:.6,cooldown:1.9,enragedCooldown:1.45},
+      pyra:{hp:250,speed:50,enragedSpeed:68,damage:23,enragedDamage:30,windup:1,enragedWindup:.68,cooldown:2.1,enragedCooldown:1.55},
+      tide:{hp:205,speed:76,enragedSpeed:94,damage:16,enragedDamage:22,windup:.68,enragedWindup:.42,cooldown:1.55,enragedCooldown:1.12},
+      sky:{hp:185,speed:88,enragedSpeed:108,damage:16,enragedDamage:21,windup:.62,enragedWindup:.4,cooldown:1.5,enragedCooldown:1.05},
+      umbra:{hp:235,speed:70,enragedSpeed:92,damage:20,enragedDamage:27,windup:.78,enragedWindup:.48,cooldown:1.7,enragedCooldown:1.2},
+      frost:{hp:270,speed:42,enragedSpeed:58,damage:26,enragedDamage:34,windup:1.05,enragedWindup:.72,cooldown:2.2,enragedCooldown:1.65}
+    };
+    return profiles[state.realm]||profiles.aether;
+  }
   function realmHazards(){
     const layouts={
       aether:[{x:.25,y:.48,r:34,kind:'ward',label:'Concordant ward'},{x:.78,y:.24,r:30,kind:'ward',label:'Archive blessing'}],
@@ -111,8 +123,9 @@
     const sequence=[realmIndex%3,(realmIndex+1)%3,(realmIndex+2)%3];
     state.sigils=layout.sigils.map(([x,y],i)=>({x:state.width*x,y:state.height*y,found:false,order:sequence.indexOf(i)+1}));
     state.beacons=mechanic.id==='beacon-relay'?[{x:state.width*.28,y:state.height*.32,active:false,label:'North relay'},{x:state.width*.72,y:state.height*.58,active:false,label:'South relay'}]:[];
+    const bossStats=realmBossStats();
     state.enemies=state.missionId.endsWith('-03')
-      ? [{id:state.missionId+'-guardian',x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:190,maxHp:190,r:27,wind:0,cool:1.5,flash:0,boss:true,enraged:false}]
+      ? [{id:state.missionId+'-guardian',x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:bossStats.hp,maxHp:bossStats.hp,r:27,wind:0,cool:bossStats.cooldown,flash:0,boss:true,enraged:false}]
       : layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
     state.chest={x:state.width*layout.cache[0],y:state.height*layout.cache[1],opened:false};
     state.scout={x:state.width*layout.scout[0],y:state.height*layout.scout[1],spoken:false};
@@ -451,9 +464,9 @@
     }
     for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
-      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const rawDamage=e.boss?(e.enraged?23:18):13,damage=rawDamage*(1-Math.min(.45,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
-      else if(d>33){const speed=e.boss?(e.enraged?82:62):52;e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
-      else if(e.cool<=0){e.wind=e.boss?(e.enraged ? 0.55 : 0.85):0.65;e.cool=e.boss?(e.enraged?1.35:1.8):2.1;state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
+      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const bossStats=e.boss?realmBossStats():null,rawDamage=e.boss?(e.enraged?bossStats.enragedDamage:bossStats.damage):13,damage=rawDamage*(1-Math.min(.45,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
+      else if(d>33){const bossStats=e.boss?realmBossStats():null,speed=e.boss?(e.enraged?bossStats.enragedSpeed:bossStats.speed):52;e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
+      else if(e.cool<=0){const bossStats=e.boss?realmBossStats():null;e.wind=e.boss?(e.enraged?bossStats.enragedWindup:bossStats.windup):0.65;e.cool=e.boss?(e.enraged?bossStats.enragedCooldown:bossStats.cooldown):2.1;state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
     }
     state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
     if(p.hp<=0){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
