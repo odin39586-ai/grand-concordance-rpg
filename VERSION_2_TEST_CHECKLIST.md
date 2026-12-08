@@ -46,10 +46,13 @@ This checklist records what has actually been implemented and what still require
 - [x] Added seven realm palette identities and a realm selector.
 - [x] Added a scout interaction, supply cache, collectible realm sigils, enemy pursuit, telegraphed attacks, arcane burst, vitality, and expedition completion condition.
 - [x] Updated browser regression coverage and static audits for the 2D runtime.
-- [ ] Replace primitive Canvas shapes with production-quality authored character, creature, environment, and effects sprite sheets.
-- [ ] Build seven distinct explorable 2D realm maps with unique terrain, points of interest, NPCs, and traversal mechanics.
-- [ ] Turn the 21 authored mission briefs into fully playable multi-stage 2D quests with dialogue, boss phases, and unique objectives.
-- [ ] Add complete animation state machines, sound effects, accessibility controls, and controller support.
+- [~] Add simple procedural player walk animation, branch combat silhouettes, realm landmarks and biome props.
+- [ ] Replace placeholder vector shapes with production-quality authored character, creature, environment, and effects sprite sheets.
+- [~] Expand each realm into a scrolling field with unique palettes, environmental silhouettes, and a realm landmark.
+- [ ] Build seven complete hand-authored maps with unique terrain routes, points of interest, NPC populations, and traversal mechanics.
+- [~] Add selectable mission entries for all 21 authored briefs, a four-step journal and reusable field mission loop; bespoke objective mechanics and unique mission scripting remain open.
+- [~] Add named bosses to each realm's third mission with a second enraged phase; individual boss move sets and encounter arenas remain open.
+- [~] Add basic player walk-cycle animation and four branch-specific abilities; full sprite animation state machines, sound effects, accessibility controls, and controller support remain open.
 - [ ] Verify combat, mission completion, and reward issuance through server-observed events before enabling authoritative rewards.
 - [ ] Implement and load-test real-time cooperative play for the 2D world.
 
@@ -116,3 +119,17 @@ This checklist records what has actually been implemented and what still require
 - [ ] Fresh Playwright run against the 2D adventure screen, realm switching, and existing account/academy/equipment flows.
 - [ ] Manual keyboard and touch-control playtest across desktop and mobile sizes.
 - [ ] Confirm no 3D engine is requested by the active game page and all existing Version 1 flows remain intact.
+
+
+## 2D gameplay implementation update — 2026-12-08
+- [x] Add a mission selector populated from each realm's authored mission briefs.
+- [x] Add a live quest journal with current/completed objective states.
+- [x] Add a scrolling world field and player-following camera.
+- [x] Add a unique landmark renderer for all seven realms.
+- [x] Add realm-named bosses for each realm's third mission with an enraged phase.
+- [x] Add distinct branch combat abilities for Terrafort, Naval Defence, Aerial Defence, and Concordant Vanguard.
+- [x] Apply character specialty bonuses to ability damage, damage reduction, healing regeneration, and interaction reach.
+- [x] Add simple procedural movement animation.
+- [ ] Run fresh CI/static audit and browser tests on this 2D branch; workflow results have not yet been observed.
+- [ ] Replace placeholder artwork with authored sprite sheets and frame animation.
+- [ ] Replace the generic four-step mission loop with bespoke objective mechanics for all 21 authored missions.
