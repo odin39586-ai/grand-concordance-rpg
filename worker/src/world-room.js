@@ -140,7 +140,11 @@ export class WorldRoom {
         const realmShift = (((realmIndex * 3 + missionIndex) % 7) - 3) * 0.012;
         const enemyPoints = missionIndex === 0 ? [[0.68,0.64],[0.34,0.56]] : missionIndex === 1 ? [[0.42,0.48],[0.72,0.72]] : [];
         world.enemies = enemyPoints.map(([x,y],index)=>({id:missionId+"-sentinel-"+(index+1),x:Math.max(.12,Math.min(.88,x+(index?realmShift:-realmShift))),y,hp:index?38:65,maxHp:index?38:65,defeated:false}));
-        world.boss = { id: missionId + "-guardian", missionId, x: 0.5 + realmShift, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false };
+        const bossProfiles={
+        aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
+      };
+      const bossHp=bossProfiles[realmId]||190;
+      world.boss = { id: missionId + "-guardian", missionId, x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false };
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
       }
