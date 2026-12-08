@@ -482,6 +482,7 @@
       try{await window.gcV2ClaimBase(tier,REALM_IDS[realmIndex]);await refreshServerWorldState()}
       catch(error){select.value='';alert(error.message||'The outpost charter could not be created.')}
     }));
+    $('v2-event-leave')?.addEventListener('click',()=>{window.gcV2LeaveWorldRoom();render()});
     $('v2-event-join')?.addEventListener('click',async buttonEvent=>{
       const button=buttonEvent.currentTarget,status=$('v2-event-status'),roomStatus=$('v2-event-room-status');
       button.disabled=true;if(status)status.textContent='Finding a co-op room…';
@@ -493,7 +494,7 @@
         data.events.joinedEvent=button.dataset.eventId;persist();
         if(status)status.textContent='Event room joined. Your commander is connected.';
         if(roomStatus)roomStatus.textContent='Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online';
-        button.textContent='Reconnect to co-op room';
+        button.textContent='Reconnect to co-op room';render();
       }catch(error){if(status)status.textContent=error.message||'The co-op room could not be joined.'}
       finally{button.disabled=false}
     });
@@ -650,7 +651,7 @@
   window.gcV2GetServerBaseState=function(){return serverWorldState?{...serverWorldState,bases:[...(serverWorldState.bases||[])]}:null};
   window.gcV2ClaimBase=async function(tier,realmId){return await v2Request('/api/v2/world/base/claim',{tier:String(tier||''),realmId:String(realmId||'')})};
   window.gcV2UpgradeBase=async function(tier){return await v2Request('/api/v2/world/base/upgrade',{tier:String(tier||'')})};
-  window.addEventListener('gc-v2-room-update',()=>{const status=$('v2-event-room-status');if(status)status.textContent=activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room'});
+  window.addEventListener('gc-v2-room-update',()=>{const status=$('v2-event-room-status'),roster=$('v2-event-roster');if(status)status.textContent=activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room';if(roster)roster.textContent=[...worldRoomPlayers.values()].map(player=>player.username).join(' · ')||'Waiting for allied commanders…'});
   window.gcV2JoinWorldRoom=async function(roomId){
     const ticket=await v2Request('/api/v2/world/room/ticket',{roomId:String(roomId||'')});
     const socketUrl=API_BASE.replace(/^http/,'ws')+'/api/v2/world/room/connect?ticket='+encodeURIComponent(ticket.ticket);
@@ -669,6 +670,7 @@
   window.gcV2GetWorldRoomSocket=function(){return activeWorldRoomSocket};
   window.gcV2GetCoopPlayers=function(){return [...worldRoomPlayers.values()]};
   window.gcV2LeaveWorldRoom=function(){if(activeWorldRoomSocket)activeWorldRoomSocket.close(1000,'Commander left the room');activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear()};
+  window.addEventListener('beforeunload',()=>window.gcV2LeaveWorldRoom());
   window.gcV2IsAuthenticated=function(){return !!localStorage.getItem('gcSessionToken')};
   window.gcV2StartAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/start',{missionId:String(missionId||'')})};
   window.gcV2AdvanceAuthoredMission=async function(attemptId,event){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||'')})};
