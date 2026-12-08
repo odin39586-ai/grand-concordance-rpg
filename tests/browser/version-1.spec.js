@@ -113,6 +113,7 @@ async function finishWelcomeAndTutorial(page) {
   for (let i = 0; i < 10; i++) await page.locator('[data-lesson="' + i + '"]').check();
   await expect(page.locator('#v2-academy-exam')).toBeEnabled();
   await page.locator('#v2-academy-exam').click();
+  await expect(page.locator('#v2-academy-exam-area form')).toBeVisible();
   const answers = await page.evaluate(() => window.gcV2TestAnswers());
   for (let i = 0; i < answers.length; i++) await page.locator('input[name="q' + i + '"][value="' + answers[i] + '"]').check();
   await page.locator('#v2-academy-exam-area button[type="submit"]').click();
