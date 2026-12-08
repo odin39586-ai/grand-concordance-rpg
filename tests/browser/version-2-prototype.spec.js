@@ -188,6 +188,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   const coop = await page.evaluate(async () => await window.gcV2JoinWorldRoom('mock-room-00000000-0000-0000-0000-000000000000'));
   expect(coop.playerCount).toBe(2);
   expect(await page.evaluate(() => window.gcV2GetCoopPlayers()[0].username)).toBe('Allied Commander');
+  expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.some(raw => { try { const m=JSON.parse(raw); return m.type==='mission_start' && m.missionId==='verdant-01'; } catch { return false; } }))).toBe(true);
   await page.keyboard.press('Space');
   await expect(page.locator('#gc2d-canvas')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
