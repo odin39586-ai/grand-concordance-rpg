@@ -4,6 +4,8 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   const username = 'version2-field-smoke';
   const user = { id: 'test-version2-field-smoke', username, email: username + '@example.test', role: 'player', createdAt: '2026-01-01T00:00:00.000Z' };
   let cloudSave = null;
+  let activeExamType = null;
+  const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
   await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -21,7 +23,21 @@ test('Version 2 third-person field screen is reachable after signing in and ente
     else if (url.pathname === '/api/save') {
       if (request.method() === 'GET') data = { ok: true, save: cloudSave };
       else { cloudSave = body.save || null; data = { ok: true }; }
-    } else if (url.pathname === '/api/leaderboards') data = { ok: true, totalPlayers: 1, players: [], worldLeaders: [], branchLeaders: [] };
+    } else if (url.pathname === '/api/v2/exam/status') data = { ok: true, progress: examProgress };
+    else if (url.pathname === '/api/v2/exam/start') {
+      activeExamType = body.type;
+      const count = body.type === 'official' ? 20 : 10;
+      data = { ok: true, attemptId: 'mock-v2-exam-attempt-000000000000000000000000000000000000', questions: Array.from({length:count},(_,i)=>({id:'mock-q'+i,q:'Test question '+(i+1),a:['Correct answer','Incorrect answer A','Incorrect answer B']})), testAnswers: Array(count).fill(0), progress: examProgress };
+    }
+    else if (url.pathname === '/api/v2/exam/submit') {
+      const count = Object.keys(body.answers || {}).length;
+      if (activeExamType === 'practice') { examProgress.practiceAttempts++; examProgress.practicePassed = true; }
+      if (activeExamType === 'official') { examProgress.officialAttempts++; examProgress.officialPassed = true; }
+      if (activeExamType === 'academy') { examProgress.academyAttempts++; examProgress.academyGraduated = true; examProgress.commanderApproval = 100; }
+      data = { ok: true, score: 100, correct: count, total: count, passed: true, review: [], progress: examProgress };
+      activeExamType = null;
+    }
+    else if (url.pathname === '/api/leaderboards') data = { ok: true, totalPlayers: 1, players: [], worldLeaders: [], branchLeaders: [] };
     else if (url.pathname === '/api/world-events') data = { ok: true, rooms: [] };
     else if (url.pathname === '/api/profile') data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: null } };
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
