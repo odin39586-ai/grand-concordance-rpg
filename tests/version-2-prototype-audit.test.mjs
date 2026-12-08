@@ -67,6 +67,7 @@ assert.ok(v2.includes('gc-v2-season-spring') && v2.includes('gc-v2-season-summer
 assert.ok(v2.includes('refreshBackdropSchedule') && v2.includes('window.setInterval(refreshBackdropSchedule'), 'Monthly backdrop changes must be checked while the game is open');
 const game = readFileSync('game.js', 'utf8');
 assert.ok(html.includes('id="view-character-creation"') && game.includes("showView('character-creation')"), 'Character creation must use a dedicated full-screen view');
+assert.ok(html.includes('id="playerBannerChip"') && game.includes('function updatePlayerBanner'), 'The personal banner must remain visible in the game header');
 assert.ok(game.includes('HUMAN_VARIANTS') && game.includes('gc-banner-preview') && game.includes('BANNER_INSIGNIA') && game.includes('BANNER_PATTERNS'), 'Character creation must offer human variants and personal banner customization');
 assert.ok(!game.includes('name="primaryColor"') && !game.includes('name="eyeColor"') && !game.includes('name="markings"'), 'Legacy appearance color and marking controls must be removed');
 const creatureOptions = game.slice(game.indexOf('const CREATURE_SPECIES='), game.indexOf('const CHARACTER_SPECIALTIES='));
