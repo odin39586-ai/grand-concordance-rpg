@@ -401,6 +401,8 @@
     data.character.branch='Concordant Vanguard Corps';
     data.character.branchId='vanguard';
     data.academy.required=true;
+    data.academy.graduated=false;
+    data.academy.completed=[];
     tab='academy';
     if(typeof window.gcV2Save==='function')window.gcV2Save(data);
     showSystems();
