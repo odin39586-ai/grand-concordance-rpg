@@ -1,10 +1,11 @@
 # The Grand Concordance RPG — Version 2.0 Development Record
 
-## Confirmed creative direction
-- Camera: third-person.
-- Visual direction: realistic fantasy.
-- Delivery: hybrid; retain the existing account, menu, profile, inventory, and progression interface while adding 3D gameplay.
-- Proposed engine: Babylon.js, loaded from its official CDN for the initial no-build prototype.
+## Confirmed creative direction — updated 2026-12-08
+- Camera and gameplay: 2D top-down action RPG.
+- Visual direction: detailed, atmospheric fantasy with expressive character/creature sprites, animated environments, spell effects, and readable combat telegraphs.
+- Delivery: hybrid; retain the existing account, menu, profile, inventory, and progression interface while adding a 2D explorable world.
+- Runtime: HTML Canvas 2D for the initial no-build game foundation; production art should use authored sprite sheets and animation state sets.
+- The previous Babylon.js third-person field is archived as a reference only and is no longer loaded by the game.
 
 ## Development principles
 1. Keep all Version 2 work on `version-2-development`; do not change production `main` during development.
@@ -107,3 +108,15 @@
 - Added a visible realm briefing panel that presents each realm's first authored mission, story setup and four objectives.
 - Important security limitation: mission reward claims are currently whitelisted and idempotent, but actual 3D objective/combat completion is not yet attested by a server simulation. This must be implemented before treating rewards or combat as fully server-authoritative.
 - Existing world-event room membership supports a capped group foundation, but real-time cooperative movement/combat synchronization is still a major release blocker.
+
+
+## 2D direction pivot — 2026-12-08
+The user changed the Version 2 target from third-person 3D to a 2D RPG. Development continues from the clean integration head on branch `version-2-2d-development`; the existing Version 1/main branch and production deployment are untouched.
+
+### Initial 2D vertical slice
+- Replaced the game navigation entry with **2D Adventure** and removed the Babylon.js CDN and 3D runtime from the active game page.
+- Added `world2d.js`, a canvas-based top-down real-time field with keyboard and touch movement, sprinting, an arcane burst, proximity interactions, a scout encounter, supply cache, collectible realm sigils, enemy pursuit, telegraphed enemy wind-ups, vitality, and a field-completion condition.
+- Added seven selectable realm color identities and responsive HUD/mobile controls.
+- Added a 2D browser regression path and static source checks.
+- The former `world3d.js` and related assets remain in the repository as archived reference material; they are not loaded by the active game.
+- This is a first playable foundation, not seven finished maps or a complete campaign. Production sprite art, frame-by-frame animation, realm-specific layouts, authored mission chains, boss patterns, server-verified rewards, and online co-op remain outstanding.
