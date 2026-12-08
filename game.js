@@ -464,7 +464,7 @@ function updatePlayerBanner(){
  if(!chip)return;
  const banner=state.character.banner||state.character.appearance?.banner;
  if(!state.character.name||!banner){chip.hidden=true;return}
- const colors={Red:'#b53c42',Azure:'#3475bd',Emerald:'#39865d',Gold:'#c39a36',Violet:'#7754a5',Silver:'#aeb9c7',Obsidian:'#303641',Ivory:'#e6dfc9',Rose:'#c36e8d',Teal:'#328f91'};
+ const colors={Red:'#b53c42',Blue:'#3475bd',Green:'#39865d',Yellow:'#c39a36',Purple:'#7754a5',Gray:'#aeb9c7',Black:'#303641',White:'#e6dfc9',Pink:'#c36e8d',Teal:'#328f91'};
  const marks={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
  chip.style.setProperty('--banner',colors[banner.color]||'#3475bd');
  chip.querySelector('span').textContent=marks[banner.insignia]||'✦';
