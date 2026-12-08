@@ -101,3 +101,17 @@ test('co-op party rewards require verified room membership and a completed share
   assert.match(worker, /partyBonus=\{xp:Math\.ceil\(mission\.xp\*\.1\),wood:1,essence:1\}/);
   assert.match(client, /gcV2CompleteAuthoredMission\(activeMission\(\)\.id,state\.serverAttemptId,window\.gcV2GetActiveWorldRoomId/);
 });
+
+
+test('co-op room gates mission progress on proximity and server-confirmed relays', async () => {
+  const room = await read('worker/src/world-room.js');
+  const field = await read('world2d.js');
+  assert.match(room, /missionTargets\(missionId\)/);
+  assert.match(room, /near\(targets\.scout,.05\)/);
+  assert.match(room, /near\(targets\.sigils\[expectedSigil\]\)/);
+  assert.match(room, /near\(targets\.cache,.055\)/);
+  assert.match(room, /mission\.relays\?\.every\(Boolean\)/);
+  assert.match(room, /targets\.relays\[index\]/);
+  assert.match(field, /relayIndex:state\.beacons\.indexOf\(beacon\)/);
+  assert.match(field, /if\(!inCoop\)beacon\.active=true/);
+});
