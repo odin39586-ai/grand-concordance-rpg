@@ -342,5 +342,5 @@
   });
   if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
   resize();setRealm('verdant');requestAnimationFrame(frame);
-  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind(),worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY}});
+  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind(),worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},viewport:{width:state.viewportWidth,height:state.viewportHeight}});
 })();
