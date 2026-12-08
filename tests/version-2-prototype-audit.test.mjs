@@ -18,6 +18,8 @@ assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes
 assert.ok(source2d.includes('function attack()') && source2d.includes('e.wind=e.boss?'), '2D real-time combat implementation is missing');
 assert.ok(source2d.includes('data-move') && source2d.includes('gc2d-touch-attack'), 'Touch controls are missing');
 assert.ok(source2d.includes('function setRealm') && source2d.includes('palettes'), 'Seven-realm palette switching is missing');
+assert.ok(['terrafort','naval','aerial','vanguard'].every(id=>source2d.includes("if(branch.includes('")+id+"')")), 'Distinct branch combat identities are missing');
+assert.ok(source2d.includes('abilityPower') && source2d.includes('damageReduction') && source2d.includes('healthRegen'), 'Character specialty combat effects are missing');
 assert.ok(source2d.includes('function populateMissions') && source2d.includes('missionsForRealm'), 'Authored realm mission selection is missing');
 assert.ok(source2d.includes('function completeMission') && source2d.includes('state.missionStep===4'), 'Playable mission objective progression is missing');
 assert.ok(source2d.includes("$('gc2d-mission-steps').innerHTML") && source2d.includes("mission.objectives"), 'Live authored quest journal is missing');
