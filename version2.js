@@ -580,6 +580,9 @@
     };
   }
   window.gcV2GetSpecialtyEffects=function(){return {...(SPECIALTY_EFFECTS[data.character.specialty]||{})}};
+  window.gcV2GetServerWorldState=async function(){return await v2Request('/api/v2/world/state')};
+  window.gcV2CompleteAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||'')})};
+  window.gcV2CraftAuthoredItem=async function(recipeId){return await v2Request('/api/v2/world/craft',{recipeId:String(recipeId||'')})};
   window.gcV2GetPlayerVisual=function(){
     return {
       name:data.character.name||'Wayfarer',
