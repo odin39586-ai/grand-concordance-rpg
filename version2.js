@@ -144,13 +144,13 @@
   function itemName(type,rarity,index,species){
     const a=['Dawn','Elder','Storm','Warden','Moon','Ember','Verdant','Astral','Runic','Oathbound','Frost','Shadow','Crown','Whisper','Sunfire','Deep'];
     const b=type==='Armor'?['Aegis','Mantle','Cuirass','Vestment','Ward','Harness']:type==='Weapon'?['Blade','Spear','Longbow','Staff','Glaive','Fang']:['Kit','Focus','Compass','Satchel','Gauntlet','Relic'];
-    return a[index%a.length]+' '+b[Math.floor(index/3)%b.length]+' '+rarity+' '+(index+1);
+    return species.split(' ')[0]+' '+a[index%a.length]+' '+b[Math.floor(index/3)%b.length]+' '+rarity+' '+(index+1);
   }
   function generateGear(species,category){
     const out=[];let index=0;
     for(const r of RARITIES)for(let i=0;i<r.count;i++){
       const stat=Math.round((index+1)*r.mult*3);
-      out.push({id:[species,category,r.name,i].join('-').toLowerCase().replace(/[^a-z0-9-]/g,''),name:itemName(category,r.name,i,species),species,category,rarity:r.name,color:r.color,level:Math.max(1,Math.ceil((index+1)/6)),power:stat,defense:category==='Armor'?stat:Math.floor(stat*.25),crafting:[{material:'Realm Shard',quantity:2+i%7},{material:'Refined Essence',quantity:1+Math.floor(i/5)}]});
+      out.push({id:[species,category,r.name,index].join('-').toLowerCase().replace(/[^a-z0-9-]/g,''),name:itemName(category,r.name,i,species),species,category,rarity:r.name,color:r.color,level:Math.max(1,Math.ceil((index+1)/2)),power:stat,defense:category==='Armor'?stat:Math.floor(stat*.25),crafting:[{material:'wood',quantity:1+Math.floor(index/18)},{material:'stone',quantity:1+Math.floor(index/24)},{material:'essence',quantity:Math.max(0,RARITIES.indexOf(r)-1)}]});
       index++;
     }
     return out;
@@ -161,14 +161,27 @@
       const all=generateGear(species,cat);
       const available=all.filter(x=>data.progression.worldRank>=x.level||x.rarity==='Common');
       const equipped=selected[cat];
-      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div><h3>'+esc(equipped||'Not equipped')+'</h3><p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
+      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div><h3>'+esc(equipped||'Not equipped')+'</h3><p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+(data.equipment.unlocked.includes(x.id)?' · Owned':' · Craft required')+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
     }).join('');
-    const power=calculatePower();
+    ensureStarterGear();const power=calculatePower();
     return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div><div class="gc-v2-panel"><h3>Crafting bench</h3><p class="muted">Crafting recipes are generated per compatible equipment entry. Higher rarity requires more realm materials and refined essence.</p><p>Current crafting inventory: materials are tracked by the base game inventory; recipe consumption and server-authoritative grants are not yet connected.</p></div>';
+  }
+  function ensureStarterGear(){
+    const species=data.character.variant||'Hybrid';
+    for(const cat of CATEGORIES){
+      const starter=generateGear(species,cat)[0];
+      if(!data.equipment.unlocked.includes(starter.id))data.equipment.unlocked.push(starter.id);
+      if(!data.equipment.selected[cat])data.equipment.selected[cat]=starter.id;
+    }
   }
   function calculatePower(){
     const selected=data.equipment.selected||{};let p=10;
-    for(const cat of CATEGORIES){const id=selected[cat];if(!id)continue;const rarity=RARITIES.find(x=>id.includes('-'+x.name.toLowerCase()+'-'));if(rarity)p+=rarity.mult*10000}
+    for(const cat of CATEGORIES){
+      const id=selected[cat];if(!id)continue;
+      const rarity=RARITIES.find(x=>id.includes('-'+x.name.toLowerCase()+'-'));
+      const match=id.match(/-(\\d+)$/),itemIndex=match?Number(match[1])+1:1;
+      if(rarity)p+=Math.pow(itemIndex,2)*rarity.mult*30_000_000;
+    }
     const rank=Math.max(1,data.progression.worldRank);return Math.min(10_000_000_000_000,Math.round(p+rank*rank*2));
   }
   function renderMissions(){
@@ -254,7 +267,19 @@
       const n=Number(input.dataset.lesson);data.academy.completed=input.checked?[...new Set([...data.academy.completed,n])]:data.academy.completed.filter(x=>x!==n);persist();
     }));
     root.querySelectorAll('[data-gear]').forEach(select=>select.addEventListener('change',()=>{
-      data.equipment.selected[select.dataset.gear]=select.value||null;
+      const cat=select.dataset.gear,id=select.value;
+      if(!id){data.equipment.selected[cat]=null;data.progression.power=calculatePower();persist();return}
+      if(!data.equipment.unlocked.includes(id)){
+        const item=generateGear(data.character.variant||'Hybrid',cat).find(x=>x.id===id);
+        if(!item)return;
+        const cost=item.crafting;
+        const canCraft=cost.every(x=>(data.progression.materials[x.material]||0)>=x.quantity);
+        if(!canCraft){alert('Not enough crafting materials. Complete field missions and collect resources first.');select.value=data.equipment.selected[cat]||'';return}
+        if(!confirm('Craft '+item.name+'?\\n'+cost.map(x=>x.quantity+' '+x.material).join(' · '))) {select.value=data.equipment.selected[cat]||'';return}
+        cost.forEach(x=>data.progression.materials[x.material]-=x.quantity);
+        data.equipment.unlocked.push(id);
+      }
+      data.equipment.selected[cat]=id;
       data.progression.power=calculatePower();persist();
     }));
     root.querySelectorAll('[data-mission]').forEach(button=>button.addEventListener('click',()=>{
@@ -357,6 +382,7 @@
     }
   };
   window.addEventListener('gc-v2-save-loaded',e=>{if(e.detail){data={...data,...e.detail};render()}});
+  ensureStarterGear();
   addView();
   render();
 })();
