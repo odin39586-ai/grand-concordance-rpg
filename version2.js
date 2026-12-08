@@ -156,6 +156,7 @@
     return out;
   }
   function renderEquipment(){
+    ensureStarterGear();
     const species=data.character.variant||'Hybrid',selected=data.equipment.selected;
     const cards=CATEGORIES.map(cat=>{
       const all=generateGear(species,cat);
@@ -163,7 +164,7 @@
       const equipped=selected[cat];
       return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div><h3>'+esc(equipped||'Not equipped')+'</h3><p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+(data.equipment.unlocked.includes(x.id)?' · Owned':' · Craft required')+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
     }).join('');
-    ensureStarterGear();const power=calculatePower();
+    const power=calculatePower();
     return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div><div class="gc-v2-panel"><h3>Crafting bench</h3><p class="muted">Crafting recipes are generated per compatible equipment entry. Higher rarity requires more realm materials and refined essence.</p><p>Current crafting inventory: materials are tracked by the base game inventory; recipe consumption and server-authoritative grants are not yet connected.</p></div>';
   }
   function ensureStarterGear(){
@@ -179,8 +180,8 @@
     for(const cat of CATEGORIES){
       const id=selected[cat];if(!id)continue;
       const rarity=RARITIES.find(x=>id.includes('-'+x.name.toLowerCase()+'-'));
-      const match=id.match(/-(\\d+)$/),itemIndex=match?Number(match[1])+1:1;
-      if(rarity)p+=Math.pow(itemIndex,2)*rarity.mult*30_000_000;
+      const match=id.match(/-([0-9]+)$/),itemIndex=match?Number(match[1])+1:1;
+      if(rarity)p+=Math.pow(itemIndex,4)*rarity.mult*2000;
     }
     const rank=Math.max(1,data.progression.worldRank);return Math.min(10_000_000_000_000,Math.round(p+rank*rank*2));
   }
@@ -198,7 +199,7 @@
   }
   function renderWorld(){
     const rank=data.progression.worldRank;
-    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>Seven Realms</h3><p class="muted">Realm access follows the world-rank gates. Your base charter permits one outpost in each difficulty tier.</p><div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=[1,6,21,26,31,41,51][i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=[1,6,21,26,31,41,51][i]?'Discovered':'Rank '+[1,6,21,26,31,41,51][i]+' required')+'</small></div>').join('')+'</div><h3>Outpost charters</h3><div class="gc-v2-grid">'+['Easy','Medium','Hard'].map((t,i)=>'<div class="gc-v2-panel"><strong>'+t+' territory</strong><p class="muted">One base permitted in this difficulty tier.</p><label>Choose realm<select data-base="'+t+'"><option value="">No base established</option>'+REALM_NAMES.map((r,j)=>'<option value="'+j+'" '+(data.progression.baseByTier[t]===j?'selected':'')+' '+(rank<[1,21,41][i]?'disabled':'')+'>'+esc(r)+'</option>').join('')+'</select></label><small>'+(data.progression.baseByTier[t]===null?'No outpost yet':'Outpost established in '+REALM_NAMES[data.progression.baseByTier[t]])+'</small><button class="button" data-base-upgrade="'+t+'" '+(data.progression.baseByTier[t]===null||data.progression.baseLevels[t]>=5||data.progression.materials.wood<3||data.progression.materials.stone<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></div>').join('')+'</div></div>';
+    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>Seven Realms</h3><p class="muted">Realm access follows the world-rank gates. Your base charter permits one outpost in each difficulty tier.</p><div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=[1,6,21,26,31,41,51][i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=[1,6,21,26,31,41,51][i]?'Discovered':'Rank '+[1,6,21,26,31,41,51][i]+' required')+'</small></div>').join('')+'</div><h3>Outpost charters</h3><p class="gc-v2-note">Materials · Wood: '+data.progression.materials.wood+' · Stone: '+data.progression.materials.stone+' · Essence: '+data.progression.materials.essence+'</p><div class="gc-v2-grid">'+['Easy','Medium','Hard'].map((t,i)=>'<div class="gc-v2-panel"><strong>'+t+' territory</strong><p class="muted">One base permitted in this difficulty tier.</p><label>Choose realm<select data-base="'+t+'"><option value="">No base established</option>'+REALM_NAMES.map((r,j)=>'<option value="'+j+'" '+(data.progression.baseByTier[t]===j?'selected':'')+' '+(rank<[1,21,41][i]?'disabled':'')+'>'+esc(r)+'</option>').join('')+'</select></label><small>'+(data.progression.baseByTier[t]===null?'No outpost yet':'Outpost established in '+REALM_NAMES[data.progression.baseByTier[t]])+'</small><button class="button" data-base-upgrade="'+t+'" '+(data.progression.baseByTier[t]===null||data.progression.baseLevels[t]>=5||data.progression.materials.wood<3||data.progression.materials.stone<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></div>').join('')+'</div></div>';
   }
   function renderEvents(){
     const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
@@ -383,6 +384,7 @@
   };
   window.addEventListener('gc-v2-save-loaded',e=>{if(e.detail){data={...data,...e.detail};render()}});
   ensureStarterGear();
+  persist();
   addView();
   render();
 })();
