@@ -770,30 +770,69 @@ gcEnsureState=function(){
  state.endgameDispatchCount=Math.max(0,Number(state.endgameDispatchCount)||0);
 };
 let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcUiSoundListenerInstalled=false;
+let gcMusicTimer=null,gcMusicTrackKey=null,gcMusicStep=0;
+const GC_BRANCH_MUSIC={
+ terrafort:{pad:[196,246.94,293.66],melody:[392,440,587.33,523.25,440,392,329.63,392],wave:'triangle',tempo:2300,ambience:0.018},
+ naval:{pad:[146.83,220,293.66],melody:[293.66,349.23,440,392,349.23,293.66,261.63,293.66],wave:'sine',tempo:2550,ambience:0.016},
+ aerial:{pad:[174.61,261.63,349.23],melody:[523.25,587.33,698.46,783.99,698.46,587.33,523.25,440],wave:'sine',tempo:2050,ambience:0.015},
+ vanguard:{pad:[130.81,196,261.63,329.63],melody:[392,493.88,587.33,659.25,587.33,493.88,440,392],wave:'triangle',tempo:1900,ambience:0.019}
+};
+function gcCurrentMusicBranch(){return state.character?.branchId||'terrafort'}
+function gcScheduleMusicNote(frequency,duration=1.8,volume=.12,wave='sine'){
+ if(!gcAudioContext||!gcAmbientGain)return;
+ const now=gcAudioContext.currentTime,osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain();
+ osc.type=wave;osc.frequency.setValueAtTime(frequency,now);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.16);
+ gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(gain);gain.connect(gcAmbientGain);osc.start(now);osc.stop(now+duration+.04);
+ gcAmbientOscillators.push(osc);
+ osc.onended=()=>{gcAmbientOscillators=gcAmbientOscillators.filter(node=>node!==osc)};
+}
 function gcStartAmbientAudio(){
  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
  if(!AudioContextClass){toast('This browser does not support optional game audio.');state.presentation.sound=false;return}
  if(!gcAudioContext)gcAudioContext=new AudioContextClass();
  if(gcAudioContext.state==='suspended')gcAudioContext.resume();
- if(gcAmbientOscillators.length)return;
- gcAmbientGain=gcAudioContext.createGain();gcAmbientGain.gain.setValueAtTime(.0001,gcAudioContext.currentTime);gcAmbientGain.gain.exponentialRampToValueAtTime(.012,gcAudioContext.currentTime+1.8);gcAmbientGain.connect(gcAudioContext.destination);
- [110,164.81,220,261.63].forEach((frequency,index)=>{
+ const branchId=gcCurrentMusicBranch(),track=GC_BRANCH_MUSIC[branchId]||GC_BRANCH_MUSIC.terrafort;
+ if(gcMusicTrackKey===branchId&&gcAmbientOscillators.length)return;
+ if(gcAmbientOscillators.length||gcMusicTimer)gcStopAmbientAudio();
+ gcMusicTrackKey=branchId;gcMusicStep=0;
+ gcAmbientGain=gcAudioContext.createGain();gcAmbientGain.gain.setValueAtTime(.0001,gcAudioContext.currentTime);
+ gcAmbientGain.gain.exponentialRampToValueAtTime(track.ambience,gcAudioContext.currentTime+2.4);gcAmbientGain.connect(gcAudioContext.destination);
+ track.pad.forEach((frequency,index)=>{
   const osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain();
-  osc.type='sine';osc.frequency.value=frequency;gain.gain.value=index===0?.34:.16;
-  osc.connect(gain);gain.connect(gcAmbientGain);osc.start();gcAmbientOscillators.push(osc);
+  osc.type=index===0?'sine':'triangle';osc.frequency.value=frequency;osc.detune.value=(index-1)*3;
+  gain.gain.value=index===0?.25:.09;osc.connect(gain);gain.connect(gcAmbientGain);osc.start();gcAmbientOscillators.push(osc);
  });
+ const playNext=()=>{
+  if(!state.presentation?.sound||gcMusicTrackKey!==branchId)return;
+  const note=track.melody[gcMusicStep%track.melody.length];
+  gcScheduleMusicNote(note,2.15,.10,track.wave);
+  if(gcMusicStep%4===0)gcScheduleMusicNote(track.pad[(gcMusicStep/4|0)%track.pad.length]*2,.9,.035,'sine');
+  gcMusicStep++;
+ };
+ playNext();gcMusicTimer=setInterval(playNext,track.tempo);
 }
 function gcStopAmbientAudio(){
- if(!gcAudioContext||!gcAmbientOscillators.length)return;
- try{gcAmbientGain.gain.cancelScheduledValues(gcAudioContext.currentTime);gcAmbientGain.gain.setTargetAtTime(.0001,gcAudioContext.currentTime,.12);gcAmbientOscillators.forEach(o=>o.stop(gcAudioContext.currentTime+.5))}catch(e){}
- gcAmbientOscillators=[];gcAmbientGain=null;
+ if(gcMusicTimer){clearInterval(gcMusicTimer);gcMusicTimer=null}
+ if(!gcAudioContext||!gcAmbientOscillators.length){gcMusicTrackKey=null;gcAmbientGain=null;return}
+ try{
+  if(gcAmbientGain){gcAmbientGain.gain.cancelScheduledValues(gcAudioContext.currentTime);gcAmbientGain.gain.setTargetAtTime(.0001,gcAudioContext.currentTime,.16)}
+  gcAmbientOscillators.forEach(osc=>{try{osc.stop(gcAudioContext.currentTime+.65)}catch(e){}});
+ }catch(e){}
+ gcAmbientOscillators=[];gcAmbientGain=null;gcMusicTrackKey=null;
+}
+function gcSyncBranchMusic(){
+ if(!state.presentation?.sound||!gcAudioContext)return;
+ const branchId=gcCurrentMusicBranch();
+ if(gcMusicTrackKey!==branchId)gcStartAmbientAudio();
 }
 function gcPlayUiSound(){
  if(!state.presentation?.sound||!gcAudioContext)return;
  try{
   const osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain(),now=gcAudioContext.currentTime;
   osc.type='sine';osc.frequency.setValueAtTime(587.33,now);osc.frequency.exponentialRampToValueAtTime(783.99,now+.09);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.19);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.025,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.19);
   osc.connect(gain);gain.connect(gcAudioContext.destination);osc.start(now);osc.stop(now+.2);
  }catch(e){}
 }
@@ -808,6 +847,7 @@ function gcToggleEffects(){
  saveState();gcUpdatePresentationControls();
 }
 function gcUpdatePresentationControls(){
+ gcSyncBranchMusic();
  const audio=document.getElementById('gc-audio-toggle'),effects=document.getElementById('gc-effects-toggle');
  if(audio)audio.textContent='Sound: '+(state.presentation.sound?(gcAudioContext?'On':'Resume'):'Off');
  if(effects)effects.textContent='Effects: '+(state.presentation.effects?'On':'Off');
@@ -837,6 +877,7 @@ const gcBaseRenderExpansionV10=renderExpansion;
 renderExpansion=function(){
  gcBaseRenderExpansionV10();
  gcRenderEndgame();
+ gcSyncBranchMusic();
  gcInstallPresentationControls();
 };
 async function loadStaffPanel(){
