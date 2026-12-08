@@ -161,6 +161,25 @@
     avatar.metadata.characterName=name;avatar.metadata.variant=visual.variant||'Hybrid';
     return avatar;
   }
+  function createCurrentPlayer(position){
+    const visual=typeof window.gcV2GetPlayerVisual==='function'?window.gcV2GetPlayerVisual():{name:'Wayfarer',kind:'Human',variant:'Hybrid',banner:{color:'Azure',insignia:'Star',pattern:'Chevron'}};
+    const palettes=[['#b8c6d6','#435a73','#d8c58f'],['#b76b4e','#713f35','#e2b26d'],['#a8c4cf','#3d6475','#d4e5ec'],['#809a65','#425c45','#c7a66a'],['#aaa0cf','#5c4d7a','#dfc9e8'],['#b7a08b','#645449','#d5bf91']];
+    const hash=Array.from(visual.variant||'Hybrid').reduce((n,ch)=>n+ch.charCodeAt(0),0),palette=palettes[hash%palettes.length];
+    const bannerHex={Crimson:'#b53c42',Azure:'#3475bd',Emerald:'#39865d',Gold:'#c39a36',Violet:'#7754a5',Silver:'#aeb9c7',Obsidian:'#303641',Ivory:'#e6dfc9',Rose:'#c36e8d',Teal:'#328f91'};
+    const colors=visual.kind==='Human'?{skin:'#bd9676',cloth:bannerHex[visual.banner?.color]||'#354b55',trim:'#b59a62'}:{skin:palette[0],cloth:palette[1],trim:palette[2]};
+    window.gc3dPlayerVisual=visual;
+    return createPlayerAvatar(visual,position,colors);
+  }
+  function rebuildPlayerAvatar(){
+    if(!scene||!player)return;
+    const position=player.position.clone(),rotation=player.rotation.clone(),old=player;
+    old.getChildMeshes().forEach(mesh=>shadows?.removeShadowCaster(mesh));
+    old.dispose(false,true);
+    player=createCurrentPlayer(position);player.rotation.copyFrom(rotation);
+    player.getChildMeshes().forEach(mesh=>shadows?.addShadowCaster(mesh));
+    if(camera)camera.lockedTarget=player;
+    window.gc3dPlayer=player;
+  }
   function createTree(x,z,size=1,woodMat,leafMats) {
     const trunk=BABYLON.MeshBuilder.CreateCylinder('tree-trunk',{height:3.5*size,diameter:.55*size,tessellation:9},scene);
     trunk.position.set(x,1.7*size,z); trunk.material=woodMat; trunk.receiveShadows=true;
@@ -209,12 +228,7 @@
     const ruinMat=material('old-stone','#77796c');
     for(const x of [-5,5]){const pillar=BABYLON.MeshBuilder.CreateBox('ruin-pillar',{width:1.1,height:5,depth:1.1},scene);pillar.position.set(x,2.5,28);pillar.material=ruinMat;pillar.receiveShadows=true;}
     const lintel=BABYLON.MeshBuilder.CreateBox('ruin-lintel',{width:11,height:1.2,depth:1.3},scene);lintel.position.set(0,5,28);lintel.material=ruinMat;
-    const visual=typeof window.gcV2GetPlayerVisual==='function'?window.gcV2GetPlayerVisual():{name:'Wayfarer',kind:'Human',variant:'Hybrid',banner:{color:'Azure',insignia:'Star',pattern:'Chevron'}};
-    const palettes=[['#b8c6d6','#435a73','#d8c58f'],['#b76b4e','#713f35','#e2b26d'],['#a8c4cf','#3d6475','#d4e5ec'],['#809a65','#425c45','#c7a66a'],['#aaa0cf','#5c4d7a','#dfc9e8'],['#b7a08b','#645449','#d5bf91']];
-    const hash=Array.from(visual.variant||'Hybrid').reduce((n,ch)=>n+ch.charCodeAt(0),0),palette=palettes[hash%palettes.length];
-    const bannerHex={Crimson:'#b53c42',Azure:'#3475bd',Emerald:'#39865d',Gold:'#c39a36',Violet:'#7754a5',Silver:'#aeb9c7',Obsidian:'#303641',Ivory:'#e6dfc9',Rose:'#c36e8d',Teal:'#328f91'};
-    const playerMaterials=visual.kind==='Human'?{skin:'#bd9676',cloth:bannerHex[visual.banner?.color]||'#354b55',trim:'#b59a62'}:{skin:palette[0],cloth:palette[1],trim:palette[2]};
-    player=createPlayerAvatar(visual,new BABYLON.Vector3(0,0,0),playerMaterials);window.gc3dPlayerVisual=visual;
+    player=createCurrentPlayer(new BABYLON.Vector3(0,0,0));
     player.position.z=-3;window.gc3dPlayer=player;
     shadows.addShadowCaster(player.getChildMeshes()[0]||player);
     player.getChildMeshes().forEach(m=>{m.receiveShadows=true;shadows.addShadowCaster(m);});
@@ -370,6 +384,7 @@
       loadingEl.hidden=true;say('The frontier is ready. Click the field to look around and begin exploring.');
     }catch(error){window.gc3dPrototypeReady=false;console.error('3D prototype initialization failed:',error);loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The 3D scene could not start: '+error.message;}
   }
+  window.addEventListener('gc-v2-character-updated',()=>{if(running&&scene&&player)rebuildPlayerAvatar()});
   function watchNavigation(){
     document.getElementById('mainNav')?.addEventListener('click',event=>{
       const button=event.target.closest('[data-view="field3d"]');
