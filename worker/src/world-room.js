@@ -78,8 +78,15 @@ export class WorldRoom {
     if (message.type === "move") {
       const x = Number(message.x), y = Number(message.y);
       if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return;
+      if (player.lastMoveAt) {
+        const elapsed = Math.min(1, Math.max(0, (now - player.lastMoveAt) / 1000));
+        const distance = Math.hypot(x - player.x, y - player.y);
+        // Allow normal sprinting across phone and desktop map sizes, but reject obvious position teleports.
+        if (distance > 0.42 * elapsed + 0.018) return;
+      }
       player.x = x;
       player.y = y;
+      player.lastMoveAt = now;
       const branch = String(message.branch || "vanguard").toLowerCase();
       player.branch = ["terrafort", "naval", "aerial", "vanguard"].includes(branch) ? branch : "vanguard";
       socket.serializeAttachment(player);
