@@ -79,3 +79,12 @@ test('all 21 mission layouts use the same deterministic realm/mission offset in 
   assert.match(room, /\(\(\(realmIndex \* 3 \+ missionIndex\) % 7\) - 3\) \* 0\.012/);
   assert.match(room, /world\.mission\.stage < 2 \|\| world\.mission\.id\.endsWith\("-03"\)/);
 });
+
+test('co-op reconnect retries are bounded and explicit leave cancels recovery', async () => {
+  const progression = await read('version2.js');
+  assert.match(progression, /worldRoomReconnectAttempts<5/);
+  assert.match(progression, /Math\.min\(15000,1000\*\(2\*\*worldRoomReconnectAttempts\)\)/);
+  assert.match(progression, /gcV2JoinWorldRoom\(targetRoomId,true\)/);
+  assert.match(progression, /clearTimeout\(worldRoomReconnectTimer\)/);
+  assert.match(progression, /worldRoomReconnectAttempts=5/);
+});
