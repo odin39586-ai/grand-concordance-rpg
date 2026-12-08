@@ -281,3 +281,15 @@ test('mission reward recovery failure does not block normal server world-state s
   assert.match(progression, /try\{await window\.gcV2RecoverPendingMissionReward\(\);pendingRewardRecoveryChecked=true\}catch\(error\)/);
   assert.ok(progression.indexOf("catch(error){console.warn('Pending mission reward recovery will retry later:'") < progression.indexOf("serverWorldState=await v2Request('/api/v2/world/state')"));
 });
+
+
+test('co-op client world-edge clamps match the Durable Object authority bounds', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  assert.match(field, /state\.width\*\.01:22/);
+  assert.match(field, /state\.width\*\.99:state\.width-22/);
+  assert.match(field, /state\.height\*\.04:55/);
+  assert.match(field, /state\.height\*\.99:state\.height-22/);
+  assert.match(room, /Math\.max\(0\.01, Math\.min\(0\.99/);
+  assert.match(room, /Math\.max\(0\.04, Math\.min\(0\.99/);
+});
