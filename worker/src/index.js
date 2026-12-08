@@ -1,4 +1,4 @@
-import { V2_EXAM_BANK } from './v2-exams.js';
+import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
   return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
@@ -371,7 +371,8 @@ export default {
     const active=await env.DB.prepare("SELECT id,questions_json,expires_at FROM v2_exam_attempts WHERE user_id=? AND exam_type=? AND submitted_at IS NULL AND expires_at>? ORDER BY created_at DESC LIMIT 1").bind(user.id,type,now).first();
     if (active) return json({ok:true,attemptId:active.id,questions:JSON.parse(active.questions_json),expiresAt:active.expires_at,progress},200,headers);
     const count=type==="official"?20:10;
-    const selected=shuffleV2(V2_EXAM_BANK).slice(0,count);
+    const bank=type==="academy"?(V2_ACADEMY_BANKS[String(body.branch||"")]||V2_EXAM_BANK):V2_EXAM_BANK;
+    const selected=shuffleV2(bank).slice(0,count);
     const questions=selected.map(q=>({id:q.id,q:q.q,a:q.a}));
     const answerKey=Object.fromEntries(selected.map(q=>[q.id,{correct:q.correct,why:q.why,question:q.q,answers:q.a}]));
     const attemptId=randomToken(),expiresAt=now+30*60*1000;
