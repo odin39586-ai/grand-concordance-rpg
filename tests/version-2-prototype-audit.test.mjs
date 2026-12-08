@@ -111,8 +111,8 @@ assert.ok(worldContent.includes('window.GC_V2_WORLDS'), 'Seven-realm world bible
 for (const id of ['aether','verdant','pyra','tide','sky','umbra','frost']) assert.ok(worldContent.includes("id:'"+id+"'"), 'Missing authored realm: '+id);
 assert.equal((worldContent.match(/id:'(?:aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]'/g)||[]).length,21,'Each realm must have three authored mission briefs');
 assert.ok(worldContent.includes('The Molten Covenant')&&worldContent.includes('The Titanwake Warden'),'Realm boss encounter briefs are incomplete');
-assert.ok(world.includes('const realm=activeRealm(),palette=realm?.palette'), '3D environment must use the selected realm palette');
-assert.ok(world.includes("scene?.dispose();buildScene()"), 'Changing realms must rebuild the environment');
+assert.ok(source.includes('const realm=activeRealm(),palette=realm?.palette'), '3D environment must use the selected realm palette');
+assert.ok(source.includes("scene?.dispose();buildScene()"), 'Changing realms must rebuild the environment');
 assert.ok(styles.includes('.gc3d-realm-picker'), 'Responsive realm picker styles are missing');
 console.log('Version 2 authored seven-realm content audit passed.');
 
