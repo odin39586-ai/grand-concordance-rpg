@@ -1,4 +1,4 @@
-name: Version 2 prototype checks
+name: Version 2 2D development checks
 
 on:
   push:
