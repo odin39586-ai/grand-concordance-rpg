@@ -5,7 +5,7 @@ const html = readFileSync('index.html', 'utf8');
 const source = readFileSync('world3d.js', 'utf8');
 const styles = readFileSync('styles.css', 'utf8');
 
-for (const id of ['field3d', 'gc3d-canvas', 'gc3d-health-bar', 'gc3d-objective', 'gc3d-interaction', 'gc3d-dialogue', 'gc3d-completion', 'gc3d-interaction', 'gc3d-error']) {
+for (const id of ['field3d', 'gc3d-canvas', 'gc3d-health-bar', 'gc3d-objective', 'gc3d-interaction', 'gc3d-dialogue', 'gc3d-completion', 'gc3d-error']) {
   assert.ok(html.includes(id), `Missing Version 2 UI element: ${id}`);
 }
 assert.ok(html.includes('https://cdn.babylonjs.com/babylon.js'), 'Babylon.js CDN loader is missing');
