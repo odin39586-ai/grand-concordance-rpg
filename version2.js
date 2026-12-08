@@ -1,0 +1,623 @@
+/* Grand Concordance RPG — Version 2 progression systems.
+   This module adds a persistent, data-driven progression layer to the hybrid game shell.
+   It deliberately does not pretend that catalogue entries are finished 3D missions or live multiplayer. */
+(() => {
+  'use strict';
+  const SAVE_KEY='grandConcordanceSave';
+  const API_BASE='https://gc-rpg.grandconcordance.workers.dev';
+  async function v2Request(path,body){
+    const token=localStorage.getItem('gcSessionToken')||'';
+    const response=await fetch(API_BASE+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    let payload={};try{payload=await response.json()}catch{}
+    if(!response.ok)throw new Error(payload.error||'The secure examination service is unavailable.');
+    return payload;
+  }
+  async function syncExamStatus(){
+    if(!localStorage.getItem('gcSessionToken'))return;
+    try{
+      const payload=await v2Request('/api/v2/exam/status');
+      const p=payload.progress||{};
+      data.corps.practiceAttempts=Number(p.practiceAttempts)||0;
+      data.corps.practicePassed=!!p.practicePassed;
+      data.corps.officialAttempts=Number(p.officialAttempts)||0;
+      data.corps.officialPassed=!!p.officialPassed;
+      data.corps.lockedOut=!!p.lockedOut;
+      data.academy.examAttempts=Number(p.academyAttempts)||0;
+      data.academy.graduated=!!p.academyGraduated;
+      data.academy.approval=Number.isFinite(Number(p.commanderApproval))?Number(p.commanderApproval):100;
+      if(data.academy.graduated)data.academy.required=false;
+      persist();
+    }catch(error){console.warn('Version 2 examination status could not be synchronized:',error.message)}
+  }
+  const $=id=>document.getElementById(id);
+  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const HUMAN=['Hybrid','Mage','Knight','Ranger','Scholar'];
+  const CREATURES=['Aetherwing Dragon','Ember Dragon','Frost Dragon','Verdant Dragon','Storm Dragon','Celestial Phoenix','Moon Phoenix','Griffin','Hippogriff','Kitsune','Celestial Fox','Shadow Wolf','Dire Wolf','Moon Stag','Crystal Elk','Thunder Roc','Basilisk','Wyvern','Drake','Serpent Wyrm','Leviathan','Siren','Naga','Faerie','Dryad','Golem','Stoneborn Giant','Unicorn','Pegasus','Manticore'];
+  const SPECIALTIES=[
+    ['Elemental Magic','Enhances elemental ability damage and control.'],
+    ['Weapon Mastery','Improves weapon handling and close-combat effectiveness.'],
+    ['Defensive Arts','Improves armour efficiency and damage reduction.'],
+    ['Healing Arts','Improves healing and recovery between encounters.'],
+    ['Scouting & Tactics','Improves reconnaissance and tactical decision-making.'],
+    ['Tactician','Improves tactical choices and squad coordination.'],
+    ['Scout','Improves exploration, hidden-route discovery, and scouting rewards.'],
+    ['Gatherer','Improves resource yields and gathering efficiency.'],
+    ['Arcanist','Improves magical research and arcane crafting.'],
+    ['Guardian','Improves defensive performance and protection.']
+  ];
+  const SPECIALTY_EFFECTS={
+    'Elemental Magic':{abilityDamage:.12,powerBonus:.08},
+    'Weapon Mastery':{abilityDamage:.08,powerBonus:.08},
+    'Defensive Arts':{damageReduction:.12,powerBonus:.08},
+    'Healing Arts':{healthRegen:1,powerBonus:.06},
+    'Scouting & Tactics':{interactionRange:4.4,powerBonus:.05},
+    'Tactician':{abilityDamage:.08,damageReduction:.05,powerBonus:.07},
+    'Scout':{interactionRange:5,powerBonus:.05},
+    'Gatherer':{resourceBonus:.25,powerBonus:.04},
+    'Arcanist':{abilityDamage:.18,powerBonus:.1},
+    'Guardian':{damageReduction:.2,powerBonus:.1}
+  };
+  const BANNER_COLORS=[['Red','#b53c42'],['Blue','#3475bd'],['Green','#39865d'],['Yellow','#c39a36'],['Purple','#7754a5'],['Gray','#aeb9c7'],['Black','#303641'],['White','#e6dfc9'],['Pink','#c36e8d'],['Teal','#328f91']];
+  const INSIGNIA=['Dragon','Star','Crown','Oak','Phoenix'];
+  const PATTERNS=['Chevron','Split field','Crossed lines','Radiant rays','Waves'];
+  const RARITIES=[
+    {name:'Common',color:'#36a66b',count:30,mult:1},
+    {name:'Rare',color:'#368bd6',count:30,mult:1.5},
+    {name:'Epic',color:'#9860d6',count:30,mult:2.3},
+    {name:'Legendary',color:'#e4bc39',count:20,mult:3.5},
+    {name:'Mythic',color:'#d99b35',count:5,mult:5.5},
+    {name:'Divine',color:'#d64c4c',count:5,mult:8}
+  ];
+  const CATEGORIES=['Armor','Weapon','Tool'];
+  const REALM_NAMES=['Aetherion Crown','Verdant Reach','Pyraxis Dominion','Frostveil Expanse','Celestial Reach','Umbral Kingdom','Tidal Abyss'];
+  const MISSION_SEEDS=[
+    ['The Missing Couriers','Find the lost messengers along an old trade road.','courier seal'],
+    ['Whispers Beneath the Boughs','Investigate a strange signal in the forest.','whisperleaf resin'],
+    ['The Broken Watch','Restore an abandoned lookout and report its warning.','watchtower sigil'],
+    ['Ash on the Wind','Trace a disturbance through a scorched settlement.','emberglass shard'],
+    ['The Quiet Forge','Recover a master smith’s lost pattern.','forge pattern'],
+    ['A Debt of Ice','Escort a supply party through a frozen pass.','frostbound token'],
+    ['The Starless Observatory','Recover a celestial chart from a silent observatory.','astral chart'],
+    ['The Veiled Archive','Find a sealed record before it is destroyed.','archive key'],
+    ['Tidebound Oaths','Aid a coastal village threatened by rising waters.','tidal pearl'],
+    ['The Hollow Beacon','Relight a beacon whose signal has vanished.','beacon crystal'],
+    ['A Crown in Ruins','Secure an old royal relic.','crown fragment'],
+    ['The Unquiet Road','Investigate reports of creatures near the road.','warden mark'],
+    ['The Forgotten Garden','Gather rare reagents from a sealed garden.','moonpetal'],
+    ['Shadows at the Gate','Protect a border gate during a night watch.','gate insignia'],
+    ['The Last Cartographer','Locate a missing mapmaker.','survey map'],
+    ['A Song in Stone','Decode a message hidden in ancient masonry.','rune tablet'],
+    ['The Warden’s Trial','Complete a branch field assessment.','warden crest'],
+    ['Beneath the Old Bridge','Search the river crossing for a lost cache.','riverstone'],
+    ['The Unfinished Pact','Recover evidence of an abandoned treaty.','pact seal'],
+    ['The Realmward Signal','Follow a signal to a dangerous frontier.','realmward beacon']
+  ];
+  const ACADEMY_LESSONS=[
+    ['Rules and traditions','Conduct, service expectations, and the customs of your branch.'],
+    ['Branch history','Founding events, defining conflicts, and the people who shaped the branch.'],
+    ['Hierarchy and command','Ranks, reporting lines, orders, and commander responsibilities.'],
+    ['Combat fundamentals','Positioning, defensive timing, threat awareness, and safe engagement.'],
+    ['Magic and discipline','Responsible use of abilities, resource limits, and magical safety.'],
+    ['Resources and equipment','Supply discipline, maintenance, crafting materials, and loadout choices.'],
+    ['Mission preparation','Briefings, objectives, reconnaissance, and contingency planning.'],
+    ['Teamwork and ethics','Cooperation, civilian protection, accountability, and field conduct.'],
+    ['Branch duties and careers','Specialist roles, job opportunities, and long-term service paths.'],
+    ['Realm stewardship','Working with local communities and protecting the Seven Realms.']
+  ];
+
+  const ACADEMY_CURRICULA={
+    'Terrafort Legion':[
+      ['Shieldwall and formation','Hold ground, rotate defensive lines, and protect allies under pressure.'],
+      ['Fortifications and siegecraft','Read fortress layouts, fieldworks, and safe approaches to defended positions.'],
+      ['Ground reconnaissance','Map routes, elevation, cover, and risks before committing a unit.'],
+      ['Convoy and supply defence','Protect provisions, repair routes, and keep a force operational.'],
+      ['Terrafort combat doctrine','Coordinate infantry, cavalry, shields, and defensive magic.'],
+      ['Battlefield engineering','Build temporary crossings, barriers, and safe evacuation corridors.'],
+      ['Command under pressure','Issue clear orders, maintain reserves, and adapt formations.'],
+      ['Civilian protection','Secure shelters, evacuation paths, and essential services during conflict.'],
+      ['Specialist careers','Explore scout, engineer, quartermaster, healer, and field officer duties.'],
+      ['The Legion’s oath','Apply discipline, accountability, restraint, and service to the realm.']
+    ],
+    'Naval Defence':[
+      ['Maritime law and watch','Understand shipboard conduct, watch rotations, and rescue obligations.'],
+      ['Navigation and chart reading','Use charts, landmarks, and instruments to plan safe routes.'],
+      ['Tides, currents, and weather','Read changing sea conditions and prepare for dangerous crossings.'],
+      ['Fleet formations','Coordinate escorts, patrols, and vessel spacing in changing conditions.'],
+      ['Maritime rescue','Recover shipwreck survivors and protect civilian vessels.'],
+      ['Underwater hazards','Identify reefs, deep currents, pressure zones, and submerged threats.'],
+      ['Ship maintenance and stores','Keep hulls, sails, engines, and supplies ready for deployment.'],
+      ['Coastal and port defence','Protect harbours, trade routes, and shoreline communities.'],
+      ['Water magic discipline','Use water-based abilities safely without endangering friendly crews.'],
+      ['Fleet careers and stewardship','Learn navigator, deck officer, rescue diver, and harbour command duties.']
+    ],
+    'Aerial Defence':[
+      ['Flight discipline and safety','Maintain formation spacing, safe altitude, and clear flight procedures.'],
+      ['Weather and airspace','Read wind, cloud, storm, and visibility conditions before takeoff.'],
+      ['Aerial reconnaissance','Survey terrain from above and report verified observations.'],
+      ['Dragon and airship formations','Coordinate riders, airships, escorts, and ground support.'],
+      ['High-altitude survival','Manage exposure, equipment, stamina, and emergency descent.'],
+      ['Sky rescue operations','Recover stranded travellers and assist damaged craft.'],
+      ['Aerial tactics and evasion','Use altitude, visibility, and controlled manoeuvres responsibly.'],
+      ['Landing zones and extraction','Secure landing areas and plan safe extraction routes.'],
+      ['Signals and joint coordination','Communicate with ground and naval teams using shared signals.'],
+      ['The skyward oath','Balance courage with restraint, teamwork, and protection of the realms.']
+    ],
+    'Concordant Vanguard Corps':[
+      ['Joint-operations doctrine','Coordinate land, sea, and aerial teams under one mission objective.'],
+      ['Strategic intelligence','Assess sources, verify reports, and protect sensitive information.'],
+      ['Campaign history and lessons','Study historic operations without blindly repeating past tactics.'],
+      ['Mission design and contingencies','Build objectives, fallback plans, and clear success conditions.'],
+      ['Tactical decision-making','Choose proportionate responses as conditions change.'],
+      ['Interbranch coordination','Resolve conflicting priorities and maintain shared situational awareness.'],
+      ['Arcane threat analysis','Identify magical risks, countermeasures, and safe containment options.'],
+      ['Crisis negotiation','Use communication and de-escalation to protect lives.'],
+      ['Ethics and proportionality','Apply accountability, restraint, and civilian protection in complex operations.'],
+      ['Command simulation','Demonstrate leadership, resource allocation, and disciplined judgement.']
+    ]
+  };
+
+  const defaultV2=()=>({
+    version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Blue',insignia:'Dragon',pattern:'Chevron'}},
+    corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
+    academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
+    equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{}},
+    progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
+    events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null},
+    loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
+    lastUpdated:new Date().toISOString()
+  });
+  function load(){
+    try{
+      const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
+      const legacy=main.character||{},savedCharacter=main.version2?.character||{};
+      const legacyCreatureMap={dragon:'Aetherwing Dragon',griffon:'Griffin',wolf:'Shadow Wolf',phoenix:'Celestial Phoenix',fox:'Celestial Fox',feline:'Manticore'};
+      const legacySpecies=String(legacy.species||'').toLowerCase();
+      const isCreature=legacy.kind==='Creature'||!!(legacySpecies&&legacySpecies!=='human');
+      const legacyVariant=legacy.variant||legacy.humanVariant||legacyCreatureMap[legacySpecies]||defaultV2().character.variant;
+      return {...defaultV2(),...(main.version2||{}),
+        character:{...defaultV2().character,name:legacy.name||defaultV2().character.name,kind:isCreature?'Magical Creature':'Human',variant:legacyVariant,specialty:legacy.specialty||defaultV2().character.specialty,branch:legacy.branch||'Unassigned',...savedCharacter,banner:{...defaultV2().character.banner,...(legacy.banner||legacy.appearance?.banner||{}),...(savedCharacter.banner||{})}},
+        corps:{...defaultV2().corps,...(main.version2?.corps||{})},
+        academy:{...defaultV2().academy,...(main.version2?.academy||{})},
+        equipment:{...defaultV2().equipment,...(main.version2?.equipment||{}),selected:{...defaultV2().equipment.selected,...(main.version2?.equipment?.selected||{})},upgrades:{...(main.version2?.equipment?.upgrades||{})}},
+        progression:{...defaultV2().progression,...(main.version2?.progression||{}),baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})},fieldTrial:main.version2?.progression?.fieldTrial||null},
+        events:{...defaultV2().events,...(main.version2?.events||{})}
+      };
+    }catch{return defaultV2()}
+  }
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[];
+  function persist(){
+    data.lastUpdated=new Date().toISOString();
+    try{
+      const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
+      main.version2=data;
+      localStorage.setItem(SAVE_KEY,JSON.stringify(main));
+    }catch{}
+    if(typeof window.gcV2Save==='function')window.gcV2Save(data);
+    const status=$('gc-v2-save-status');if(status)status.textContent='Saved · '+new Date().toLocaleTimeString();
+    render();
+  }
+  function setTab(next){tab=next;render()}
+  function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
+  function seasonFor(date=new Date()){
+    const m=date.getMonth();
+    if(m===11||m<=1)return 'Winter';
+    if(m<=4)return 'Spring';
+    if(m<=7)return 'Summer';
+    return 'Autumn';
+  }
+  function currentBackdrop(){
+    const d=new Date();return d.getDate()<=15?'Branch backdrop':'Seasonal · '+seasonFor(d);
+  }
+  function makeExamMarkup(items,prefix){
+    return '<form class="gc-v2-quiz" data-quiz="'+prefix+'">'+items.map((q,i)=>'<fieldset><legend>'+(i+1)+'. '+esc(q.q)+'</legend>'+q.a.map((a,j)=>'<label class="gc-v2-answer"><input type="radio" name="q'+i+'" value="'+j+'" required> '+esc(a)+'</label>').join('')+'</fieldset>').join('')+'<button class="button button-gold" type="submit">Submit answers</button><button class="button" type="button" data-exit-exam>Exit examination</button></form>';
+  }
+  function renderCharacter(){
+    const c=data.character;
+    return '<div class="gc-v2-grid"><article class="gc-v2-panel"><div class="eyebrow">PLAYER IDENTITY</div><h3>Create your character</h3><p class="muted">This dedicated character workshop stores your Version 2 identity separately from your existing profile.</p><label>Character name<input id="v2-name" maxlength="24" value="'+esc(c.name)+'" placeholder="Enter a character name"></label><label>Character family<select id="v2-kind"><option '+(c.kind==='Human'?'selected':'')+'>Human</option><option '+(c.kind==='Magical Creature'?'selected':'')+'>Magical Creature</option></select></label><label>Human variant<select id="v2-human">'+HUMAN.map(x=>'<option '+(c.kind==='Human'&&c.variant===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Magical creature<select id="v2-creature">'+CREATURES.map(x=>'<option '+(c.kind==='Magical Creature'&&c.variant===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Specialty<select id="v2-specialty">'+SPECIALTIES.map(x=>'<option '+(c.specialty===x[0]?'selected':'')+'>'+x[0]+'</option>').join('')+'</select></label><div class="gc-v2-actions"><button class="button button-gold" id="v2-save-character" type="button">Save character</button></div></article><article class="gc-v2-panel"><div class="eyebrow">PERSONAL BANNER</div><h3>Your field standard</h3><p class="muted">The banner is designed to represent your character throughout the game.</p><div class="gc-v2-banner" id="v2-banner-preview" style="--banner:'+esc(BANNER_COLORS.find(x=>x[0]===c.banner.color)?.[1]||'#3475bd')+'"><span>'+esc(c.banner.insignia==='Dragon'?'♜':c.banner.insignia==='Star'?'✦':c.banner.insignia==='Crown'?'♛':c.banner.insignia==='Oak'?'❧':'✺')+'</span><small>'+esc(c.banner.pattern)+'</small></div><label>Banner color<select id="v2-banner-color">'+BANNER_COLORS.map(x=>'<option '+(c.banner.color===x[0]?'selected':'')+'>'+x[0]+'</option>').join('')+'</select></label><label>Insignia<select id="v2-banner-insignia">'+INSIGNIA.map(x=>'<option '+(c.banner.insignia===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Banner pattern<select id="v2-banner-pattern">'+PATTERNS.map(x=>'<option '+(c.banner.pattern===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><p class="gc-v2-note">The banner preview updates when you save your identity.</p></article></div><article class="gc-v2-panel"><div class="eyebrow">COMPANION ROSTER</div><h3>Additional characters</h3><p class="muted">Your second character unlocks after completing all seven realms. Your third and final character unlocks at world rank 60. These companions share your branch and skip the academy.</p><div class="gc-v2-stats"><div><strong>'+data.progression.characters+'/3</strong><span>Characters unlocked</span></div><div><strong>'+data.progression.completedRealms.length+'/7</strong><span>Realms completed</span></div></div><div class="gc-v2-actions"><button class="button" id="v2-unlock-second" '+(data.progression.completedRealms.length<7||data.progression.characters>=2?'disabled':'')+'>Unlock second character</button><button class="button" id="v2-unlock-third" '+(data.progression.worldRank<60||data.progression.characters<2||data.progression.characters>=3?'disabled':'')+'>Unlock final character</button></div>'+(data.progression.companions||[]).map(x=>'<p><strong>'+esc(x.name)+'</strong> · '+esc(x.variant)+' · '+esc(x.job)+'</p>').join('')+'</article><article class="gc-v2-panel gc-v2-summary"><div class="eyebrow">SPECIALTY PATHS</div><div class="gc-v2-specialties">'+SPECIALTIES.map(x=>'<div><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p></div>').join('')+'</div></article>';
+  }
+  function renderCorps(){
+    const x=data.corps;
+    return '<div class="gc-v2-panel"><div class="eyebrow">SELECTIVE BRANCH · CONCORDANT VANGUARD CORPS</div><h3>Qualification pathway</h3><p class="muted">The Corps is deliberately separate from ordinary branch selection. Pass at least one practice examination before the official examination unlocks.</p><div class="gc-v2-stats"><div><strong>'+x.practiceAttempts+'/3</strong><span>Practice attempts</span></div><div><strong>'+x.officialAttempts+'/2</strong><span>Official attempts</span></div><div><strong>'+ (x.practicePassed?'Passed':'Not passed')+'</strong><span>Practice requirement</span></div><div><strong>'+ (x.officialPassed?'Qualified':x.lockedOut?'Closed':'Pending')+'</strong><span>Official result</span></div></div><p class="gc-v2-note">'+(x.lockedOut?'Your two official attempts have been used. The Corps pathway is closed for this character.':x.officialPassed?'You have qualified for the Concordant Vanguard Corps.':!x.practicePassed?'Pass a practice test to unlock the official examination.':'The official examination is available. You need at least 90%.')+'</p><div class="gc-v2-actions"><button class="button" id="v2-practice" '+(x.practiceAttempts>=3?'disabled':'')+'>Take practice test</button><button class="button button-gold" id="v2-official" '+(!x.practicePassed||x.officialPassed||x.lockedOut||x.officialAttempts>=2?'disabled':'')+'>Take official exam</button></div><div id="v2-exam-area"></div>'+(x.officialPassed?'<button class="button button-gold" id="v2-join-vanguard">Join the Concordant Vanguard Corps</button>':'')+(x.latestPractice?.incorrect?.length?'<details class="gc-v2-review" open><summary>Review latest practice mistakes</summary>'+x.latestPractice.incorrect.map(q=>'<p><strong>'+esc(q.q)+'</strong><br><span class="muted">Correct answer: '+esc(q.a[q.c])+'</span><br>'+esc(q.why)+'</p>').join('')+'</details>':'')+'</div>';
+  }
+  function renderAcademy(){
+    const a=data.academy;
+    const academyNames={'Terrafort Legion':'Terrafort War College','Naval Defence':'Maritime Defence Academy','Aerial Defence':'Skyward Defence Academy','Concordant Vanguard Corps':'Vanguard Strategic Institute'};
+    const academyStyles={'Terrafort Legion':'Field drills, formations, fortification exercises, and practical command simulations.','Naval Defence':'Navigation labs, fleet exercises, maritime rescue drills, and coastal defence scenarios.','Aerial Defence':'Flight simulations, aerial reconnaissance, weather reading, and coordinated sky patrols.','Concordant Vanguard Corps':'Strategic simulations, intelligence analysis, joint operations, and ethical decision exercises.'};
+    const academyTitle=academyNames[data.character.branch]||'Branch Academy';
+    const teachingStyle=academyStyles[data.character.branch]||'Branch-specific instruction and field exercises.';
+    const lessons=ACADEMY_CURRICULA[data.character.branch]||ACADEMY_LESSONS;
+    const commanderGuidance={Friendly:'Your commander offers encouragement and additional guidance while expecting steady improvement.',Balanced:'Your commander gives measured feedback and expects you to learn from each result.',Strict:'Your commander expects disciplined preparation and a clear improvement plan.',Demanding:'Your commander expects exceptional preparation and will closely review your next performance.'};
+    return '<div class="gc-v2-panel"><div class="eyebrow">BRANCH ACADEMY</div><h3>'+(a.graduated?'Academy graduate':esc(academyTitle))+'</h3><p class="muted">Commander: '+esc(a.commander)+'. Complete the lessons before attempting graduation. Your commander’s temperament shapes their guidance and relationship responses.</p><p class="gc-v2-note"><strong>Teaching style:</strong> '+esc(teachingStyle)+'</p><div class="gc-v2-approval"><div><strong>Commander approval</strong><span>'+a.approval+'%</span></div><div class="gc-v2-approval-track"><i style="width:'+a.approval+'%"></i></div></div><div class="gc-v2-stats"><div><strong>'+a.completed.length+'/10</strong><span>Lessons completed</span></div><div><strong>'+a.approval+'%</strong><span>Commander approval</span></div><div><strong>'+a.examAttempts+'</strong><span>Graduation attempts</span></div><div><strong>'+(a.graduated?'Graduated':'In training')+'</strong><span>Academy status</span></div></div><p class="gc-v2-note"><strong>Commander style:</strong> '+esc(a.commanderStyle)+'. '+esc(commanderGuidance[a.commanderStyle]||commanderGuidance.Balanced)+'</p><div class="gc-v2-lessons">'+lessons.map((x,i)=>'<label class="gc-v2-lesson"><input type="checkbox" data-lesson="'+i+'" '+(a.completed.includes(i)?'checked':'')+'><span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></span></label>').join('')+'</div><div class="gc-v2-actions"><button class="button button-gold" id="v2-academy-exam" '+(a.completed.length<10||a.graduated?'disabled':'')+'>Take graduation examination</button></div><div id="v2-academy-exam-area"></div><p class="gc-v2-note">Passing requires 80%. A failed attempt reduces commander approval by 10 percentage points. Passing grants your first branch promotion.</p></div>';
+  }
+  function itemName(type,rarity,index,species){
+    const a=['Dawn','Elder','Storm','Warden','Moon','Ember','Verdant','Astral','Runic','Oathbound','Frost','Shadow','Crown','Whisper','Sunfire','Deep'];
+    const b=type==='Armor'?['Aegis','Mantle','Cuirass','Vestment','Ward','Harness']:type==='Weapon'?['Blade','Spear','Longbow','Staff','Glaive','Fang']:['Kit','Focus','Compass','Satchel','Gauntlet','Relic'];
+    return species.split(' ')[0]+' '+a[index%a.length]+' '+b[Math.floor(index/3)%b.length]+' '+rarity+' '+(index+1);
+  }
+  function generateGear(species,category){
+    const out=[];let index=0;
+    for(const r of RARITIES)for(let i=0;i<r.count;i++){
+      const stat=Math.round((index+1)*r.mult*3);
+      out.push({id:[species,category,r.name,index].join('-').toLowerCase().replace(/[^a-z0-9-]/g,''),name:itemName(category,r.name,i,species),species,category,rarity:r.name,color:r.color,iconSeed:index+1,icon:category==='Armor'?'🛡️':category==='Weapon'?'⚔️':'🧭',level:Math.max(1,Math.ceil((index+1)/2)),power:stat,defense:category==='Armor'?stat:Math.floor(stat*.25),crafting:[{material:'wood',quantity:1+Math.floor(index/18)},{material:'stone',quantity:1+Math.floor(index/24)},{material:'essence',quantity:Math.max(0,RARITIES.indexOf(r)-1)}]});
+      index++;
+    }
+    return out;
+  }
+  function gearIconMarkup(item){
+    if(!item)return '';
+    const seed=item.iconSeed||1,symbols=['✦','✧','◆','◈','✺','✥','✪','✵','✶','✹'];
+    const mark=symbols[(seed-1)%symbols.length];
+    const shape=item.category==='Armor'
+      ? '<path d="M32 5 52 14v17c0 12-8 22-20 28C20 53 12 43 12 31V14z"/>'
+      : item.category==='Weapon'
+        ? '<path d="m32 4 7 8-4 4 14 14-7 7-14-14-4 4-8-8zM28 29l7 7-14 14-7-7z"/>'
+        : '<circle cx="32" cy="30" r="22"/><path d="M32 11v38M13 30h38M32 21l7 9-7 9-7-9z"/>';
+    return '<span class="gc-v2-gear-icon" style="--gear-rarity:'+item.color+'"><svg viewBox="0 0 64 64" role="img" aria-label="'+esc(item.name)+' icon">'+shape+'<text x="32" y="36" text-anchor="middle">'+mark+'</text><text x="32" y="60" text-anchor="middle">'+String(seed).padStart(3,'0')+'</text></svg></span>';
+  }
+  function renderEquipment(){
+    ensureStarterGear();
+    const species=data.character.variant||'Hybrid',selected=data.equipment.selected;
+    const cards=CATEGORIES.map(cat=>{
+      const all=generateGear(species,cat);
+      const available=all.filter(x=>data.progression.worldRank>=x.level||x.rarity==='Common');
+      let equipped=selected[cat],item=all.find(x=>x.id===equipped);
+      if(!item&&all.length){item=all[0];equipped=item.id;data.equipment.selected[cat]=item.id;if(!data.equipment.unlocked.includes(item.id))data.equipment.unlocked.push(item.id);}
+      const upgradeLevel=item?(data.equipment.upgrades?.[item.id]||0):0;
+      const upgradeCost=item?{wood:2+upgradeLevel,stone:1+Math.floor(upgradeLevel/2),essence:upgradeLevel>=3?1+Math.floor((upgradeLevel-3)/2):0}:{wood:0,stone:0,essence:0};
+      const canUpgrade=item&&upgradeLevel<10&&Object.entries(upgradeCost).every(([key,value])=>(data.progression.materials[key]||0)>=value);
+      const details=item?'<div class="gc-v2-gear-detail">'+gearIconMarkup(item)+'<div><h3>'+esc(item.name)+'</h3><p>'+esc(item.rarity)+' · Required rank '+item.level+' · Power '+Math.round(item.power*(1+upgradeLevel*.15))+' · Defense '+Math.round(item.defense*(1+upgradeLevel*.15))+'</p><small>Upgrade level '+upgradeLevel+'/10 · Recipe: '+item.crafting.map(x=>x.quantity+' '+x.material).join(' · ')+'</small></div></div>':'<h3>Not equipped</h3>';
+      const upgradeAction=item?'<div class="gc-v2-upgrade-action"><button class="button" data-upgrade="'+esc(item.id)+'" data-category="'+cat+'" '+(canUpgrade?'':'disabled')+'>'+(upgradeLevel>=10?'Maximum upgrade reached':'Upgrade equipment · '+upgradeLevel+'/10')+'</button><small>Upgrade cost: '+Object.entries(upgradeCost).filter(([,value])=>value>0).map(([key,value])=>value+' '+key).join(' · ')+'</small></div>':'';
+      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div>'+details+upgradeAction+'<p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+(data.equipment.unlocked.includes(x.id)?' · Owned':' · Craft required')+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
+    }).join('');
+    const power=calculatePower();
+    return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div><div class="gc-v2-panel"><h3>Crafting bench</h3><p class="muted">Crafting recipes are generated per compatible equipment entry. Higher rarity requires more realm materials and refined essence.</p><p>Current Version 2 materials are saved with your account. The Verdant Frontier field trial awards starter resources; secure server-side crafting validation and additional mission resource drops remain in development.</p></div>';
+  }
+  function ensureStarterGear(){
+    const species=data.character.variant||'Hybrid';
+    for(const cat of CATEGORIES){
+      const starter=generateGear(species,cat)[0];
+      if(!data.equipment.unlocked.includes(starter.id))data.equipment.unlocked.push(starter.id);
+      if(!data.equipment.selected[cat])data.equipment.selected[cat]=starter.id;
+    }
+  }
+  function calculatePower(){
+    const selected=data.equipment.selected||{};let p=10;
+    for(const cat of CATEGORIES){
+      const id=selected[cat];if(!id)continue;
+      const rarity=RARITIES.find(x=>id.includes('-'+x.name.toLowerCase()+'-'));
+      const match=id.match(/-([0-9]+)$/),itemIndex=match?Number(match[1])+1:1;
+      if(rarity)p+=Math.pow(itemIndex,4)*rarity.mult*2000*(1+(data.equipment.upgrades?.[id]||0)*.15);
+    }
+    const rank=Math.max(1,data.progression.worldRank),effect=SPECIALTY_EFFECTS[data.character.specialty]||{};return Math.min(10_000_000_000_000,Math.round((p+rank*rank*2)*(1+(effect.powerBonus||0))));
+  }
+  function renderMissions(){
+    const rank=data.progression.worldRank;
+    const tier=realmTier(rank);
+    let html='<div class="gc-v2-panel"><div class="eyebrow">THE SEVEN REALMS · 60 WORLD RANKS</div><h3>Mission board</h3>';
+    const fieldDone=data.progression.completedMissions.includes('field-trial-verdant-frontier');
+    html+='<div class="gc-v2-playable-mission"><div><strong>The Verdant Frontier Field Trial</strong><p>Meet Scout Elowen, secure the supply cache, and defeat the frontier sentinel in the 3D field prototype.</p><small>Playable prototype · Progress and starter resources sync to your account</small></div><span>'+(fieldDone?'Completed':'Available')+'</span></div>';
+    html+='<div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Missions completed</span></div><div><strong>140</strong><span>Mission concepts planned</span></div></div>';
+    html+='<p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. The Verdant Frontier Field Trial is the current playable 3D mission. Other entries are story and reward concepts; they cannot grant progress or rewards until their explorable missions are built.</p>';
+    const realmPrefixes=['Crownwatch','Verdant','Emberfall','Frostbound','Starfall','Umbral','Tideward'];
+    const realmRanks=[1,6,21,26,31,41,51];
+    for(let ri=0;ri<REALM_NAMES.length;ri++){
+      const realm=REALM_NAMES[ri],realmRank=realmRanks[ri],unlocked=rank>=realmRank;
+      html+='<details class="gc-v2-realm" '+(ri===0?'open':'')+'><summary><strong>'+esc(realm)+'</strong><span>'+(unlocked?'Available':'Unlocks at rank '+realmRank)+'</span></summary><div class="gc-v2-mission-list">';
+      for(let i=0;i<MISSION_SEEDS.length;i++){
+        const m=MISSION_SEEDS[i],required=Math.min(60,realmRank+Math.floor(i/4)*2);
+        const missionTitle=realmPrefixes[ri]+' · '+m[0];
+        html+='<div class="gc-v2-mission"><div><strong>'+esc(missionTitle)+'</strong><p>'+esc(m[1])+' The route and local hazards are planned for '+esc(realm)+'.</p><small>Rank '+required+' · Planned 10–30 min mission · Reward concept: '+esc(m[2])+' · Drop rates not yet active</small></div><span class="gc-v2-note">In development</span></div>';
+      }
+      html+='</div></details>';
+    }
+    html+='</div>';
+    return html;
+  }
+  function renderWorld(){
+    const rank=data.progression.worldRank;
+    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>Seven Realms</h3><p class="muted">Realm access follows the world-rank gates. Your base charter permits one outpost in each difficulty tier.</p><div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=[1,6,21,26,31,41,51][i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=[1,6,21,26,31,41,51][i]?'Discovered':'Rank '+[1,6,21,26,31,41,51][i]+' required')+'</small></div>').join('')+'</div><h3>Outpost charters</h3><p class="gc-v2-note">Materials · Wood: '+data.progression.materials.wood+' · Stone: '+data.progression.materials.stone+' · Essence: '+data.progression.materials.essence+'</p><div class="gc-v2-grid">'+['Easy','Medium','Hard'].map((t,i)=>'<div class="gc-v2-panel"><strong>'+t+' territory</strong><p class="muted">One base permitted in this difficulty tier.</p><label>Choose realm<select data-base="'+t+'"><option value="">No base established</option>'+REALM_NAMES.map((r,j)=>'<option value="'+j+'" '+(data.progression.baseByTier[t]===j?'selected':'')+' '+(rank<[1,21,41][i]?'disabled':'')+'>'+esc(r)+'</option>').join('')+'</select></label><small>'+(data.progression.baseByTier[t]===null?'No outpost yet':'Outpost established in '+REALM_NAMES[data.progression.baseByTier[t]])+'</small><button class="button" data-base-upgrade="'+t+'" '+(data.progression.baseByTier[t]===null||data.progression.baseLevels[t]>=5||data.progression.materials.wood<3||data.progression.materials.stone<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></div>').join('')+'</div></div>';
+  }
+  function renderEvents(){
+    const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
+    const seasonal=currentBackdrop();
+    const eligible=data.progression.worldRank>=15,festivalActive=now.getDate()<=7;
+    const eventNames=['The Eclipse Convergence','The Verdant Awakening','The Shattered Comet','The Deepwater Omen','The Emberfall Siege','The Frostbound Hunt','The Celestial Accord','The Umbral Breach','The Waking Colossus','The Starforged Trial','The Tidal Reckoning','The Forgotten Crown'];
+    const eventSeed=monthKey.split('').reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7);
+    const eventName=eventNames[eventSeed%eventNames.length];
+    return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3><div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Planned players per event room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. This panel previews the schedule; automated asset swapping and reload-safe event orchestration remain to be integrated.</p>'+(eligible?'<div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>Cooperative frontier event · Limited monthly appearance · Up to ten players planned</p><button class="button button-gold" id="v2-event-join">Register interest</button><small id="v2-event-status">'+(data.events.joinedEvent===monthKey?'Interest registered for this month.':'Event coordination server integration pending.')+'</small></div>':'<p class="gc-v2-note">The monthly world event is hidden until you reach world rank 15.</p>')+(festivalActive?'<div class="gc-v2-event"><div class="eyebrow">LIMITED-TIME SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>Festival preview is available during the first seven days of the month. The shop and timed reward track still require production economy integration.</p></div>':'')+'</div>';
+  }
+  function renderAchievements(){
+    const checks=[
+      ['First Steps',data.progression.completedMissions.length>=1,'Complete your first mission'],
+      ['Realm Explorer',data.progression.completedRealms.length>=1,'Complete a realm chapter'],
+      ['Field Veteran',data.progression.worldRank>=20,'Reach world rank 20'],
+      ['Veteran of Three Tiers',data.progression.worldRank>=41,'Enter the Hard tier'],
+      ['Banner Raised',!!data.character.banner.insignia,'Create your banner'],
+      ['Academy Graduate',data.academy.graduated,'Pass your academy exam'],
+      ['Vanguard Qualified',data.corps.officialPassed,'Qualify for the Concordant Vanguard Corps']
+    ];
+    return '<div class="gc-v2-panel"><div class="eyebrow">LONG-TERM HONORS</div><h3>Achievements and prestige</h3>'+checks.map(x=>'<div class="gc-v2-achievement"><span class="'+(x[1]?'earned':'')+'">'+(x[1]?'✦':'◇')+'</span><div><strong>'+esc(x[0])+'</strong><small>'+esc(x[2])+'</small></div><em>'+(x[1]?'Earned':'In progress')+'</em></div>').join('')+'</div>';
+  }
+  function applyBackdrop(){
+    document.body.classList.remove('gc-v2-seasonal','gc-v2-season-spring','gc-v2-season-summer','gc-v2-season-autumn','gc-v2-season-winter','gc-v2-branch-terrafort','gc-v2-branch-naval','gc-v2-branch-aerial','gc-v2-branch-vanguard');
+    const d=new Date();
+    if(d.getDate()>15){
+      document.body.classList.add('gc-v2-seasonal','gc-v2-season-'+seasonFor(d).toLowerCase());
+    }else{
+      const b=(data.character.branch||'').toLowerCase();
+      const cls=b.includes('terra')?'gc-v2-branch-terrafort':b.includes('naval')?'gc-v2-branch-naval':b.includes('aerial')?'gc-v2-branch-aerial':b.includes('vanguard')?'gc-v2-branch-vanguard':null;
+      if(cls)document.body.classList.add(cls);
+    }
+  }
+  function backdropKey(date=new Date()){
+    const mode=date.getDate()>15?'seasonal':'branch';
+    return date.getFullYear()+'-'+date.getMonth()+'-'+mode+'-'+(mode==='seasonal'?seasonFor(date):'');
+  }
+  let appliedBackdropKey=backdropKey(),pendingBackdropReload=false,backdropRefreshBusy=false;
+  async function refreshBackdropSchedule(){
+    const nextKey=backdropKey();
+    if(nextKey===appliedBackdropKey&&!pendingBackdropReload)return;
+    if(backdropRefreshBusy)return;
+    backdropRefreshBusy=true;
+    pendingBackdropReload=true;
+    try{
+      const saved=typeof window.gcV2FlushSave==='function'?await window.gcV2FlushSave():(persist(),false);
+      applyBackdrop();
+      appliedBackdropKey=nextKey;
+      if(saved){pendingBackdropReload=false;window.location.reload()}
+    }catch(error){console.warn('Seasonal backdrop save failed:',error.message);applyBackdrop();appliedBackdropKey=nextKey}
+    finally{backdropRefreshBusy=false}
+  }
+  window.setInterval(refreshBackdropSchedule,15*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBackdropSchedule()});
+  function render(){
+    applyBackdrop();
+    const root=$('gc-v2-content');if(!root)return;
+    const sidebar=$('gc-v2-sidebar-banner');
+    if(sidebar){const color=BANNER_COLORS.find(x=>x[0]===data.character.banner.color)?.[1]||'#3475bd';sidebar.style.setProperty('--banner',color);sidebar.querySelector('strong').textContent=data.character.banner.insignia;sidebar.querySelector('small').textContent=data.character.name||'Create your standard';}
+
+    if(data.corps.lockedOut&&tab==='corps')tab='character';
+    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
+    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements}[tab]());
+    root.querySelectorAll('[data-v2-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.v2Tab));
+    bindTab();
+  }
+  function bindTab(){
+    const root=$('gc-v2-content');
+    $('v2-kind')?.addEventListener('change',e=>{const human=$('v2-human'),creature=$('v2-creature');human.disabled=e.target.value!=='Human';creature.disabled=e.target.value!=='Magical Creature'});
+    if($('v2-kind')){$('v2-human').disabled=data.character.kind!=='Human';$('v2-creature').disabled=data.character.kind!=='Magical Creature'}
+    $('v2-unlock-second')?.addEventListener('click',()=>unlockCompanion(2));
+    $('v2-unlock-third')?.addEventListener('click',()=>unlockCompanion(3));
+    $('v2-save-character')?.addEventListener('click',()=>{
+      const kind=$('v2-kind').value,previousVariant=data.character.variant,nextVariant=kind==='Human'?$('v2-human').value:$('v2-creature').value;data.character={...data.character,name:$('v2-name').value.trim(),kind,variant:nextVariant,specialty:$('v2-specialty').value,banner:{color:$('v2-banner-color').value,insignia:$('v2-banner-insignia').value,pattern:$('v2-banner-pattern').value}};if(previousVariant!==nextVariant){data.equipment.selected={Armor:null,Weapon:null,Tool:null};ensureStarterGear();}
+      if(!data.character.name){alert('Enter a character name first.');return}persist();if(typeof window.gcV2UpdateLegacyCharacter==='function')window.gcV2UpdateLegacyCharacter(data.character);if(typeof window.gc3dRefreshPlayerAvatar==='function')window.gc3dRefreshPlayerAvatar();else if(typeof window.gcV2GetPlayerVisual==='function')window.gc3dPlayerVisual=window.gcV2GetPlayerVisual();
+    });
+    for(const id of ['v2-banner-color','v2-banner-insignia','v2-banner-pattern'])$(id)?.addEventListener('change',()=>{
+      const col=BANNER_COLORS.find(x=>x[0]===$('v2-banner-color').value)?.[1]||'#3475bd';
+      $('v2-banner-preview').style.setProperty('--banner',col);
+      $('v2-banner-preview').querySelector('small').textContent=$('v2-banner-pattern').value;
+      const icons={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
+      $('v2-banner-preview').querySelector('span').textContent=icons[$('v2-banner-insignia').value];
+    });
+    $('v2-join-vanguard')?.addEventListener('click',()=>{if(typeof window.gcV2JoinVanguard==='function')window.gcV2JoinVanguard()});
+    $('v2-practice')?.addEventListener('click',()=>startQuiz('practice'));
+    $('v2-official')?.addEventListener('click',()=>startQuiz('official'));
+    $('v2-academy-exam')?.addEventListener('click',()=>startQuiz('academy'));
+    root.querySelectorAll('[data-lesson]').forEach(input=>input.addEventListener('change',()=>{
+      const n=Number(input.dataset.lesson);data.academy.completed=input.checked?[...new Set([...data.academy.completed,n])]:data.academy.completed.filter(x=>x!==n);persist();
+    }));
+    root.querySelectorAll('[data-gear]').forEach(select=>select.addEventListener('change',()=>{
+      const cat=select.dataset.gear,id=select.value;
+      if(!id){data.equipment.selected[cat]=null;data.progression.power=calculatePower();persist();return}
+      if(!data.equipment.unlocked.includes(id)){
+        const item=generateGear(data.character.variant||'Hybrid',cat).find(x=>x.id===id);
+        if(!item)return;
+        const cost=item.crafting;
+        const canCraft=cost.every(x=>(data.progression.materials[x.material]||0)>=x.quantity);
+        if(!canCraft){alert('Not enough crafting materials. Complete field missions and collect resources first.');select.value=data.equipment.selected[cat]||'';return}
+        if(!confirm('Craft '+item.name+'?\\n'+cost.map(x=>x.quantity+' '+x.material).join(' · '))) {select.value=data.equipment.selected[cat]||'';return}
+        cost.forEach(x=>data.progression.materials[x.material]-=x.quantity);
+        data.equipment.unlocked.push(id);
+      }
+      data.equipment.selected[cat]=id;
+      data.progression.power=calculatePower();persist();
+    }));
+    root.querySelectorAll('[data-upgrade]').forEach(button=>button.addEventListener('click',()=>{
+      const id=button.dataset.upgrade,level=data.equipment.upgrades?.[id]||0;
+      if(level>=10)return;
+      const cost={wood:2+level,stone:1+Math.floor(level/2),essence:level>=3?1+Math.floor((level-3)/2):0};
+      if(!Object.entries(cost).every(([key,value])=>(data.progression.materials[key]||0)>=value)){alert('Not enough materials to upgrade this item.');return}
+      Object.entries(cost).forEach(([key,value])=>data.progression.materials[key]-=value);
+      data.equipment.upgrades={...(data.equipment.upgrades||{}),[id]:level+1};
+      data.progression.power=calculatePower();persist();
+    }));
+    root.querySelectorAll('[data-base-upgrade]').forEach(button=>button.addEventListener('click',()=>{const tier=button.dataset.baseUpgrade;if(data.progression.materials.wood<3||data.progression.materials.stone<2||data.progression.baseLevels[tier]>=5)return;data.progression.materials.wood-=3;data.progression.materials.stone-=2;data.progression.baseLevels[tier]++;persist()}));
+    root.querySelectorAll('[data-base]').forEach(select=>select.addEventListener('change',()=>{
+      data.progression.baseByTier[select.dataset.base]=select.value===''?null:Number(select.value);persist();
+    }));
+    $('v2-event-join')?.addEventListener('click',()=>{data.events.joinedEvent=new Date().getFullYear()+'-'+(new Date().getMonth()+1);persist()});
+  }
+  function unlockCompanion(number){
+    const owned=new Set([data.character.variant,...(data.progression.companions||[]).map(x=>x.variant)]);
+    const options=[...HUMAN,...CREATURES].filter(x=>!owned.has(x));
+    if(!options.length)return;
+    const variant=prompt('Choose an unused character type:\n'+options.join(', '),options[0]);
+    if(!variant||!options.includes(variant))return;
+    const name=prompt('Name your companion:',number===2?'Second Companion':'Final Companion');
+    if(!name)return;
+    const jobs=['Vanguard','Pathfinder','Spellkeeper'];
+    data.progression.companions.push({slot:number,name:name.trim().slice(0,24),branch:data.character.branch,variant,job:jobs[number-2],level:1,equipment:{Armor:null,Weapon:null,Tool:null},moves:['Basic strike','Guard','Signature ability']});
+    data.progression.characters=data.progression.companions.length+1;
+    persist();
+  }
+  async function startQuiz(type){
+    if(type==='practice'&&data.corps.practiceAttempts>=3)return;
+    if(type==='official'&&(!data.corps.practicePassed||data.corps.officialAttempts>=2||data.corps.officialPassed||data.corps.lockedOut))return;
+    if(type==='academy'&&(data.academy.completed.length<10||data.academy.graduated))return;
+    const areaId=type==='academy'?'v2-academy-exam-area':'v2-exam-area';
+    const area=$(areaId);
+    area.innerHTML='<p class="gc-v2-note">Preparing a secure examination…</p>';
+    try{
+      const started=await v2Request('/api/v2/exam/start',{type,branch:data.character.branch,completedLessons:data.academy.completed});
+      const items=Array.isArray(started.questions)?started.questions:[];
+      if(!started.attemptId||!items.length)throw new Error('The examination service returned an invalid attempt.');
+      if(window.__GC_V2_TEST_MODE__&&Array.isArray(started.testAnswers))window.gcV2TestAnswers=()=>started.testAnswers;
+      area.innerHTML='<h4>'+(type==='academy'?'Academy graduation examination':type==='official'?'Vanguard Corps official examination':'Vanguard Corps practice examination')+'</h4>'+makeExamMarkup(items,type);
+      area.querySelector('[data-exit-exam]').addEventListener('click',()=>{if(confirm('Exit this examination? Your current answers and attempt will not be saved.'))area.innerHTML='<p class="gc-v2-note">Examination exited. No submitted attempt was recorded.</p>'});
+      area.querySelector('form').addEventListener('submit',async e=>{
+        e.preventDefault();
+        const form=e.currentTarget,answers={};
+        items.forEach((q,i)=>{answers[q.id]=Number(new FormData(form).get('q'+i))});
+        const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent='Submitting…';
+        try{
+          const result=await v2Request('/api/v2/exam/submit',{attemptId:started.attemptId,answers});
+          const p=result.progress||{},percent=Number(result.score)||0,passed=!!result.passed,review=Array.isArray(result.review)?result.review:[];
+          data.corps.practiceAttempts=Number(p.practiceAttempts)||0;
+          data.corps.practicePassed=!!p.practicePassed;
+          data.corps.officialAttempts=Number(p.officialAttempts)||0;
+          data.corps.officialPassed=!!p.officialPassed;
+          data.corps.lockedOut=!!p.lockedOut;
+          data.academy.examAttempts=Number(p.academyAttempts)||0;
+          data.academy.graduated=!!p.academyGraduated;
+          data.academy.approval=Number.isFinite(Number(p.commanderApproval))?Number(p.commanderApproval):100;
+          if(type==='practice')data.corps.latestPractice={score:percent,incorrect:review.map(x=>({q:x.question,a:x.answers,c:x.correctIndex,why:x.explanation})),at:new Date().toISOString()};
+          if(type==='academy'&&passed){
+            data.academy.required=false;data.academy.approval=100;data.progression.branchPromotion=1;
+            if(!data.progression.achievements.includes('Academy Graduate'))data.progression.achievements.push('Academy Graduate');
+          }
+          persist();
+          const updatedArea=$(areaId);
+          if(!updatedArea)return;
+          const label=type==='practice'?'Practice passing score: 70%.':type==='official'?'Official passing score: 90%.':'Academy passing score: 80%.';
+          updatedArea.innerHTML='<div class="gc-v2-result"><strong>'+percent+'%</strong><h4>'+(passed?'Assessment passed':'Assessment not passed')+'</h4><p>'+Number(result.correct||0)+' of '+Number(result.total||items.length)+' correct. '+label+'</p>'+(review.length?'<details><summary>Review incorrect answers</summary>'+review.map(q=>'<p><strong>'+esc(q.question)+'</strong><br>Correct answer: '+esc(q.answers[q.correctIndex])+'<br>'+esc(q.explanation)+'</p>').join('')+'</details>':'')+'</div>';
+          if(type==='academy'&&!passed){
+            const commanderResponses={
+              Friendly:'Your commander remains encouraging and offers extra coaching before your next attempt.',
+              Balanced:'Your commander asks you to review the missed lessons and return with a stronger plan.',
+              Strict:'Your commander expects disciplined revision and a clear explanation of what went wrong.',
+              Demanding:'Your commander expects exceptional preparation and a detailed improvement plan before trying again.'
+            };
+            updatedArea.innerHTML+='<p class="gc-v2-note">'+esc(commanderResponses[data.academy.commanderStyle]||commanderResponses.Balanced)+'</p>';
+          }
+          if(type==='academy'&&passed){
+            updatedArea.innerHTML+='<p class="gc-v2-note">Your commander approves your graduation. Your first branch promotion has been recorded in the Version 2 progression profile.</p><button class="button button-gold" id="v2-starter-equipment" type="button">Continue to starter equipment</button>';
+            updatedArea.querySelector('#v2-starter-equipment').onclick=()=>setTab('equipment');
+          }
+        }catch(error){submit.disabled=false;submit.textContent='Submit answers';let note=form.querySelector('.gc-v2-submit-error');if(!note){note=document.createElement('p');note.className='gc-v2-note gc-v2-submit-error';form.appendChild(note)}note.textContent=error.message||'The examination could not be submitted.'}
+      });
+    }catch(error){area.innerHTML='<p class="gc-v2-note">'+esc(error.message||'The secure examination service is unavailable.')+'</p>'}
+  }
+  function addView(){
+    if($('view-v2systems'))return;
+    const nav=$('mainNav'),main=document.querySelector('.main-content');
+    if(nav&&!nav.querySelector('[data-view="v2systems"]')){
+      const b=document.createElement('button');b.className='nav-item';b.dataset.view='v2systems';b.innerHTML='<span>✧</span> Version 2 Systems';nav.appendChild(b);
+      b.addEventListener('click',()=>showSystems());
+    }
+    const mini=document.querySelector('.profile-mini');
+    if(mini&&!$('gc-v2-sidebar-banner')){const banner=document.createElement('div');banner.id='gc-v2-sidebar-banner';banner.className='gc-v2-sidebar-banner';banner.innerHTML='<strong>✦</strong><small>Create your standard</small>';mini.insertAdjacentElement('afterend',banner)}
+    if(main){
+      const section=document.createElement('section');section.className='view gc-v2-view';section.id='view-v2systems';
+      section.innerHTML='<div class="page-heading"><div class="eyebrow">VERSION 2.0 · PROGRESSION WORKSHOP</div><h2>The Concordance Expansion</h2><p class="muted">Your character identity, qualification, academy, equipment, mission progression, realms, and seasonal systems.</p></div><div id="gc-v2-content"></div>';
+      main.insertBefore(section,main.firstChild);
+    }
+    document.addEventListener('click',e=>{const b=e.target.closest('[data-view="v2systems"]');if(b)showSystems()});
+  }
+  function showSystems(){
+    document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-v2systems'));
+    document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view==='v2systems'));
+    render();
+  }
+  window.gcV2Show=showSystems;
+  window.gcV2OpenAcademy=function(){tab='academy';showSystems()};
+  function syncLegacyCharacter(){
+    const legacy=typeof window.gcV2GetLegacyCharacter==='function'?window.gcV2GetLegacyCharacter():null;
+    if(!legacy)return;
+    const legacySpecies=String(legacy.species||'').toLowerCase();
+    const isCreature=legacy.kind==='Creature'||!!(legacySpecies&&legacySpecies!=='human');
+    const legacyCreatureMap={dragon:'Aetherwing Dragon',griffon:'Griffin',wolf:'Shadow Wolf',phoenix:'Celestial Phoenix',fox:'Celestial Fox',feline:'Manticore'};
+    data.character.name=legacy.name||data.character.name;
+    data.character.kind=isCreature?'Magical Creature':'Human';
+    data.character.variant=legacy.variant||legacy.humanVariant||legacyCreatureMap[legacySpecies]||data.character.variant;
+    data.character.specialty=legacy.specialty||data.character.specialty;
+    data.character.banner={...data.character.banner,...(legacy.banner||legacy.appearance?.banner||{})};
+    if(legacy.branch)data.character.branch=legacy.branch;
+  }
+  window.gcV2RequireAcademy=function(branchName,commander){
+    syncLegacyCharacter();
+    data.character.branch=branchName||data.character.branch;
+    if(commander){data.academy.commander=commander.name||'Assigned Commander';const p=(commander.personality||'').toLowerCase();data.academy.commanderStyle=p.includes('compassion')||p.includes('patient')?'Friendly':p.includes('disciplined')||p.includes('direct')?'Strict':p.includes('exacting')||p.includes('demanding')?'Demanding':'Balanced';}
+    data.academy.required=true;
+    data.academy.graduated=false;
+    data.academy.completed=[];
+    tab='academy';
+    persist();
+    showSystems();
+  };
+  window.gcV2JoinVanguard=function(){
+    if(!data.corps.officialPassed)return;
+    data.character.branch='Concordant Vanguard Corps';
+    data.character.branchId='vanguard';
+    data.academy.required=true;
+    data.academy.graduated=false;
+    data.academy.completed=[];
+    tab='academy';
+    if(typeof window.gcV2Save==='function')window.gcV2Save(data);
+    if(typeof window.assignBranchCommander==='function')window.assignBranchCommander();
+    const commander=typeof window.gcV2GetCommander==='function'?window.gcV2GetCommander():null;
+    if(commander){data.academy.commander=commander.name||'Assigned Commander';const p=(commander.personality||'').toLowerCase();data.academy.commanderStyle=p.includes('compassion')||p.includes('patient')?'Friendly':p.includes('disciplined')||p.includes('direct')?'Strict':p.includes('exacting')||p.includes('demanding')?'Demanding':'Balanced';}
+    persist();
+    showSystems();
+  };
+  const previousShowView=window.showView;
+  if(typeof previousShowView==='function'){
+    window.showView=function(name){
+      if(data.academy.required&&!data.academy.graduated&&name!=='v2systems'&&name!=='profile'){
+        if(typeof window.gcV2OpenAcademy==='function')window.gcV2OpenAcademy();
+        return;
+      }
+      return previousShowView(name);
+    };
+  }
+  window.gcV2GetSpecialtyEffects=function(){return {...(SPECIALTY_EFFECTS[data.character.specialty]||{})}};
+  window.gcV2GetPlayerVisual=function(){
+    return {
+      name:data.character.name||'Wayfarer',
+      kind:data.character.kind||'Human',
+      variant:data.character.variant||'Hybrid',
+      branch:data.character.branch||'',
+      specialty:data.character.specialty||'',
+      banner:{...data.character.banner}
+    };
+  };
+  window.gcV2GetFieldProgress=function(){return data.progression.fieldTrial?{...data.progression.fieldTrial}:null};
+  window.gcV2SaveFieldProgress=function(progress){
+    const p=progress||{};
+    data.progression.fieldTrial={
+      npcMet:!!p.npcMet,
+      chestOpened:!!p.chestOpened,
+      enemyDefeated:!!p.enemyDefeated,
+      playerHealth:Math.max(0,Math.min(100,Number.isFinite(Number(p.playerHealth))?Number(p.playerHealth):100))
+    };
+    persist();
+  };
+  window.gcV2HasCompletedFieldMission=function(){return data.progression.completedMissions.includes('field-trial-verdant-frontier')};
+  window.gcV2CompleteFieldMission=function(){
+    const id='field-trial-verdant-frontier',field=data.progression.fieldTrial;
+    if(!field?.npcMet||!field?.chestOpened||!field?.enemyDefeated||data.progression.completedMissions.includes(id))return false;
+    data.progression.completedMissions.push(id);
+    if(!data.progression.achievements.includes('Verdant Frontier Surveyor'))data.progression.achievements.push('Verdant Frontier Surveyor');
+    const resourceBonus=(SPECIALTY_EFFECTS[data.character.specialty]||{}).resourceBonus||0;
+    data.progression.materials.wood+=Math.ceil(3*(1+resourceBonus));
+    data.progression.materials.stone+=Math.ceil(2*(1+resourceBonus));
+    data.progression.materials.essence+=Math.ceil(1*(1+resourceBonus));
+    persist();
+    return true;
+  };
+  window.addEventListener('gc-v2-save-loaded',()=>{data=load();ensureStarterGear();render();syncExamStatus()});
+  window.gcV2ModuleLoaded=true;
+  addView();
+  try{ensureStarterGear();persist()}catch(error){console.error('Version 2 progression save initialization failed:',error)}
+  render();
+  syncExamStatus();
+})();
