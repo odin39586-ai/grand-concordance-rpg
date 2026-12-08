@@ -823,7 +823,7 @@ function gcStopAmbientAudio(){
  gcAmbientOscillators=[];gcAmbientGain=null;gcMusicTrackKey=null;
 }
 function gcSyncBranchMusic(){
- if(!state.presentation?.sound)return;
+ if(!state.presentation?.sound||!gcAudioContext)return;
  const branchId=gcCurrentMusicBranch();
  if(gcMusicTrackKey!==branchId)gcStartAmbientAudio();
 }
