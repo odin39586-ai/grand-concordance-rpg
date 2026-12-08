@@ -44,6 +44,10 @@ assert.equal(v2.includes('EXAM_QUESTIONS='), false, 'Client source must not cont
 assert.ok(examBank.includes('V2_EXAM_BANK') && examBank.includes('correct:'), 'Server exam question bank is missing');
 assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
 assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
+assert.ok(v2.includes('gc-v2-season-spring') && v2.includes('gc-v2-season-summer') && v2.includes('gc-v2-season-autumn') && v2.includes('gc-v2-season-winter'), 'Four seasonal backdrop classes are required');
+assert.ok(v2.includes('refreshBackdropSchedule') && v2.includes('window.setInterval(refreshBackdropSchedule'), 'Monthly backdrop changes must be checked while the game is open');
+const game = readFileSync('game.js', 'utf8');
+assert.ok(game.includes('window.gcV2FlushSave'), 'Monthly backdrop changes must flush the authenticated cloud save before reload');
 assert.ok(v2.includes('gcV2SaveFieldProgress') && v2.includes('data.progression.materials.wood+=3'), '3D field mission cloud-save rewards are missing');
 assert.ok(source.includes('gcV2SaveFieldProgress') && source.includes('gcV2GetFieldProgress'), '3D field mission must use the Version 2 cloud-save bridge');
 console.log('Version 2 progression systems audit passed.');
