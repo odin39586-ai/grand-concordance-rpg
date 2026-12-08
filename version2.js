@@ -736,8 +736,8 @@
   window.gcV2GetActiveWorldRoomId=function(){return activeWorldRoomId};
   window.gcV2GetWorldRoomSocket=function(){return activeWorldRoomSocket};
   window.gcV2GetCoopPlayers=function(){return [...worldRoomPlayers.values()]};
-  window.gcV2LeaveWorldRoom=function(preserveRecovery=true){if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}worldRoomReconnectAttempts=5;const socket=activeWorldRoomSocket;activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear();if(socket)socket.close(1000,'Commander left the room')};
-  window.addEventListener('beforeunload',()=>window.gcV2LeaveWorldRoom(true));
+  window.gcV2LeaveWorldRoom=function(){if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}worldRoomReconnectAttempts=5;const socket=activeWorldRoomSocket;activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear();if(socket)socket.close(1000,'Commander left the room')};
+  window.addEventListener('beforeunload',()=>window.gcV2LeaveWorldRoom());
   window.gcV2IsAuthenticated=function(){return !!localStorage.getItem('gcSessionToken')};
   function applyServerSeasonStatus(status){
     if(!status?.seasonKey)return;
