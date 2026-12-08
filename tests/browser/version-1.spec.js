@@ -262,6 +262,34 @@ test('Vanguard Corps is hidden from ordinary branch selection and uses its separ
   expect(character).toEqual({ race: 'Dragon', species: 'dragon', branch: 'terrafort' });
 });
 
+test('Vanguard Corps qualification disappears after two failed official attempts', async ({ page }) => {
+  await mockAccountService(page, 'vanguard-lockout-smoke');
+  await createCharacterAndBranch(page, { name: 'Ashen', kind: 'Human', branch: 'terrafort' });
+  await finishWelcomeAndTutorial(page);
+  await page.locator('#mainNav [data-view="v2systems"]').click();
+  await page.locator('[data-v2-tab="corps"]').click();
+  await page.locator('#v2-practice').click();
+  await expect(page.locator('#v2-exam-area form')).toBeVisible();
+  const practiceAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < practiceAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="0"]').check();
+  await page.locator('#v2-exam-area form button[type="submit"]').click();
+  await expect(page.locator('#v2-official')).toBeEnabled();
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.locator('#v2-official').click();
+    await expect(page.locator('#v2-exam-area form')).toBeVisible();
+    const answers = await page.evaluate(() => window.gcV2TestAnswers());
+    expect(answers).toHaveLength(20);
+    for (let i = 0; i < answers.length; i++) await page.locator('input[name="q' + i + '"][value="1"]').check();
+    await page.locator('#v2-exam-area form button[type="submit"]').click();
+    await expect(page.locator('#v2-exam-area .gc-v2-result')).toContainText('Assessment not passed');
+    if (attempt === 0) await expect(page.locator('#v2-official')).toBeEnabled();
+  }
+  await expect(page.locator('[data-v2-tab="corps"]')).toHaveCount(0);
+  const status = await page.evaluate(() => ({ attempts: state.version2.corps.officialAttempts, lockedOut: state.version2.corps.lockedOut }));
+  expect(status).toEqual({ attempts: 2, lockedOut: true });
+});
+
 test('rank gates, hidden relics, hard-mode survival, and presentation controls behave correctly', async ({ page }) => {
   await mockAccountService(page, 'systems-smoke');
   await createCharacterAndBranch(page, { name: 'Sentinel', kind: 'Human', branch: 'terrafort' });
