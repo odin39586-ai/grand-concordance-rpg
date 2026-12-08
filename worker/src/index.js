@@ -599,10 +599,12 @@ export default {
       env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=wood+excluded.wood,stone=stone+excluded.stone,essence=essence+excluded.essence,updated_at=excluded.updated_at").bind(user.id,reward.wood,reward.stone,reward.essence,now),
       env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
     ]);
-    if (!results[0]?.meta?.changes) return json({error:"This mission reward has already been claimed."},409,headers);
     const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
     const progress=await env.DB.prepare("SELECT xp,completed_count FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
-    return json({ok:true,missionId,reward,partyBonus,resources,progress},200,headers);
+    // A retry after a lost response must report the committed claim instead of
+    // turning a successful reward into a permanent client-side error.
+    if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,resources,progress},200,headers);
+    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,resources,progress},200,headers);
    }
    if (url.pathname === "/api/v2/world/craft" && request.method === "POST") {
     const user = await sessionUser(request,env);
