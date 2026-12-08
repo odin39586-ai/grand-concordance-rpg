@@ -529,6 +529,16 @@
       return previousShowView(name);
     };
   }
+  window.gcV2GetPlayerVisual=function(){
+    return {
+      name:data.character.name||'Wayfarer',
+      kind:data.character.kind||'Human',
+      variant:data.character.variant||'Hybrid',
+      branch:data.character.branch||'',
+      specialty:data.character.specialty||'',
+      banner:{...data.character.banner}
+    };
+  };
   window.gcV2GetFieldProgress=function(){return data.progression.fieldTrial?{...data.progression.fieldTrial}:null};
   window.gcV2SaveFieldProgress=function(progress){
     const p=progress||{};
