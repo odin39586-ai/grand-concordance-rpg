@@ -99,7 +99,8 @@ export class WorldRoom {
     const player = socket.deserializeAttachment();
     if (!player?.playerId) return;
     const now = Date.now();
-    if (now - Number(player.lastMessageAt || 0) < 65) return;
+    const validatedFastEvents = ["mission_objective","enemy_strike","boss_strike"].includes(message.type);
+    if (now - Number(player.lastMessageAt || 0) < 65 && !validatedFastEvents) return;
     player.lastMessageAt = now;
 
     if (message.type === "move") {
