@@ -36,7 +36,7 @@
         <section class="view gc3d-view" id="view-field3d">
           <div class="page-heading"><div class="eyebrow">VERSION 2.0 · FIRST PLAYABLE SLICE</div><h2>The Verdant Frontier</h2><p class="muted">A third-person field prototype. Explore the woodland, meet a scout, test your ability, and discover a supply cache.</p></div>
           <div class="gc3d-shell">
-            <div class="gc3d-toolbar"><div><span class="gc3d-live-dot"></span><strong>FIELD TEST</strong><span class="gc3d-toolbar-note">Third-person · Realistic fantasy direction</span></div><div class="gc3d-toolbar-actions"><button class="button button-quiet" id="gc3d-reset">Reset field</button><button class="button button-gold" id="gc3d-fullscreen">Fullscreen</button></div></div>
+            <div class="gc3d-toolbar"><div><span class="gc3d-live-dot"></span><strong>FIELD TEST</strong><span class="gc3d-toolbar-note">Third-person · Realistic fantasy direction</span></div><div class="gc3d-toolbar-actions"><label class="gc3d-realm-picker" for="gc3d-realm-select">Realm <select id="gc3d-realm-select"><option value="aether">Aetherion Crown</option><option value="verdant" selected>Verdant Reach</option><option value="pyra">Pyraxis Dominion</option><option value="tide">Tidemarch Expanse</option><option value="sky">Skyrend Heights</option><option value="umbra">Umbral Veil</option><option value="frost">Frostbound Marches</option></select></label><button class="button button-quiet" id="gc3d-reset">Reset field</button><button class="button button-gold" id="gc3d-fullscreen">Fullscreen</button></div></div>
             <div class="gc3d-stage"><canvas id="gc3d-canvas" aria-label="Three-dimensional fantasy woodland field"></canvas><div class="gc3d-loading" id="gc3d-loading"><div class="gc3d-loader"></div><strong>Preparing the frontier</strong><span>Loading the 3D field…</span></div>
               <div class="gc3d-hud"><div class="gc3d-hud-card"><span>FIELD VITALITY</span><div class="gc3d-health-track"><i id="gc3d-health-bar"></i></div><strong id="gc3d-health-value">100 / 100</strong></div><div class="gc3d-hud-card gc3d-objective"><span>CURRENT OBJECTIVE</span><strong id="gc3d-objective">Explore the Verdant Frontier</strong></div></div>
               <div class="gc3d-crosshair">+</div><button class="gc3d-interaction" id="gc3d-interaction" type="button" hidden></button>
@@ -46,7 +46,7 @@
             </div>
             <div class="gc3d-controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div><div><kbd>SHIFT</kbd><span>Run</span></div><div><kbd>SPACE</kbd><span>Jump</span></div><div><kbd>E</kbd><span>Interact</span></div><div><kbd>Q</kbd><span>Arcane burst</span></div><div><kbd>Mouse</kbd><span>Look around</span></div></div>
             <p class="gc3d-footnote">Click inside the field to capture the mouse. Press Escape to release it. This is an early technical prototype, not the completed Version 2.0 campaign.</p>
-            <div class="gc3d-status" id="gc3d-status" role="status" aria-live="polite">The frontier is waiting for you.</div>
+            <div class="gc3d-status" id="gc3d-status" role="status" aria-live="polite">The frontier is waiting for you.</div><div class="gc3d-world-brief" id="gc3d-world-brief" aria-live="polite">Select a realm to read its field briefing.</div>
           </div>
         </section>
         <section class="view active" id="view-dashboard">
@@ -89,6 +89,7 @@
   <script src="auth.js"></script>
   <script src="game.js"></script>
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="version2-content.js"></script>
   <script src="world3d.js"></script>
   <script src="version2.js"></script>
 </body>
