@@ -40,6 +40,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       data = { ok: true, score: 100, correct: count, total: count, passed: true, review: [], progress: examProgress };
       activeExamType = null;
     }
+    else if (url.pathname === '/api/v2/world/room/ticket') data = {ok:true,ticket:'mock-room-ticket-00000000000000000000000000000000'};
     else if (url.pathname === '/api/v2/world/mission/start') data = {ok:true,attempt:{id:'mock-authored-attempt-000000000000000000000000000000000000',stage:0,collect_count:0}};
     else if (url.pathname === '/api/v2/world/mission/objective') data = {ok:true,attempt:{id:body.attemptId,stage:1,collect_count:1}};
     else if (url.pathname === '/api/v2/world/mission/complete') data = {ok:true,missionId:body.missionId,reward:{xp:100,wood:2,stone:1,essence:1}};
@@ -70,7 +71,16 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
 
   page.on('pageerror', error => console.log('BROWSER PAGE ERROR:', JSON.stringify({ name: error.name, message: error.message, stack: error.stack, own: Object.getOwnPropertyNames(error) })));
   page.on('console', message => { if (message.type() === 'error') console.log('BROWSER CONSOLE ERROR:', message.text(), JSON.stringify(message.location())); });
-  await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; window.addEventListener('error', e => console.log('WINDOW ERROR:', e.message, e.filename, e.lineno, e.colno, e.error?.stack)); });
+  await page.addInitScript(() => {
+    window.__GC_V2_TEST_MODE__ = true;
+    class MockWebSocket extends EventTarget {
+      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x:.42,y:.57,branch:'aerial'}]})}));});}
+      send(data){this.sent.push(data)}
+      close(){this.readyState=3;this.dispatchEvent(new Event('close'))}
+    }
+    window.WebSocket=MockWebSocket;
+    window.addEventListener('error', e => console.log('WINDOW ERROR:', e.message, e.filename, e.lineno, e.colno, e.error?.stack));
+  });
   await page.goto('/');
   await expect(page.locator('#gc-auth')).toBeVisible();
   await page.locator('#gc-username').fill(username);
@@ -175,6 +185,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('#gc2d-realm-select').selectOption('pyra');
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().realm)).toBe('pyra');
   await page.locator('#gc2d-realm-select').selectOption('verdant');
+  const coop = await page.evaluate(async () => await window.gcV2JoinWorldRoom('mock-room-00000000-0000-0000-0000-000000000000'));
+  expect(coop.playerCount).toBe(2);
+  expect(await page.evaluate(() => window.gcV2GetCoopPlayers()[0].username)).toBe('Allied Commander');
   await page.keyboard.press('Space');
   await expect(page.locator('#gc2d-canvas')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
