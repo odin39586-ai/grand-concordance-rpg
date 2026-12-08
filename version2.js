@@ -4,6 +4,32 @@
 (() => {
   'use strict';
   const SAVE_KEY='grandConcordanceSave';
+  const API_BASE='https://gc-rpg.grandconcordance.workers.dev';
+  async function v2Request(path,body){
+    const token=localStorage.getItem('gcSessionToken')||'';
+    const response=await fetch(API_BASE+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    let payload={};try{payload=await response.json()}catch{}
+    if(!response.ok)throw new Error(payload.error||'The secure examination service is unavailable.');
+    return payload;
+  }
+  async function syncExamStatus(){
+    if(!localStorage.getItem('gcSessionToken'))return;
+    try{
+      const payload=await v2Request('/api/v2/exam/status');
+      const p=payload.progress||{};
+      data.corps.practiceAttempts=Number(p.practiceAttempts)||0;
+      data.corps.practicePassed=!!p.practicePassed;
+      data.corps.officialAttempts=Number(p.officialAttempts)||0;
+      data.corps.officialPassed=!!p.officialPassed;
+      data.corps.lockedOut=!!p.lockedOut;
+      data.academy.examAttempts=Number(p.academyAttempts)||0;
+      data.academy.graduated=!!p.academyGraduated;
+      data.academy.approval=Number.isFinite(Number(p.commanderApproval))?Number(p.commanderApproval):100;
+      if(data.academy.graduated)data.academy.required=false;
+      try{const save=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');save.version2=data;localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch{}
+      render();
+    }catch(error){console.warn('Version 2 examination status could not be synchronized:',error.message)}
+  }
   const $=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const HUMAN=['Hybrid','Mage','Knight','Ranger','Scholar'];
@@ -62,28 +88,7 @@
     ['Branch duties and careers','Specialist roles, job opportunities, and long-term service paths.'],
     ['Realm stewardship','Working with local communities and protecting the Seven Realms.']
   ];
-  const EXAM_QUESTIONS=[
-    {q:'A squad discovers civilians in the path of an active threat. What is the first priority?',a:['Protect and evacuate civilians while assessing the threat','Ignore them and pursue prestige','Split the squad without a plan'],c:0,why:'Civilian protection and a controlled response take priority.'},
-    {q:'What should you do when an order conflicts with established safety rules?',a:['Follow it without question','Raise the concern through the proper command channel','Abandon the mission'],c:1,why:'Use the chain of command and report unsafe instructions.'},
-    {q:'Why is reconnaissance important before a mission?',a:['It replaces all planning','It reveals terrain, risks, and useful information','It guarantees no enemies will appear'],c:1,why:'Reconnaissance informs preparation; it never guarantees safety.'},
-    {q:'A teammate is low on supplies during a long operation. What is the best response?',a:['Review shared resources and adjust the plan','Take their equipment','Continue without communicating'],c:0,why:'Resource management and communication preserve team readiness.'},
-    {q:'What is the purpose of branch traditions?',a:['To prevent new ideas','To preserve identity, lessons, and shared standards','To replace written rules'],c:1,why:'Traditions complement, but do not replace, rules and judgement.'},
-    {q:'When should a magical ability be used?',a:['Whenever it looks impressive','When it serves the objective and can be used safely','Repeatedly, regardless of resources'],c:1,why:'Abilities should be purposeful and resource-aware.'},
-    {q:'What should a mission report include?',a:['Only the rewards','Objectives, outcomes, risks, and relevant discoveries','Personal opinions only'],c:1,why:'Reports preserve operational knowledge.'},
-    {q:'How should a squad respond to an unexpected change in the field?',a:['Communicate, reassess, and adapt together','Ignore the new information','Separate without coordination'],c:0,why:'Shared awareness and a revised plan are essential.'},
-    {q:'What is the best reason to maintain equipment?',a:['It improves appearance only','It supports reliability and protects the user','It is only required before exams'],c:1,why:'Maintenance reduces avoidable failures.'},
-    {q:'What does responsible service require?',a:['Accountability for decisions and their effects','Seeking rank above all else','Hiding mistakes'],c:0,why:'Integrity and accountability sustain trust.'},
-    {q:'A hostile force is using a narrow pass. Which tactical response is most sound?',a:['Study the terrain and choose a controlled position','Charge into the pass without scouting','Ignore the squad’s formation'],c:0,why:'Terrain analysis and controlled positioning reduce exposure.'},
-    {q:'What is the purpose of a reserve unit?',a:['To provide a flexible response when conditions change','To avoid all communication','To replace the commander'],c:0,why:'A reserve preserves options when a plan changes.'},
-    {q:'Why are historical campaign records studied?',a:['To understand previous decisions, outcomes, and lessons','To repeat every past tactic exactly','To replace current reconnaissance'],c:0,why:'History informs judgement but does not replace current context.'},
-    {q:'When a mission objective becomes impossible without unacceptable risk, what should the team do?',a:['Report the change and reassess the objective','Continue regardless of losses','Hide the situation from command'],c:0,why:'Command needs accurate information to make responsible decisions.'},
-    {q:'What is the best use of a diversion?',a:['Create a planned opportunity while protecting the main objective','Distract allies from the mission','Use it without coordinating with the squad'],c:0,why:'A diversion must support a coordinated plan.'},
-    {q:'Which factor should guide the choice of equipment for a realm?',a:['Character compatibility, terrain, and mission needs','Rarity color alone','The most expensive-looking item'],c:0,why:'Equipment should fit the user and the operation.'},
-    {q:'A commander receives conflicting reports. What should happen next?',a:['Verify information and communicate uncertainty','Treat the first report as certain','Discard all reports'],c:0,why:'Verification prevents decisions based on false assumptions.'},
-    {q:'What is the role of logistics in a long campaign?',a:['Keep people, equipment, and supplies sustainable','Only record trophies','Replace tactical planning'],c:0,why:'Logistics enables operations to continue.'},
-    {q:'Why should a squad rehearse an emergency signal?',a:['To ensure everyone understands it under pressure','To make missions longer','To avoid preparing equipment'],c:0,why:'Shared procedures reduce confusion during stressful moments.'},
-    {q:'What does a sound chain of command provide?',a:['Clear responsibility and coordinated decisions','A reason to ignore local information','A guarantee that every plan succeeds'],c:0,why:'Clear roles support accountability and coordination.'}
-  ];
+
   const defaultV2=()=>({
     version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Azure',insignia:'Dragon',pattern:'Chevron'}},
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
@@ -130,11 +135,6 @@
   }
   function currentBackdrop(){
     const d=new Date();return d.getDate()<=15?'Branch backdrop':'Seasonal · '+seasonFor(d);
-  }
-  function questionSet(seed,count){
-    const copy=[...seed];let x=count*7919+Date.now()%9973;
-    for(let i=copy.length-1;i>0;i--){x=(x*9301+49297)%233280;const j=Math.floor(x/233280*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}
-    return copy.slice(0,Math.min(count,copy.length));
   }
   function makeExamMarkup(items,prefix){
     return '<form class="gc-v2-quiz" data-quiz="'+prefix+'">'+items.map((q,i)=>'<fieldset><legend>'+(i+1)+'. '+esc(q.q)+'</legend>'+q.a.map((a,j)=>'<label class="gc-v2-answer"><input type="radio" name="q'+i+'" value="'+j+'" required> '+esc(a)+'</label>').join('')+'</fieldset>').join('')+'<button class="button button-gold" type="submit">Submit answers</button><button class="button" type="button" data-exit-exam>Exit examination</button></form>';
@@ -353,36 +353,52 @@
     data.progression.characters=data.progression.companions.length+1;
     persist();
   }
-  function startQuiz(type){
+  async function startQuiz(type){
     if(type==='practice'&&data.corps.practiceAttempts>=3)return;
     if(type==='official'&&(!data.corps.practicePassed||data.corps.officialAttempts>=2||data.corps.officialPassed||data.corps.lockedOut))return;
     if(type==='academy'&&(data.academy.completed.length<10||data.academy.graduated))return;
-    const items=questionSet(EXAM_QUESTIONS,type==='official'?20:10);lastQuestions=items;if(window.__GC_V2_TEST_MODE__)window.gcV2TestAnswers=()=>items.map(q=>q.c);
     const areaId=type==='academy'?'v2-academy-exam-area':'v2-exam-area';
     const area=$(areaId);
-    area.innerHTML='<h4>'+(type==='academy'?'Academy graduation examination':type==='official'?'Vanguard Corps official examination':'Vanguard Corps practice examination')+'</h4>'+makeExamMarkup(items,type);
-    area.querySelector('[data-exit-exam]').addEventListener('click',()=>{if(confirm('Exit this examination? Your current answers and attempt will not be saved.'))area.innerHTML='<p class="gc-v2-note">Examination exited. No attempt was recorded.</p>'});
-    area.querySelector('form').addEventListener('submit',e=>{
-      e.preventDefault();const form=e.currentTarget;let score=0,incorrect=[];
-      items.forEach((q,i)=>{const chosen=Number(new FormData(form).get('q'+i));if(chosen===q.c)score++;else incorrect.push(q)});
-      const percent=Math.round(score/items.length*100);
-      if(type==='practice'){
-        data.corps.practiceAttempts++;data.corps.latestPractice={score:percent,incorrect:incorrect.map(q=>({q:q.q,a:q.a,c:q.c,why:q.why})),at:new Date().toISOString()};
-        if(percent>=70)data.corps.practicePassed=true;
-      }else if(type==='official'){
-        data.corps.officialAttempts++;data.corps.officialPassed=percent>=90;
-        if(!data.corps.officialPassed&&data.corps.officialAttempts>=2)data.corps.lockedOut=true;
-      }else{
-        data.academy.examAttempts++;
-        if(percent>=80){data.academy.graduated=true;data.academy.required=false;data.academy.approval=100;data.progression.branchPromotion=1;data.progression.achievements.push('Academy Graduate')}
-        else data.academy.approval=Math.max(0,data.academy.approval-10);
-      }
-      persist();
-      const updatedArea=$(areaId);
-      const passed=type==='academy'?percent>=80:type==='official'?percent>=90:percent>=70;
-      updatedArea.innerHTML='<div class="gc-v2-result"><strong>'+percent+'%</strong><h4>'+(passed?'Assessment passed':'Assessment not passed')+'</h4><p>'+score+' of '+items.length+' correct. '+(type==='practice'?'Practice passing score: 70%.':type==='official'?'Official passing score: 90%.':'Academy passing score: 80%.')+'</p>'+(incorrect.length?'<details><summary>Review incorrect answers</summary>'+incorrect.map(q=>'<p><strong>'+esc(q.q)+'</strong><br>Correct answer: '+esc(q.a[q.c])+'<br>'+esc(q.why)+'</p>').join('')+'</details>':'')+'</div>';
-      if(type==='academy'&&passed){updatedArea.innerHTML+='<p class="gc-v2-note">Your commander approves your graduation. Your first branch promotion has been recorded in the Version 2 progression profile.</p><button class="button button-gold" id="v2-starter-equipment" type="button">Continue to starter equipment</button>';updatedArea.querySelector('#v2-starter-equipment').onclick=()=>setTab('equipment')}
-    });
+    area.innerHTML='<p class="gc-v2-note">Preparing a secure examination…</p>';
+    try{
+      const started=await v2Request('/api/v2/exam/start',{type,completedLessons:data.academy.completed});
+      const items=Array.isArray(started.questions)?started.questions:[];
+      if(!started.attemptId||!items.length)throw new Error('The examination service returned an invalid attempt.');
+      if(window.__GC_V2_TEST_MODE__&&Array.isArray(started.testAnswers))window.gcV2TestAnswers=()=>started.testAnswers;
+      area.innerHTML='<h4>'+(type==='academy'?'Academy graduation examination':type==='official'?'Vanguard Corps official examination':'Vanguard Corps practice examination')+'</h4>'+makeExamMarkup(items,type);
+      area.querySelector('[data-exit-exam]').addEventListener('click',()=>{if(confirm('Exit this examination? Your current answers and attempt will not be saved.'))area.innerHTML='<p class="gc-v2-note">Examination exited. No submitted attempt was recorded.</p>'});
+      area.querySelector('form').addEventListener('submit',async e=>{
+        e.preventDefault();
+        const form=e.currentTarget,answers={};
+        items.forEach((q,i)=>{answers[q.id]=Number(new FormData(form).get('q'+i))});
+        const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent='Submitting…';
+        try{
+          const result=await v2Request('/api/v2/exam/submit',{attemptId:started.attemptId,answers});
+          const p=result.progress||{},percent=Number(result.score)||0,passed=!!result.passed,review=Array.isArray(result.review)?result.review:[];
+          data.corps.practiceAttempts=Number(p.practiceAttempts)||0;
+          data.corps.practicePassed=!!p.practicePassed;
+          data.corps.officialAttempts=Number(p.officialAttempts)||0;
+          data.corps.officialPassed=!!p.officialPassed;
+          data.corps.lockedOut=!!p.lockedOut;
+          data.academy.examAttempts=Number(p.academyAttempts)||0;
+          data.academy.graduated=!!p.academyGraduated;
+          data.academy.approval=Number.isFinite(Number(p.commanderApproval))?Number(p.commanderApproval):100;
+          if(type==='practice')data.corps.latestPractice={score:percent,incorrect:review.map(x=>({q:x.question,a:x.answers,c:x.correctIndex,why:x.explanation})),at:new Date().toISOString()};
+          if(type==='academy'&&passed){
+            data.academy.required=false;data.academy.approval=100;data.progression.branchPromotion=1;
+            if(!data.progression.achievements.includes('Academy Graduate'))data.progression.achievements.push('Academy Graduate');
+          }
+          persist();
+          const updatedArea=$(areaId);
+          const label=type==='practice'?'Practice passing score: 70%.':type==='official'?'Official passing score: 90%.':'Academy passing score: 80%.';
+          updatedArea.innerHTML='<div class="gc-v2-result"><strong>'+percent+'%</strong><h4>'+(passed?'Assessment passed':'Assessment not passed')+'</h4><p>'+Number(result.correct||0)+' of '+Number(result.total||items.length)+' correct. '+label+'</p>'+(review.length?'<details><summary>Review incorrect answers</summary>'+review.map(q=>'<p><strong>'+esc(q.question)+'</strong><br>Correct answer: '+esc(q.answers[q.correctIndex])+'<br>'+esc(q.explanation)+'</p>').join('')+'</details>':'')+'</div>';
+          if(type==='academy'&&passed){
+            updatedArea.innerHTML+='<p class="gc-v2-note">Your commander approves your graduation. Your first branch promotion has been recorded in the Version 2 progression profile.</p><button class="button button-gold" id="v2-starter-equipment" type="button">Continue to starter equipment</button>';
+            updatedArea.querySelector('#v2-starter-equipment').onclick=()=>setTab('equipment');
+          }
+        }catch(error){submit.disabled=false;submit.textContent='Submit answers';let note=form.querySelector('.gc-v2-submit-error');if(!note){note=document.createElement('p');note.className='gc-v2-note gc-v2-submit-error';form.appendChild(note)}note.textContent=error.message||'The examination could not be submitted.'}
+      });
+    }catch(error){area.innerHTML='<p class="gc-v2-note">'+esc(error.message||'The secure examination service is unavailable.')+'</p>'}
   }
   function addView(){
     if($('view-v2systems'))return;
@@ -450,9 +466,10 @@
       persist();
     }
   };
-  window.addEventListener('gc-v2-save-loaded',()=>{data=load();ensureStarterGear();render()});
+  window.addEventListener('gc-v2-save-loaded',()=>{data=load();ensureStarterGear();render();syncExamStatus()});
   window.gcV2ModuleLoaded=true;
   addView();
   try{ensureStarterGear();persist()}catch(error){console.error('Version 2 progression save initialization failed:',error)}
   render();
+  syncExamStatus();
 })();
