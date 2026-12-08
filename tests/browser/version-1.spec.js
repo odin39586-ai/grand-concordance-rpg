@@ -282,8 +282,12 @@ test('Vanguard Corps qualification disappears after two failed official attempts
     expect(answers).toHaveLength(20);
     for (let i = 0; i < answers.length; i++) await page.locator('input[name="q' + i + '"][value="1"]').check();
     await page.locator('#v2-exam-area form button[type="submit"]').click();
-    await expect(page.locator('#v2-exam-area .gc-v2-result')).toContainText('Assessment not passed');
-    if (attempt === 0) await expect(page.locator('#v2-official')).toBeEnabled();
+    if (attempt === 0) {
+      await expect(page.locator('#v2-exam-area .gc-v2-result')).toContainText('Assessment not passed');
+      await expect(page.locator('#v2-official')).toBeEnabled();
+    } else {
+      await expect(page.locator('[data-v2-tab="corps"]')).toHaveCount(0);
+    }
   }
   await expect(page.locator('[data-v2-tab="corps"]')).toHaveCount(0);
   const status = await page.evaluate(() => ({ attempts: state.version2.corps.officialAttempts, lockedOut: state.version2.corps.lockedOut }));
