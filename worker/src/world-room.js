@@ -40,9 +40,11 @@ export class WorldRoom {
   async getWorldState() {
     let world = await this.state.storage.get("shared-world");
     if (!world || typeof world !== "object") {
-      world = { version: 1, boss: { id: "realm-guardian", x: 0.66, y: 0.49, hp: 190, maxHp: 190, enraged: false, defeated: false }, updatedAt: Date.now() };
+      world = { version: 2, mission: { id: null, stage: 0, collectCount: 0, completed: false }, boss: { id: "realm-guardian", missionId: null, x: 0.66, y: 0.49, hp: 190, maxHp: 190, enraged: false, defeated: false }, updatedAt: Date.now() };
       await this.state.storage.put("shared-world", world);
     }
+    if (!world.mission) world.mission = { id: null, stage: 0, collectCount: 0, completed: false };
+    if (!world.boss) world.boss = { id: "realm-guardian", missionId: null, x: 0.66, y: 0.49, hp: 190, maxHp: 190, enraged: false, defeated: false };
     return world;
   }
 
@@ -95,11 +97,47 @@ export class WorldRoom {
       return;
     }
 
+    if (message.type === "mission_start") {
+      const missionId = String(message.missionId || "");
+      if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]$/.test(missionId)) return;
+      const world = await this.getWorldState();
+      if (world.mission.id !== missionId) {
+        world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, updatedAt: now };
+        world.boss = { id: missionId + "-guardian", missionId, x: 0.66, y: 0.49, hp: 190, maxHp: 190, enraged: false, defeated: false };
+        world.updatedAt = now;
+        await this.state.storage.put("shared-world", world);
+      }
+      this.broadcast({ type: "shared_world_state", world });
+      return;
+    }
+
+    if (message.type === "mission_objective") {
+      const event = String(message.event || "");
+      const world = await this.getWorldState();
+      const mission = world.mission;
+      if (!mission.id || mission.completed) return;
+      let accepted = false;
+      if (mission.stage === 0 && event === "contact") { mission.stage = 1; accepted = true; }
+      else if (mission.stage === 1 && event === "collect" && mission.collectCount < 3) {
+        mission.collectCount += 1;
+        if (mission.collectCount === 3) mission.stage = 2;
+        accepted = true;
+      } else if (mission.stage === 2 && event === "defeat") { mission.stage = 3; accepted = true; }
+      else if (mission.stage === 3 && event === "cache") { mission.stage = 4; accepted = true; }
+      else if (mission.stage === 4 && event === "report") { mission.stage = 5; mission.completed = true; accepted = true; }
+      if (!accepted) return;
+      mission.updatedAt = now;
+      world.updatedAt = now;
+      await this.state.storage.put("shared-world", world);
+      this.broadcast({ type: "shared_mission_state", mission, world });
+      return;
+    }
+
     if (message.type === "boss_strike") {
       if (now - Number(player.lastBossStrikeAt || 0) < 500) return;
       const world = await this.getWorldState();
       const boss = world.boss;
-      if (boss.defeated) return;
+      if (!world.mission?.id?.endsWith("-03") || boss.missionId !== world.mission.id || boss.defeated) return;
       const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
       if (distance > 0.19) return;
       const branchDamage = { terrafort: 30, naval: 23, aerial: 21, vanguard: 26 };
