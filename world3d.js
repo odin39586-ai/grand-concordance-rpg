@@ -9,9 +9,17 @@
   const keys = new Set();
   let statusEl, interactionEl, dialogueEl, loadingEl, errorEl;
   const say = message => { if (statusEl) statusEl.textContent = message; };
-  const readProgress = () => { try { return JSON.parse(localStorage.getItem(progressKey) || '{}'); } catch { return {}; } };
+  const readProgress = () => {
+    try {
+      const synced=typeof window.gcV2GetFieldProgress==='function'?window.gcV2GetFieldProgress():null;
+      if(synced)return synced;
+      return JSON.parse(localStorage.getItem(progressKey)||'{}');
+    } catch { return {}; }
+  };
   const saveProgress = () => {
-    try { localStorage.setItem(progressKey, JSON.stringify({ chestOpened, enemyDefeated, npcMet, playerHealth })); } catch {}
+    const progress={chestOpened,enemyDefeated,npcMet,playerHealth};
+    try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch {}
+    if(typeof window.gcV2SaveFieldProgress==='function')window.gcV2SaveFieldProgress(progress);
     if(npcMet&&chestOpened&&enemyDefeated&&typeof window.gcV2CompleteFieldMission==='function')window.gcV2CompleteFieldMission();
   };
   const showDialogue = (title, message) => {
@@ -233,6 +241,7 @@
     if(!window.BABYLON){loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The Babylon.js library did not load. Check your internet connection and refresh the game.';return;}
     try{
       const saved=readProgress();chestOpened=!!saved.chestOpened;enemyDefeated=!!saved.enemyDefeated;npcMet=!!saved.npcMet;playerHealth=Number.isFinite(saved.playerHealth)?saved.playerHealth:100;
+      if(!window.gcV2GetFieldProgress?.())saveProgress();
       engine=new BABYLON.Engine($('gc3d-canvas'),true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
       buildScene();
       window.gc3dPrototypeReady=true;
