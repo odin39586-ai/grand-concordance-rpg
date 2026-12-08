@@ -18,7 +18,7 @@ assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes
 assert.ok(source2d.includes('function attack()') && source2d.includes('e.wind=e.boss?'), '2D real-time combat implementation is missing');
 assert.ok(source2d.includes('data-move') && source2d.includes('gc2d-touch-attack'), 'Touch controls are missing');
 assert.ok(source2d.includes('function setRealm') && source2d.includes('palettes'), 'Seven-realm palette switching is missing');
-assert.ok(['terra','naval','aerial','sky'].every(id=>source2d.includes("branch.includes('")+id+"')") && source2d.includes("return 'vanguard'")), 'Distinct branch combat identities are missing');
+assert.ok(['terra','naval','aerial','sky'].every(id=>source2d.includes("branch.includes('"+id+"')")) && source2d.includes("return 'vanguard'"), 'Distinct branch combat identities are missing');
 assert.ok(source2d.includes('abilityPower') && source2d.includes('damageReduction') && source2d.includes('healthRegen'), 'Character specialty combat effects are missing');
 assert.ok(source2d.includes('function populateMissions') && source2d.includes('missionsForRealm'), 'Authored realm mission selection is missing');
 assert.ok(source2d.includes('function completeMission') && source2d.includes('state.missionStep===4'), 'Playable mission objective progression is missing');
@@ -50,6 +50,7 @@ console.log('Version 2 prototype static audit passed.');
 const v2 = readFileSync('version2.js', 'utf8');
 assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.includes('Realm Gate'), 'Military base facility progression is missing');
 assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
+assert.ok(v2.includes('SERVER_RECIPES') && v2.includes('gcV2CraftAuthoredItem'), 'Server-owned equipment crafting UI is missing');
 assert.ok(v2.includes('Tidemarch Expanse') && v2.includes('Skyrend Heights') && v2.includes('Frostbound Marches'), 'The seven realm names do not match the current world bible');
 for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES=', 'ACADEMY_LESSONS=', 'function generateGear', 'function renderMissions', 'function renderWorld', 'function renderEvents', 'function renderAchievements', 'window.gcV2Show']) {
   assert.ok(v2.includes(feature), `Missing Version 2 system: ${feature}`);
