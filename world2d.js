@@ -368,7 +368,7 @@
       aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
-    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;sendCoopAction('attack',skill.label);
+    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
     state.enemies.forEach(e=>{
       if(e.hp<=0||(e.boss&&(state.missionStep<2||(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<2))))return;
       const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
@@ -398,7 +398,6 @@
     if(beacon){
       const inCoop=window.gcV2GetWorldRoomSocket?.()?.readyState===1;
       if(!inCoop)beacon.active=true;
-      sendCoopAction('interact',beacon.label);
       sendCoopMission('mission_objective','relay',{relayIndex:state.beacons.indexOf(beacon)});
       if(state.beacons.every(item=>item.active))state.message='Both relays are active. The signal chain is restored; recover the three realm traces.';
       else state.message=beacon.label+' activated. Find the remaining relay.';
