@@ -192,3 +192,9 @@ body.gc-v2-seasonal.gc-v2-season-winter{background:radial-gradient(ellipse at 72
 .gc-banner-preview span{font:54px/1 Georgia,serif;color:#f7e6b8;text-shadow:0 2px 5px #0008}
 .gc-banner-preview small{max-width:90%;color:#fff2d2;font-size:10px;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 4px #000}
 @media(max-width:760px){#view-character-creation.active{padding:18px 14px}.gc-character-standalone-form{grid-template-columns:1fr}.gc-character-standalone-actions{grid-column:1}.gc-character-standalone-heading{margin-bottom:18px}}
+
+.player-banner-chip{display:flex;align-items:center;gap:8px;max-width:210px;padding:5px 10px 5px 6px;border:1px solid color-mix(in srgb,var(--banner) 62%,transparent);border-radius:999px;background:rgba(12,20,24,.72);color:#e9e1d2}
+.player-banner-chip[hidden]{display:none}
+.player-banner-chip span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--banner);color:#fff0c8;font:700 17px Georgia,serif;text-shadow:0 1px 3px #000}
+.player-banner-chip small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;letter-spacing:.06em}
+@media(max-width:760px){.player-banner-chip{max-width:44px;padding:4px}.player-banner-chip small{display:none}}
