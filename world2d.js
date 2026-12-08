@@ -29,6 +29,28 @@
   const activeRealm = () => realmMap.get(state.realm) || fallback;
   const missionsForRealm = () => activeRealm().missions || [];
   const activeMission = () => missionsForRealm().find(m=>m.id===state.missionId) || missionsForRealm()[0] || {id:'field-trial',title:'Frontier Field Trial',act:'Field Operations',brief:'Secure the frontier.',objectives:['Meet the field scout','Recover three realm sigils','Defeat the corrupted sentinels','Open the supply cache and report back'],reward:{wood:1,stone:1,essence:1}};
+  // Each authored mission now receives a distinct field plan rather than reusing
+  // identical objective coordinates. The realm palette/props provide its biome;
+  // this plan changes the route, staging area, trace locations and encounter line.
+  function missionLayout(){
+    const index=Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId));
+    const plans=[
+      {route:0,scout:[.18,.36],sigils:[[.25,.25],[.77,.42],[.49,.57]],cache:[.84,.79],enemies:[[.68,.64],[.34,.56]],boss:[.67,.43],landmark:[0,0]},
+      {route:1,scout:[.78,.22],sigils:[[.22,.68],[.51,.28],[.82,.57]],cache:[.17,.78],enemies:[[.42,.48],[.72,.72]],boss:[.32,.36],landmark:[-.12,.08]},
+      {route:2,scout:[.5,.18],sigils:[[.18,.46],[.8,.24],[.64,.72]],cache:[.5,.84],enemies:[[.28,.62],[.76,.52]],boss:[.5,.56],landmark:[.12,.1]}
+    ];
+    const plan=plans[index%plans.length];
+    const realmIndex=Math.max(0,worlds.findIndex(r=>r.id===state.realm));
+    const shift=((realmIndex%3)-1)*.018;
+    return {
+      ...plan,
+      scout:[clamp(plan.scout[0]+shift,.12,.88),plan.scout[1]],
+      sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift,.12,.88),y]),
+      cache:[clamp(plan.cache[0]-shift,.12,.88),plan.cache[1]],
+      enemies:plan.enemies.map(([x,y],i)=>[clamp(x+(i?shift:-shift),.12,.88),y]),
+      boss:[clamp(plan.boss[0]+shift,.12,.88),plan.boss[1]]
+    };
+  }
   function realmHazards(){
     const layouts={
       aether:[{x:.25,y:.48,r:34,kind:'ward',label:'Concordant ward'},{x:.78,y:.24,r:30,kind:'ward',label:'Archive blessing'}],
@@ -58,13 +80,14 @@
     const missionSelect=$('gc2d-mission-select');
     if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
     const baseEffects=window.gcV2GetBaseBonuses?.()||{};
-    state.player={x:state.width*.5,y:state.height*.72,r:15,hp:100+Number(baseEffects.maxHealth||0),maxHp:100+Number(baseEffects.maxHealth||0),speed:185,faceX:0,faceY:-1,attack:0,invuln:0};
-    state.sigils=[{x:state.width*.22,y:state.height*.3,found:false},{x:state.width*.78,y:state.height*.32,found:false},{x:state.width*.5,y:state.height*.16,found:false}];
+    const layout=missionLayout();
+    state.player={x:state.width*.5,y:state.height*.82,r:15,hp:100+Number(baseEffects.maxHealth||0),maxHp:100+Number(baseEffects.maxHealth||0),speed:185,faceX:0,faceY:-1,attack:0,invuln:0};
+    state.sigils=layout.sigils.map(([x,y])=>({x:state.width*x,y:state.height*y,found:false}));
     state.enemies=state.missionId.endsWith('-03')
-      ? [{x:state.width*.66,y:state.height*.49,hp:190,maxHp:190,r:27,wind:0,cool:1.5,flash:0,boss:true,enraged:false}]
-      : [{x:state.width*.72,y:state.height*.66,hp:65,maxHp:65,r:19,wind:0,cool:1.4,flash:0},{x:state.width*.3,y:state.height*.52,hp:38,maxHp:38,r:15,wind:0,cool:2.2,flash:0}];
-    state.chest={x:state.width*.82,y:state.height*.78,opened:false};
-    state.scout={x:state.width*.2,y:state.height*.3-170,spoken:false};
+      ? [{x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:190,maxHp:190,r:27,wind:0,cool:1.5,flash:0,boss:true,enraged:false}]
+      : layout.enemies.map(([x,y],i)=>({x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
+    state.chest={x:state.width*layout.cache[0],y:state.height*layout.cache[1],opened:false};
+    state.scout={x:state.width*layout.scout[0],y:state.height*layout.scout[1],spoken:false};
     state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
     state.message='Mission briefing: '+activeMission().brief;
     startServerMission(true);
@@ -153,9 +176,22 @@
       const n=Math.abs(Math.sin(x*12.9898+y*78.233))*0.12;
       ctx.fillStyle='rgba(15,25,20,'+n+')';ctx.fillRect(x,y,40,40);
     }
-    ctx.fillStyle=p.path;ctx.globalAlpha=.75;ctx.beginPath();ctx.moveTo(w*.45,h+20);ctx.bezierCurveTo(w*.37,h*.72,w*.63,h*.55,w*.48,h*.2);ctx.lineTo(w*.55,h*.2);ctx.bezierCurveTo(w*.7,h*.55,w*.43,h*.72,w*.54,h+20);ctx.fill();ctx.globalAlpha=1;
+    const layout=missionLayout();
+    ctx.fillStyle=p.path;ctx.globalAlpha=.75;ctx.beginPath();
+    if(layout.route===0){
+      ctx.moveTo(w*.43,h+20);ctx.bezierCurveTo(w*.18,h*.72,w*.82,h*.56,w*.46,h*.18);ctx.lineTo(w*.54,h*.18);ctx.bezierCurveTo(w*.72,h*.58,w*.34,h*.74,w*.57,h+20);
+    }else if(layout.route===1){
+      ctx.moveTo(-20,h*.76);ctx.bezierCurveTo(w*.25,h*.92,w*.3,h*.18,w*.98,h*.32);ctx.lineTo(w*.98,h*.4);ctx.bezierCurveTo(w*.28,h*.3,w*.32,h*.98,-20,h*.84);
+    }else{
+      ctx.moveTo(w*.5,h+20);ctx.bezierCurveTo(w*.88,h*.72,w*.12,h*.58,w*.5,h*.12);ctx.lineTo(w*.57,h*.12);ctx.bezierCurveTo(w*.22,h*.58,w*.94,h*.72,w*.57,h+20);
+    }
+    ctx.fill();ctx.globalAlpha=1;
     ctx.fillStyle=p.water;ctx.beginPath();ctx.ellipse(w*.5,h*.12,w*.17,24,0,0,Math.PI*2);ctx.fill();
+    ctx.save();
+    const landmarkOffset=layout.landmark||[0,0];
+    ctx.translate(w*landmarkOffset[0],h*landmarkOffset[1]);
     drawRealmLandmark(p,w,h);
+    ctx.restore();
     ctx.strokeStyle='#ffffff22';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(w*.5,h*.12,w*.13,12,0,0,Math.PI*2);ctx.stroke();
     for(let i=0;i<28;i++){const x=(i*137+41)%(w-30)+15,y=(i*83+17)%(h-40)+20; if(Math.abs(x-w*.5)>w*.16||y>h*.25)drawBiomeProp(x,y,.72+(i%4)*.12,p,i);}
     for(let i=0;i<7;i++){const x=(i*149+70)%(w-60)+30,y=(i*97+95)%(h-100)+50;ctx.fillStyle=p.rock;ctx.beginPath();ctx.ellipse(x,y,8+i%4*2,6+i%3*2,.3,0,Math.PI*2);ctx.fill();}
