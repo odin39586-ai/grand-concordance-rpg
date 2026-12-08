@@ -69,7 +69,16 @@
     {name:'Divine',color:'#d64c4c',count:5,mult:8}
   ];
   const CATEGORIES=['Armor','Weapon','Tool'];
-  const REALM_NAMES=['Aetherion Crown','Verdant Reach','Pyraxis Dominion','Frostveil Expanse','Celestial Reach','Umbral Kingdom','Tidal Abyss'];
+  const REALM_NAMES=['Aetherion Crown','Verdant Reach','Pyraxis Dominion','Tidemarch Expanse','Skyrend Heights','Umbral Veil','Frostbound Marches'];
+  const REALM_IDS=['aether','verdant','pyra','tide','sky','umbra','frost'];
+  const REALM_RANKS=[1,6,21,26,31,36,41];
+  const BASE_FACILITIES=[
+    {level:1,name:'Command Hall',description:'Mission planning, realm intelligence and branch coordination.'},
+    {level:2,name:'Quartermaster Stores',description:'Expanded supply storage and equipment preparation.'},
+    {level:3,name:'Forge & Workshop',description:'Specialized crafting, repairs and equipment refinement.'},
+    {level:4,name:'Infirmary & Barracks',description:'Recovery facilities, training grounds and companion quarters.'},
+    {level:5,name:'Realm Gate',description:'A fast-travel anchor linking this outpost to the Concordance network.'}
+  ];
   const MISSION_SEEDS=[
     ['The Missing Couriers','Find the lost messengers along an old trade road.','courier seal'],
     ['Whispers Beneath the Boughs','Investigate a strange signal in the forest.','whisperleaf resin'],
@@ -315,7 +324,14 @@
   }
   function renderWorld(){
     const rank=data.progression.worldRank;
-    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>Seven Realms</h3><p class="muted">Realm access follows the world-rank gates. Your base charter permits one outpost in each difficulty tier.</p><div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=[1,6,21,26,31,41,51][i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=[1,6,21,26,31,41,51][i]?'Discovered':'Rank '+[1,6,21,26,31,41,51][i]+' required')+'</small></div>').join('')+'</div><h3>Outpost charters</h3><p class="gc-v2-note">Materials · Wood: '+data.progression.materials.wood+' · Stone: '+data.progression.materials.stone+' · Essence: '+data.progression.materials.essence+'</p><div class="gc-v2-grid">'+['Easy','Medium','Hard'].map((t,i)=>'<div class="gc-v2-panel"><strong>'+t+' territory</strong><p class="muted">One base permitted in this difficulty tier.</p><label>Choose realm<select data-base="'+t+'"><option value="">No base established</option>'+REALM_NAMES.map((r,j)=>'<option value="'+j+'" '+(data.progression.baseByTier[t]===j?'selected':'')+' '+(rank<[1,21,41][i]?'disabled':'')+'>'+esc(r)+'</option>').join('')+'</select></label><small>'+(data.progression.baseByTier[t]===null?'No outpost yet':'Outpost established in '+REALM_NAMES[data.progression.baseByTier[t]])+'</small><button class="button" data-base-upgrade="'+t+'" '+(data.progression.baseByTier[t]===null||data.progression.baseLevels[t]>=5||data.progression.materials.wood<3||data.progression.materials.stone<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></div>').join('')+'</div></div>';
+    const gates=REALM_RANKS;
+    const atlas='<div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=gates[i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=gates[i]?'Discovered':'Rank '+gates[i]+' required')+'</small></div>').join('')+'</div>';
+    const bases=['Easy','Medium','Hard'].map((tier,i)=>{
+      const realmIndex=data.progression.baseByTier[tier],level=data.progression.baseLevels[tier]||1,required=[1,21,41][i];
+      const facilities=BASE_FACILITIES.map(f=>'<div class="gc-v2-facility '+(level>=f.level?'unlocked':'locked')+'"><span>'+(level>=f.level?'✦':'◇')+'</span><div><strong>'+esc(f.name)+'</strong><small>'+esc(f.description)+'</small></div><em>'+(level>=f.level?'Operational':'Level '+f.level)+'</em></div>').join('');
+      return '<article class="gc-v2-panel gc-v2-base-card"><div class="eyebrow">'+tier.toUpperCase()+' OUTPOST</div><strong>Base level '+level+' / 5</strong><p class="muted">One permanent charter is permitted in this difficulty tier. Required world rank: '+required+'.</p><label>Choose realm<select data-base="'+tier+'"><option value="">No base established</option>'+REALM_NAMES.map((name,j)=>'<option value="'+j+'" '+(realmIndex===j?'selected':'')+' '+(rank<Math.max(required,gates[j])?'disabled':'')+'>'+esc(name)+'</option>').join('')+'</select></label><div class="gc-v2-facilities">'+(realmIndex===null?'<p class="gc-v2-note">Establish an outpost to begin constructing its facilities.</p>':facilities)+'</div><small>'+(realmIndex===null?'No outpost yet':'Outpost established in '+REALM_NAMES[realmIndex])+'</small><button class="button" data-base-upgrade="'+tier+'" '+(realmIndex===null||level>=5||data.progression.materials.wood<3||data.progression.materials.stone<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></article>';
+    }).join('');
+    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">Explore the seven territories. Rank requirements control access to increasingly dangerous regions.</p>'+atlas+'<h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+data.progression.materials.wood+' · Stone: '+data.progression.materials.stone+' · Essence: '+data.progression.materials.essence+'</p><div class="gc-v2-grid">'+bases+'</div></div>';
   }
   function renderEvents(){
     const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
