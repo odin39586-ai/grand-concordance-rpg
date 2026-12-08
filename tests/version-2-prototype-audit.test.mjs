@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync('index.html', 'utf8');
+const source = readFileSync('world3d.js', 'utf8');
+const styles = readFileSync('styles.css', 'utf8');
+
+for (const id of ['field3d', 'gc3d-canvas', 'gc3d-health-bar', 'gc3d-objective', 'gc3d-interaction', 'gc3d-dialogue', 'gc3d-error']) {
+  assert.ok(html.includes(id), `Missing Version 2 UI element: ${id}`);
+}
+assert.ok(html.includes('https://cdn.babylonjs.com/babylon.js'), 'Babylon.js CDN loader is missing');
+assert.ok(html.includes('world3d.js'), '3D prototype script is not included');
+assert.ok(source.includes('BABYLON.ArcRotateCamera'), 'Third-person camera is missing');
+assert.ok(source.includes("keys.has('KeyW')") && source.includes("keys.has('KeyA')"), 'WASD movement is missing');
+assert.ok(source.includes("e.code==='KeyE'") && source.includes("e.code==='KeyQ'"), 'Interaction or ability control is missing');
+assert.ok(source.includes('createHumanoid') && source.includes('ScoutElowen'), 'Character and NPC prototype are missing');
+assert.ok(source.includes('supplyCache') && source.includes('frontierSentinel'), 'Chest or enemy prototype is missing');
+assert.ok(source.includes('gc3dPrototypeProgress'), 'Prototype save key is missing');
+assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D stage styling is missing');
+
+console.log('Version 2 prototype static audit passed.');
