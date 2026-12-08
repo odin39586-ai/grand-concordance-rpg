@@ -10,6 +10,8 @@ export class WorldRoom {
     }
     const playerId = request.headers.get("X-Player-Id") || "";
     const username = request.headers.get("X-Player-Name") || "Commander";
+    const savedBranch = String(request.headers.get("X-Player-Branch") || "vanguard").toLowerCase();
+    const branch = ["terrafort", "naval", "aerial", "vanguard"].includes(savedBranch) ? savedBranch : "vanguard";
     if (!playerId) return new Response("Unauthorized.", { status: 401 });
     const sockets = this.state.getWebSockets();
     const world = await this.getWorldState();
@@ -27,7 +29,7 @@ export class WorldRoom {
       username: String(username).slice(0, 24),
       x: 0.5,
       y: 0.5,
-      branch: "vanguard",
+      branch,
       joinedAt: Date.now(),
       lastMessageAt: 0
     };
@@ -94,8 +96,8 @@ export class WorldRoom {
       player.x = x;
       player.y = y;
       player.lastMoveAt = now;
-      const branch = String(message.branch || "vanguard").toLowerCase();
-      player.branch = ["terrafort", "naval", "aerial", "vanguard"].includes(branch) ? branch : "vanguard";
+      // Branch identity is supplied by the authenticated account save at ticket redemption.
+      // Never accept client-reported branch changes for combat damage calculations.
       socket.serializeAttachment(player);
       const { lastMessageAt, ...publicPlayer } = player;
       this.broadcast({ type: "player_state", player: publicPlayer }, socket);
@@ -112,7 +114,10 @@ export class WorldRoom {
       }
       if (world.mission.id !== missionId) {
         world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, updatedAt: now };
-        world.boss = { id: missionId + "-guardian", missionId, x: 0.66, y: 0.49, hp: 190, maxHp: 190, enraged: false, defeated: false };
+        const realmId = missionId.split("-")[0];
+        const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
+        const realmShift = ((realmIndex % 3) - 1) * 0.018;
+        world.boss = { id: missionId + "-guardian", missionId, x: 0.5 + realmShift, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false };
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
       }
@@ -148,7 +153,7 @@ export class WorldRoom {
       const boss = world.boss;
       if (!world.mission?.id?.endsWith("-03") || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated) return;
       const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
-      if (distance > 0.13) {
+      if (distance > 0.07) {
         socket.send(JSON.stringify({ type: "boss_strike_rejected", reason: "Move closer to the shared guardian before striking." }));
         return;
       }
