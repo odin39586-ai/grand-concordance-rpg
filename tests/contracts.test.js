@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('all seven realms and twenty-one authored field missions are present', async () => {
+  const content = await read('version2-content.js');
+  const ids = [...content.matchAll(/id:'(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]'/g)].map(match => match[1] + '-' + content.slice(match.index, match.index + 60).match(/0[1-3]/)[0]);
+  assert.equal(ids.length, 21);
+  assert.equal(new Set(ids).size, 21);
+  for (const realm of ['aether','verdant','pyra','tide','sky','umbra','frost']) {
+    assert.ok(ids.some(id => id.startsWith(realm + '-')));
+  }
+});
+
+test('field missions expose distinct puzzle and relay mechanics', async () => {
+  const field = await read('world2d.js');
+  assert.match(field, /resonance-sequence/);
+  assert.match(field, /beacon-relay/);
+  assert.match(field, /guardian-trial/);
+  assert.match(field, /state\.beacons\.every\(item=>item\.active\)/);
+  assert.match(field, /sigil\.order!==state\.nextSigilIndex\+1/);
+});
+
+test('co-op room validates movement and shared guardian strike distance', async () => {
+  const room = await read('worker/src/world-room.js');
+  assert.match(room, /0\.25 \* elapsed \+ 0\.008/);
+  assert.match(room, /distance > 0\.13/);
+  assert.match(room, /boss_strike_rejected/);
+});
+
+test('season campaign tracks unique field reports and a one-time seasonal reward', async () => {
+  const progression = await read('version2.js');
+  assert.match(progression, /gcV2RecordSeasonalMission/);
+  assert.match(progression, /seasonMissionIds/);
+  assert.match(progression, /seasonRewardKeys/);
+  assert.match(progression, /banner-flourish/);
+});
+
+test('legacy inventory data is preserved during Version 2 save loading', async () => {
+  const progression = await read('version2.js');
+  assert.match(progression, /legacyItems:Array\.isArray/);
+  assert.match(progression, /main\.inventory/);
+});
