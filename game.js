@@ -190,8 +190,54 @@ function startVanguardPractice(index=0,score=0){
  overlay.querySelector('#gc-study-submit').addEventListener('click',()=>{const selected=overlay.querySelector('input[name="study-practice-answer"]:checked');if(!selected){overlay.querySelector('#gc-study-status').textContent='Choose an answer first.';return}const next=score+(Number(selected.value)===q.correct?1:0);overlay.remove();if(index+1<VANGUARD_QUESTIONS.length){startVanguardPractice(index+1,next);return}state.studyPracticeAttempts=(Number(state.studyPracticeAttempts)||0)+1;state.studyPracticeBest=Math.max(Number(state.studyPracticeBest)||0,next);saveState();const result=expansionOverlay('gc-study-practice-result','Practice Complete','<p>You scored <strong>'+next+'/5</strong>.</p><p class="muted">'+(next>=4?'Excellent preparation. You reached the official passing threshold in practice.':'Review the lessons and try again. The official examination requires 4/5.')+'</p><div class="gc-exp-actions"><button class="button button-gold" id="gc-study-again">Try again</button><button class="button" id="gc-study-close">Return to Study</button></div>');result.querySelector('#gc-study-again').onclick=()=>{result.remove();startVanguardPractice()};result.querySelector('#gc-study-close').onclick=()=>{result.remove();renderStudy()};renderStudy()});
 }
 function expansionOverlay(id,title,body){let old=document.getElementById(id);if(old)old.remove();const el=document.createElement('div');el.id=id;el.className='gc-exp-overlay';el.innerHTML='<div class="gc-exp-card"><div class="eyebrow">GRAND CONCORDANCE COMMAND</div><h2>'+title+'</h2>'+body+'</div>';document.body.appendChild(el);return el}
-const CREATURE_SPECIES=[{id:'dragon',name:'Dragon',desc:'A powerful scaled creature with wings, horns, and elemental potential.'},{id:'griffon',name:'Griffon',desc:'A noble winged creature with the strength of a great beast and the keen sight of an eagle.'},{id:'wolf',name:'Wolf',desc:'A swift, keen-sensed creature built for endurance and pack tactics.'},{id:'phoenix',name:'Phoenix',desc:'A radiant avian creature associated with flame, renewal, and flight.'},{id:'fox',name:'Fox',desc:'An agile, clever creature with sharp senses and quick movement.'},{id:'feline',name:'Feline',desc:'A graceful, powerful creature with exceptional balance and reflexes.'}];
-const CHARACTER_COLORS=['Midnight','Silver','Ivory','Crimson','Azure','Emerald','Violet','Golden'];
+const HUMAN_VARIANTS=['Hybrid','Mage','Knight','Ranger','Scholar'];
+const CREATURE_SPECIES=[
+ {id:'dragon',name:'Aetherwing Dragon',variant:'Aetherwing Dragon',desc:'A majestic sky-borne dragon with luminous scales and powerful wings.'},
+ {id:'ember-dragon',name:'Ember Dragon',variant:'Ember Dragon',desc:'A fire-aligned dragon whose scales glow with contained heat.'},
+ {id:'frost-dragon',name:'Frost Dragon',variant:'Frost Dragon',desc:'An ancient ice dragon adapted to frozen peaks and blizzards.'},
+ {id:'verdant-dragon',name:'Verdant Dragon',variant:'Verdant Dragon',desc:'A guardian dragon bound to forests, roots, and living magic.'},
+ {id:'storm-dragon',name:'Storm Dragon',variant:'Storm Dragon',desc:'A thunderous dragon that rides violent winds and lightning.'},
+ {id:'phoenix',name:'Celestial Phoenix',variant:'Celestial Phoenix',desc:'A radiant bird of renewal, celestial flame, and rebirth.'},
+ {id:'moon-phoenix',name:'Moon Phoenix',variant:'Moon Phoenix',desc:'A silver-feathered phoenix attuned to moonlight and dreams.'},
+ {id:'griffon',name:'Griffin',variant:'Griffin',desc:'A noble magical guardian with eagle wings and a powerful leonine body.'},
+ {id:'hippogriff',name:'Hippogriff',variant:'Hippogriff',desc:'A swift sky guardian known for loyalty and precise aerial movement.'},
+ {id:'kitsune',name:'Kitsune',variant:'Kitsune',desc:'A fox spirit with illusion craft, clever instincts, and ancient wisdom.'},
+ {id:'fox',name:'Celestial Fox',variant:'Celestial Fox',desc:'A star-touched fox spirit with luminous markings and uncanny senses.'},
+ {id:'wolf',name:'Shadow Wolf',variant:'Shadow Wolf',desc:'A magical wolf that moves through dim light and tracks arcane traces.'},
+ {id:'dire-wolf',name:'Dire Wolf',variant:'Dire Wolf',desc:'An enchanted great wolf with exceptional endurance and pack instincts.'},
+ {id:'moon-stag',name:'Moon Stag',variant:'Moon Stag',desc:'A luminous forest guardian whose antlers gather moonlight.'},
+ {id:'crystal-elk',name:'Crystal Elk',variant:'Crystal Elk',desc:'A rare spirit elk with mineral antlers and protective resonance.'},
+ {id:'thunder-roc',name:'Thunder Roc',variant:'Thunder Roc',desc:'A colossal storm bird capable of riding the highest winds.'},
+ {id:'basilisk',name:'Basilisk',variant:'Basilisk',desc:'An ancient scaled mystic whose gaze carries powerful arcane force.'},
+ {id:'wyvern',name:'Wyvern',variant:'Wyvern',desc:'A swift two-legged draconic creature with a long tail and broad wings.'},
+ {id:'drake',name:'Drake',variant:'Drake',desc:'A compact, heavily scaled dragonkin built for rugged terrain.'},
+ {id:'serpent-wyrm',name:'Serpent Wyrm',variant:'Serpent Wyrm',desc:'A long-bodied wyrm that coils through ruins and deep caverns.'},
+ {id:'leviathan',name:'Leviathan',variant:'Leviathan',desc:'A legendary deep-water giant with immense strength and tidal magic.'},
+ {id:'siren',name:'Siren',variant:'Siren',desc:'An enchanted ocean being whose voice carries restorative and illusion magic.'},
+ {id:'naga',name:'Naga',variant:'Naga',desc:'A wise serpentine guardian skilled in ancient rites and water magic.'},
+ {id:'faerie',name:'Faerie',variant:'Faerie',desc:'A small but potent magical being attuned to glamour and wild places.'},
+ {id:'dryad',name:'Dryad',variant:'Dryad',desc:'A woodland spirit connected to living trees and natural restoration.'},
+ {id:'golem',name:'Golem',variant:'Golem',desc:'An awakened stone guardian shaped by runes and elemental force.'},
+ {id:'stoneborn-giant',name:'Stoneborn Giant',variant:'Stoneborn Giant',desc:'An ancient giant formed from mountain stone and deep-earth magic.'},
+ {id:'unicorn',name:'Unicorn',variant:'Unicorn',desc:'A sacred creature with restorative magic and a radiant horn.'},
+ {id:'pegasus',name:'Pegasus',variant:'Pegasus',desc:'A winged celestial steed with graceful flight and swift movement.'},
+ {id:'manticore',name:'Manticore',variant:'Manticore',desc:'A formidable magical beast with a lionlike body and a barbed tail.'}
+];
+const CHARACTER_SPECIALTIES=[
+ ['Elemental Magic','Enhances elemental ability damage and control.'],
+ ['Weapon Mastery','Improves weapon handling and close-combat effectiveness.'],
+ ['Defensive Arts','Improves armour efficiency and damage reduction.'],
+ ['Healing Arts','Improves healing and recovery between encounters.'],
+ ['Scouting & Tactics','Improves reconnaissance and tactical decision-making.'],
+ ['Tactician','Improves tactical choices and squad coordination.'],
+ ['Scout','Improves exploration, hidden-route discovery, and scouting rewards.'],
+ ['Gatherer','Improves resource yields and gathering efficiency.'],
+ ['Arcanist','Improves magical research and arcane crafting.'],
+ ['Guardian','Improves defensive performance and protection.']
+];
+const BANNER_COLORS=[['Crimson','#b53c42'],['Azure','#3475bd'],['Emerald','#39865d'],['Gold','#c39a36'],['Violet','#7754a5'],['Silver','#aeb9c7'],['Obsidian','#303641'],['Ivory','#e6dfc9'],['Rose','#c36e8d'],['Teal','#328f91']];
+const BANNER_INSIGNIA=['Dragon','Star','Crown','Oak','Phoenix'];
+const BANNER_PATTERNS=['Chevron','Split field','Crossed lines','Radiant rays','Waves'];
 function beginCharacterCreation(){
  const overlay=expansionOverlay('gc-character-creation','Create Your Character','<p class="muted">Choose your kind, name, appearance, and specialty. Branch selection follows character creation.</p><form id="gc-character-form" class="gc-character-form"><label class="gc-field">Character name<input name="name" minlength="2" maxlength="24" required autocomplete="off" placeholder="Enter a name"></label><label class="gc-field">Character kind<select id="gc-character-kind" name="kind"><option value="Human">Human</option><option value="Creature">Creature</option></select></label><div id="gc-creature-fields" hidden><label class="gc-field">Creature species<select id="gc-creature-species" name="species">'+CREATURE_SPECIES.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')+'</select></label><p class="gc-exp-note" id="gc-species-description">'+CREATURE_SPECIES[0].desc+'</p></div><div class="gc-character-grid"><label class="gc-field">Primary color<select name="primaryColor">'+CHARACTER_COLORS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="gc-field">Eye color<select name="eyeColor">'+CHARACTER_COLORS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="gc-field">Markings / style<select name="markings"><option>None</option><option>Starlight</option><option>Flame patterns</option><option>Runic markings</option><option>Natural stripes</option><option>Silver accents</option></select></label><label class="gc-field">Specialty<select name="specialty"><option>Elemental Magic</option><option>Weapon Mastery</option><option>Defensive Arts</option><option>Healing Arts</option><option>Scouting & Tactics</option></select></label></div><p class="gc-exp-note">Your character begins at Rank 50. Species and appearance are saved with your account.</p><div class="gc-exp-actions"><button class="button button-gold" type="submit">Save character and continue</button></div></form>');
  const kind=overlay.querySelector('#gc-character-kind'),creature=overlay.querySelector('#gc-creature-fields'),species=overlay.querySelector('#gc-creature-species'),desc=overlay.querySelector('#gc-species-description');
