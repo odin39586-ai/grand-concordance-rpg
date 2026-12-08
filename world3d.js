@@ -105,7 +105,7 @@
     const lintel=BABYLON.MeshBuilder.CreateBox('ruin-lintel',{width:11,height:1.2,depth:1.3},scene);lintel.position.set(0,5,28);lintel.material=ruinMat;
     const playerMaterials={skin:'#bd9676',cloth:'#354b55',trim:'#b59a62'};
     player=createHumanoid('Wayfarer',new BABYLON.Vector3(0,0,0),playerMaterials,1);
-    player.position.z=-3;
+    player.position.z=-3;window.gc3dPlayer=player;
     shadows.addShadowCaster(player.getChildMeshes()[0]||player);
     player.getChildMeshes().forEach(m=>{m.receiveShadows=true;shadows.addShadowCaster(m);});
     const npcMaterials={skin:'#d2ae8a',cloth:'#526c4d',trim:'#b9a56d'};
