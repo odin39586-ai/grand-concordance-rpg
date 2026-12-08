@@ -107,7 +107,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab='character',lastQuestions=[];
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[];
   function persist(){
     data.lastUpdated=new Date().toISOString();
     try{
