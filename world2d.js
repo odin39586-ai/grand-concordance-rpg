@@ -446,8 +446,11 @@
     const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
     state.moveX=dx;state.moveY=dy;state.moveSprint=running;
     state.moving=!!(dx||dy);
-    p.x=clamp(p.x+dx*p.speed*(running?1.45:1)*dt,22,state.width-22);
-    p.y=clamp(p.y+dy*p.speed*(running?1.45:1)*dt,55,state.height-22);
+    const coopMovement=window.gcV2GetWorldRoomSocket?.()?.readyState===1;
+    const moveSpeedX=coopMovement?state.width*.0876:p.speed;
+    const moveSpeedY=coopMovement?state.height*.14016:p.speed;
+    p.x=clamp(p.x+dx*moveSpeedX*(running?1.45:1)*dt,22,state.width-22);
+    p.y=clamp(p.y+dy*moveSpeedY*(running?1.45:1)*dt,55,state.height-22);
     const activeHazard=state.hazards.find(h=>distance(p,h)<h.r);
     if(activeHazard&&state.hazardCooldown<=0){
       state.hazardCooldown=1.1;
