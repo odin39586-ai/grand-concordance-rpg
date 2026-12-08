@@ -45,6 +45,18 @@
     ['Arcanist','Improves magical research and arcane crafting.'],
     ['Guardian','Improves defensive performance and protection.']
   ];
+  const SPECIALTY_EFFECTS={
+    'Elemental Magic':{abilityDamage:.12,powerBonus:.08},
+    'Weapon Mastery':{abilityDamage:.08,powerBonus:.08},
+    'Defensive Arts':{damageReduction:.12,powerBonus:.08},
+    'Healing Arts':{healthRegen:1,powerBonus:.06},
+    'Scouting & Tactics':{interactionRange:4.4,powerBonus:.05},
+    'Tactician':{abilityDamage:.08,damageReduction:.05,powerBonus:.07},
+    'Scout':{interactionRange:5,powerBonus:.05},
+    'Gatherer':{resourceBonus:.25,powerBonus:.04},
+    'Arcanist':{abilityDamage:.18,powerBonus:.1},
+    'Guardian':{damageReduction:.2,powerBonus:.1}
+  };
   const BANNER_COLORS=[['Crimson','#b53c42'],['Azure','#3475bd'],['Emerald','#39865d'],['Gold','#c39a36'],['Violet','#7754a5'],['Silver','#aeb9c7'],['Obsidian','#303641'],['Ivory','#e6dfc9'],['Rose','#c36e8d'],['Teal','#328f91']];
   const INSIGNIA=['Dragon','Star','Crown','Oak','Phoenix'];
   const PATTERNS=['Chevron','Split field','Crossed lines','Radiant rays','Waves'];
@@ -271,7 +283,7 @@
       const match=id.match(/-([0-9]+)$/),itemIndex=match?Number(match[1])+1:1;
       if(rarity)p+=Math.pow(itemIndex,4)*rarity.mult*2000;
     }
-    const rank=Math.max(1,data.progression.worldRank);return Math.min(10_000_000_000_000,Math.round(p+rank*rank*2));
+    const rank=Math.max(1,data.progression.worldRank),effect=SPECIALTY_EFFECTS[data.character.specialty]||{};return Math.min(10_000_000_000_000,Math.round((p+rank*rank*2)*(1+(effect.powerBonus||0))));
   }
   function renderMissions(){
     const rank=data.progression.worldRank;
@@ -553,6 +565,7 @@
       return previousShowView(name);
     };
   }
+  window.gcV2GetSpecialtyEffects=function(){return {...(SPECIALTY_EFFECTS[data.character.specialty]||{})}};
   window.gcV2GetPlayerVisual=function(){
     return {
       name:data.character.name||'Wayfarer',
@@ -580,9 +593,10 @@
     if(!field?.npcMet||!field?.chestOpened||!field?.enemyDefeated||data.progression.completedMissions.includes(id))return false;
     data.progression.completedMissions.push(id);
     if(!data.progression.achievements.includes('Verdant Frontier Surveyor'))data.progression.achievements.push('Verdant Frontier Surveyor');
-    data.progression.materials.wood+=3;
-    data.progression.materials.stone+=2;
-    data.progression.materials.essence+=1;
+    const resourceBonus=(SPECIALTY_EFFECTS[data.character.specialty]||{}).resourceBonus||0;
+    data.progression.materials.wood+=Math.ceil(3*(1+resourceBonus));
+    data.progression.materials.stone+=Math.ceil(2*(1+resourceBonus));
+    data.progression.materials.essence+=Math.ceil(1*(1+resourceBonus));
     persist();
     return true;
   };
