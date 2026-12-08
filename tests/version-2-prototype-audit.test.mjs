@@ -43,6 +43,8 @@ assert.equal(v2.includes('EXAM_QUESTIONS='), false, 'Client source must not cont
 assert.ok(examBank.includes('V2_EXAM_BANK') && examBank.includes('correct:'), 'Server exam question bank is missing');
 assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
 assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
+assert.ok(v2.includes('gcV2SaveFieldProgress') && v2.includes('data.progression.materials.wood+=3'), '3D field mission cloud-save rewards are missing');
+assert.ok(source.includes('gcV2SaveFieldProgress') && source.includes('gcV2GetFieldProgress'), '3D field mission must use the Version 2 cloud-save bridge');
 console.log('Version 2 progression systems audit passed.');
 
 const gameSource = readFileSync('game.js', 'utf8');
