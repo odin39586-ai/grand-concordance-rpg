@@ -293,3 +293,11 @@ test('co-op client world-edge clamps match the Durable Object authority bounds',
   assert.match(room, /Math\.max\(0\.01, Math\.min\(0\.99/);
   assert.match(room, /Math\.max\(0\.04, Math\.min\(0\.99/);
 });
+
+
+test('each mission slot shifts realm hazards to create a distinct traversal route', async () => {
+  const field = await read('world2d.js');
+  assert.match(field, /const routeOffset=\(missionIndex-1\)\*\.045/);
+  assert.match(field, /h\.x\+\(i\?routeOffset:-routeOffset\)/);
+  assert.match(field, /h\.y\+\(i\?-routeOffset:routeOffset\)/);
+});
