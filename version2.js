@@ -72,6 +72,11 @@
   const REALM_NAMES=['Aetherion Crown','Verdant Reach','Pyraxis Dominion','Tidemarch Expanse','Skyrend Heights','Umbral Veil','Frostbound Marches'];
   const REALM_IDS=['aether','verdant','pyra','tide','sky','umbra','frost'];
   const REALM_RANKS=[1,6,21,26,31,36,41];
+  const SERVER_RECIPES=[
+    {id:'fieldblade-ii',name:'Concordant Fieldblade II',slot:'Weapon',power:18,wood:2,stone:2,essence:1},
+    {id:'warden-mantle',name:'Warden’s Reinforced Mantle',slot:'Armour',power:16,wood:3,stone:1,essence:2},
+    {id:'arcane-focus',name:'Sevenfold Arcane Focus',slot:'Relic',power:24,wood:1,stone:2,essence:3}
+  ];
   const BASE_FACILITIES=[
     {level:1,name:'Command Hall',description:'Mission planning, realm intelligence and branch coordination.'},
     {level:2,name:'Quartermaster Stores',description:'Expanded supply storage and equipment preparation.'},
@@ -210,11 +215,11 @@
     try{
       serverWorldState=await v2Request('/api/v2/world/state');
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
-      if(tab==='world')render();
+      if(tab==='world'||tab==='equipment')render();
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
-  function setTab(next){tab=next;render();if(next==='world')refreshServerWorldState()}
+  function setTab(next){tab=next;render();if(next==='world'||next==='equipment')refreshServerWorldState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function seasonFor(date=new Date()){
     const m=date.getMonth();
@@ -288,7 +293,9 @@
       return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(cat.toUpperCase())+' · '+all.length+' CATALOGUE ENTRIES</div>'+details+upgradeAction+'<p class="muted">Compatible with '+esc(species)+'. Equipment unlocks progressively by world rank.</p><label>Choose '+esc(cat)+'<select data-gear="'+cat+'"><option value="">Unequipped</option>'+available.map(x=>'<option value="'+esc(x.id)+'" '+(equipped===x.id?'selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · Power '+x.power+(data.equipment.unlocked.includes(x.id)?' · Owned':' · Craft required')+'</option>').join('')+'</select></label><div class="gc-v2-rarity-list">'+RARITIES.map(r=>'<span style="--rarity:'+r.color+'">'+r.name+': '+r.count+'</span>').join('')+'</div></article>';
     }).join('');
     const power=calculatePower();
-    return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div><div class="gc-v2-panel"><h3>Crafting bench</h3><p class="muted">Crafting recipes are generated per compatible equipment entry. Higher rarity requires more realm materials and refined essence.</p><p>Current Version 2 materials are saved with your account. The Verdant Frontier field trial awards starter resources; secure server-side crafting validation and additional mission resource drops remain in development.</p></div>';
+    const ledger=serverWorldState?.resources||{wood:0,stone:0,essence:0},owned=serverWorldState?.equipment||[];
+    const serverCraft='<div class="gc-v2-panel gc-v2-server-crafting"><div class="eyebrow">SECURE ACCOUNT INVENTORY</div><h3>Server-owned crafting</h3><p class="muted">These three recipes are validated against your authenticated account's server resource ledger. Owned items are recorded by the Worker, not just in this browser.</p><p class="gc-v2-note">Server materials · Wood '+ledger.wood+' · Stone '+ledger.stone+' · Essence '+ledger.essence+'</p><div class="gc-v2-grid">'+SERVER_RECIPES.map(recipe=>'<article class="gc-v2-panel"><strong>'+esc(recipe.name)+'</strong><p class="muted">'+esc(recipe.slot)+' · Power '+recipe.power+'</p><small>Cost: '+recipe.wood+' wood · '+recipe.stone+' stone · '+recipe.essence+' essence</small><button class="button" data-server-craft="'+recipe.id+'" '+(recipe.wood>ledger.wood||recipe.stone>ledger.stone||recipe.essence>ledger.essence?'disabled':'')+'>Craft on server</button></article>').join('')+'</div><p class="gc-v2-note">Server-owned items: '+(owned.length?owned.map(item=>esc(SERVER_RECIPES.find(x=>x.id===item.recipe_id)?.name||item.recipe_id)).join(' · '):'No server-crafted equipment yet')+'</p></div>';
+    return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div>'+serverCraft+'<div class="gc-v2-panel"><h3>Legacy equipment catalogue preview</h3><p class="muted">The generated catalogue remains a local preview. Only items shown in the secure account inventory above are currently recorded as server-owned equipment.</p></div>';
   }
   function ensureStarterGear(){
     const species=data.character.variant||'Hybrid';
@@ -458,6 +465,11 @@
       Object.entries(cost).forEach(([key,value])=>data.progression.materials[key]-=value);
       data.equipment.upgrades={...(data.equipment.upgrades||{}),[id]:level+1};
       data.progression.power=calculatePower();persist();
+    }));
+    root.querySelectorAll('[data-server-craft]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await window.gcV2CraftAuthoredItem(button.dataset.serverCraft);await refreshServerWorldState()}
+      catch(error){alert(error.message||'Server crafting failed.');button.disabled=false}
     }));
     root.querySelectorAll('[data-base-upgrade]').forEach(button=>button.addEventListener('click',async()=>{
       const tier=button.dataset.baseUpgrade;
