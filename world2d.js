@@ -23,7 +23,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, moving:false, coopMission:null, beacons:[], nextSigilIndex:0
+    cooldown:0, time:0, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -388,6 +388,7 @@
     if(state.keys.has('KeyD')||state.keys.has('ArrowRight')||state.touch.has('right'))dx++;
     const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;p.faceX=dx;p.faceY=dy;}
     const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
+    state.moveX=dx;state.moveY=dy;state.moveSprint=running;
     state.moving=!!(dx||dy);
     p.x=clamp(p.x+dx*p.speed*(running?1.45:1)*dt,22,state.width-22);
     p.y=clamp(p.y+dy*p.speed*(running?1.45:1)*dt,55,state.height-22);
@@ -475,6 +476,10 @@
     const message=event.detail?.message;
     const world=message?.world;
     const mission=message?.mission||world?.mission;
+    if(message?.type==='movement_authority'&&message.player){
+      state.player.x=clamp(Number(message.player.x)*state.width,22,state.width-22);
+      state.player.y=clamp(Number(message.player.y)*state.height,55,state.height-22);
+    }
     if(message?.type==='mission_start_rejected'){
       state.message='Your party is already on '+String(message.activeMissionId||'another mission')+'. Finish it before starting a different assignment.';
       updateHud();
@@ -498,7 +503,7 @@
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1&&now-state.lastCoopSent>100){
-      try{socket.send(JSON.stringify({type:'move',x:state.player.x/state.width,y:state.player.y/state.height,branch:branchKind()}));state.lastCoopSent=now}catch{}
+      try{socket.send(JSON.stringify({type:'move',dx:state.moveX,dy:state.moveY,sprint:state.moveSprint}));state.lastCoopSent=now}catch{}
     }
     draw();requestAnimationFrame(frame);
   }
