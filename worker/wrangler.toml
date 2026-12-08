@@ -8,7 +8,7 @@ database_name = "gc-rpg-db"
 database_id = "af23e926-a43c-47d5-b855-7da708deda7f"
 
 [vars]
-ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev,https://odin39586-ai.github.io"
+ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev,https://odin39586-ai.github.io,https://gc-rpg.grandconcordance.com"
 ADMIN_EMAIL = "odin39586@gmail.com"
 
 [assets]
