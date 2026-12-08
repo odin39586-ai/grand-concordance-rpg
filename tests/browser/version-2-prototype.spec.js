@@ -31,7 +31,12 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   page.on('console', message => { if (message.type() === 'error') console.log('BROWSER CONSOLE ERROR:', message.text(), JSON.stringify(message.location())); });
   await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; window.addEventListener('error', e => console.log('WINDOW ERROR:', e.message, e.filename, e.lineno, e.colno, e.error?.stack)); });
   await page.goto('/');
-  for (const file of ['auth.js', 'game.js', 'world3d.js', 'version2.js']) {
+  const v2Source = await (await page.request.get('/version2.js')).text();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Runtime.enable');
+  const compileResult = await cdp.send('Runtime.compileScript', { expression: v2Source, sourceURL: 'version2.js', persistScript: false });
+  console.log('V2 RUNTIME COMPILE:', JSON.stringify(compileResult));
+  for (const file of ['auth.js', 'game.js', 'world3d.js']) {
     const source = await (await page.request.get('/' + file)).text();
     const parseResult = await page.evaluate(code => { try { new Function(code); return { ok: true }; } catch (error) { return { ok: false, name: error.name, message: error.message, stack: error.stack }; } }, source);
     console.log('BROWSER PARSE ' + file + ':', JSON.stringify(parseResult));
