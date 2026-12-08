@@ -8,7 +8,7 @@ const source2d = readFileSync('world2d.js', 'utf8');
 const styles = readFileSync('styles.css', 'utf8');
 const worldContent = readFileSync('version2-content.js', 'utf8');
 
-for (const id of ['field2d', 'gc2d-canvas', 'gc2d-health-bar', 'gc2d-objective', 'gc2d-sigil-count', 'gc2d-dialogue', 'gc2d-completion', 'gc2d-realm-select']) {
+for (const id of ['field2d', 'gc2d-canvas', 'gc2d-health-bar', 'gc2d-objective', 'gc2d-sigil-count', 'gc2d-dialogue', 'gc2d-completion', 'gc2d-realm-select', 'gc2d-mission-select', 'gc2d-mission-journal', 'gc2d-mission-steps', 'gc2d-step-label']) {
   assert.ok(html.includes(id), `Missing Version 2 2D UI element: ${id}`);
 }
 assert.ok(html.includes('world2d.js'), '2D adventure script is not included');
@@ -18,6 +18,10 @@ assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes
 assert.ok(source2d.includes('function attack()') && source2d.includes('e.wind=.65'), '2D real-time combat implementation is missing');
 assert.ok(source2d.includes('data-move') && source2d.includes('gc2d-touch-attack'), 'Touch controls are missing');
 assert.ok(source2d.includes('function setRealm') && source2d.includes('palettes'), 'Seven-realm palette switching is missing');
+assert.ok(source2d.includes('function populateMissions') && source2d.includes('missionsForRealm'), 'Authored realm mission selection is missing');
+assert.ok(source2d.includes('function completeMission') && source2d.includes('state.missionStep===4'), 'Playable mission objective progression is missing');
+assert.ok(source2d.includes("$('gc2d-mission-steps').innerHTML") && source2d.includes("mission.objectives"), 'Live authored quest journal is missing');
+assert.ok(styles.includes('.gc2d-mission-journal') && styles.includes('.gc2d-mission-journal li.current'), 'Quest journal progress styling is missing');
 assert.ok(source2d.includes('function drawBiomeProp') && ['pyra','tide','sky','umbra','frost','aether'].every(id => source2d.includes("state.realm==='"+id+"'")), 'Distinct realm environmental silhouettes are missing');
 assert.ok(styles.includes('.gc2d-stage') && styles.includes('.gc2d-mobile-controls'), '2D field and mobile control styles are missing');
 assert.ok(source.includes('BABYLON.ArcRotateCamera'), 'Third-person camera is missing');
