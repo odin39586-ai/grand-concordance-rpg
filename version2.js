@@ -267,7 +267,8 @@
     const sidebar=$('gc-v2-sidebar-banner');
     if(sidebar){const color=BANNER_COLORS.find(x=>x[0]===data.character.banner.color)?.[1]||'#3475bd';sidebar.style.setProperty('--banner',color);sidebar.querySelector('strong').textContent=data.character.banner.insignia;sidebar.querySelector('small').textContent=data.character.name||'Create your standard';}
 
-    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements']];
+    if(data.corps.lockedOut&&tab==='corps')tab='character';
+    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
     root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements}[tab]());
     root.querySelectorAll('[data-v2-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.v2Tab));
     bindTab();
