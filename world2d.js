@@ -62,6 +62,32 @@
     ctx.fillStyle=p.foliage;ctx.beginPath();ctx.arc(x-8*scale,y-14*scale,12*scale,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#ffffff18';ctx.beginPath();ctx.arc(x-5*scale,y-20*scale,6*scale,0,Math.PI*2);ctx.fill();
   }
+  function drawBiomeProp(x,y,scale,p,index){
+    if(state.realm==='pyra'){
+      ctx.fillStyle=p.rock;ctx.beginPath();ctx.moveTo(x-13*scale,y+10*scale);ctx.lineTo(x-7*scale,y-18*scale);ctx.lineTo(x+2*scale,y-28*scale);ctx.lineTo(x+12*scale,y+8*scale);ctx.closePath();ctx.fill();
+      ctx.fillStyle=p.accent;ctx.globalAlpha=.7;ctx.beginPath();ctx.arc(x,y-2*scale,3*scale,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;return;
+    }
+    if(state.realm==='tide'){
+      ctx.strokeStyle=p.foliage;ctx.lineWidth=4*scale;ctx.beginPath();ctx.moveTo(x,y+12*scale);ctx.quadraticCurveTo(x-12*scale,y-8*scale,x-6*scale,y-22*scale);ctx.moveTo(x,y+12*scale);ctx.quadraticCurveTo(x+13*scale,y-5*scale,x+8*scale,y-24*scale);ctx.stroke();
+      ctx.fillStyle=p.accent;ctx.beginPath();ctx.arc(x-6*scale,y-22*scale,4*scale,0,Math.PI*2);ctx.arc(x+8*scale,y-24*scale,4*scale,0,Math.PI*2);ctx.fill();return;
+    }
+    if(state.realm==='sky'){
+      ctx.save();ctx.translate(x,y);ctx.rotate(.35);ctx.fillStyle=p.rock;ctx.beginPath();ctx.moveTo(-12*scale,5*scale);ctx.lineTo(-5*scale,-22*scale);ctx.lineTo(9*scale,-15*scale);ctx.lineTo(13*scale,8*scale);ctx.closePath();ctx.fill();ctx.strokeStyle=p.accent;ctx.lineWidth=2;ctx.stroke();ctx.restore();return;
+    }
+    if(state.realm==='umbra'){
+      ctx.strokeStyle=p.canopy;ctx.lineWidth=5*scale;ctx.beginPath();ctx.moveTo(x,y+14*scale);ctx.lineTo(x,y-17*scale);ctx.lineTo(x-13*scale,y-28*scale);ctx.moveTo(x,y-8*scale);ctx.lineTo(x+15*scale,y-24*scale);ctx.stroke();
+      ctx.fillStyle=p.accent;ctx.globalAlpha=.45;ctx.beginPath();ctx.arc(x+3*scale,y-17*scale,5*scale,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;return;
+    }
+    if(state.realm==='frost'){
+      ctx.fillStyle=p.canopy;ctx.beginPath();ctx.moveTo(x,y-27*scale);ctx.lineTo(x-17*scale,y+9*scale);ctx.lineTo(x+17*scale,y+9*scale);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#e6f2f2';ctx.beginPath();ctx.moveTo(x,y-27*scale);ctx.lineTo(x-7*scale,y-10*scale);ctx.lineTo(x+4*scale,y-14*scale);ctx.closePath();ctx.fill();return;
+    }
+    if(state.realm==='aether'){
+      ctx.fillStyle=p.rock;ctx.fillRect(x-6*scale,y-22*scale,12*scale,34*scale);
+      ctx.fillStyle=p.accent;ctx.beginPath();ctx.arc(x,y-24*scale,6*scale,0,Math.PI*2);ctx.fill();return;
+    }
+    drawTree(x,y,scale,p);
+  }
   function drawWorld(){
     const p=palette(),w=state.width,h=state.height;
     ctx.fillStyle=p.ground;ctx.fillRect(0,0,w,h);
@@ -72,7 +98,7 @@
     ctx.fillStyle=p.path;ctx.globalAlpha=.75;ctx.beginPath();ctx.moveTo(w*.45,h+20);ctx.bezierCurveTo(w*.37,h*.72,w*.63,h*.55,w*.48,h*.2);ctx.lineTo(w*.55,h*.2);ctx.bezierCurveTo(w*.7,h*.55,w*.43,h*.72,w*.54,h+20);ctx.fill();ctx.globalAlpha=1;
     ctx.fillStyle=p.water;ctx.beginPath();ctx.ellipse(w*.5,h*.12,w*.17,24,0,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#ffffff22';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(w*.5,h*.12,w*.13,12,0,0,Math.PI*2);ctx.stroke();
-    for(let i=0;i<28;i++){const x=(i*137+41)%(w-30)+15,y=(i*83+17)%(h-40)+20; if(Math.abs(x-w*.5)>w*.16||y>h*.25)drawTree(x,y,.72+(i%4)*.12,p);}
+    for(let i=0;i<28;i++){const x=(i*137+41)%(w-30)+15,y=(i*83+17)%(h-40)+20; if(Math.abs(x-w*.5)>w*.16||y>h*.25)drawBiomeProp(x,y,.72+(i%4)*.12,p,i);}
     for(let i=0;i<7;i++){const x=(i*149+70)%(w-60)+30,y=(i*97+95)%(h-100)+50;ctx.fillStyle=p.rock;ctx.beginPath();ctx.ellipse(x,y,8+i%4*2,6+i%3*2,.3,0,Math.PI*2);ctx.fill();}
     roundedRect(w*.43,h*.03,w*.14,35,8,'#111a25aa');
     ctx.fillStyle='#f5e8c8';ctx.font='12px Inter, sans-serif';ctx.textAlign='center';ctx.fillText((realmMap.get(state.realm)||fallback).name,w*.5,h*.03+22);
