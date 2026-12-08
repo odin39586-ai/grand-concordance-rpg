@@ -84,6 +84,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
   await expect(page.getByRole('heading', { name: 'The Concordance Expansion' })).toBeVisible();
+  await page.locator('[data-v2-tab="character"]').click();
   await page.locator('#v2-name').fill('Aster Vale');
   await page.locator('#v2-banner-color').selectOption('Emerald');
   await page.locator('#v2-banner-insignia').selectOption('Phoenix');
