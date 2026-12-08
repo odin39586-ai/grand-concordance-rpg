@@ -7,7 +7,7 @@ This checklist records what has actually been implemented and what still require
 - [x] Created isolated branch `version-2-development` from current `main`.
 - [x] Kept production `main` unchanged.
 - [x] Recorded the existing Worker deployment workflow; it deploys on `main`, not this branch.
-- [ ] Run the complete existing Version 1 test suite in a local CI/runtime.
+- [x] Existing Version 1 static audit test passed in the Version 2 GitHub Actions static-audit job.
 - [ ] Verify a real signed-in account can still cloud-save and restore after the Version 2 branch is merged.
 
 ## 3D prototype slice
@@ -22,7 +22,8 @@ This checklist records what has actually been implemented and what still require
 - [x] Added an arcane burst ability and basic enemy health.
 - [x] Added health/objective HUD and local prototype progress.
 - [x] Added fullscreen, reset, and engine-load error handling.
-- [ ] Run JavaScript syntax checks and browser tests.
+- [x] JavaScript syntax checks and static prototype audit passed in GitHub Actions.
+- [ ] Complete Playwright browser regression job (Chromium installation was still running at last check).
 - [ ] Verify actual browser rendering, pointer-lock behavior, movement, interactions, and resize.
 - [ ] Replace primitive placeholder geometry with production-quality models, rigs, animation, materials, and sound.
 - [ ] Connect prototype character and progress to the authenticated game save safely.
