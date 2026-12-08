@@ -1,3 +1,4 @@
+import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
   return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
@@ -23,6 +24,31 @@ async function passwordHash(password, salt) {
   const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),iterations:100000,hash:"SHA-256"},material,256);
   return b64(bits);
 }
+function v2Progress(row) {
+  return {
+    practiceAttempts: Number(row?.practice_attempts || 0),
+    practicePassed: Boolean(row?.practice_passed),
+    officialAttempts: Number(row?.official_attempts || 0),
+    officialPassed: Boolean(row?.official_passed),
+    lockedOut: Boolean(row?.locked_out),
+    academyAttempts: Number(row?.academy_attempts || 0),
+    academyGraduated: Boolean(row?.academy_graduated),
+    commanderApproval: Number.isInteger(Number(row?.commander_approval)) ? Number(row.commander_approval) : 100
+  };
+}
+function shuffleV2(items) {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const random = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+    const j = Math.floor(random * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+async function getV2Progress(env, userId) {
+  const row = await env.DB.prepare("SELECT * FROM v2_exam_progress WHERE user_id=?").bind(userId).first();
+  return v2Progress(row);
+}
 async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
@@ -30,6 +56,9 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_restrictions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, restriction_type TEXT NOT NULL CHECK(restriction_type IN ('timeban','timeout')), reason TEXT NOT NULL, expires_at INTEGER NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_requests (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_attempts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, attempts INTEGER NOT NULL DEFAULT 0, window_started INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_exam_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, practice_attempts INTEGER NOT NULL DEFAULT 0 CHECK(practice_attempts BETWEEN 0 AND 3), practice_passed INTEGER NOT NULL DEFAULT 0, official_attempts INTEGER NOT NULL DEFAULT 0 CHECK(official_attempts BETWEEN 0 AND 2), official_passed INTEGER NOT NULL DEFAULT 0, locked_out INTEGER NOT NULL DEFAULT 0, academy_attempts INTEGER NOT NULL DEFAULT 0, academy_graduated INTEGER NOT NULL DEFAULT 0, commander_approval INTEGER NOT NULL DEFAULT 100 CHECK(commander_approval BETWEEN 0 AND 100), updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_exam_attempts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, exam_type TEXT NOT NULL CHECK(exam_type IN ('practice','official','academy')), questions_json TEXT NOT NULL, answer_key_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, submitted_at INTEGER, score INTEGER, passed INTEGER)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_exam_attempts_user_idx ON v2_exam_attempts(user_id,exam_type,expires_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_rooms (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_members (room_id TEXT NOT NULL REFERENCES world_event_rooms(id) ON DELETE CASCADE, event_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, joined_at INTEGER NOT NULL, PRIMARY KEY(room_id,user_id), UNIQUE(event_id,user_id))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS world_event_rooms_event_idx ON world_event_rooms(event_id,created_at)").run();
@@ -316,6 +345,77 @@ export default {
       env.DB.prepare("DELETE FROM account_restrictions WHERE user_id=?").bind(target.id)
     ]);
     return json({ok:true,username},200,headers);
+   }
+   if (url.pathname === "/api/v2/exam/status" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const progress = await getV2Progress(env,user.id);
+    return json({ok:true,progress},200,headers);
+   }
+   if (url.pathname === "/api/v2/exam/start" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json();
+    const type = String(body?.type||"");
+    if (!["practice","official","academy"].includes(type)) return json({error:"Unknown examination type."},400,headers);
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_exam_progress (user_id,updated_at) VALUES (?,?)").bind(user.id,Date.now()).run();
+    const progress = await getV2Progress(env,user.id);
+    if (type==="practice" && progress.practiceAttempts>=3) return json({error:"All three practice attempts have been used."},409,headers);
+    if (type==="official" && (!progress.practicePassed || progress.officialPassed || progress.lockedOut || progress.officialAttempts>=2)) return json({error:"The official examination is not available."},403,headers);
+    if (type==="academy") {
+      const lessons = Array.isArray(body.completedLessons) ? [...new Set(body.completedLessons.map(Number))] : [];
+      if (lessons.length!==10 || lessons.some(x=>!Number.isInteger(x)||x<0||x>9) || progress.academyGraduated) return json({error:"Complete all ten academy lessons before starting graduation."},403,headers);
+    }
+    const now=Date.now();
+    await env.DB.prepare("DELETE FROM v2_exam_attempts WHERE user_id=? AND submitted_at IS NULL AND expires_at<=?").bind(user.id,now).run();
+    const active=await env.DB.prepare("SELECT id,questions_json,expires_at FROM v2_exam_attempts WHERE user_id=? AND exam_type=? AND submitted_at IS NULL AND expires_at>? ORDER BY created_at DESC LIMIT 1").bind(user.id,type,now).first();
+    if (active) return json({ok:true,attemptId:active.id,questions:JSON.parse(active.questions_json),expiresAt:active.expires_at,progress},200,headers);
+    const count=type==="official"?20:10;
+    const bank=type==="academy"?(V2_ACADEMY_BANKS[String(body.branch||"")]||V2_EXAM_BANK):V2_EXAM_BANK;
+    const selected=shuffleV2(bank).slice(0,count);
+    const questions=selected.map(q=>({id:q.id,q:q.q,a:q.a}));
+    const answerKey=Object.fromEntries(selected.map(q=>[q.id,{correct:q.correct,why:q.why,question:q.q,answers:q.a}]));
+    const attemptId=randomToken(),expiresAt=now+30*60*1000;
+    await env.DB.prepare("INSERT INTO v2_exam_attempts (id,user_id,exam_type,questions_json,answer_key_json,created_at,expires_at) VALUES (?,?,?,?,?,?,?)").bind(attemptId,user.id,type,JSON.stringify(questions),JSON.stringify(answerKey),now,expiresAt).run();
+    return json({ok:true,attemptId,questions,expiresAt,progress},200,headers);
+   }
+   if (url.pathname === "/api/v2/exam/submit" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json();
+    const attemptId=String(body?.attemptId||"");
+    const answers=body?.answers;
+    if (attemptId.length<30 || attemptId.length>80 || !answers || typeof answers!=="object" || Array.isArray(answers)) return json({error:"Invalid examination submission."},400,headers);
+    const attempt=await env.DB.prepare("SELECT * FROM v2_exam_attempts WHERE id=? AND user_id=?").bind(attemptId,user.id).first();
+    if (!attempt) return json({error:"Examination attempt not found."},404,headers);
+    if (attempt.submitted_at) return json({error:"This examination has already been submitted."},409,headers);
+    if (attempt.expires_at<=Date.now()) return json({error:"This examination has expired. Start a new attempt."},410,headers);
+    const questions=JSON.parse(attempt.questions_json),key=JSON.parse(attempt.answer_key_json);
+    const ids=questions.map(q=>q.id);
+    if (Object.keys(answers).length!==ids.length || ids.some(id=>!Object.prototype.hasOwnProperty.call(answers,id) || !Number.isInteger(Number(answers[id])) || Number(answers[id])<0 || Number(answers[id])>2)) return json({error:"Answer every question before submitting."},400,headers);
+    let score=0;
+    const review=[];
+    for (const q of questions) {
+      const correct=key[q.id],chosen=Number(answers[q.id]),right=chosen===correct.correct;
+      if(right)score++;
+      else review.push({question:correct.question,answers:correct.answers,correctIndex:correct.correct,chosenIndex:chosen,explanation:correct.why});
+    }
+    const percent=Math.round(score/questions.length*100);
+    const passed=percent>=(attempt.exam_type==="official"?90:attempt.exam_type==="academy"?80:70);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_exam_progress (user_id,updated_at) VALUES (?,?)").bind(user.id,now).run();
+    const progressUpdate = attempt.exam_type==="practice"
+      ? env.DB.prepare("UPDATE v2_exam_progress SET practice_attempts=practice_attempts+1,practice_passed=CASE WHEN ?=1 THEN 1 ELSE practice_passed END,updated_at=? WHERE user_id=? AND practice_attempts<3 AND EXISTS (SELECT 1 FROM v2_exam_attempts WHERE id=? AND submitted_at=?)").bind(passed?1:0,now,user.id,attemptId,now)
+      : attempt.exam_type==="official"
+        ? env.DB.prepare("UPDATE v2_exam_progress SET official_attempts=official_attempts+1,official_passed=CASE WHEN ?=1 THEN 1 ELSE official_passed END,locked_out=CASE WHEN ?=0 AND official_attempts+1>=2 THEN 1 ELSE locked_out END,updated_at=? WHERE user_id=? AND practice_passed=1 AND official_passed=0 AND locked_out=0 AND official_attempts<2 AND EXISTS (SELECT 1 FROM v2_exam_attempts WHERE id=? AND submitted_at=?)").bind(passed?1:0,passed?1:0,now,user.id,attemptId,now)
+        : env.DB.prepare("UPDATE v2_exam_progress SET academy_attempts=academy_attempts+1,academy_graduated=CASE WHEN ?=1 THEN 1 ELSE academy_graduated END,commander_approval=CASE WHEN ?=1 THEN 100 ELSE MAX(0,commander_approval-10) END,updated_at=? WHERE user_id=? AND academy_graduated=0 AND EXISTS (SELECT 1 FROM v2_exam_attempts WHERE id=? AND submitted_at=?)").bind(passed?1:0,passed?1:0,now,user.id,attemptId,now);
+    const batch=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_exam_attempts SET submitted_at=?,score=?,passed=? WHERE id=? AND user_id=? AND submitted_at IS NULL AND expires_at>?").bind(now,percent,passed?1:0,attemptId,user.id,now),
+      progressUpdate
+    ]);
+    if (!batch[0]?.meta?.changes || !batch[1]?.meta?.changes) return json({error:"This attempt could not be recorded. Refresh the examination status and try again."},409,headers);
+    const updated=await getV2Progress(env,user.id);
+    return json({ok:true,score:percent,correct:score,total:questions.length,passed,review,progress:updated},200,headers);
    }
    if (url.pathname === "/api/save" && request.method === "GET") {
     const user = await sessionUser(request,env);
