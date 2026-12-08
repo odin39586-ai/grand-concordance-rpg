@@ -146,3 +146,17 @@ test('each realm has its own relay puzzle coordinates in both solo and co-op', a
     assert.ok(room.includes('['+coordinate+']'));
   }
 });
+
+
+test('seasonal campaign progress and cosmetic claims are verified and persisted by the account server', async () => {
+  const worker = await read('worker/src/index.js');
+  const progression = await read('version2.js');
+  const field = await read('world2d.js');
+  assert.match(worker, /api\/v2\/world\/season/);
+  assert.match(worker, /SELECT DISTINCT mission_id FROM v2_mission_attempts/);
+  assert.match(worker, /seasonal:\" \+ seasonKey \+ \":banner-flourish\"/);
+  assert.match(worker, /INSERT OR IGNORE INTO v2_mission_claims/);
+  assert.match(progression, /v2Request\('\/api\/v2\/world\/season'/);
+  assert.match(progression, /applyServerSeasonStatus/);
+  assert.match(field, /await window\.gcV2RecordSeasonalMission/);
+});
