@@ -53,4 +53,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect(page.locator('#gc3d-canvas')).toBeVisible();
   await expect(page.locator('#gc3d-objective')).toBeVisible();
   await expect(page.locator('.gc3d-controls')).toBeVisible();
+  await expect(page.locator('#gc3d-loading')).toBeHidden({ timeout: 20000 });
+  await expect(page.locator('#gc3d-error')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.gc3dPrototypeReady === true), { timeout: 20000 }).toBe(true);
 });
