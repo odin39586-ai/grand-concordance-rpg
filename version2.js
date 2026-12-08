@@ -157,8 +157,12 @@
   function load(){
     try{
       const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
+      const legacy=main.character||{},savedCharacter=main.version2?.character||{};
+      const legacyCreatureMap={dragon:'Aetherwing Dragon',griffon:'Griffin',wolf:'Shadow Wolf',phoenix:'Celestial Phoenix',fox:'Celestial Fox',feline:'Manticore'};
+      const isCreature=legacy.kind==='Creature'||!!(legacy.species&&legacy.species!=='human');
+      const legacyVariant=legacy.variant||legacy.humanVariant||legacyCreatureMap[legacy.species]||defaultV2().character.variant;
       return {...defaultV2(),...(main.version2||{}),
-        character:{...defaultV2().character,branch:main.character?.branch||'Unassigned',...(main.version2?.character||{}),banner:{...defaultV2().character.banner,...(main.version2?.character?.banner||{})}},
+        character:{...defaultV2().character,name:legacy.name||defaultV2().character.name,kind:isCreature?'Magical Creature':'Human',variant:legacyVariant,specialty:legacy.specialty||defaultV2().character.specialty,branch:legacy.branch||'Unassigned',...savedCharacter,banner:{...defaultV2().character.banner,...(legacy.banner||legacy.appearance?.banner||{}),...(savedCharacter.banner||{})}},
         corps:{...defaultV2().corps,...(main.version2?.corps||{})},
         academy:{...defaultV2().academy,...(main.version2?.academy||{})},
         equipment:{...defaultV2().equipment,...(main.version2?.equipment||{})},
@@ -499,7 +503,20 @@
   }
   window.gcV2Show=showSystems;
   window.gcV2OpenAcademy=function(){tab='academy';showSystems()};
+  function syncLegacyCharacter(){
+    const legacy=window.state?.character;
+    if(!legacy)return;
+    const isCreature=legacy.kind==='Creature'||!!(legacy.species&&legacy.species!=='human');
+    const legacyCreatureMap={dragon:'Aetherwing Dragon',griffon:'Griffin',wolf:'Shadow Wolf',phoenix:'Celestial Phoenix',fox:'Celestial Fox',feline:'Manticore'};
+    data.character.name=legacy.name||data.character.name;
+    data.character.kind=isCreature?'Magical Creature':'Human';
+    data.character.variant=legacy.variant||legacy.humanVariant||legacyCreatureMap[legacy.species]||data.character.variant;
+    data.character.specialty=legacy.specialty||data.character.specialty;
+    data.character.banner={...data.character.banner,...(legacy.banner||legacy.appearance?.banner||{})};
+    if(legacy.branch)data.character.branch=legacy.branch;
+  }
   window.gcV2RequireAcademy=function(branchName,commander){
+    syncLegacyCharacter();
     data.character.branch=branchName||data.character.branch;
     if(commander){data.academy.commander=commander.name||'Assigned Commander';const p=(commander.personality||'').toLowerCase();data.academy.commanderStyle=p.includes('compassion')||p.includes('patient')?'Friendly':p.includes('disciplined')||p.includes('direct')?'Strict':p.includes('exacting')||p.includes('demanding')?'Demanding':'Balanced';}
     data.academy.required=true;
