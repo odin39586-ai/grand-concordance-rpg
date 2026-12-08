@@ -87,7 +87,7 @@
   const defaultV2=()=>({
     version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Azure',insignia:'Dragon',pattern:'Chevron'}},
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
-    academy:{completed:[],graduated:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
+    academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[]},
     progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[]},
     events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null},
@@ -145,7 +145,7 @@
   }
   function renderCorps(){
     const x=data.corps;
-    return '<div class="gc-v2-panel"><div class="eyebrow">SELECTIVE BRANCH · CONCORDANT VANGUARD CORPS</div><h3>Qualification pathway</h3><p class="muted">The Corps is deliberately separate from ordinary branch selection. Pass at least one practice examination before the official examination unlocks.</p><div class="gc-v2-stats"><div><strong>'+x.practiceAttempts+'/3</strong><span>Practice attempts</span></div><div><strong>'+x.officialAttempts+'/2</strong><span>Official attempts</span></div><div><strong>'+ (x.practicePassed?'Passed':'Not passed')+'</strong><span>Practice requirement</span></div><div><strong>'+ (x.officialPassed?'Qualified':x.lockedOut?'Closed':'Pending')+'</strong><span>Official result</span></div></div><p class="gc-v2-note">'+(x.lockedOut?'Your two official attempts have been used. The Corps pathway is closed for this character.':x.officialPassed?'You have qualified for the Concordant Vanguard Corps.':!x.practicePassed?'Pass a practice test to unlock the official examination.':'The official examination is available. You need at least 90%.')+'</p><div class="gc-v2-actions"><button class="button" id="v2-practice" '+(x.practiceAttempts>=3?'disabled':'')+'>Take practice test</button><button class="button button-gold" id="v2-official" '+(!x.practicePassed||x.officialPassed||x.lockedOut||x.officialAttempts>=2?'disabled':'')+'>Take official exam</button></div><div id="v2-exam-area"></div>'+(x.latestPractice?.incorrect?.length?'<details class="gc-v2-review" open><summary>Review latest practice mistakes</summary>'+x.latestPractice.incorrect.map(q=>'<p><strong>'+esc(q.q)+'</strong><br><span class="muted">Correct answer: '+esc(q.a[q.c])+'</span><br>'+esc(q.why)+'</p>').join('')+'</details>':'')+'</div>';
+    return '<div class="gc-v2-panel"><div class="eyebrow">SELECTIVE BRANCH · CONCORDANT VANGUARD CORPS</div><h3>Qualification pathway</h3><p class="muted">The Corps is deliberately separate from ordinary branch selection. Pass at least one practice examination before the official examination unlocks.</p><div class="gc-v2-stats"><div><strong>'+x.practiceAttempts+'/3</strong><span>Practice attempts</span></div><div><strong>'+x.officialAttempts+'/2</strong><span>Official attempts</span></div><div><strong>'+ (x.practicePassed?'Passed':'Not passed')+'</strong><span>Practice requirement</span></div><div><strong>'+ (x.officialPassed?'Qualified':x.lockedOut?'Closed':'Pending')+'</strong><span>Official result</span></div></div><p class="gc-v2-note">'+(x.lockedOut?'Your two official attempts have been used. The Corps pathway is closed for this character.':x.officialPassed?'You have qualified for the Concordant Vanguard Corps.':!x.practicePassed?'Pass a practice test to unlock the official examination.':'The official examination is available. You need at least 90%.')+'</p><div class="gc-v2-actions"><button class="button" id="v2-practice" '+(x.practiceAttempts>=3?'disabled':'')+'>Take practice test</button><button class="button button-gold" id="v2-official" '+(!x.practicePassed||x.officialPassed||x.lockedOut||x.officialAttempts>=2?'disabled':'')+'>Take official exam</button></div><div id="v2-exam-area"></div>'+(x.officialPassed?'<button class="button button-gold" id="v2-join-vanguard">Join the Concordant Vanguard Corps</button>':'')+(x.latestPractice?.incorrect?.length?'<details class="gc-v2-review" open><summary>Review latest practice mistakes</summary>'+x.latestPractice.incorrect.map(q=>'<p><strong>'+esc(q.q)+'</strong><br><span class="muted">Correct answer: '+esc(q.a[q.c])+'</span><br>'+esc(q.why)+'</p>').join('')+'</details>':'')+'</div>';
   }
   function renderAcademy(){
     const a=data.academy;
@@ -238,7 +238,7 @@
     if(day>15)document.body.classList.add('gc-v2-seasonal');
     else{
       const b=(data.character.branch||'').toLowerCase();
-      const cls=b.includes('terra')?'gc-v2-branch-terrafort':b.includes('pyra')?'gc-v2-branch-pyraxis':b.includes('umbral')?'gc-v2-branch-umbral':b.includes('aether')?'gc-v2-branch-aetherion':null;
+      const cls=b.includes('terra')?'gc-v2-branch-terrafort':b.includes('naval')?'gc-v2-branch-naval':b.includes('aerial')?'gc-v2-branch-aerial':b.includes('vanguard')?'gc-v2-branch-vanguard':null;
       if(cls)document.body.classList.add(cls);
     }
   }
@@ -270,6 +270,7 @@
       const icons={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
       $('v2-banner-preview').querySelector('span').textContent=icons[$('v2-banner-insignia').value];
     });
+    $('v2-join-vanguard')?.addEventListener('click',()=>{if(typeof window.gcV2JoinVanguard==='function')window.gcV2JoinVanguard()});
     $('v2-practice')?.addEventListener('click',()=>startQuiz('practice'));
     $('v2-official')?.addEventListener('click',()=>startQuiz('official'));
     $('v2-academy-exam')?.addEventListener('click',()=>startQuiz('academy'));
@@ -353,7 +354,7 @@
         if(!data.corps.officialPassed&&data.corps.officialAttempts>=2)data.corps.lockedOut=true;
       }else{
         data.academy.examAttempts++;
-        if(percent>=80){data.academy.graduated=true;data.academy.approval=100;data.progression.branchPromotion=1;data.progression.achievements.push('Academy Graduate')}
+        if(percent>=80){data.academy.graduated=true;data.academy.required=false;data.academy.approval=100;data.progression.branchPromotion=1;data.progression.achievements.push('Academy Graduate')}
         else{const penalty={Friendly:5,Balanced:10,Strict:12,Demanding:15}[data.academy.commanderStyle]||10;data.academy.approval=Math.max(0,data.academy.approval-penalty);}
       }
       persist();
@@ -385,6 +386,35 @@
     render();
   }
   window.gcV2Show=showSystems;
+  window.gcV2OpenAcademy=function(){tab='academy';showSystems()};
+  window.gcV2RequireAcademy=function(branchName){
+    data.character.branch=branchName||data.character.branch;
+    data.academy.required=true;
+    data.academy.graduated=false;
+    data.academy.completed=[];
+    tab='academy';
+    persist();
+    showSystems();
+  };
+  window.gcV2JoinVanguard=function(){
+    if(!data.corps.officialPassed)return;
+    data.character.branch='Concordant Vanguard Corps';
+    data.character.branchId='vanguard';
+    data.academy.required=true;
+    tab='academy';
+    if(typeof window.gcV2Save==='function')window.gcV2Save(data);
+    showSystems();
+  };
+  const previousShowView=window.showView;
+  if(typeof previousShowView==='function'){
+    window.showView=function(name){
+      if(data.academy.required&&!data.academy.graduated&&name!=='v2systems'&&name!=='profile'){
+        if(typeof window.gcV2OpenAcademy==='function')window.gcV2OpenAcademy();
+        return;
+      }
+      return previousShowView(name);
+    };
+  }
   window.gcV2CompleteFieldMission=function(){
     const id='field-trial-verdant-frontier';
     if(!data.progression.completedMissions.includes(id)){
