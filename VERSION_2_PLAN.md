@@ -18,17 +18,17 @@
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repository, account, save, and deployment audit; isolate development branch | Repository audit and isolated branch complete; deeper account/save compatibility testing remains open |
-| 1 | Babylon.js third-person prototype and first explorable environment | First playable slice implemented; static CI passed; browser CI pending |
-| 2 | Character creation, human and magical creature variants, player banners | Planned |
-| 3 | Specialties and Concordant Vanguard Corps qualification | Planned |
-| 4 | Branch academies and commander relationships | Planned |
-| 5 | Starter equipment, inventory, and loadouts | Planned |
-| 6 | Equipment catalog, crafting, rarity, and power progression | Planned |
-| 7 | 60 world ranks and expanded realm progression | Planned |
-| 8 | 3D mission framework and 140–280 unique missions | Planned |
-| 9 | Second and third characters | Planned |
-| 10 | Interactive map and three player bases | Planned |
-| 11 | Branch/seasonal backgrounds, monthly events, co-op world events | Planned |
+| 1 | Babylon.js third-person prototype and first explorable environment | First playable slice implemented; static CI passed; browser regression being corrected |
+| 2 | Character creation, human and magical creature variants, player banners | Prototype workshop added: 5 human variants, 30 magical creature choices, banner palette/insignia/patterns, 5 specialties; 3D creature rigs and full integration pending |
+| 3 | Specialties and Concordant Vanguard Corps qualification | Prototype exam flow added: practice cap 3, official cap 2, 20-question official pool, 90% threshold, hidden normal branch option; server-side validation and production integration pending |
+| 4 | Branch academies and commander relationships | Branch-specific academy onboarding gate, 10 lesson checklist, 80% graduation exam, commander style/approval prototype added; full branch-specific curriculum and commander event writing pending |
+| 5 | Starter equipment, inventory, and loadouts | Compatible starter gear and loadout selection prototype added; complete starter equipment screen and full item ownership/inventory integration pending |
+| 6 | Equipment catalog, crafting, rarity, and power progression | Procedural catalogue generator defines 120 armor, 120 weapons, and 120 tools per character type across six rarities; material-cost crafting and 10T power curve prototype added; authored item art and balance pending |
+| 7 | 60 world ranks and expanded realm progression | 60-rank tier model added (Easy 1–20, Medium 21–40, Hard 41–60); server-authoritative progression gates and paced campaign rewards pending |
+| 8 | 3D mission framework and 140–280 unique missions | 140 unique realm-prefixed mission briefings and reward odds added; one playable 3D field trial syncs to progression; full 140–280 authored, explorable missions remain pending |
+| 9 | Second and third characters | Unlock rules and companion records added (second after seven realm completions, third at rank 60); separate 3D rigs, job systems, movesets, and per-character saves pending |
+| 10 | Interactive map and three player bases | Seven-realm atlas and one base slot per difficulty tier with material-cost upgrades added; storage, crafting production, decorations, and companion management pending |
+| 11 | Branch/seasonal backgrounds, monthly events, co-op world events | Four branch/season backdrop themes and monthly event preview added; timed asset orchestration, event shop/reward ladder, and real-time 10-player multiplayer pending |
 | 12 | Achievements, balancing, regression testing, release candidate | Planned |
 
 ## Current prototype scope
@@ -63,3 +63,15 @@
 - GitHub Actions static-audit job passed on the first Version 2 prototype commit: JavaScript syntax checks and both Version 1 and Version 2 static audit tests completed successfully.
 - Browser regression job was still installing Chromium at the time of this update; its final result is not yet confirmed.
 - The development branch is 11 commits ahead of `main`, with no commits behind it. Production `main` remains unchanged.
+
+
+## Current Version 2 prototype additions
+- Added `version2.js` as a dedicated progression module, a separate Version 2 Systems screen, and a persistent player-banner marker in the sidebar.
+- Version 2 state is stored under the existing authenticated `grandConcordanceSave` object and rehydrated after cloud-save loading. The existing legacy save fields remain intact.
+- Ordinary branch selection now omits the Concordant Vanguard Corps. The separate Version 2 qualification flow can enlist a player after passing its official exam.
+- New branch selections require academy graduation before navigating to the other game areas. Existing saves are not forcibly reset into the new academy.
+- The official Corps exam uses a 20-question pool and 90% threshold; practice uses 10 questions and a 70% prototype threshold. Practice is capped at three attempts; the official exam is capped at two.
+- Academy graduation uses 10 questions and an 80% threshold. Commander temperament changes the approval penalty on a failed attempt.
+- Mission catalogue entries are generated with realm-specific titles and reward odds. Completing all 20 entries for a realm records that realm as complete; these are still briefing/progression entries, not 140 finished 3D missions.
+- Equipment entries are generated by species and category, with rarity counts and crafting material requirements. These generated entries need authored art, tested balance, and server-side grant validation before release.
+- Monthly event selection is stable per calendar month, not yet coordinated by a live multiplayer server.
