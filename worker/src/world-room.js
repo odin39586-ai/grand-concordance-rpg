@@ -48,10 +48,11 @@ export class WorldRoom {
   async getWorldState() {
     let world = await this.state.storage.get("shared-world");
     if (!world || typeof world !== "object") {
-      world = { version: 2, mission: { id: null, stage: 0, collectCount: 0, completed: false }, enemies: [], boss: { id: "realm-guardian", missionId: null, x: 0.5, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false }, updatedAt: Date.now() };
+      world = { version: 2, mission: { id: null, stage: 0, collectCount: 0, completed: false, participants: [] }, enemies: [], boss: { id: "realm-guardian", missionId: null, x: 0.5, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false }, updatedAt: Date.now() };
       await this.state.storage.put("shared-world", world);
     }
-    if (!world.mission) world.mission = { id: null, stage: 0, collectCount: 0, completed: false };
+    if (!world.mission) world.mission = { id: null, stage: 0, collectCount: 0, completed: false, participants: [] };
+    if (!Array.isArray(world.mission.participants)) world.mission.participants = [];
     if (!Array.isArray(world.enemies)) world.enemies = [];
     if (!world.boss) world.boss = { id: "realm-guardian", missionId: null, x: 0.5, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false };
     return world;
@@ -117,7 +118,7 @@ export class WorldRoom {
         return;
       }
       if (world.mission.id !== missionId || world.mission.completed) {
-        world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, participants: [player.playerId], updatedAt: now };
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
@@ -129,6 +130,8 @@ export class WorldRoom {
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
       }
+      if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
+      await this.state.storage.put("shared-world", world);
       this.broadcast({ type: "shared_world_state", world });
       return;
     }
@@ -148,6 +151,7 @@ export class WorldRoom {
       else if (mission.stage === 3 && event === "cache") { mission.stage = 4; accepted = true; }
       else if (mission.stage === 4 && event === "report") { mission.stage = 5; mission.completed = true; accepted = true; }
       if (!accepted) return;
+      if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
       mission.updatedAt = now;
       world.updatedAt = now;
       await this.state.storage.put("shared-world", world);
@@ -166,6 +170,7 @@ export class WorldRoom {
       const damage = branchDamage[player.branch] || 32;
       enemy.hp = Math.max(0,enemy.hp-damage);
       enemy.defeated = enemy.hp===0;
+      if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       player.lastEnemyStrikeAt=now;
       world.updatedAt=now;
       socket.serializeAttachment(player);
@@ -189,6 +194,7 @@ export class WorldRoom {
       boss.hp = Math.max(0, boss.hp - damage);
       boss.enraged = boss.hp > 0 && boss.hp <= boss.maxHp * 0.5;
       boss.defeated = boss.hp === 0;
+      if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       world.updatedAt = now;
       player.lastBossStrikeAt = now;
       socket.serializeAttachment(player);
