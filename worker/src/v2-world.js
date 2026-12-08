@@ -1,0 +1,30 @@
+/* Server-owned Version 2 mission rewards and crafting recipes.
+   Clients submit identifiers only; rank gates, reward amounts and material costs live here. */
+export const V2_WORLD_MISSIONS = Object.freeze({
+  'aether-01':{realm:'aether',minRank:1,xp:80,wood:2,stone:3,essence:1},
+  'aether-02':{realm:'aether',minRank:1,xp:90,wood:3,stone:2,essence:1},
+  'aether-03':{realm:'aether',minRank:1,xp:120,wood:2,stone:4,essence:3},
+  'verdant-01':{realm:'verdant',minRank:6,xp:100,wood:3,stone:1,essence:2},
+  'verdant-02':{realm:'verdant',minRank:6,xp:110,wood:2,stone:2,essence:3},
+  'verdant-03':{realm:'verdant',minRank:6,xp:140,wood:4,stone:2,essence:4},
+  'pyra-01':{realm:'pyra',minRank:21,xp:150,wood:1,stone:4,essence:2},
+  'pyra-02':{realm:'pyra',minRank:21,xp:160,wood:2,stone:4,essence:3},
+  'pyra-03':{realm:'pyra',minRank:21,xp:190,wood:2,stone:5,essence:5},
+  'tide-01':{realm:'tide',minRank:26,xp:170,wood:2,stone:2,essence:3},
+  'tide-02':{realm:'tide',minRank:26,xp:180,wood:1,stone:3,essence:4},
+  'tide-03':{realm:'tide',minRank:26,xp:210,wood:2,stone:4,essence:5},
+  'sky-01':{realm:'sky',minRank:31,xp:190,wood:2,stone:3,essence:3},
+  'sky-02':{realm:'sky',minRank:31,xp:200,wood:3,stone:2,essence:3},
+  'sky-03':{realm:'sky',minRank:31,xp:230,wood:2,stone:4,essence:5},
+  'umbra-01':{realm:'umbra',minRank:36,xp:210,wood:2,stone:2,essence:4},
+  'umbra-02':{realm:'umbra',minRank:36,xp:220,wood:1,stone:3,essence:5},
+  'umbra-03':{realm:'umbra',minRank:36,xp:250,wood:2,stone:4,essence:6},
+  'frost-01':{realm:'frost',minRank:41,xp:230,wood:3,stone:3,essence:3},
+  'frost-02':{realm:'frost',minRank:41,xp:250,wood:2,stone:5,essence:4},
+  'frost-03':{realm:'frost',minRank:41,xp:300,wood:4,stone:5,essence:8}
+});
+export const V2_CRAFT_RECIPES = Object.freeze({
+  'fieldblade-ii':{name:'Concordant Fieldblade II',slot:'weapon',wood:2,stone:2,essence:1,power:18},
+  'warden-mantle':{name:'Warden’s Reinforced Mantle',slot:'armour',wood:3,stone:1,essence:2,power:16},
+  'arcane-focus':{name:'Sevenfold Arcane Focus',slot:'relic',wood:1,stone:2,essence:3,power:24}
+});
