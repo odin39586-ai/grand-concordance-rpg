@@ -28,6 +28,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   });
 
   page.on('pageerror', error => console.log('BROWSER PAGE ERROR:', error.message));
+  await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; });
   await page.goto('/');
   await expect(page.locator('#gc-auth')).toBeVisible();
   await page.locator('#gc-username').fill(username);
@@ -45,6 +46,17 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
   await page.locator('#gc-tutorial-no').click();
   await expect(page.locator('#gc-tutorial-choice')).toHaveCount(0);
+  await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
+  await expect(page.locator('#v2-academy-exam')).toBeDisabled();
+  for (let i = 0; i < 10; i++) await page.locator('[data-lesson="' + i + '"]').check();
+  await expect(page.locator('#v2-academy-exam')).toBeEnabled();
+  await page.locator('#v2-academy-exam').click();
+  const academyAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < academyAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="' + academyAnswers[i] + '"]').check();
+  await page.locator('#v2-academy-exam-area button[type="submit"]').click();
+  await expect(page.locator('#v2-starter-equipment')).toBeVisible();
+  await page.locator('#v2-starter-equipment').click();
+  await expect(page.locator('[data-gear="Armor"]')).toBeVisible();
 
   const entry = page.locator('#mainNav [data-view="field3d"]');
   await expect(entry).toBeVisible();
