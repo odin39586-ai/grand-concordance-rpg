@@ -262,7 +262,7 @@
     $('v2-unlock-second')?.addEventListener('click',()=>unlockCompanion(2));
     $('v2-unlock-third')?.addEventListener('click',()=>unlockCompanion(3));
     $('v2-save-character')?.addEventListener('click',()=>{
-      const kind=$('v2-kind').value;data.character={...data.character,name:$('v2-name').value.trim(),kind,variant:kind==='Human'?$ ('v2-human').value:$('v2-creature').value,specialty:$('v2-specialty').value,banner:{color:$('v2-banner-color').value,insignia:$('v2-banner-insignia').value,pattern:$('v2-banner-pattern').value}};
+      const kind=$('v2-kind').value,previousVariant=data.character.variant,nextVariant=kind==='Human'?$('v2-human').value:$('v2-creature').value;data.character={...data.character,name:$('v2-name').value.trim(),kind,variant:nextVariant,specialty:$('v2-specialty').value,banner:{color:$('v2-banner-color').value,insignia:$('v2-banner-insignia').value,pattern:$('v2-banner-pattern').value}};if(previousVariant!==nextVariant){data.equipment.selected={Armor:null,Weapon:null,Tool:null};ensureStarterGear();}
       if(!data.character.name){alert('Enter a character name first.');return}persist();
     });
     for(const id of ['v2-banner-color','v2-banner-insignia','v2-banner-pattern'])$(id)?.addEventListener('change',()=>{
