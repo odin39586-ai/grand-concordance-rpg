@@ -56,6 +56,10 @@ for (const [branch, bank] of Object.entries(V2_ACADEMY_BANKS)) {
 for (const branch of ['Terrafort Legion','Naval Defence','Aerial Defence','Concordant Vanguard Corps']) assert.ok(examBank.includes('"'+branch+'"'), 'Missing academy exam bank for '+branch);
 assert.ok(v2.includes('ACADEMY_CURRICULA') && v2.includes('Teaching style:'), 'Branch-specific academy curriculum and teaching style are missing');
 assert.ok(v2.includes('iconSeed:index+1') && v2.includes('gc-v2-gear-icon'), 'Unique generated equipment icons and item detail cards are missing');
+const world3d = readFileSync('world3d.js', 'utf8');
+assert.ok(world3d.includes('createDragonAvatar') && world3d.includes('createWingedAvatar') && world3d.includes('createSerpentAvatar') && world3d.includes('createBeastAvatar'), 'Magical creature avatar families are missing');
+assert.ok(world3d.includes('attachBanner') && world3d.includes('gc-v2-character-updated'), 'The saved player banner must be visible and update on the 3D avatar');
+assert.ok(v2.includes('gcV2GetPlayerVisual') && game.includes('gcV2GetLegacyCharacter') && game.includes('gcV2UpdateLegacyCharacter'), 'The selected character must be connected to the 3D renderer and account profile');
 assert.ok(v2.includes('commanderResponses[data.academy.commanderStyle]'), 'Commander personality must shape academy feedback');
 assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
 assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
