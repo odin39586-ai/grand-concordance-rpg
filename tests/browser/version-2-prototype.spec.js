@@ -6,6 +6,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   let cloudSave = null;
   let activeExamType = null;
   let baseOutposts = [];
+  let ownedEquipment = [];
   let baseResources = {wood:5,stone:5,essence:2};
   const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
   await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
@@ -141,6 +142,11 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect.poll(() => page.evaluate(() => window.gcV2GetServerBaseState()?.bases?.[0]?.level)).toBe(2);
   await expect(page.locator('.gc-v2-base-card').first()).toContainText('Quartermaster Stores');
   expect(await page.evaluate(() => window.gcV2GetBaseBonuses().facilityLevels)).toBe(2);
+  await page.locator('[data-v2-tab="equipment"]').click();
+  await expect(page.locator('.gc-v2-server-crafting')).toBeVisible();
+  await page.locator('[data-server-craft="fieldblade-ii"]').click();
+  await expect.poll(() => page.evaluate(() => window.gcV2GetServerWorldState().then(s=>s.equipment.length))).toBe(1);
+  await expect(page.locator('.gc-v2-server-crafting')).toContainText('Concordant Fieldblade II');
   await page.locator('#mainNav [data-view="field2d"]').click();
   await expect(page.locator('#view-field2d')).toHaveClass(/active/);
   await page.locator('#gc2d-realm-select').selectOption('pyra');
