@@ -83,7 +83,6 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     window.addEventListener('error', e => console.log('WINDOW ERROR:', e.message, e.filename, e.lineno, e.colno, e.error?.stack));
   });
   await page.goto('/');
-  await page.evaluate(() => { const saved=JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}'); saved.inventory=[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]; localStorage.setItem('grandConcordanceSave',JSON.stringify(saved)); });
   await expect(page.locator('#gc-auth')).toBeVisible();
   await page.locator('#gc-username').fill(username);
   await page.locator('#gc-email').fill(username + '@example.test');
@@ -160,6 +159,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   const specialtyEffects = await page.evaluate(() => window.gcV2GetSpecialtyEffects());
   expect(specialtyEffects.abilityDamage).toBeCloseTo(0.12);
 
+  await page.evaluate(() => { const saved=JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}'); saved.inventory=[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]; localStorage.setItem('grandConcordanceSave',JSON.stringify(saved)); });
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).inventory.map(item => item.name))).toContain('Terrafort Fieldblade');
