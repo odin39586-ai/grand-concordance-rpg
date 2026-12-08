@@ -26,6 +26,7 @@ test('field missions expose distinct puzzle and relay mechanics', async () => {
 
 test('co-op room validates movement and shared guardian strike distance', async () => {
   const room = await read('worker/src/world-room.js');
+  const field = await read('world2d.js');
   assert.match(room, /message\.dx/);
   assert.match(room, /const speed = sprint \? 0\.127 : 0\.0876/);
   assert.match(room, /movement_authority/);
