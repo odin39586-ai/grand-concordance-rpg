@@ -101,6 +101,9 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   expect(savedV2.character.name).toBe('Aster Vale');
   expect(savedV2.character.banner.color).toBe('Emerald');
   expect(savedV2.character.banner.insignia).toBe('Phoenix');
+  await page.locator('[data-v2-tab="equipment"]').click();
+  await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
+  await expect(page.locator('.gc-v2-gear-detail h3').first()).not.toContainText('human-');
   await page.locator('[data-v2-tab="corps"]').click();
   await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
   await expect(page.locator('#v2-official')).toBeDisabled();
