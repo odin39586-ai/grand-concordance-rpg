@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from '../worker/src/v2-exams.js';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync('index.html', 'utf8');
+const source = readFileSync('world3d.js', 'utf8');
+const styles = readFileSync('styles.css', 'utf8');
+
+for (const id of ['field3d', 'gc3d-canvas', 'gc3d-health-bar', 'gc3d-objective', 'gc3d-interaction', 'gc3d-dialogue', 'gc3d-completion', 'gc3d-error']) {
+  assert.ok(html.includes(id), `Missing Version 2 UI element: ${id}`);
+}
+assert.ok(html.includes('https://cdn.babylonjs.com/babylon.js'), 'Babylon.js CDN loader is missing');
+assert.ok(html.includes('world3d.js'), '3D prototype script is not included');
+assert.ok(source.includes('BABYLON.ArcRotateCamera'), 'Third-person camera is missing');
+assert.ok(source.includes("keys.has('KeyW')") && source.includes("keys.has('KeyA')"), 'WASD movement is missing');
+assert.ok(source.includes("e.code==='KeyE'") && source.includes("e.code==='KeyQ'"), 'Interaction or ability control is missing');
+assert.ok(source.includes('createHumanoid') && source.includes('ScoutElowen'), 'Character and NPC prototype are missing');
+assert.ok(source.includes('supplyCache') && source.includes('frontierSentinel'), 'Chest or enemy prototype is missing');
+assert.ok(source.includes('gc3dPrototypeProgress'), 'Prototype save key is missing');
+assert.ok(source.includes('gc3d-completion') && source.includes('gcV2CompleteFieldMission'), '3D mission completion report is missing');
+assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D stage styling is missing');
+
+console.log('Version 2 prototype static audit passed.');
+
+const v2 = readFileSync('version2.js', 'utf8');
+for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES=', 'ACADEMY_LESSONS=', 'function generateGear', 'function renderMissions', 'function renderWorld', 'function renderEvents', 'function renderAchievements', 'window.gcV2Show']) {
+  assert.ok(v2.includes(feature), `Missing Version 2 system: ${feature}`);
+}
+const worker = readFileSync('worker/src/index.js', 'utf8');
+const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
+const schema = readFileSync('worker/schema.sql', 'utf8');
+const assetsIgnore = readFileSync('.assetsignore', 'utf8');
+assert.ok(assetsIgnore.split('\n').includes('worker/'), 'Server-only Worker source must not be published as a static asset');
+assert.ok(assetsIgnore.split('\n').includes('tests/'), 'Development tests must not be published as static assets');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_requests') && schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_attempts'), 'Account deletion schema tables must remain valid');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_progress') && schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_attempts'), 'Version 2 exam persistence schema is missing');
+assert.ok(v2.includes("v2Request('/api/v2/exam/start'") && v2.includes("v2Request('/api/v2/exam/submit'"), 'Client must use authenticated server-side examination endpoints');
+assert.ok(worker.includes('/api/v2/exam/start') && worker.includes('/api/v2/exam/submit') && worker.includes('/api/v2/exam/status'), 'Server-side examination routes are missing');
+assert.ok(worker.includes('progress.practiceAttempts>=3'), 'Vanguard practice attempt limit is missing');
+assert.ok(worker.includes('progress.officialAttempts>=2'), 'Vanguard official attempt limit is missing');
+assert.ok(worker.includes('attempt.exam_type==="official"?90'), 'Vanguard official pass threshold is missing');
+assert.ok(worker.includes('attempt.exam_type==="academy"?80'), 'Academy pass threshold is missing');
+assert.ok(worker.includes('answer_key_json') && worker.includes('V2_EXAM_BANK'), 'Exam answer keys must remain server-side');
+assert.equal(v2.includes('EXAM_QUESTIONS='), false, 'Client source must not contain the exam answer bank');
+assert.ok(examBank.includes('V2_EXAM_BANK') && examBank.includes('correct:'), 'Server exam question bank is missing');
+assert.ok(examBank.includes('V2_ACADEMY_BANKS') && worker.includes('V2_ACADEMY_BANKS[String(body.branch'), 'Branch-specific academy exam banks are missing');
+assert.equal(V2_EXAM_BANK.length, 20, 'The official Corps exam must contain 20 questions');
+for (const [branch, bank] of Object.entries(V2_ACADEMY_BANKS)) {
+  assert.equal(bank.length, 10, branch + ' academy must contain 10 questions');
+  assert.equal(new Set(bank.map(question => question.id)).size, 10, branch + ' academy question IDs must be unique');
+  for (const question of bank) {
+    assert.equal(question.a.length, 3, question.id + ' must provide three answer choices');
+    assert.ok(Number.isInteger(question.correct) && question.correct >= 0 && question.correct < question.a.length, question.id + ' has an invalid answer key');
+  }
+}
+for (const branch of ['Terrafort Legion','Naval Defence','Aerial Defence','Concordant Vanguard Corps']) assert.ok(examBank.includes('"'+branch+'"'), 'Missing academy exam bank for '+branch);
+assert.ok(v2.includes('ACADEMY_CURRICULA') && v2.includes('Teaching style:'), 'Branch-specific academy curriculum and teaching style are missing');
+assert.ok(v2.includes('iconSeed:index+1') && v2.includes('gc-v2-gear-icon'), 'Unique generated equipment icons and item detail cards are missing');
+assert.ok(v2.includes('data-upgrade') && v2.includes('equipment.upgrades') && v2.includes('upgradeLevel<10'), 'Equipment upgrade progression is missing');
+const game = readFileSync('game.js', 'utf8');
+const world3d = readFileSync('world3d.js', 'utf8');
+assert.ok(world3d.includes('createDragonAvatar') && world3d.includes('createWingedAvatar') && world3d.includes('createSerpentAvatar') && world3d.includes('createBeastAvatar'), 'Magical creature avatar families are missing');
+assert.ok(world3d.includes('attachBanner') && world3d.includes('gc-v2-character-updated'), 'The saved player banner must be visible and update on the 3D avatar');
+assert.ok(v2.includes('gcV2GetPlayerVisual') && game.includes('gcV2GetLegacyCharacter') && game.includes('gcV2UpdateLegacyCharacter'), 'The selected character must be connected to the 3D renderer and account profile');
+assert.ok(v2.includes('SPECIALTY_EFFECTS') && v2.includes('resourceBonus') && v2.includes('damageReduction') && world3d.includes('gcV2GetSpecialtyEffects'), 'Specialties must provide measurable gameplay effects');
+assert.ok(v2.includes('commanderResponses[data.academy.commanderStyle]'), 'Commander personality must shape academy feedback');
+assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
+assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
+assert.ok(v2.includes('gc-v2-season-spring') && v2.includes('gc-v2-season-summer') && v2.includes('gc-v2-season-autumn') && v2.includes('gc-v2-season-winter'), 'Four seasonal backdrop classes are required');
+assert.ok(v2.includes('refreshBackdropSchedule') && v2.includes('window.setInterval(refreshBackdropSchedule'), 'Monthly backdrop changes must be checked while the game is open');
+
+assert.ok(html.includes('id="view-character-creation"') && game.includes("showView('character-creation')"), 'Character creation must use a dedicated full-screen view');
+assert.ok(html.includes('id="playerBannerChip"') && game.includes('function updatePlayerBanner'), 'The personal banner must remain visible in the game header');
+assert.ok(game.includes('HUMAN_VARIANTS') && game.includes('gc-banner-preview') && game.includes('BANNER_INSIGNIA') && game.includes('BANNER_PATTERNS'), 'Character creation must offer human variants and personal banner customization');
+assert.ok(!game.includes('name="primaryColor"') && !game.includes('name="eyeColor"') && !game.includes('name="markings"'), 'Legacy appearance color and marking controls must be removed');
+const creatureOptions = game.slice(game.indexOf('const CREATURE_SPECIES='), game.indexOf('const CHARACTER_SPECIALTIES='));
+assert.equal((creatureOptions.match(/\{id:/g) || []).length, 30, 'Character creation must offer 30 magical creature variants');
+assert.equal((game.match(/const HUMAN_VARIANTS=\['Hybrid','Mage','Knight','Ranger','Scholar'\]/) || []).length, 1, 'Five human variants are required');
+assert.ok(game.includes('const CHARACTER_SPECIALTIES=') && game.includes("['Guardian'"), 'The expanded specialty list is missing');
+assert.ok(game.includes('window.gcV2FlushSave'), 'Monthly backdrop changes must flush the authenticated cloud save before reload');
+assert.ok(v2.includes('gcV2SaveFieldProgress') && v2.includes('data.progression.materials.wood+=Math.ceil(3*(1+resourceBonus))'), '3D field mission cloud-save rewards are missing');
+assert.ok(source.includes('gcV2SaveFieldProgress') && source.includes('gcV2GetFieldProgress'), '3D field mission must use the Version 2 cloud-save bridge');
+console.log('Version 2 progression systems audit passed.');
+
+const gameSource = readFileSync('game.js', 'utf8');
+assert.ok(gameSource.includes("BRANCH_OPTIONS.filter(b=>!b.exam)"), 'Vanguard Corps must be hidden from ordinary branch selection');
+assert.ok(v2.includes("window.gcV2RequireAcademy"), 'Mandatory academy onboarding entry point is missing');
+assert.ok(v2.includes("data.academy.required&&!data.academy.graduated"), 'Academy navigation gate is missing');
+assert.ok(worker.includes('type==="official"?20:10'), 'Official exam must contain 20 questions');
+assert.ok(v2.includes("data-exit-exam"), 'Examination exit control is missing');
+assert.ok(v2.includes("field-trial-verdant-frontier"), 'Playable field mission progression link is missing');
+console.log('Version 2 academy and branch qualification audit passed.');
