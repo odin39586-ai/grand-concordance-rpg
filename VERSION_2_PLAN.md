@@ -19,43 +19,39 @@
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repository, account, save, and deployment audit; isolate development branch | Repository audit and isolated branch complete; deeper account/save compatibility testing remains open |
-| 1 | Babylon.js third-person prototype and first explorable environment | First playable slice implemented; static CI passed; browser regression being corrected |
-| 2 | Character creation, human and magical creature variants, player banners | Prototype workshop added: 5 human variants, 30 magical creature choices, banner palette/insignia/patterns, 5 specialties; 3D creature rigs and full integration pending |
+| 1 | Canvas 2D top-down action RPG field and first explorable environment | Initial playable 2D field implemented; fresh CI/browser verification pending |
+| 2 | Character creation, human and magical creature variants, player banners | Prototype workshop added: 5 human variants, 30 magical creature choices, banner palette/insignia/patterns, 5 specialties; 2D sprite sheets, creature animation sets, and full integration pending |
 | 3 | Specialties and Concordant Vanguard Corps qualification | Prototype exam flow added: practice cap 3, official cap 2, 20-question official pool, 90% threshold, hidden normal branch option; server-side validation and production integration pending |
 | 4 | Branch academies and commander relationships | Branch-specific academy onboarding gate, 10 lesson checklist, 80% graduation exam, commander style/approval prototype added; full branch-specific curriculum and commander event writing pending |
 | 5 | Starter equipment, inventory, and loadouts | Compatible starter gear and loadout selection prototype added; complete starter equipment screen and full item ownership/inventory integration pending |
 | 6 | Equipment catalog, crafting, rarity, and power progression | Procedural catalogue generator defines 120 armor, 120 weapons, and 120 tools per character type across six rarities; material-cost crafting and 10T power curve prototype added; authored item art and balance pending |
 | 7 | 60 world ranks and expanded realm progression | 60-rank tier model added (Easy 1–20, Medium 21–40, Hard 41–60); server-authoritative progression gates and paced campaign rewards pending |
-| 8 | 3D mission framework and 140–280 unique missions | 140 unique realm-prefixed mission briefings and reward odds added; one playable 3D field trial syncs to progression; full 140–280 authored, explorable missions remain pending |
-| 9 | Second and third characters | Unlock rules and companion records added (second after seven realm completions, third at rank 60); separate 3D rigs, job systems, movesets, and per-character saves pending |
+| 8 | 2D mission framework and 140–280 unique missions | 140 generated realm-prefixed briefing entries and reward odds exist; the first 2D field trial is being built; full authored, explorable missions remain pending |
+| 9 | Second and third characters | Unlock rules and companion records added (second after seven realm completions, third at rank 60); separate 2D sprite/animation sets, job systems, movesets, and per-character saves pending |
 | 10 | Interactive map and three player bases | Seven-realm atlas and one base slot per difficulty tier with material-cost upgrades added; storage, crafting production, decorations, and companion management pending |
 | 11 | Branch/seasonal backgrounds, monthly events, co-op world events | Four branch/season backdrop themes and monthly event preview added; timed asset orchestration, event shop/reward ladder, and real-time 10-player multiplayer pending |
 | 12 | Achievements, balancing, regression testing, release candidate | Planned |
 
-## Current prototype scope
-- A new menu entry opens The Verdant Frontier.
-- Third-person orbit camera and keyboard movement.
-- Walking, running, jumping, mouse look.
-- Procedural woodland clearing, path, hills, rocks, trees, pool, and stone arch.
-- Scout NPC encounter and dialogue.
-- Supply cache interaction.
-- Frontier sentinel and arcane burst combat.
-- Sentinel combat now includes a visible wind-up warning, a timed heavy strike, a cooldown, and an evade window; this is prototype AI, not final production enemy AI.
-- Basic health display, objective text, fullscreen, and local prototype progress.
-- The 3D scene uses procedural placeholder geometry; production-quality character, creature, animation, and environment assets remain future work.
+## Current 2D prototype scope
+- The active menu entry opens **2D Adventure**.
+- Canvas 2D top-down field with keyboard movement, sprinting, and touch controls.
+- Seven realm selectors with different palettes and biome-specific environmental silhouettes.
+- Scout encounter and dialogue, a supply cache, three collectible realm sigils, and a completion condition.
+- Real-time arcane burst combat, pursuing enemies, telegraphed heavy attacks, evade opportunity, and vitality HUD.
+- Responsive controls and status display.
+- Character/creature art is currently represented by simple Canvas shapes; production sprite sheets, rigs, animation state sets, and visual effects remain future work.
 
 ## Important known limitations
-- Field-trial state and first-completion records are written through the Version 2 save bridge into the existing `grandConcordanceSave` object and queued for cloud synchronization when signed in; a real signed-in cloud round-trip is still unverified.
-- The 3D avatar reads the selected character identity, creature type, banner, branch, and specialty. Equipment and progression attributes are not yet fully applied to 3D combat statistics.
-- Mission rewards, crafting, equipment ownership, and combat are not yet fully server-authoritative; the prototype does not yet include production enemy AI, multiplayer, or anti-cheat.
-- The Babylon.js runtime is loaded from a CDN, so the first 3D load requires network access.
-- The current 3D models are functional stand-ins, not final realistic assets.
-- The 60-rank progression, content catalog, and full mission library are not part of this first slice.
+- The 2D field is an initial vertical slice, not seven complete maps or a complete campaign.
+- Field state is currently client-side. Server-authoritative mission attempts, objective/combat event verification, anti-replay protection, and server-issued rewards remain required.
+- Existing account save and Version 2 progression bridges are present, but a real signed-in cross-device save round-trip remains unverified.
+- Mission rewards, crafting, equipment ownership, and combat are not yet fully server-authoritative; production enemy AI, multiplayer, and anti-cheat remain incomplete.
+- The 60-rank progression, generated content catalog, and complete mission library are not fully integrated into the 2D field.
 
 ## Release gates
 - Run existing Version 1 unit/audit and Playwright regression tests.
 - Add and run Version 2 prototype smoke tests.
-- Verify the game still loads when the 3D view is never opened.
+- Verify the active game loads the 2D field without requesting the archived 3D engine.
 - Verify save/authentication/profile flows are unaffected.
 - Review the branch diff and open a pull request.
 - Merge/deploy only after the release candidate is reviewed. Do not push this development branch to `main`.
@@ -88,7 +84,7 @@
 - Corrected the Version 2 browser test to select the character tab before editing the banner.
 - Restored the academy tab automatically if a player reloads while academy graduation is still required.
 - Removed accidental literal escaped-newline text from the document script section.
-- Added `version2.js` and `world3d.js` to the Cloudflare deployment workflow's watched asset paths and added `version2.js` to JavaScript syntax validation.
+- The earlier 3D iteration added `world3d.js` to the deployment workflow; the 2D pivot adds `world2d.js` to syntax validation and the active page.
 
 
 ## Latest development iteration — authored realm campaign foundations
@@ -96,7 +92,7 @@
 - Authored three mission briefs per realm (21 total) with named acts, narrative setup, four objectives, story revelations, and resource reward definitions.
 - Added distinct environmental palettes and realm identities, including capital, biome, landmark, threats, boss encounter identity, and military base.
 - Added four seasonal event concepts and room/facility plans for the four military branch bases.
-- Integrated a realm selector into the 3D field and made its environment palette respond to the selected realm.
+- The archived 3D iteration integrated a seven-realm palette selector; the active 2D renderer now uses seven realm palettes and distinct biome silhouettes.
 - This is authored content and a palette-driven environment foundation, not a claim that seven fully modeled realms, all missions, or production assets are complete.
 
 
@@ -106,7 +102,7 @@
 - Added three server-owned crafting recipes. Material costs are validated and deducted server-side before equipment ownership is recorded.
 - Exposed browser API bridge methods for world-state reads, authored mission reward claims and crafting.
 - Added a visible realm briefing panel that presents each realm's first authored mission, story setup and four objectives.
-- Important security limitation: mission reward claims are currently whitelisted and idempotent, but actual 3D objective/combat completion is not yet attested by a server simulation. This must be implemented before treating rewards or combat as fully server-authoritative.
+- Important security limitation: mission reward claims are currently whitelisted and idempotent, but actual mission objective/combat completion is not yet attested by a server simulation. This must be implemented before treating rewards or combat as fully server-authoritative.
 - Existing world-event room membership supports a capped group foundation, but real-time cooperative movement/combat synchronization is still a major release blocker.
 
 
@@ -120,3 +116,7 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Added a 2D browser regression path and static source checks.
 - The former `world3d.js` and related assets remain in the repository as archived reference material; they are not loaded by the active game.
 - This is a first playable foundation, not seven finished maps or a complete campaign. Production sprite art, frame-by-frame animation, realm-specific layouts, authored mission chains, boss patterns, server-verified rewards, and online co-op remain outstanding.
+
+
+## 2D environment expansion
+- Added distinct environmental silhouettes for Aetherion, Pyraxis, Tidemarch, Skyrend, Umbral, and Frostbound rather than reusing a single tree set across all realms; Verdant Reach retains its woodland vegetation. These are early procedural shapes pending production sprite art.
