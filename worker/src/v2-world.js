@@ -4,7 +4,7 @@ export const V2_WORLD_MISSIONS = Object.freeze({
   'aether-01':{realm:'aether',minRank:1,xp:80,wood:2,stone:3,essence:1},
   'aether-02':{realm:'aether',minRank:1,xp:90,wood:3,stone:2,essence:1},
   'aether-03':{realm:'aether',minRank:1,xp:120,wood:2,stone:4,essence:3},
-  'verdant-01':{realm:'verdant',minRank:6,xp:100,wood:3,stone:1,essence:2},
+  'verdant-01':{realm:'verdant',minRank:1,xp:100,wood:3,stone:1,essence:2},
   'verdant-02':{realm:'verdant',minRank:6,xp:110,wood:2,stone:2,essence:3},
   'verdant-03':{realm:'verdant',minRank:6,xp:140,wood:4,stone:2,essence:4},
   'pyra-01':{realm:'pyra',minRank:21,xp:150,wood:1,stone:4,essence:2},
