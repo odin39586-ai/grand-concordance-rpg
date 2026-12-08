@@ -176,7 +176,7 @@
     academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{}},
     progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
-    events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null},
+    events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null,seasonMissionIds:[],seasonRewardKeys:[],legacyMigrationVersion:0},
     loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
     lastUpdated:new Date().toISOString()
   });
@@ -194,7 +194,14 @@
         academy:{...defaultV2().academy,...(main.version2?.academy||{})},
         equipment:{...defaultV2().equipment,...(main.version2?.equipment||{}),selected:{...defaultV2().equipment.selected,...(main.version2?.equipment?.selected||{})},upgrades:{...(main.version2?.equipment?.upgrades||{})}},
         progression:{...defaultV2().progression,...(main.version2?.progression||{}),baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})},fieldTrial:main.version2?.progression?.fieldTrial||null},
-        events:{...defaultV2().events,...(main.version2?.events||{})}
+        events:{
+          ...defaultV2().events,
+          ...(main.version2?.events||{}),
+          seasonMissionIds:Array.isArray(main.version2?.events?.seasonMissionIds)?main.version2.events.seasonMissionIds:[],
+          seasonRewardKeys:Array.isArray(main.version2?.events?.seasonRewardKeys)?main.version2.events.seasonRewardKeys:[],
+          legacyMigrationVersion:Math.max(0,Number(main.version2?.events?.legacyMigrationVersion)||0)
+        },
+        legacyItems:Array.isArray(main.version2?.legacyItems)?main.version2.legacyItems:(Array.isArray(main.inventory)?main.inventory:[])
       };
     }catch{return defaultV2()}
   }
@@ -356,10 +363,15 @@
     const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
     const seasonal=currentBackdrop();
     const eligible=data.progression.worldRank>=15,festivalActive=now.getDate()<=7;
+    const seasonKey=now.getFullYear()+'-'+season.toLowerCase();
+    const seasonMissions=(data.events.seasonMissionIds||[]).filter(id=>id.startsWith(seasonKey+'-'));
+    const seasonRewardKey=seasonKey+'-banner-flourish';
+    const seasonRewardEarned=(data.events.seasonRewardKeys||[]).includes(seasonRewardKey);
+    const seasonalTrack='<div class="gc-v2-event"><div class="eyebrow">SEASONAL FIELD CAMPAIGN</div><h3>'+season+' · Three Field Reports</h3><p>Complete three different authored 2D field missions during this season. Each completed report advances this saved seasonal track.</p><div class="gc-v2-stats"><div><strong>'+Math.min(3,seasonMissions.length)+'/3</strong><span>Unique field reports</span></div><div><strong>'+(seasonRewardEarned?'Unlocked':'Locked')+'</strong><span>Seasonal banner flourish</span></div></div><small>'+(seasonRewardEarned?'Seasonal cosmetic recorded in your account save.':'Complete three different field missions to unlock the seasonal banner flourish.')+'</small></div>';
     const eventNames=['The Eclipse Convergence','The Verdant Awakening','The Shattered Comet','The Deepwater Omen','The Emberfall Siege','The Frostbound Hunt','The Celestial Accord','The Umbral Breach','The Waking Colossus','The Starforged Trial','The Tidal Reckoning','The Forgotten Crown'];
     const eventSeed=monthKey.split('').reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7);
     const eventName=eventNames[eventSeed%eventNames.length],eventId='concordance_m'+(now.getMonth()+1)+'-'+now.getFullYear();
-    return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3><div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Players per co-op room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. Monthly events now support authenticated room membership and live player presence.</p>'+(eligible?'<div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>Cooperative frontier event · Limited monthly appearance · Up to ten commanders</p><button class="button button-gold" id="v2-event-join" data-event-id="'+eventId+'">'+(data.events.joinedEvent===eventId?'Reconnect to co-op room':'Join live co-op event')+'</button><small id="v2-event-status">'+(data.events.joinedEvent===eventId?'You have joined this month’s event.':'Join to find a room and see other commanders in the 2D field.')+'</small><div class="gc-v2-room-status" id="v2-event-room-status">'+(activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room')+'</div></div>':'<p class="gc-v2-note">The monthly world event is hidden until you reach world rank 15.</p>')+(festivalActive?'<div class="gc-v2-event"><div class="eyebrow">LIMITED-TIME SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>Festival preview is available during the first seven days of the month. The reward track and seasonal mission chain still require production economy integration.</p></div>':'')+'</div>';
+    return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3>'+seasonalTrack<div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Players per co-op room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. Monthly events now support authenticated room membership and live player presence.</p>'+(eligible?'<div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>Cooperative frontier event · Limited monthly appearance · Up to ten commanders</p><button class="button button-gold" id="v2-event-join" data-event-id="'+eventId+'">'+(data.events.joinedEvent===eventId?'Reconnect to co-op room':'Join live co-op event')+'</button><small id="v2-event-status">'+(data.events.joinedEvent===eventId?'You have joined this month’s event.':'Join to find a room and see other commanders in the 2D field.')+'</small><div class="gc-v2-room-status" id="v2-event-room-status">'+(activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room')+'</div></div>':'<p class="gc-v2-note">The monthly world event is hidden until you reach world rank 15.</p>')+(festivalActive?'<div class="gc-v2-event"><div class="eyebrow">LIMITED-TIME SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>Festival preview is available during the first seven days of the month. The reward track and seasonal mission chain still require production economy integration.</p></div>':'')+'</div>';
   }
   function renderAchievements(){
     const checks=[
@@ -672,6 +684,24 @@
   window.gcV2LeaveWorldRoom=function(){if(activeWorldRoomSocket)activeWorldRoomSocket.close(1000,'Commander left the room');activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear()};
   window.addEventListener('beforeunload',()=>window.gcV2LeaveWorldRoom());
   window.gcV2IsAuthenticated=function(){return !!localStorage.getItem('gcSessionToken')};
+  window.gcV2RecordSeasonalMission=function(missionId){
+    const id=String(missionId||'');
+    if(!/^(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]$/.test(id))return false;
+    const now=new Date(),seasonKey=now.getFullYear()+'-'+seasonFor(now).toLowerCase();
+    const entry=seasonKey+'-'+id;
+    if(!data.events.seasonMissionIds.includes(entry)){
+      data.events.seasonMissionIds.push(entry);
+      data.events.seasonMissionIds=data.events.seasonMissionIds.slice(-40);
+    }
+    const rewardKey=seasonKey+'-banner-flourish';
+    if(data.events.seasonMissionIds.filter(x=>x.startsWith(seasonKey+'-')).length>=3&&!data.events.seasonRewardKeys.includes(rewardKey)){
+      data.events.seasonRewardKeys.push(rewardKey);
+      data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
+      data.events.seasonalBannerFlourishes.push({season:seasonKey,name:seasonKey.split('-')[1]+' Banner Flourish',unlockedAt:new Date().toISOString()});
+    }
+    persist();
+    return true;
+  };
   window.gcV2StartAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/start',{missionId:String(missionId||'')})};
   window.gcV2AdvanceAuthoredMission=async function(attemptId,event){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||'')})};
   window.gcV2CompleteAuthoredMission=async function(missionId,attemptId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||''),attemptId:String(attemptId||'')})};
