@@ -34,6 +34,11 @@
   const HUMAN=['Hybrid','Mage','Knight','Ranger','Scholar'];
   const CREATURES=['Aetherwing Dragon','Ember Dragon','Frost Dragon','Verdant Dragon','Storm Dragon','Celestial Phoenix','Moon Phoenix','Griffin','Hippogriff','Kitsune','Celestial Fox','Shadow Wolf','Dire Wolf','Moon Stag','Crystal Elk','Thunder Roc','Basilisk','Wyvern','Drake','Serpent Wyrm','Leviathan','Siren','Naga','Faerie','Dryad','Golem','Stoneborn Giant','Unicorn','Pegasus','Manticore'];
   const SPECIALTIES=[
+    ['Elemental Magic','Enhances elemental ability damage and control.'],
+    ['Weapon Mastery','Improves weapon handling and close-combat effectiveness.'],
+    ['Defensive Arts','Improves armour efficiency and damage reduction.'],
+    ['Healing Arts','Improves healing and recovery between encounters.'],
+    ['Scouting & Tactics','Improves reconnaissance and tactical decision-making.'],
     ['Tactician','Improves tactical choices and squad coordination.'],
     ['Scout','Improves exploration, hidden-route discovery, and scouting rewards.'],
     ['Gatherer','Improves resource yields and gathering efficiency.'],
