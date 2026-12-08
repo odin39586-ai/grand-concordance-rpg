@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from '../worker/src/v2-exams.js';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync('index.html', 'utf8');
@@ -43,6 +44,15 @@ assert.ok(worker.includes('answer_key_json') && worker.includes('V2_EXAM_BANK'),
 assert.equal(v2.includes('EXAM_QUESTIONS='), false, 'Client source must not contain the exam answer bank');
 assert.ok(examBank.includes('V2_EXAM_BANK') && examBank.includes('correct:'), 'Server exam question bank is missing');
 assert.ok(examBank.includes('V2_ACADEMY_BANKS') && worker.includes('V2_ACADEMY_BANKS[String(body.branch'), 'Branch-specific academy exam banks are missing');
+assert.equal(V2_EXAM_BANK.length, 20, 'The official Corps exam must contain 20 questions');
+for (const [branch, bank] of Object.entries(V2_ACADEMY_BANKS)) {
+  assert.equal(bank.length, 10, branch + ' academy must contain 10 questions');
+  assert.equal(new Set(bank.map(question => question.id)).size, 10, branch + ' academy question IDs must be unique');
+  for (const question of bank) {
+    assert.equal(question.a.length, 3, question.id + ' must provide three answer choices');
+    assert.ok(Number.isInteger(question.correct) && question.correct >= 0 && question.correct < question.a.length, question.id + ' has an invalid answer key');
+  }
+}
 for (const branch of ['Terrafort Legion','Naval Defence','Aerial Defence','Concordant Vanguard Corps']) assert.ok(examBank.includes('"'+branch+'"'), 'Missing academy exam bank for '+branch);
 assert.ok(v2.includes('ACADEMY_CURRICULA') && v2.includes('Teaching style:'), 'Branch-specific academy curriculum and teaching style are missing');
 assert.ok(v2.includes('iconSeed:index+1') && v2.includes('gc-v2-gear-icon'), 'Unique generated equipment icons and item detail cards are missing');
