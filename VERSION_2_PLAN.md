@@ -17,8 +17,8 @@
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Repository, account, save, and deployment audit; isolate development branch | In progress / initial audit recorded |
-| 1 | Babylon.js third-person prototype and first explorable environment | Prototype slice started |
+| 0 | Repository, account, save, and deployment audit; isolate development branch | Repository audit and isolated branch complete; deeper account/save compatibility testing remains open |
+| 1 | Babylon.js third-person prototype and first explorable environment | First playable slice implemented; static CI passed; browser CI pending |
 | 2 | Character creation, human and magical creature variants, player banners | Planned |
 | 3 | Specialties and Concordant Vanguard Corps qualification | Planned |
 | 4 | Branch academies and commander relationships | Planned |
@@ -57,3 +57,9 @@
 - Verify save/authentication/profile flows are unaffected.
 - Review the branch diff and open a pull request.
 - Merge/deploy only after the release candidate is reviewed. Do not push this development branch to `main`.
+
+
+## Initial verification record
+- GitHub Actions static-audit job passed on the first Version 2 prototype commit: JavaScript syntax checks and both Version 1 and Version 2 static audit tests completed successfully.
+- Browser regression job was still installing Chromium at the time of this update; its final result is not yet confirmed.
+- The development branch is 11 commits ahead of `main`, with no commits behind it. Production `main` remains unchanged.
