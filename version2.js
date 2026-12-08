@@ -782,6 +782,7 @@
     try{const now=new Date(),seasonKey=now.getFullYear()+'-'+seasonFor(now).toLowerCase();const status=await v2Request('/api/v2/world/season',{missionId:attempt.missionId,seasonKey});applyServerSeasonStatus(status);persist()}catch(error){console.warn('Recovered mission reward; seasonal status will synchronize later:',error.message)}
     return {...result,recovered:true,recoveredMissionId:attempt.missionId};
   };
+  if(localStorage.getItem('gcSessionToken'))window.gcV2RecoverPendingMissionReward().then(()=>{pendingRewardRecoveryChecked=true}).catch(error=>console.warn('Pending mission reward recovery will retry after account synchronization:',error.message));
   window.gcV2CraftAuthoredItem=async function(recipeId){return await v2Request('/api/v2/world/craft',{recipeId:String(recipeId||'')})};
   window.gcV2GetPlayerVisual=function(){
     return {
