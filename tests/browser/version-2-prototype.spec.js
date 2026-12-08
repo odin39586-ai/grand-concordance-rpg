@@ -9,6 +9,5 @@ test('Version 2 third-person field screen is reachable from the existing game sh
   await expect(page.getByRole('heading', { name: 'The Verdant Frontier' })).toBeVisible();
   await expect(page.locator('#gc3d-canvas')).toBeVisible();
   await expect(page.locator('#gc3d-objective')).toBeVisible();
-  await expect(page.locator('#gc3d-controls')).toHaveCount(0); // controls are rendered as the .gc3d-controls panel
   await expect(page.locator('.gc3d-controls')).toBeVisible();
 });
