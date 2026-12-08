@@ -202,3 +202,14 @@ test('co-op client sends one target strike per attack to match the server cooldo
   assert.match(field, /coopStrikeSent=true/);
   assert.match(room, /lastEnemyStrikeAt \|\| 0\) < 420/);
 });
+
+
+test('new co-op members are blocked from joining after a shared mission has advanced', async () => {
+  const room = await read('worker/src/world-room.js');
+  const progression = await read('version2.js');
+  const field = await read('world2d.js');
+  assert.match(room, /world\.mission\.stage\) > 0 && !world\.mission\.participants\?\.includes\(playerId\)/);
+  assert.match(progression, /window\.gcV2Restart2DFieldMission\?\.\(\)/);
+  assert.match(progression, /type:'mission_start',missionId:String\(fieldStatus\.missionId\)/);
+  assert.match(field, /gcV2Restart2DFieldMission=\(\)=>\{reset\(\)/);
+});
