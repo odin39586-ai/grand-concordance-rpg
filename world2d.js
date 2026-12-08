@@ -400,7 +400,7 @@
     let coopStrikeSent=false;
     state.enemies.forEach(e=>{
       if(roomSocket?.readyState===1&&coopStrikeSent)return;
-      if(e.hp<=0||(e.boss&&(state.missionStep<2||(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<2))))return;
+      if(e.hp<=0||(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<2)||(e.boss&&state.missionStep<2))return;
       const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
       if(roomSocket?.readyState===1&&Math.hypot(dx/state.width,dy/state.height)>(e.boss ? 0.07 : 0.075))return;
       const facing=(dx*p.faceX+dy*p.faceY)/(d||1);
