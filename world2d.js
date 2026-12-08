@@ -122,7 +122,9 @@
     const mechanic=missionMechanic(),realmIndex=Math.max(0,worlds.findIndex(r=>r.id===state.realm));
     const sequence=[realmIndex%3,(realmIndex+1)%3,(realmIndex+2)%3];
     state.sigils=layout.sigils.map(([x,y],i)=>({x:state.width*x,y:state.height*y,found:false,order:sequence.indexOf(i)+1}));
-    state.beacons=mechanic.id==='beacon-relay'?[{x:state.width*.28,y:state.height*.32,active:false,label:'North relay'},{x:state.width*.72,y:state.height*.58,active:false,label:'South relay'}]:[];
+    const relayPlans=[[[.28,.32],[.72,.58]],[[.2,.42],[.8,.66]],[[.35,.24],[.65,.68]],[[.22,.6],[.78,.34]],[[.32,.18],[.68,.72]],[[.18,.32],[.82,.62]],[[.38,.46],[.62,.24]]];
+    const relayPoints=relayPlans[realmIndex]||relayPlans[0];
+    state.beacons=mechanic.id==='beacon-relay'?relayPoints.map(([x,y],i)=>({x:state.width*x,y:state.height*y,active:false,label:i?'South relay':'North relay'})):[ ];
     const bossStats=realmBossStats();
     state.enemies=state.missionId.endsWith('-03')
       ? [{id:state.missionId+'-guardian',x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:bossStats.hp,maxHp:bossStats.hp,r:27,wind:0,cool:bossStats.cooldown,flash:0,boss:true,enraged:false}]
