@@ -4,7 +4,8 @@ This checklist records what has actually been implemented and what still require
 
 ## Repository and protection
 - [x] Confirmed the GitHub repository and current `main` branch.
-- [x] Created isolated branch `version-2-development` from current `main`.
+- [x] Preserved the original isolated branch `version-2-development`.
+- [x] Created clean integration branch `version-2-integration-dec-2026` directly from current `main`.
 - [x] Kept production `main` unchanged.
 - [x] Recorded the existing Worker deployment workflow; it deploys on `main`, not this branch.
 - [x] Existing Version 1 static audit test passed in the Version 2 GitHub Actions static-audit job.
@@ -23,11 +24,14 @@ This checklist records what has actually been implemented and what still require
 - [x] Added health/objective HUD and local prototype progress.
 - [x] Added fullscreen, reset, and engine-load error handling.
 - [x] JavaScript syntax checks and static prototype audit passed in GitHub Actions.
-- [x] Complete Playwright browser regression job after the academy-gate test updates (all 8 browser tests passed).
+- [x] Complete Playwright browser regression job after academy-gate and equipment fixes (10/10 tests passed on the Version 2 development branch).
+- [x] PR #17 Version 2 Playwright workflow passed 10/10 tests on the clean integration branch.
+- [x] PR #17 Version 1 regression workflow passed 10/10 tests on the clean integration branch.
 - [x] Automated Chromium smoke test confirms the 3D engine initializes, the canvas and HUD render, and the loading/error states clear.
 - [ ] Manually verify pointer-lock behavior, movement, interactions, performance, and resize on desktop and mobile browsers.
 - [ ] Replace primitive placeholder geometry with production-quality models, rigs, animation, materials, and sound.
-- [ ] Connect prototype character and progress to the authenticated game save safely.
+- [x] Added a save bridge for field-trial state and first-completion records into the existing `grandConcordanceSave` object.
+- [ ] Verify a real signed-in account can cloud-save and restore Version 2 character and field-trial progress across sessions/devices.
 
 ## Full roadmap
 ### Prototype scaffolding now present (not full release completion)
@@ -51,15 +55,19 @@ This checklist records what has actually been implemented and what still require
 - [ ] Full achievement balancing, anti-cheat/security review, cross-device save testing, and regression testing.
 - [ ] Pull request review, production migration/rollback plan, and authorized release deployment.
 
-## Latest verification (2026-12-07)
-- [x] GitHub Actions static-audit job passed, including Version 1 and Version 2 static checks and JavaScript syntax validation.
-- [x] GitHub Actions Chromium browser job passed: 8 tests passed, including the mandatory academy onboarding flow and the 3D prototype smoke test.
-- [ ] Full feature, security, cloud-save migration, and release gates remain open.
+## Latest verification (2026-12-08)
+- [x] PR #17 static audit passed, including Version 1 and Version 2 static checks, JavaScript syntax validation, and Wrangler Worker dry-run build.
+- [x] PR #17 Version 2 Chromium browser suite passed: 10/10 tests.
+- [x] PR #17 Version 1 regression browser suite passed: 10/10 tests.
+- [x] Equipment rendering fallback fixed and verified by the browser suite.
+- [x] Current-main string-led branch music and account-reset audio behavior preserved in the integration branch.
+- [ ] Full feature, security, real-account cloud-save migration, manual device/performance, and release gates remain open.
 
 ## Production release
 - [ ] Pull request reviewed.
-- [x] Version 1 browser regression tests pass within the combined Playwright suite.
-- [x] Version 2 browser smoke test passes within the combined Playwright suite.
+- [x] Version 1 browser regression suite passes on PR #17 (10/10).
+- [x] Version 2 browser regression suite passes on PR #17 (10/10).
+- [x] Worker dry-run build passes on PR #17.
 - [ ] Cloud save migration and rollback plan verified.
 - [ ] Production Worker and static assets deployed and health-checked.
 - [ ] Final game advertisement and live URL verified.
