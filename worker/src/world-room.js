@@ -161,7 +161,7 @@ export class WorldRoom {
       const index = Number(message.relayIndex);
       const targets = mission.targets || this.missionTargets(mission.id);
       if (!mission.id?.endsWith("-02") || mission.stage !== 1 || !Number.isInteger(index) || index < 0 || index > 1) return;
-      if (Math.hypot(player.x-targets.relays[index][0],player.y-targets.relays[index][1]) > .05) return;
+      if (Math.hypot(player.x-targets.relays[index][0],player.y-targets.relays[index][1]) > .09) return;
       if (!Array.isArray(mission.relays)) mission.relays = [false,false];
       if (!mission.relays[index]) {
         mission.relays[index] = true;
@@ -180,8 +180,8 @@ export class WorldRoom {
       if (!mission.id || mission.completed) return;
       let accepted = false;
       const targets = mission.targets || this.missionTargets(mission.id);
-      const near = (point, radius=.045) => !!point && Math.hypot(player.x-point[0],player.y-point[1]) <= radius;
-      if (mission.stage === 0 && event === "contact" && near(targets.scout,.05)) { mission.stage = 1; accepted = true; }
+      const near = (point, radius=.07) => !!point && Math.hypot(player.x-point[0],player.y-point[1]) <= radius;
+      if (mission.stage === 0 && event === "contact" && near(targets.scout,.09)) { mission.stage = 1; accepted = true; }
       else if (mission.stage === 1 && event === "collect" && mission.collectCount < 3) {
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[mission.id.split("-")[0]] ?? 0;
         const expectedSigil = [realmIndex%3,(realmIndex+1)%3,(realmIndex+2)%3][mission.collectCount];
@@ -191,7 +191,7 @@ export class WorldRoom {
           accepted = true;
         }
       } else if (mission.stage === 2 && event === "defeat" && (mission.id.endsWith("-03") ? !!world.boss?.defeated : world.enemies.length > 0 && world.enemies.every(enemy=>enemy.defeated))) { mission.stage = 3; accepted = true; }
-      else if (mission.stage === 3 && event === "cache" && near(targets.cache,.055)) { mission.stage = 4; accepted = true; }
+      else if (mission.stage === 3 && event === "cache" && near(targets.cache,.09)) { mission.stage = 4; accepted = true; }
       else if (mission.stage === 4 && event === "report" && near(targets.scout,.05)) { mission.stage = 5; mission.completed = true; accepted = true; }
       if (!accepted) return;
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
