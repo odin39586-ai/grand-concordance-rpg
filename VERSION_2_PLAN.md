@@ -140,3 +140,11 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Added passive outpost benefits to player max vitality, ability damage, damage mitigation, and recovery.
 - Corrected the Version 2 atlas realm labels to match the seven realm names in the authored world registry.
 - Base selection and facility progression are still stored in the existing local account-save layer; server-owned base claims, material transactions, and anti-tamper validation remain release blockers.
+
+
+## Server-backed progression and outposts — 2026-12-08
+- Added authenticated server mission start and objective-step endpoints. Attempts are persisted in D1; the server enforces ordered stages, three collection events, minimum time between stages, and requires a completed attempt before issuing the fixed mission reward.
+- Added a unique server-owned base charter per difficulty tier, rank-gated realm placement, and atomic server material deductions for level upgrades (levels 1–5).
+- Added a server-owned equipment crafting panel for three fixed recipes. Crafting checks server resources and records owned equipment in D1.
+- Added a server state sync for bases, materials and owned equipment; base facilities feed passive player vitality, damage, mitigation and recovery bonuses.
+- Security limitation: mission step names and client-originated event claims are still supplied by the browser. The server currently validates order and timing, but does not simulate player position, combat, enemy health, or objective completion. Full authoritative simulation and anti-cheat are still required.
