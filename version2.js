@@ -393,7 +393,7 @@
       persist();
     }
   };
-  window.addEventListener('gc-v2-save-loaded',e=>{if(e.detail){data={...data,...e.detail};render()}});
+  window.addEventListener('gc-v2-save-loaded',()=>{data=load();ensureStarterGear();render()});
   window.gcV2ModuleLoaded=true;
   addView();
   try{ensureStarterGear();persist()}catch(error){console.error('Version 2 progression save initialization failed:',error)}
