@@ -32,7 +32,7 @@ This checklist records what has actually been implemented and what still require
 - [x] JavaScript syntax checks and static prototype audit passed in GitHub Actions.
 - [x] Complete Playwright browser regression job after academy-gate and equipment fixes (10/10 tests passed on the Version 2 development branch).
 - [x] PR #17 Version 2 Playwright workflow passed 10/10 tests on the clean integration branch.
-- [x] PR #17 Version 1 regression workflow passed 10/10 tests on the clean integration branch.
+- [x] Earlier PR #17 Version 1 regression workflow passed 10/10 tests on the clean integration branch.
 - [x] Automated Chromium smoke test confirms the 3D engine initializes, the canvas and HUD render, and the loading/error states clear.
 - [ ] Manually verify pointer-lock behavior, movement, interactions, performance, and resize on desktop and mobile browsers.
 - [ ] Replace primitive placeholder geometry with production-quality models, rigs, animation, materials, and sound.
@@ -88,9 +88,9 @@ This checklist records what has actually been implemented and what still require
 - [ ] Pull request review, production migration/rollback plan, and authorized release deployment.
 
 ## Latest verification (2026-12-08)
-- [x] PR #17 static audit passed, including Version 1 and Version 2 static checks, JavaScript syntax validation, and Wrangler Worker dry-run build.
-- [x] PR #17 Version 2 Chromium browser suite passed: 10/10 tests.
-- [x] PR #17 Version 1 regression browser suite passed: 10/10 tests.
+- [ ] Latest available PR #17 static audit did not pass: it exposed a stale undefined variable in the audit test. The reference has been corrected on the 2D branch; a fresh CI run is still required to verify the correction.
+- [x] Earlier PR #17 Version 2 Chromium browser suite passed: 10/10 tests (this does not validate the new 2D runtime).
+- [x] Earlier PR #17 Version 1 regression browser suite passed: 10/10 tests.
 - [x] Equipment rendering fallback fixed and verified by the browser suite.
 - [x] Current-main string-led branch music and account-reset audio behavior preserved in the integration branch.
 - [ ] Full feature, security, real-account cloud-save migration, manual device/performance, and release gates remain open.
@@ -109,3 +109,10 @@ This checklist records what has actually been implemented and what still require
 - Active game direction is now 2D top-down action RPG, per the user's decision on 2026-12-08.
 - The 3D prototype is not the active gameplay target and must not be presented as the current Version 2 direction.
 - The first 2D canvas field is a playable foundation only; all production-art, seven-map, complete mission, server-authority, multiplayer, and final release gates remain open.
+
+
+## 2D branch verification status
+- [ ] Fresh GitHub Actions static audit and Worker dry-run for `version-2-2d-development`.
+- [ ] Fresh Playwright run against the 2D adventure screen, realm switching, and existing account/academy/equipment flows.
+- [ ] Manual keyboard and touch-control playtest across desktop and mobile sizes.
+- [ ] Confirm no 3D engine is requested by the active game page and all existing Version 1 flows remain intact.
