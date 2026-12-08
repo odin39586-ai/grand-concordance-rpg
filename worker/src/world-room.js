@@ -12,6 +12,7 @@ export class WorldRoom {
     const username = request.headers.get("X-Player-Name") || "Commander";
     if (!playerId) return new Response("Unauthorized.", { status: 401 });
     const sockets = this.state.getWebSockets();
+    const world = await this.getWorldState();
     if (sockets.length >= 10) return new Response("This co-op room is full.", { status: 409 });
     if (sockets.some(socket => socket.deserializeAttachment()?.playerId === playerId)) {
       return new Response("This commander is already connected to the room.", { status: 409 });
@@ -31,9 +32,18 @@ export class WorldRoom {
       lastMessageAt: 0
     };
     server.serializeAttachment(player);
-    server.send(JSON.stringify({ type: "welcome", player, players: this.getPlayers().filter(item => item.playerId !== playerId) }));
+    server.send(JSON.stringify({ type: "welcome", player, players: this.getPlayers().filter(item => item.playerId !== playerId), world }));
     this.broadcast({ type: "player_joined", player }, server);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async getWorldState() {
+    let world = await this.state.storage.get("shared-world");
+    if (!world || typeof world !== "object") {
+      world = { version: 1, boss: { id: "realm-guardian", x: 0.66, y: 0.49, hp: 190, maxHp: 190, enraged: false, defeated: false }, updatedAt: Date.now() };
+      await this.state.storage.put("shared-world", world);
+    }
+    return world;
   }
 
   getPlayers() {
@@ -55,7 +65,7 @@ export class WorldRoom {
     }
   }
 
-  webSocketMessage(socket, rawMessage) {
+  async webSocketMessage(socket, rawMessage) {
     if (typeof rawMessage !== "string" || rawMessage.length > 2048) return;
     let message;
     try { message = JSON.parse(rawMessage); } catch { return; }
@@ -75,6 +85,26 @@ export class WorldRoom {
       socket.serializeAttachment(player);
       const { lastMessageAt, ...publicPlayer } = player;
       this.broadcast({ type: "player_state", player: publicPlayer }, socket);
+      return;
+    }
+
+    if (message.type === "boss_strike") {
+      if (now - Number(player.lastBossStrikeAt || 0) < 500) return;
+      const world = await this.getWorldState();
+      const boss = world.boss;
+      if (boss.defeated) return;
+      const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
+      if (distance > 0.19) return;
+      const branchDamage = { terrafort: 30, naval: 23, aerial: 21, vanguard: 26 };
+      const damage = branchDamage[player.branch] || 20;
+      boss.hp = Math.max(0, boss.hp - damage);
+      boss.enraged = boss.hp > 0 && boss.hp <= boss.maxHp * 0.5;
+      boss.defeated = boss.hp === 0;
+      world.updatedAt = now;
+      player.lastBossStrikeAt = now;
+      socket.serializeAttachment(player);
+      await this.state.storage.put("shared-world", world);
+      this.broadcast({ type: "shared_world_state", world, by: player.playerId, damage });
       return;
     }
 
