@@ -232,3 +232,9 @@ test('all twenty-one missions have authored field challenge identities and tacti
     assert.match(field, new RegExp("'" + id + "':\\['[^']+','[^']+'\\]"));
   }
 });
+
+
+test('realm relay challenges display realm-authored beacon names', async () => {
+  const field = await read('world2d.js');
+  for (const name of ['Crownwatch Beacon','Watchtower Lens','Forge Signal','Harbour Ward','Thunderstep Beacon','Lantern Signal','North Watchfire']) assert.ok(field.includes(name));
+});
