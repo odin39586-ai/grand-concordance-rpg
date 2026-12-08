@@ -222,3 +222,13 @@ test('co-op reconnect preserves in-progress local mission state and does not ret
   assert.match(progression, /!reconnecting\|\|Number\(fieldStatus\.missionStep\|\|0\)===0/);
   assert.match(progression, /if\(!reconnecting&&\(Number\(fieldStatus\.missionStep\|\|0\)>0\|\|fieldStatus\.complete\)\)/);
 });
+
+
+test('all twenty-one missions have authored field challenge identities and tactical clues', async () => {
+  const field = await read('world2d.js');
+  const realms = ['aether','verdant','pyra','tide','sky','umbra','frost'];
+  for (const realm of realms) for (let mission = 1; mission <= 3; mission++) {
+    const id = realm + '-0' + mission;
+    assert.match(field, new RegExp("'" + id + "':\\['[^']+','[^']+'\\]"));
+  }
+});
