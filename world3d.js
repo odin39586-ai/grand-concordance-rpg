@@ -4,6 +4,10 @@
   const $ = id => document.getElementById(id);
   const progressKey = 'gc3dPrototypeProgress';
   const activeRealm = () => window.GC_V2_WORLDS?.getRealm($('gc3d-realm-select')?.value || 'verdant') || null;
+  const updateRealmBrief = () => {
+    const realm=activeRealm(),mission=realm?.missions?.[0],brief=$('gc3d-world-brief');
+    if(brief&&realm&&mission)brief.textContent=realm.name+' · '+realm.biome+'\\n'+realm.tone+'\\n\\n'+mission.act+' — '+mission.title+'\\n'+mission.brief+'\\n\\nFIELD OBJECTIVES\\n'+mission.objectives.map((item,index)=>(index+1)+'. '+item).join('\\n');
+  };
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
   let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
   let initialized = false, running = false, lastDamage = 0, lastHeal = 0, abilityReadyAt = 0, enemyAttackReadyAt = 0, enemyWindupUntil = 0, jumpVelocity = 0, grounded = true;
@@ -404,8 +408,7 @@
     $('gc3d-completion-close').addEventListener('click',()=>{completionEl.hidden=true});
     $('gc3d-reset').addEventListener('click',()=>resetField());
     $('gc3d-realm-select')?.addEventListener('change',()=>{
-      const realm=activeRealm(),brief=$('gc3d-world-brief');
-      if(brief)brief.textContent=realm?realm.name+' · '+realm.biome+'. '+realm.tone+' First operation: '+realm.missions[0].title+'. '+realm.missions[0].brief:'';
+      const realm=activeRealm();updateRealmBrief();
       if(initialized){
         resetField();scene?.dispose();buildScene();
         updateHud();say('Field environment changed to '+(realm?.name||'the selected realm')+'. Your patrol has been redeployed.');
@@ -428,7 +431,7 @@
     loadingEl.hidden=false;errorEl.hidden=true;
     if(!window.BABYLON){loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The Babylon.js library did not load. Check your internet connection and refresh the game.';return;}
     try{
-      const realm=activeRealm(),brief=$('gc3d-world-brief');if(brief&&realm)brief.textContent=realm.name+' · '+realm.biome+'. '+realm.tone+' First operation: '+realm.missions[0].title+'. '+realm.missions[0].brief;
+      const realm=activeRealm();updateRealmBrief();
       const saved=readProgress();chestOpened=!!saved.chestOpened;enemyDefeated=!!saved.enemyDefeated;npcMet=!!saved.npcMet;playerHealth=Number.isFinite(saved.playerHealth)?saved.playerHealth:100;
       if(!window.gcV2GetFieldProgress?.())saveProgress();
       engine=new BABYLON.Engine($('gc3d-canvas'),true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
