@@ -390,6 +390,7 @@
           }
           persist();
           const updatedArea=$(areaId);
+          if(!updatedArea)return;
           const label=type==='practice'?'Practice passing score: 70%.':type==='official'?'Official passing score: 90%.':'Academy passing score: 80%.';
           updatedArea.innerHTML='<div class="gc-v2-result"><strong>'+percent+'%</strong><h4>'+(passed?'Assessment passed':'Assessment not passed')+'</h4><p>'+Number(result.correct||0)+' of '+Number(result.total||items.length)+' correct. '+label+'</p>'+(review.length?'<details><summary>Review incorrect answers</summary>'+review.map(q=>'<p><strong>'+esc(q.question)+'</strong><br>Correct answer: '+esc(q.answers[q.correctIndex])+'<br>'+esc(q.explanation)+'</p>').join('')+'</details>':'')+'</div>';
           if(type==='academy'&&passed){
