@@ -12,6 +12,7 @@
   const readProgress = () => { try { return JSON.parse(localStorage.getItem(progressKey) || '{}'); } catch { return {}; } };
   const saveProgress = () => {
     try { localStorage.setItem(progressKey, JSON.stringify({ chestOpened, enemyDefeated, npcMet, playerHealth })); } catch {}
+    if(npcMet&&chestOpened&&enemyDefeated&&typeof window.gcV2CompleteFieldMission==='function')window.gcV2CompleteFieldMission();
   };
   const showDialogue = (title, message) => {
     $('gc3d-dialogue-title').textContent = title;
