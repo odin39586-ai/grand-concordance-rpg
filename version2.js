@@ -337,7 +337,7 @@
     if(type==='practice'&&data.corps.practiceAttempts>=3)return;
     if(type==='official'&&(!data.corps.practicePassed||data.corps.officialAttempts>=2||data.corps.officialPassed||data.corps.lockedOut))return;
     if(type==='academy'&&(data.academy.completed.length<10||data.academy.graduated))return;
-    const items=questionSet(EXAM_QUESTIONS,type==='official'?20:10);lastQuestions=items;
+    const items=questionSet(EXAM_QUESTIONS,type==='official'?20:10);lastQuestions=items;if(window.__GC_V2_TEST_MODE__)window.gcV2TestAnswers=()=>items.map(q=>q.c);
     const areaId=type==='academy'?'v2-academy-exam-area':'v2-exam-area';
     const area=$(areaId);
     area.innerHTML='<h4>'+(type==='academy'?'Academy graduation examination':type==='official'?'Vanguard Corps official examination':'Vanguard Corps practice examination')+'</h4>'+makeExamMarkup(items,type);
