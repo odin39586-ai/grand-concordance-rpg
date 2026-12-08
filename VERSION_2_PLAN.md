@@ -97,3 +97,13 @@
 - Added four seasonal event concepts and room/facility plans for the four military branch bases.
 - Integrated a realm selector into the 3D field and made its environment palette respond to the selected realm.
 - This is authored content and a palette-driven environment foundation, not a claim that seven fully modeled realms, all missions, or production assets are complete.
+
+
+## Server-side progression and realm briefing iteration
+- Added an authenticated world-state endpoint backed by dedicated D1 tables for XP, completion count, resources, mission claims and owned equipment.
+- Added a server-owned allowlist of 21 realm missions with rank restrictions and fixed reward amounts. Reward claims are recorded once per account; duplicate claims are rejected.
+- Added three server-owned crafting recipes. Material costs are validated and deducted server-side before equipment ownership is recorded.
+- Exposed browser API bridge methods for world-state reads, authored mission reward claims and crafting.
+- Added a visible realm briefing panel that presents each realm's first authored mission, story setup and four objectives.
+- Important security limitation: mission reward claims are currently whitelisted and idempotent, but actual 3D objective/combat completion is not yet attested by a server simulation. This must be implemented before treating rewards or combat as fully server-authoritative.
+- Existing world-event room membership supports a capped group foundation, but real-time cooperative movement/combat synchronization is still a major release blocker.
