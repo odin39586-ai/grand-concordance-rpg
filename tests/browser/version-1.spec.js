@@ -308,7 +308,9 @@ test('branch academy applies commander-specific feedback and restores approval a
   for (let i = 0; i < wrongAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="1"]').check();
   await page.locator('#v2-academy-exam-area form button[type="submit"]').click();
   await expect(page.locator('#v2-academy-exam-area .gc-v2-result')).toContainText('Assessment not passed');
-  await expect(page.locator('#v2-academy-exam-area .gc-v2-note')).toContainText('stronger plan');
+  const style = await page.evaluate(() => state.version2.academy.commanderStyle);
+  const feedback = {Friendly:'extra coaching',Balanced:'stronger plan',Strict:'disciplined revision',Demanding:'exceptional preparation'};
+  await expect(page.locator('#v2-academy-exam-area .gc-v2-note')).toContainText(feedback[style]);
   await expect(page.locator('.gc-v2-approval')).toContainText('90%');
 
   await page.locator('#v2-academy-exam').click();
