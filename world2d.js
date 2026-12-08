@@ -67,6 +67,7 @@
     state.scout={x:state.width*.2,y:state.height*.3-100,spoken:false};
     state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
     state.message='Mission briefing: '+activeMission().brief;
+    startServerMission(true);
     state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
     $('gc2d-completion').hidden=true;updateHud();
   }
@@ -258,7 +259,7 @@
       for(let i=0;i<9;i++)state.particles.push({x:e.x,y:e.y,life:.5,r:2+Math.random()*4,color:branchColors()[1]});
       if(e.boss&&e.hp<=e.maxHp*.5&&!e.enraged){e.enraged=true;state.message=(activeRealm().boss||'The guardian')+' enters its second phase!';}
     });
-    if(state.missionStep===2&&state.enemies.every(e=>e.hp<=0))state.missionStep=3;
+    markEnemiesDefeated();
     state.message=skill.label+' unleashed.';
     updateHud();
   }
@@ -267,7 +268,7 @@
     const p=state.player;
     const reach=58+Number((window.gcV2GetSpecialtyEffects?.()||{}).interactionRange||0)*3;
     if(distance(p,state.scout)<reach){
-      if(state.missionStep===0){state.missionStep=1;state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
+      if(state.missionStep===0){state.missionStep=1;queueServerObjective('contact');state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
       else if(state.missionStep===4){completeMission();}
       state.dialogue=true;$('gc2d-dialogue-title').textContent='Scout Elowen';
       $('gc2d-dialogue-text').textContent=state.missionStep===0?'The field contact has shared the mission briefing. Begin your assignment and return when the objective is complete.':state.missionStep===4?'The assignment is complete. I will send your report to the military command.':'The mission is underway. Your journal records the current objective; return here when the field is secure.';
@@ -275,12 +276,12 @@
     }
     if(distance(p,state.chest)<reach&&!state.chest.opened){
       if(state.missionStep<3){state.message='The supply cache is secured for now. Complete the current mission objective first.';updateHud();return;}
-      state.chest.opened=true;state.player.hp=Math.min(100,state.player.hp+25);state.missionStep=4;state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
+      state.chest.opened=true;state.player.hp=Math.min(state.player.maxHp,state.player.hp+25);state.missionStep=4;queueServerObjective('cache');state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
     }
     const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<Math.max(32,reach-20));
     if(sigil){
       if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
-      sigil.found=true;
+      sigil.found=true;queueServerObjective('collect');
       if(state.sigils.every(s=>s.found)){state.missionStep=2;state.message=activeMission().objectives?.[2]||'Secure the area.';}
       else state.message='Mission trace recovered ('+state.sigils.filter(x=>x.found).length+'/3).';
       updateHud();return;
@@ -325,11 +326,43 @@
     }
     state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
     if(p.hp<=0){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
-    if(state.missionStep===2&&state.enemies.every(e=>e.hp<=0)){state.missionStep=3;state.message=activeMission().objectives?.[3]||'Open the field cache.';updateHud();}
+    markEnemiesDefeated();
+  }
+  function startServerMission(force=false){
+    if(!window.gcV2IsAuthenticated?.()||!window.gcV2StartAuthoredMission)return null;
+    if(!force&&(state.serverAttemptId||state.serverStartPromise))return state.serverStartPromise;
+    state.serverAttemptId=null;state.serverSyncError='';state.serverQueue=Promise.resolve();
+    state.serverStartPromise=window.gcV2StartAuthoredMission(activeMission().id).then(payload=>{
+      state.serverAttemptId=payload?.attempt?.id||null;
+      return state.serverAttemptId;
+    }).catch(error=>{state.serverSyncError=error.message||'Mission start failed';return null});
+    return state.serverStartPromise;
+  }
+  function queueServerObjective(event){
+    if(!state.serverStartPromise)startServerMission();
+    if(!state.serverStartPromise)return Promise.resolve(null);
+    state.serverQueue=state.serverQueue.then(async()=>{
+      const attemptId=await state.serverStartPromise;
+      if(!attemptId)return null;
+      return await window.gcV2AdvanceAuthoredMission(attemptId,event);
+    }).catch(error=>{state.serverSyncError=error.message||'Objective sync failed';return null});
+    return state.serverQueue;
+  }
+  function markEnemiesDefeated(){
+    if(state.missionStep===2&&state.enemies.every(e=>e.hp<=0)){
+      state.missionStep=3;queueServerObjective('defeat');
+      state.message=activeMission().objectives?.[3]||'Open the field cache.';updateHud();
+    }
   }
   function completeMission(){
     if(state.complete)return;
     state.complete=true;
+    if(state.serverStartPromise){
+      queueServerObjective('report').then(async()=>{
+        if(!state.serverAttemptId)throw new Error(state.serverSyncError||'No active server mission attempt.');
+        return await window.gcV2CompleteAuthoredMission(activeMission().id,state.serverAttemptId);
+      }).then(result=>{state.message='Mission rewards recorded by the account server.';updateHud()}).catch(error=>{state.message='Field mission complete; server reward pending: '+(error.message||'verification failed');updateHud()});
+    }else state.message='Field mission complete. Sign in to record server rewards.';
     $('gc2d-completion-text').textContent=activeMission().reveal||'Your findings have been recorded for the Concordance.';
     $('gc2d-completion').hidden=false;
     state.message='Mission complete: '+activeMission().title;
@@ -368,6 +401,7 @@
   });
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   window.addEventListener('blur',()=>state.keys.clear());
+  document.querySelectorAll('[data-view="field2d"]').forEach(button=>button.addEventListener('click',()=>startServerMission()));
   $('gc2d-realm-select').addEventListener('change',e=>setRealm(e.target.value));
   $('gc2d-mission-select').addEventListener('change',e=>{state.missionId=e.target.value;reset();state.message='Mission briefing: '+activeMission().brief;updateHud();});
   $('gc2d-dialogue-close').addEventListener('click',()=>{$('gc2d-dialogue').hidden=true;state.dialogue=false;});
