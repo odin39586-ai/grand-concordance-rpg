@@ -37,6 +37,7 @@ test('co-op room validates movement and shared guardian strike distance', async 
   assert.match(room, /world\.enemies\.every\(enemy=>enemy\.defeated\)/);
   assert.match(room, /world\.mission\.id !== missionId \|\| world\.mission\.completed/);
   assert.match(field, /const sharedDamage=e\.boss/);
+  assert.match(field, /Waiting for the party contact to synchronize before combat/);
   assert.match(field, /markEnemiesDefeated\(\);/);
 });
 
