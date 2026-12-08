@@ -64,6 +64,9 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await page.locator('#gc-tutorial-no').click();
   await expect(page.locator('#gc-tutorial-choice')).toHaveCount(0);
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
+  await expect(page.getByRole('heading', { name: 'Terrafort War College' })).toBeVisible();
+  await expect(page.locator('.gc-v2-lesson').first()).toContainText('Shieldwall and formation');
+  await expect(page.locator('.gc-v2-note').filter({hasText:'Teaching style:'})).toContainText('Field drills');
   await expect(page.locator('#v2-academy-exam')).toBeDisabled();
   for (let i = 0; i < 10; i++) await page.locator('[data-lesson="' + i + '"]').check();
   await expect(page.locator('#v2-academy-exam')).toBeEnabled();
