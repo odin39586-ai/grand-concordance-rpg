@@ -166,3 +166,12 @@ body.gc-v2-seasonal.gc-v2-season-spring{background:radial-gradient(ellipse at 72
 body.gc-v2-seasonal.gc-v2-season-summer{background:radial-gradient(ellipse at 72% -18%,#8a6635 0,transparent 48%),linear-gradient(130deg,#1b2830,#3a3025 58%,#111923)}
 body.gc-v2-seasonal.gc-v2-season-autumn{background:radial-gradient(ellipse at 72% -18%,#8a4f2d 0,transparent 48%),linear-gradient(130deg,#271d20,#3b2925 58%,#111923)}
 body.gc-v2-seasonal.gc-v2-season-winter{background:radial-gradient(ellipse at 72% -18%,#53758b 0,transparent 48%),linear-gradient(130deg,#101e2b,#243440 58%,#0b1420)}
+
+.gc-v2-gear-detail{display:flex;align-items:center;gap:14px;margin:14px 0}
+.gc-v2-gear-icon{display:inline-flex;flex:0 0 68px;width:68px;height:68px;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--gear-rarity) 65%,transparent);border-radius:12px;background:color-mix(in srgb,var(--gear-rarity) 10%,#10191b);box-shadow:inset 0 0 18px color-mix(in srgb,var(--gear-rarity) 12%,transparent)}
+.gc-v2-gear-icon svg{width:58px;height:58px;overflow:visible}
+.gc-v2-gear-icon svg path,.gc-v2-gear-icon svg circle{fill:color-mix(in srgb,var(--gear-rarity) 17%,transparent);stroke:var(--gear-rarity);stroke-width:2}
+.gc-v2-gear-icon svg text{fill:var(--gear-rarity);font-family:serif;font-weight:700;font-size:12px}
+.gc-v2-gear-icon svg text:last-child{font-family:monospace;font-size:7px}
+.gc-v2-gear-detail h3{margin:0 0 6px}
+.gc-v2-gear-detail p,.gc-v2-gear-detail small{display:block;margin:4px 0;color:var(--muted)}
