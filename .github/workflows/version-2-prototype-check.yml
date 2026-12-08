@@ -26,6 +26,7 @@ jobs:
           node --check game.js
           node --check auth.js
           node --check version2-content.js
+          node --check world2d.js
           node --check world3d.js
           node --check version2.js
           node --check worker/src/index.js
