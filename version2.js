@@ -198,16 +198,34 @@
     const rank=Math.max(1,data.progression.worldRank);return Math.min(10_000_000_000_000,Math.round(p+rank*rank*2));
   }
   function renderMissions(){
-    const rank=data.progression.worldRank,tier=realmTier(rank);
-    return '<div class="gc-v2-panel"><div class="eyebrow">THE SEVEN REALMS · 60 WORLD RANKS</div><h3>Mission board</h3><div class="gc-v2-playable-mission"><div><strong>The Verdant Frontier Field Trial</strong><p>Meet Scout Elowen, secure the supply cache, and defeat the frontier sentinel in the 3D field prototype.</p><small>Playable prototype · Completion syncs into Version 2 progression</small></div><span>'+(data.progression.completedMissions.includes('field-trial-verdant-frontier')?'Completed':'Available')+'</span></div><div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Catalogue missions completed</span></div><div><strong>140</strong><span>Mission framework entries</span></div></div><p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. Mission entries below are narrative briefs and progression scaffolding; they are not yet full 10–30 minute explorable 3D missions.</p>'+REALM_NAMES.map((realm,ri)=>{
-      const realmRank=ri===0?1:ri===1?6:ri===2?21:ri===3?26:ri===4?31:ri===5?41:ri===6?51;
+    const rank=data.progression.worldRank;
+    const tier=realmTier(rank);
+    let html='<div class="gc-v2-panel"><div class="eyebrow">THE SEVEN REALMS · 60 WORLD RANKS</div><h3>Mission board</h3>';
+    const fieldDone=data.progression.completedMissions.includes('field-trial-verdant-frontier');
+    html+='<div class="gc-v2-playable-mission"><div><strong>The Verdant Frontier Field Trial</strong><p>Meet Scout Elowen, secure the supply cache, and defeat the frontier sentinel in the 3D field prototype.</p><small>Playable prototype · Completion syncs into Version 2 progression</small></div><span>'+(fieldDone?'Completed':'Available')+'</span></div>';
+    html+='<div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Catalogue missions completed</span></div><div><strong>140</strong><span>Mission framework entries</span></div></div>';
+    html+='<p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. Mission entries below are narrative briefs and progression scaffolding; they are not yet full 10–30 minute explorable 3D missions.</p>';
+    const realmPrefixes=['Crownwatch','Verdant','Emberfall','Frostbound','Starfall','Umbral','Tideward'];
+    const realmRanks=[1,6,21,26,31,41,51];
+    for(let ri=0;ri<REALM_NAMES.length;ri++){
+      const realm=REALM_NAMES[ri];
+      const realmRank=realmRanks[ri];
       const unlocked=rank>=realmRank;
-      return '<details class="gc-v2-realm" '+(ri===0?'open':'')+'><summary><strong>'+esc(realm)+'</strong><span>'+ (unlocked?'Available':'Unlocks at rank '+realmRank)+'</span></summary><div class="gc-v2-mission-list">'+MISSION_SEEDS.map((m,i)=>{
-        const id='realm-'+ri+'-mission-'+i,required=Math.min(60,realmRank+Math.floor(i/4)*2),realmPrefix=['Crownwatch','Verdant','Emberfall','Frostbound','Starfall','Umbral','Tideward'][ri],missionTitle=realmPrefix+' · '+m[0],dropChance=35+(i*7+ri*11)%56,rareChance=4+(i*3+ri*5)%17;
+      html+='<details class="gc-v2-realm" '+(ri===0?'open':'')+'><summary><strong>'+esc(realm)+'</strong><span>'+(unlocked?'Available':'Unlocks at rank '+realmRank)+'</span></summary><div class="gc-v2-mission-list">';
+      for(let i=0;i<MISSION_SEEDS.length;i++){
+        const m=MISSION_SEEDS[i];
+        const id='realm-'+ri+'-mission-'+i;
+        const required=Math.min(60,realmRank+Math.floor(i/4)*2);
+        const missionTitle=realmPrefixes[ri]+' · '+m[0];
+        const dropChance=35+(i*7+ri*11)%56;
+        const rareChance=4+(i*3+ri*5)%17;
         const done=data.progression.completedMissions.includes(id);
-        return '<div class="gc-v2-mission"><div><strong>'+esc(missionTitle)+'</strong><p>'+esc(m[1])+' The route and local hazards are unique to '+esc(realm)+'.</p><small>Rank '+required+' · 10–30 min target · '+esc(m[2])+' ('+dropChance+'% chance) · Rare cache ('+rareChance+'% chance)</small></div><button class="button" data-mission="'+id+'" data-rank="'+required+'" '+(!unlocked||rank<required||done?'disabled':'')+'>'+(done?'Completed':rank<required?'Locked':'Open briefing')+'</button></div>';
-      }).join('')+'</div></details>';
-    }).join('')+'<div class="gc-v2-actions"><button class="button" id="v2-advance-rank">Test progression grant (+1 rank)</button></div><p class="gc-v2-note">The rank control is a development test helper, not a live production progression grant.</p></div>';
+        html+='<div class="gc-v2-mission"><div><strong>'+esc(missionTitle)+'</strong><p>'+esc(m[1])+' The route and local hazards are unique to '+esc(realm)+'.</p><small>Rank '+required+' · 10–30 min target · '+esc(m[2])+' ('+dropChance+'% chance) · Rare cache ('+rareChance+'% chance)</small></div><button class="button" data-mission="'+id+'" data-rank="'+required+'" '+(!unlocked||rank<required||done?'disabled':'')+'>'+(done?'Completed':rank<required?'Locked':'Open briefing')+'</button></div>';
+      }
+      html+='</div></details>';
+    }
+    html+='<div class="gc-v2-actions"><button class="button" id="v2-advance-rank">Test progression grant (+1 rank)</button></div><p class="gc-v2-note">The rank control is a development test helper, not a live production progression grant.</p></div>';
+    return html;
   }
   function renderWorld(){
     const rank=data.progression.worldRank;
