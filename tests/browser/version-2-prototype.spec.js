@@ -93,6 +93,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect(page.locator('#gc2d-objective')).toBeVisible();
   await expect(page.locator('#gc2d-mission-select option')).toHaveCount(3);
   await expect(page.locator('#gc2d-mission-journal')).toContainText('Whispers Beneath the Boughs');
+  await expect(page.locator('#gc2d-server-sync')).toBeVisible();
   await page.locator('#gc2d-realm-select').selectOption('pyra');
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().missionId)).toBe('pyra-01');
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().hazards.includes('lava'))).toBe(true);
