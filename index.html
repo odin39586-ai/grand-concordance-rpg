@@ -25,12 +25,28 @@
           <button class="nav-item" data-view="quests"><span>✧</span> Missions & Quests</button>
           <button class="nav-item" data-view="magic"><span>✺</span> Elemental Magic</button>
           <button class="nav-item" data-view="combat"><span>⚡</span> Combat Arena</button>
+          <button class="nav-item" data-view="field3d"><span>✦</span> 3D Field Prototype</button>
           <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
           <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
         </nav>
         <div class="sidebar-bottom"><div class="local-tag">ONLINE ACCOUNT BUILD</div><p>Your progress syncs to your account online.</p><button class="text-button" id="resetButton">Account & profile</button></div>
       </aside>
       <main class="main-content">
+        <section class="view gc3d-view" id="view-field3d">
+          <div class="page-heading"><div class="eyebrow">VERSION 2.0 · FIRST PLAYABLE SLICE</div><h2>The Verdant Frontier</h2><p class="muted">A third-person field prototype. Explore the woodland, meet a scout, test your ability, and discover a supply cache.</p></div>
+          <div class="gc3d-shell">
+            <div class="gc3d-toolbar"><div><span class="gc3d-live-dot"></span><strong>FIELD TEST</strong><span class="gc3d-toolbar-note">Third-person · Realistic fantasy direction</span></div><div class="gc3d-toolbar-actions"><button class="button button-quiet" id="gc3d-reset">Reset field</button><button class="button button-gold" id="gc3d-fullscreen">Fullscreen</button></div></div>
+            <div class="gc3d-stage"><canvas id="gc3d-canvas" aria-label="Three-dimensional fantasy woodland field"></canvas><div class="gc3d-loading" id="gc3d-loading"><div class="gc3d-loader"></div><strong>Preparing the frontier</strong><span>Loading the 3D field…</span></div>
+              <div class="gc3d-hud"><div class="gc3d-hud-card"><span>FIELD VITALITY</span><div class="gc3d-health-track"><i id="gc3d-health-bar"></i></div><strong id="gc3d-health-value">100 / 100</strong></div><div class="gc3d-hud-card gc3d-objective"><span>CURRENT OBJECTIVE</span><strong id="gc3d-objective">Explore the Verdant Frontier</strong></div></div>
+              <div class="gc3d-crosshair">+</div><div class="gc3d-interaction" id="gc3d-interaction" hidden></div>
+              <div class="gc3d-dialogue" id="gc3d-dialogue" hidden><div class="eyebrow">FIELD ENCOUNTER</div><strong id="gc3d-dialogue-title">Scout Elowen</strong><p id="gc3d-dialogue-text"></p><button class="button button-gold" id="gc3d-dialogue-close">Continue</button></div>
+              <div class="gc3d-error" id="gc3d-error" hidden><strong>3D field unavailable</strong><p id="gc3d-error-text">The 3D engine could not be loaded.</p><button class="button" id="gc3d-retry">Try again</button></div>
+            </div>
+            <div class="gc3d-controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div><div><kbd>SHIFT</kbd><span>Run</span></div><div><kbd>SPACE</kbd><span>Jump</span></div><div><kbd>E</kbd><span>Interact</span></div><div><kbd>Q</kbd><span>Arcane burst</span></div><div><kbd>Mouse</kbd><span>Look around</span></div></div>
+            <p class="gc3d-footnote">Click inside the field to capture the mouse. Press Escape to release it. This is an early technical prototype, not the completed Version 2.0 campaign.</p>
+            <div class="gc3d-status" id="gc3d-status" role="status" aria-live="polite">The frontier is waiting for you.</div>
+          </div>
+        </section>
         <section class="view active" id="view-dashboard">
           <div class="welcome-row"><div><div class="eyebrow">GRAND MILITARY COMMAND</div><h2>Welcome back, Commander.</h2><p class="muted">The realms await your orders. Your next chapter begins here.</p></div><div class="date-chip">✦ &nbsp; THE CONCORDANCE</div></div>
           <div class="hero-banner"><div class="hero-content"><div class="eyebrow gold">THE BALANCE IS FRACTURING</div><h3>Seven realms.<br/>One united destiny.</h3><p>Ancient forces stir beyond the borders. Explore the continent, complete your assignments, and strengthen the Concordance.</p><button class="button button-gold" data-go="world">Explore the realms <span>→</span></button></div><div class="hero-sigil">✧</div></div>
@@ -69,5 +85,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="auth.js"></script>\n  <script src="game.js"></script>
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="world3d.js"></script>
 </body>
 </html>
