@@ -6,7 +6,7 @@
   const activeRealm = () => window.GC_V2_WORLDS?.getRealm($('gc3d-realm-select')?.value || 'verdant') || null;
   const updateRealmBrief = () => {
     const realm=activeRealm(),mission=realm?.missions?.[0],brief=$('gc3d-world-brief');
-    if(brief&&realm&&mission)brief.textContent=realm.name+' · '+realm.biome+'\\n'+realm.tone+'\\n\\n'+mission.act+' — '+mission.title+'\\n'+mission.brief+'\\n\\nFIELD OBJECTIVES\\n'+mission.objectives.map((item,index)=>(index+1)+'. '+item).join('\\n');
+    if(brief&&realm&&mission)brief.textContent=realm.name+' · '+realm.biome+'\n'+realm.tone+'\n\n'+mission.act+' — '+mission.title+'\n'+mission.brief+'\n\nFIELD OBJECTIVES\n'+mission.objectives.map((item,index)=>(index+1)+'. '+item).join('\n');
   };
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
   let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
