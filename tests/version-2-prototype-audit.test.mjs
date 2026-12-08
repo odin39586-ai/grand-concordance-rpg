@@ -60,6 +60,7 @@ const world3d = readFileSync('world3d.js', 'utf8');
 assert.ok(world3d.includes('createDragonAvatar') && world3d.includes('createWingedAvatar') && world3d.includes('createSerpentAvatar') && world3d.includes('createBeastAvatar'), 'Magical creature avatar families are missing');
 assert.ok(world3d.includes('attachBanner') && world3d.includes('gc-v2-character-updated'), 'The saved player banner must be visible and update on the 3D avatar');
 assert.ok(v2.includes('gcV2GetPlayerVisual') && game.includes('gcV2GetLegacyCharacter') && game.includes('gcV2UpdateLegacyCharacter'), 'The selected character must be connected to the 3D renderer and account profile');
+assert.ok(v2.includes('SPECIALTY_EFFECTS') && v2.includes('resourceBonus') && v2.includes('damageReduction') && world3d.includes('gcV2GetSpecialtyEffects'), 'Specialties must provide measurable gameplay effects');
 assert.ok(v2.includes('commanderResponses[data.academy.commanderStyle]'), 'Commander personality must shape academy feedback');
 assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
 assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
