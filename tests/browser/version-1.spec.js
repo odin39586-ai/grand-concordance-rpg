@@ -294,6 +294,29 @@ test('Vanguard Corps qualification disappears after two failed official attempts
   expect(status).toEqual({ attempts: 2, lockedOut: true });
 });
 
+test('branch academy applies commander-specific feedback and restores approval after graduation', async ({ page }) => {
+  await mockAccountService(page, 'academy-commander-feedback');
+  await createCharacterAndBranch(page, { name: 'Aster', kind: 'Human', branch: 'terrafort' });
+  await expect(page.getByRole('heading', { name: 'Terrafort War College' })).toBeVisible();
+  for (let i = 0; i < 10; i++) await page.locator('[data-lesson="' + i + '"]').check();
+  await page.locator('#v2-academy-exam').click();
+  await expect(page.locator('#v2-academy-exam-area form')).toBeVisible();
+  const wrongAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < wrongAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="1"]').check();
+  await page.locator('#v2-academy-exam-area form button[type="submit"]').click();
+  await expect(page.locator('#v2-academy-exam-area .gc-v2-result')).toContainText('Assessment not passed');
+  await expect(page.locator('#v2-academy-exam-area .gc-v2-note')).toContainText('stronger plan');
+  await expect(page.locator('.gc-v2-approval')).toContainText('90%');
+
+  await page.locator('#v2-academy-exam').click();
+  await expect(page.locator('#v2-academy-exam-area form')).toBeVisible();
+  const correctAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < correctAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="0"]').check();
+  await page.locator('#v2-academy-exam-area form button[type="submit"]').click();
+  await expect(page.locator('#v2-starter-equipment')).toBeVisible();
+  await expect(page.locator('.gc-v2-approval')).toContainText('100%');
+});
+
 test('rank gates, hidden relics, hard-mode survival, and presentation controls behave correctly', async ({ page }) => {
   await mockAccountService(page, 'systems-smoke');
   await createCharacterAndBranch(page, { name: 'Sentinel', kind: 'Human', branch: 'terrafort' });
