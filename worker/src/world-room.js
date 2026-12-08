@@ -110,7 +110,7 @@ export class WorldRoom {
         socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
         return;
       }
-      if (world.mission.id !== missionId) {
+      if (world.mission.id !== missionId || world.mission.completed) {
         world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, updatedAt: now };
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
