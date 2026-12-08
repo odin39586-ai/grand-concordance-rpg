@@ -673,7 +673,7 @@
     activeWorldRoomId=targetRoomId;
     const ticket=await v2Request('/api/v2/world/room/ticket',{roomId:targetRoomId});
     const socketUrl=API_BASE.replace(/^http/,'ws')+'/api/v2/world/room/connect?ticket='+encodeURIComponent(ticket.ticket);
-    const socket=new WebSocket(socketUrl);activeWorldRoomSocket=socket;worldRoomPlayers.clear();
+    const socket=new WebSocket(socketUrl);activeWorldRoomSocket=socket;worldRoomPlayers.clear();let socketOpened=false;
     socket.addEventListener('message',event=>{
       let message;try{message=JSON.parse(event.data)}catch{return}
       if(message.type==='welcome'){worldRoomPlayers.clear();(message.players||[]).forEach(player=>worldRoomPlayers.set(player.playerId,player))}
@@ -681,9 +681,9 @@
       else if(message.type==='player_left'){worldRoomPlayers.delete(message.playerId)}
       window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:message.type,roomId:activeWorldRoomId,message}}));
     });
-    socket.addEventListener('open',()=>{worldRoomReconnectAttempts=0});
+    socket.addEventListener('open',()=>{socketOpened=true;worldRoomReconnectAttempts=0});
     socket.addEventListener('close',()=>{
-      const shouldReconnect=activeWorldRoomSocket===socket&&activeWorldRoomId===targetRoomId&&worldRoomReconnectAttempts<5;
+      const shouldReconnect=socketOpened&&activeWorldRoomSocket===socket&&activeWorldRoomId===targetRoomId&&worldRoomReconnectAttempts<5;
       if(activeWorldRoomSocket===socket){activeWorldRoomSocket=null;worldRoomPlayers.clear()}
       window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:shouldReconnect?'reconnecting':'closed',roomId:targetRoomId,attempt:worldRoomReconnectAttempts+1}}));
       if(shouldReconnect){
@@ -704,8 +704,8 @@
       socket.addEventListener('error',()=>reject(new Error('The live co-op connection failed.')), {once:true});
     });
     const fieldStatus=window.gcV2Get2DFieldStatus?.();
-    if(fieldStatus?.missionId){
-      if(Number(fieldStatus.missionStep||0)>0||fieldStatus.complete)window.gcV2Restart2DFieldMission?.();
+    if(fieldStatus?.missionId&&(!reconnecting||Number(fieldStatus.missionStep||0)===0&&!fieldStatus.complete)){
+      if(!reconnecting&&(Number(fieldStatus.missionStep||0)>0||fieldStatus.complete))window.gcV2Restart2DFieldMission?.();
       else socket.send(JSON.stringify({type:'mission_start',missionId:String(fieldStatus.missionId)}));
     }
     return {roomId:activeWorldRoomId,playerCount:worldRoomPlayers.size+1};
