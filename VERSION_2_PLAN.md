@@ -43,9 +43,9 @@
 - The 3D scene uses procedural placeholder geometry; production-quality character, creature, animation, and environment assets remain future work.
 
 ## Important known limitations
-- Prototype progress is stored locally under `gc3dPrototypeProgress`; it is not yet synchronized to the authenticated cloud save.
-- It does not yet read the player's selected character, banner, branch, equipment, rank, or character stats.
-- There is no production mission reward grant, authoritative combat, enemy AI system, multiplayer, or anti-cheat.
+- Field-trial state and first-completion records are written through the Version 2 save bridge into the existing `grandConcordanceSave` object and queued for cloud synchronization when signed in; a real signed-in cloud round-trip is still unverified.
+- The 3D avatar reads the selected character identity, creature type, banner, branch, and specialty. Equipment and progression attributes are not yet fully applied to 3D combat statistics.
+- Mission rewards, crafting, equipment ownership, and combat are not yet fully server-authoritative; the prototype does not yet include production enemy AI, multiplayer, or anti-cheat.
 - The Babylon.js runtime is loaded from a CDN, so the first 3D load requires network access.
 - The current 3D models are functional stand-ins, not final realistic assets.
 - The 60-rank progression, content catalog, and full mission library are not part of this first slice.
@@ -60,9 +60,13 @@
 
 
 ## Initial verification record
-- GitHub Actions static-audit job passed on the first Version 2 prototype commit: JavaScript syntax checks and both Version 1 and Version 2 static audit tests completed successfully.
-- Latest GitHub Actions run `47988779283` passed both static-audit and Chromium browser jobs. The browser suite reported 8 passing tests, including the Version 2 academy onboarding and 3D smoke test.
-- Production `main` remains unchanged. The development branch includes the Version 2 work and CI fixes; it has not been merged or deployed.
+- Clean integration branch `version-2-integration-dec-2026` was created directly from current `main`; comparison reports 14 commits ahead and zero behind.
+- Draft PR #17 (`https://github.com/odin39586-ai/grand-concordance-rpg/pull/17`) contains the Version 2 foundations integrated on top of current `main`, including the latest string-led branch music and account-reset audio behavior.
+- PR #17 static audit passed: JavaScript syntax, Version 1 and Version 2 static audits, and Wrangler Worker dry-run build.
+- PR #17 Playwright checks passed: 10/10 tests in the Version 2 workflow and 10/10 in the Version 1 regression workflow, including the 3D field, academy onboarding, and equipment rendering.
+- The equipment UI fallback defect was fixed; the latest browser run confirms the equipment icon and progression flow.
+- Production `main` remains unchanged. PR #17 is still a draft and has not been merged or deployed.
+- Cloudflare deployment remains blocked: the last Worker workflow failed with Cloudflare authentication error 9106 and malformed Authorization header error 6111. The GitHub `CLOUDFLARE_API_TOKEN` secret must be replaced before production deployment can succeed.
 
 
 ## Current Version 2 prototype additions
