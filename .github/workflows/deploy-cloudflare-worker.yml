@@ -9,6 +9,8 @@ on:
       - "auth.js"
       - "index.html"
       - "styles.css"
+      - "version2.js"
+      - "world3d.js"
       - "worker/**"
       - ".github/workflows/deploy-cloudflare-worker.yml"
   workflow_dispatch:
