@@ -66,7 +66,6 @@ assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
 assert.ok(v2.includes('gc-v2-season-spring') && v2.includes('gc-v2-season-summer') && v2.includes('gc-v2-season-autumn') && v2.includes('gc-v2-season-winter'), 'Four seasonal backdrop classes are required');
 assert.ok(v2.includes('refreshBackdropSchedule') && v2.includes('window.setInterval(refreshBackdropSchedule'), 'Monthly backdrop changes must be checked while the game is open');
 const game = readFileSync('game.js', 'utf8');
-const html = readFileSync('index.html', 'utf8');
 assert.ok(html.includes('id="view-character-creation"') && game.includes("showView('character-creation')"), 'Character creation must use a dedicated full-screen view');
 assert.ok(game.includes('HUMAN_VARIANTS') && game.includes('gc-banner-preview') && game.includes('BANNER_INSIGNIA') && game.includes('BANNER_PATTERNS'), 'Character creation must offer human variants and personal banner customization');
 assert.ok(!game.includes('name="primaryColor"') && !game.includes('name="eyeColor"') && !game.includes('name="markings"'), 'Legacy appearance color and marking controls must be removed');
