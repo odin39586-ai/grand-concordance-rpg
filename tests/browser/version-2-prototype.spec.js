@@ -122,4 +122,23 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   const savedField = await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.progression.fieldTrial);
   expect(savedField).toMatchObject({npcMet:true,chestOpened:true,enemyDefeated:false});
   await page.locator('#gc3d-dialogue-close').click();
+
+  await page.evaluate(() => {
+    const enemy = window.gc3dEnemy.position;
+    window.gc3dPlayer.position.set(enemy.x,0,enemy.z);
+  });
+  await expect(page.locator('#gc3d-interaction')).toBeVisible();
+  for (let hit = 0; hit < 3; hit++) {
+    await page.locator('#gc3d-interaction').click();
+    if (hit < 2) await page.waitForTimeout(1900);
+  }
+  await expect(page.locator('#gc3d-completion')).toBeVisible();
+  await expect(page.locator('#gc3d-completion-title')).toHaveText('Mission complete');
+  await expect(page.locator('#gc3d-completion-rewards')).toContainText('+3 Wood');
+  await expect(page.locator('#gc3d-completion-rewards')).toContainText('+2 Stone');
+  await expect(page.locator('#gc3d-completion-rewards')).toContainText('+1 Essence');
+  const completionSave = await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.progression);
+  expect(completionSave.completedMissions).toContain('field-trial-verdant-frontier');
+  expect(completionSave.materials).toMatchObject({wood:3,stone:2,essence:1});
+  await page.locator('#gc3d-completion-close').click();
 });
