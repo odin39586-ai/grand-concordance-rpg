@@ -303,3 +303,11 @@ test('each mission slot shifts realm hazards to create a distinct traversal rout
   assert.match(field, /h\.x\+\(i\?routeOffset:-routeOffset\)/);
   assert.match(field, /h\.y\+\(i\?-routeOffset:routeOffset\)/);
 });
+
+
+test('legacy equipment migration reads the live Version 1 inventory as well as its persisted save', async () => {
+  const game = await read('game.js');
+  const progression = await read('version2.js');
+  assert.match(game, /gcV2GetLegacyInventory=\(\)=>structuredClone\(state\.inventory\|\|\[\]\)/);
+  assert.match(progression, /window\.gcV2GetLegacyInventory\?\.\(\)/);
+});
