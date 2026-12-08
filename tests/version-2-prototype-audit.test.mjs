@@ -15,7 +15,7 @@ assert.ok(html.includes('world2d.js'), '2D adventure script is not included');
 assert.equal(html.includes('https://cdn.babylonjs.com/babylon.js'), false, 'The 2D game entry must not load the 3D engine');
 assert.equal(html.includes('world3d.js'), false, 'The archived 3D prototype must not be loaded in the 2D game');
 assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes('getContext(\'2d\')'), '2D canvas game loop is missing');
-assert.ok(source2d.includes('function attack()') && source2d.includes('enemyWindupUntil')===false, '2D real-time combat implementation is missing');
+assert.ok(source2d.includes('function attack()') && source2d.includes('e.wind=.65'), '2D real-time combat implementation is missing');
 assert.ok(source2d.includes('data-move') && source2d.includes('gc2d-touch-attack'), 'Touch controls are missing');
 assert.ok(source2d.includes('function setRealm') && source2d.includes('palettes'), 'Seven-realm palette switching is missing');
 assert.ok(styles.includes('.gc2d-stage') && styles.includes('.gc2d-mobile-controls'), '2D field and mobile control styles are missing');
