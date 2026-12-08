@@ -468,12 +468,22 @@ export default {
     if(!ticketRow)return json({error:"Invalid or expired co-op ticket."},401,headers);
     const consumed=await env.DB.prepare("UPDATE v2_room_tickets SET consumed_at=? WHERE ticket_id=? AND consumed_at IS NULL AND expires_at>?").bind(now,ticket,now).run();
     if(!consumed?.meta?.changes)return json({error:"This co-op ticket has already been used."},409,headers);
-    const user=await env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first();
+    const [user,saveRow]=await Promise.all([
+      env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first(),
+      env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(ticketRow.user_id).first()
+    ]);
+    let savedBranch="vanguard";
+    try {
+      const save=JSON.parse(saveRow?.save_json||"{}");
+      const branch=String(save?.version2?.character?.branch||save?.character?.branch||"").toLowerCase();
+      savedBranch=branch.includes("terra")?"terrafort":branch.includes("naval")?"naval":branch.includes("aerial")?"aerial":branch.includes("vanguard")?"vanguard":"vanguard";
+    } catch {}
     const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
     const stub=env.WORLD_ROOMS.get(id);
     const internalHeaders=new Headers(request.headers);
     internalHeaders.set("X-Player-Id",ticketRow.user_id);
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
+    internalHeaders.set("X-Player-Branch",savedBranch);
     const internalRequest=new Request(request,{headers:internalHeaders});
     return await stub.fetch(internalRequest);
    }
