@@ -2,7 +2,7 @@ name: Version 2 prototype checks
 
 on:
   push:
-    branches: [version-2-development, version-2-integration-dec-2026]
+    branches: [version-2-development, version-2-integration-dec-2026, version-2-2d-development]
   pull_request:
     branches: [main]
 
