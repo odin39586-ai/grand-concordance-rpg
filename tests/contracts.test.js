@@ -96,6 +96,8 @@ test('co-op party rewards require verified room membership and a completed share
   assert.match(room, /requestUrl\.pathname === "\/internal\/state"/);
   assert.match(worker, /world_event_members WHERE room_id=\? AND user_id=\?/);
   assert.match(worker, /sharedWorld\?\.mission\?\.completed!==true/);
+  assert.match(worker, /sharedWorld\.mission\.participants\.includes\(user\.id\)/);
+  assert.match(room, /mission\.participants\.push\(player\.playerId\)/);
   assert.match(worker, /partyBonus=\{xp:Math\.ceil\(mission\.xp\*\.1\),wood:1,essence:1\}/);
   assert.match(client, /gcV2CompleteAuthoredMission\(activeMission\(\)\.id,state\.serverAttemptId,window\.gcV2GetActiveWorldRoomId/);
 });
