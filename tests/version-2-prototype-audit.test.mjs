@@ -64,6 +64,10 @@ assert.ok(assetsIgnore.split('\n').includes('tests/'), 'Development tests must n
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_requests') && schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_attempts'), 'Account deletion schema tables must remain valid');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_progress') && schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_attempts'), 'Version 2 exam persistence schema is missing');
 assert.ok(v2.includes("v2Request('/api/v2/exam/start'") && v2.includes("v2Request('/api/v2/exam/submit'"), 'Client must use authenticated server-side examination endpoints');
+assert.ok(worker.includes('/api/v2/world/base/claim') && worker.includes('/api/v2/world/base/upgrade') && worker.includes('v2_base_outposts'), 'Authenticated server-owned base transactions are missing');
+assert.ok(worker.includes('tierRanks') && worker.includes('realmRanks') && worker.includes('wood>=3 AND stone>=2'), 'Base rank gates or atomic material costs are missing');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Base persistence schema is missing');
+assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Worker runtime must ensure the base persistence table exists');
 assert.ok(worker.includes('/api/v2/exam/start') && worker.includes('/api/v2/exam/submit') && worker.includes('/api/v2/exam/status'), 'Server-side examination routes are missing');
 assert.ok(worker.includes('progress.practiceAttempts>=3'), 'Vanguard practice attempt limit is missing');
 assert.ok(worker.includes('progress.officialAttempts>=2'), 'Vanguard official attempt limit is missing');
