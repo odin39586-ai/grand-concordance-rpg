@@ -292,8 +292,10 @@
       if(enemy&&!enemyDefeated){
         const delta=player.position.subtract(enemy.position);delta.y=0;const distance=delta.length();
         if(distance>2.3&&distance<18){delta.normalize();enemy.position.addInPlace(delta.scale(dt*1.25));enemy.rotation.y=Math.atan2(delta.x,delta.z);}
-        if(distance<2.3&&performance.now()-lastDamage>1400){playerHealth=Math.max(0,playerHealth-7);lastDamage=performance.now();updateHud();if(playerHealth<=0){playerHealth=100;player.position.set(0,0,0);say('The sentinel drove you back. You have recovered at the woodland entrance.');updateHud();}}
+        if(distance<2.3&&performance.now()-lastDamage>1400){const effects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{},incoming=Math.max(1,Math.round(7*(1-(effects.damageReduction||0))));playerHealth=Math.max(0,playerHealth-incoming);lastDamage=performance.now();updateHud();if(playerHealth<=0){playerHealth=100;player.position.set(0,0,0);say('The sentinel drove you back. You have recovered at the woodland entrance.');updateHud();}}
       }
+      const specialtyEffects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{};
+      if(specialtyEffects.healthRegen&&playerHealth<100&&performance.now()-lastHeal>5000){playerHealth=Math.min(100,playerHealth+specialtyEffects.healthRegen);lastHeal=performance.now();updateHud();}
       if(player.position.length()>75){player.position.x=Math.max(-75,Math.min(75,player.position.x));player.position.z=Math.max(-75,Math.min(75,player.position.z));}
       updateInteraction();
     });
@@ -301,11 +303,11 @@
   }
   function nearestInteractable(){
     if(!player)return null;
-    const options=[];
+    const options=[],effects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{},interactionRange=effects.interactionRange||3.8;
     if(!npcMet)options.push({kind:'npc',label:'Speak with Scout Elowen',position:new BABYLON.Vector3(4,0,7),distance:player.position.subtract(new BABYLON.Vector3(4,0,7)).length()});
     if(!chestOpened)options.push({kind:'chest',label:'Open the supply cache',position:new BABYLON.Vector3(8,0,20),distance:player.position.subtract(new BABYLON.Vector3(8,0,20)).length()});
     if(enemy&&!enemyDefeated)options.push({kind:'enemy',label:'Engage the frontier sentinel',position:enemy.position,distance:player.position.subtract(enemy.position).length()});
-    return options.filter(x=>x.distance<3.8).sort((a,b)=>a.distance-b.distance)[0]||null;
+    return options.filter(x=>x.distance<interactionRange).sort((a,b)=>a.distance-b.distance)[0]||null;
   }
   function updateInteraction(){
     if(!interactionEl)return;const item=nearestInteractable();
@@ -328,7 +330,8 @@
     if(now<abilityReadyAt){say('Your arcane burst is still recharging.');return;}
     abilityReadyAt=now+1800;
     if(enemy&&!enemyDefeated&&player.position.subtract(enemy.position).length()<16){
-      enemyHealth=Math.max(0,enemyHealth-35);
+      const effects=typeof window.gcV2GetSpecialtyEffects==='function'?window.gcV2GetSpecialtyEffects():{},damage=Math.round(35*(1+(effects.abilityDamage||0)));
+      enemyHealth=Math.max(0,enemyHealth-damage);
       const flash=BABYLON.MeshBuilder.CreateSphere('arcane-impact',{diameter:1.4,segments:8},scene);
       flash.position.copyFrom(enemy.position.add(new BABYLON.Vector3(0,1,0)));
       const fm=new BABYLON.StandardMaterial('arcane-impact-mat',scene);fm.emissiveColor=new BABYLON.Color3(.35,.75,1);fm.alpha=.75;flash.material=fm;
