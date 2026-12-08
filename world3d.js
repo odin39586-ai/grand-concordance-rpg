@@ -227,18 +227,20 @@
   }
   function start(){
     if(initialized){engine?.resize();return;}
+    window.gc3dPrototypeReady=false;
     loadingEl.hidden=false;errorEl.hidden=true;
     if(!window.BABYLON){loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The Babylon.js library did not load. Check your internet connection and refresh the game.';return;}
     try{
       const saved=readProgress();chestOpened=!!saved.chestOpened;enemyDefeated=!!saved.enemyDefeated;npcMet=!!saved.npcMet;playerHealth=Number.isFinite(saved.playerHealth)?saved.playerHealth:100;
       engine=new BABYLON.Engine($('gc3d-canvas'),true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
       buildScene();
+      window.gc3dPrototypeReady=true;
       if(enemyDefeated)enemy.setEnabled(false);
       if(chestOpened&&window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=-.7;
       updateHud();bindControls();initialized=true;running=true;
       engine.runRenderLoop(()=>{if(scene&&$('view-field3d')?.classList.contains('active'))scene.render();});
       loadingEl.hidden=true;say('The frontier is ready. Click the field to look around and begin exploring.');
-    }catch(error){console.error('3D prototype initialization failed:',error);loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The 3D scene could not start: '+error.message;}
+    }catch(error){window.gc3dPrototypeReady=false;console.error('3D prototype initialization failed:',error);loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The 3D scene could not start: '+error.message;}
   }
   function watchNavigation(){
     document.getElementById('mainNav')?.addEventListener('click',event=>{
