@@ -221,12 +221,13 @@
     if(!localStorage.getItem('gcSessionToken'))return null;
     try{
       serverWorldState=await v2Request('/api/v2/world/state');
+      try{const seasonStatus=await v2Request('/api/v2/world/season');applyServerSeasonStatus(seasonStatus)}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
-      if(tab==='world'||tab==='equipment')render();
+      if(tab==='world'||tab==='equipment'||tab==='events')render();
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
-  function setTab(next){tab=next;render();if(next==='world'||next==='equipment')refreshServerWorldState()}
+  function setTab(next){tab=next;render();if(next==='world'||next==='equipment'||next==='events')refreshServerWorldState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function seasonFor(date=new Date()){
     const m=date.getMonth();
@@ -710,23 +711,35 @@
   window.gcV2LeaveWorldRoom=function(){if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}worldRoomReconnectAttempts=5;const socket=activeWorldRoomSocket;activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear();if(socket)socket.close(1000,'Commander left the room')};
   window.addEventListener('beforeunload',()=>window.gcV2LeaveWorldRoom());
   window.gcV2IsAuthenticated=function(){return !!localStorage.getItem('gcSessionToken')};
-  window.gcV2RecordSeasonalMission=function(missionId){
+  function applyServerSeasonStatus(status){
+    if(!status?.seasonKey)return;
+    const prefix=status.seasonKey+'-';
+    data.events.seasonMissionIds=(data.events.seasonMissionIds||[]).filter(entry=>!entry.startsWith(prefix)).concat((status.missionIds||[]).map(id=>prefix+id)).slice(-40);
+    const rewardKey=status.seasonKey+'-banner-flourish';
+    if(status.rewardUnlocked&&!data.events.seasonRewardKeys.includes(rewardKey)){
+      data.events.seasonRewardKeys.push(rewardKey);
+      data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
+      data.events.seasonalBannerFlourishes.push({season:status.seasonKey,name:status.seasonKey.split('-')[1]+' Banner Flourish',unlockedAt:new Date().toISOString(),source:'server'});
+    }
+  }
+  window.gcV2RecordSeasonalMission=async function(missionId){
     const id=String(missionId||'');
     if(!/^(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]$/.test(id))return false;
     const now=new Date(),seasonKey=now.getFullYear()+'-'+seasonFor(now).toLowerCase();
-    const entry=seasonKey+'-'+id;
-    if(!data.events.seasonMissionIds.includes(entry)){
-      data.events.seasonMissionIds.push(entry);
-      data.events.seasonMissionIds=data.events.seasonMissionIds.slice(-40);
+    if(localStorage.getItem('gcSessionToken')){
+      try{
+        const status=await v2Request('/api/v2/world/season',{missionId:id,seasonKey});
+        applyServerSeasonStatus(status);persist();return status;
+      }catch(error){console.warn('Seasonal campaign progress could not be verified by the account server:',error.message);return {ok:false,error:error.message};}
     }
+    const entry=seasonKey+'-'+id;
+    if(!data.events.seasonMissionIds.includes(entry)){data.events.seasonMissionIds.push(entry);data.events.seasonMissionIds=data.events.seasonMissionIds.slice(-40);}
     const rewardKey=seasonKey+'-banner-flourish';
     if(data.events.seasonMissionIds.filter(x=>x.startsWith(seasonKey+'-')).length>=3&&!data.events.seasonRewardKeys.includes(rewardKey)){
-      data.events.seasonRewardKeys.push(rewardKey);
-      data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
-      data.events.seasonalBannerFlourishes.push({season:seasonKey,name:seasonKey.split('-')[1]+' Banner Flourish',unlockedAt:new Date().toISOString()});
+      data.events.seasonRewardKeys.push(rewardKey);data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
+      data.events.seasonalBannerFlourishes.push({season:seasonKey,name:seasonKey.split('-')[1]+' Banner Flourish',unlockedAt:new Date().toISOString(),source:'local'});
     }
-    persist();
-    return true;
+    persist();return {ok:true,localOnly:true};
   };
   window.gcV2StartAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/start',{missionId:String(missionId||'')})};
   window.gcV2AdvanceAuthoredMission=async function(attemptId,event){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||'')})};
