@@ -54,7 +54,8 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await page.locator('#gc-submit').click();
   await expect(page.locator('#gc-character-form')).toBeVisible();
   await page.locator('#gc-character-form input[name="name"]').fill('Aster');
-  await page.locator('#gc-character-kind').selectOption('Human');
+  await page.locator('#gc-character-kind').selectOption('Creature');
+  await page.locator('#gc-creature-species').selectOption('dragon');
   await page.getByRole('button', { name: 'Save character and continue' }).click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-branch="terrafort"]').click();
@@ -88,6 +89,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect(page.locator('#gc3d-objective')).toBeVisible();
   await expect(page.locator('.gc3d-controls')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.gcV2ModuleLoaded === true), { timeout: 10000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.gc3dPlayer?.metadata?.avatarType), { timeout: 10000 }).toBe('dragon');
   await expect(page.locator('#mainNav [data-view="v2systems"]')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
@@ -101,6 +103,7 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   expect(savedV2.character.name).toBe('Aster Vale');
   expect(savedV2.character.banner.color).toBe('Emerald');
   expect(savedV2.character.banner.insignia).toBe('Phoenix');
+  await expect.poll(() => page.evaluate(() => window.gc3dPlayerVisual?.banner?.color)).toBe('Emerald');
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
   await expect(page.locator('.gc-v2-gear-detail h3').first()).not.toContainText('human-');
