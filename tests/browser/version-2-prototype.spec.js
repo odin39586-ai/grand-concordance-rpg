@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Version 2 third-person field screen is reachable after signing in and entering the game', async ({ page }) => {
+test('Version 2 2D adventure screen is reachable after signing in and entering the game', async ({ page }) => {
   const username = 'version2-field-smoke';
   const user = { id: 'test-version2-field-smoke', username, email: username + '@example.test', role: 'player', createdAt: '2026-01-01T00:00:00.000Z' };
   let cloudSave = null;
