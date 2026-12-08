@@ -596,6 +596,10 @@
     };
   }
   window.gcV2GetSpecialtyEffects=function(){return {...(SPECIALTY_EFFECTS[data.character.specialty]||{})}};
+  window.gcV2GetBaseBonuses=function(){
+    const tiers=['Easy','Medium','Hard'],total=tiers.reduce((sum,t)=>sum+(data.progression.baseByTier[t]===null?0:Number(data.progression.baseLevels[t])||1),0);
+    return {maxHealth:total*4,abilityDamage:total*.015,damageReduction:Math.min(.12,total*.01),healthRegen:total>=4?.35:0,facilityLevels:total};
+  };
   window.gcV2GetServerWorldState=async function(){return await v2Request('/api/v2/world/state')};
   window.gcV2CompleteAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||'')})};
   window.gcV2CraftAuthoredItem=async function(recipeId){return await v2Request('/api/v2/world/craft',{recipeId:String(recipeId||'')})};
