@@ -398,6 +398,7 @@ function setupProfileActions(){
   if(!confirm("Reset this account's game progress? Your login will remain, but your current character and progress will be cleared."))return;
   reset.disabled=true;
   try{
+   gcStopAmbientAudio();
    clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
    while(cloudSaveBusy)await new Promise(resolve=>setTimeout(resolve,50));
    clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
@@ -409,6 +410,7 @@ function setupProfileActions(){
    state.character.branchChosen=false;
    state.characterCreationRequired=true;
    state.activity.unshift('Account progress was reset. Character setup restarted.');
+   state.presentation={sound:false,effects:true};
    battle=null;
    saveState();
    renderAll();
@@ -866,65 +868,119 @@ gcEnsureState=function(){
  state.endgameDispatchCount=Math.max(0,Number(state.endgameDispatchCount)||0);
 };
 let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcUiSoundListenerInstalled=false;
-let gcMusicTimer=null,gcMusicTrackKey=null,gcMusicStep=0;
+let gcMusicTimer=null,gcMusicTrackKey=null,gcMusicStep=0,gcMusicPhrase=[],gcMusicBar=0,gcMusicChordIndex=-1;
 const GC_BRANCH_MUSIC={
- terrafort:{pad:[196,246.94,293.66],melody:[392,440,587.33,523.25,440,392,329.63,392],wave:'triangle',tempo:2300,ambience:0.018},
- naval:{pad:[146.83,220,293.66],melody:[293.66,349.23,440,392,349.23,293.66,261.63,293.66],wave:'sine',tempo:2550,ambience:0.016},
- aerial:{pad:[174.61,261.63,349.23],melody:[523.25,587.33,698.46,783.99,698.46,587.33,523.25,440],wave:'sine',tempo:2050,ambience:0.015},
- vanguard:{pad:[130.81,196,261.63,329.63],melody:[392,493.88,587.33,659.25,587.33,493.88,440,392],wave:'triangle',tempo:1900,ambience:0.019}
+ terrafort:{root:196,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[5,9,12],[3,7,10],[4,7,11]],tempo:690,melodyRange:12,lead:.12,pad:.026,style:'woodland'},
+ naval:{root:146.83,scale:[0,2,3,7,9,12,14,15,19,21],progression:[[0,3,7],[5,9,12],[3,7,10],[0,5,9]],tempo:760,melodyRange:12,lead:.105,pad:.024,style:'ocean'},
+ aerial:{root:220,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[2,5,9],[5,9,12],[4,7,11]],tempo:610,melodyRange:19,lead:.105,pad:.022,style:'sky'},
+ vanguard:{root:164.81,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[3,7,10],[5,9,12],[4,7,11]],tempo:640,melodyRange:12,lead:.13,pad:.03,style:'heroic'}
 };
-function gcCurrentMusicBranch(){return state.character?.branchId||'terrafort'}
-function gcScheduleMusicNote(frequency,duration=1.8,volume=.12,wave='sine'){
- if(!gcAudioContext||!gcAmbientGain)return;
- const now=gcAudioContext.currentTime,osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain();
- osc.type=wave;osc.frequency.setValueAtTime(frequency,now);
- gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.16);
- gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
- osc.connect(gain);gain.connect(gcAmbientGain);osc.start(now);osc.stop(now+duration+.04);
- gcAmbientOscillators.push(osc);
- osc.onended=()=>{gcAmbientOscillators=gcAmbientOscillators.filter(node=>node!==osc)};
+function gcCurrentMusicBranch(){return state.character?.branchId||null}
+function gcTrackFrequency(track,semitones){return track.root*Math.pow(2,semitones/12)}
+function gcTrackNote(frequency,duration=1,volume=.08,kind='violin'){
+ if(!gcAudioContext||!gcAmbientGain||!Number.isFinite(frequency))return;
+ const ctx=gcAudioContext,now=ctx.currentTime,osc=ctx.createOscillator(),osc2=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+ const vibrato=ctx.createOscillator(),vibratoGain=ctx.createGain();
+ const settings={violin:{wave:'sawtooth',cutoff:3900,detune:5,attack:.12,release:.34},viola:{wave:'sawtooth',cutoff:2400,detune:3,attack:.2,release:.42},cello:{wave:'sawtooth',cutoff:1050,detune:2,attack:.25,release:.48},harp:{wave:'triangle',cutoff:5200,detune:1,attack:.008,release:.55}};
+ const p=settings[kind]||settings.violin;
+ osc.type=p.wave;osc.frequency.setValueAtTime(frequency,now);osc.detune.setValueAtTime(-p.detune,now);
+ osc2.type=kind==='harp'?'sine':p.wave;osc2.frequency.setValueAtTime(frequency,now);osc2.detune.setValueAtTime(p.detune,now);
+ filter.type='lowpass';filter.frequency.setValueAtTime(p.cutoff,now);filter.Q.value=.65;
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+p.attack);
+ gain.gain.setValueAtTime(Math.max(.0002,volume),now+Math.max(p.attack,duration*.72));
+ gain.gain.exponentialRampToValueAtTime(.0001,now+duration+p.release);
+ vibrato.frequency.value=4.2+Math.random()*1.2;vibratoGain.gain.value=kind==='harp'?0:4.5;
+ vibrato.connect(vibratoGain);vibratoGain.connect(osc.detune);vibratoGain.connect(osc2.detune);
+ osc.connect(filter);osc2.connect(filter);filter.connect(gain);gain.connect(gcAmbientGain);
+ osc.start(now);osc2.start(now);vibrato.start(now);
+ osc.stop(now+duration+p.release+.03);osc2.stop(now+duration+p.release+.03);vibrato.stop(now+duration+p.release+.03);
+ gcAmbientOscillators.push(osc,osc2,vibrato);
+ osc.onended=()=>{gcAmbientOscillators=gcAmbientOscillators.filter(node=>node!==osc&&node!==osc2&&node!==vibrato)};
+}
+function gcBuildMusicPhrase(track){
+ const phrase=[],count=32,scale=track.scale;
+ let previous=3+Math.floor(Math.random()*3);
+ const contours=[
+  [0,2,1,3,2,4,3,1,2,4,5,4,3,2,1,0],
+  [2,1,3,4,2,5,4,3,1,2,4,6,5,3,2,1],
+  [0,1,3,2,4,5,3,2,4,6,5,4,2,3,1,0],
+  [3,2,1,4,5,3,2,4,6,5,3,4,2,1,3,0]
+ ];
+ const contour=contours[Math.floor(Math.random()*contours.length)];
+ for(let i=0;i<count;i++){
+  if(i%8===6&&Math.random()<.34){phrase.push(null);continue}
+  let degree=contour[i%contour.length]+(Math.random()<.22?Math.floor(Math.random()*3)-1:0);
+  degree=Math.max(0,Math.min(scale.length-1,degree));
+  if(Math.random()<.19)degree=Math.max(0,Math.min(scale.length-1,previous+(Math.random()<.5?-1:1)));
+  previous=degree;
+  let octave=Math.random()<.16?24:Math.random()<.22?0:12;
+  phrase.push(scale[degree]+octave);
+ }
+ return phrase;
+}
+function gcPlayChord(track,chordIndex){
+ const chord=track.progression[chordIndex%track.progression.length];
+ chord.forEach((interval,index)=>{
+  const note=track.root*Math.pow(2/(2),0)*Math.pow(2,interval/12);
+  gcTrackNote(note,5.4,track.pad*(index===0?1:.72),'viola');
+  if(index===0)gcTrackNote(note/2,4.8,track.pad*.9,'cello');
+ });
 }
 function gcStartAmbientAudio(){
+ if(!state.presentation?.sound||!state.character?.branchChosen||!gcCurrentMusicBranch())return;
  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
  if(!AudioContextClass){toast('This browser does not support optional game audio.');state.presentation.sound=false;return}
  if(!gcAudioContext)gcAudioContext=new AudioContextClass();
  if(gcAudioContext.state==='suspended')gcAudioContext.resume();
- const branchId=gcCurrentMusicBranch(),track=GC_BRANCH_MUSIC[branchId]||GC_BRANCH_MUSIC.terrafort;
- if(gcMusicTrackKey===branchId&&gcAmbientOscillators.length)return;
- if(gcAmbientOscillators.length||gcMusicTimer)gcStopAmbientAudio();
- gcMusicTrackKey=branchId;gcMusicStep=0;
+ const branchId=gcCurrentMusicBranch(),track=GC_BRANCH_MUSIC[branchId];
+ if(!track)return;
+ if(gcMusicTrackKey===branchId&&gcMusicTimer)return;
+ gcStopAmbientAudio();
+ gcMusicTrackKey=branchId;gcMusicStep=0;gcMusicBar=0;gcMusicChordIndex=-1;gcMusicPhrase=gcBuildMusicPhrase(track);
  gcAmbientGain=gcAudioContext.createGain();gcAmbientGain.gain.setValueAtTime(.0001,gcAudioContext.currentTime);
- gcAmbientGain.gain.exponentialRampToValueAtTime(track.ambience,gcAudioContext.currentTime+2.4);gcAmbientGain.connect(gcAudioContext.destination);
- track.pad.forEach((frequency,index)=>{
-  const osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain();
-  osc.type=index===0?'sine':'triangle';osc.frequency.value=frequency;osc.detune.value=(index-1)*3;
-  gain.gain.value=index===0?.25:.09;osc.connect(gain);gain.connect(gcAmbientGain);osc.start();gcAmbientOscillators.push(osc);
- });
+ gcAmbientGain.gain.exponentialRampToValueAtTime(.78,gcAudioContext.currentTime+2.8);gcAmbientGain.connect(gcAudioContext.destination);
  const playNext=()=>{
-  if(!state.presentation?.sound||gcMusicTrackKey!==branchId)return;
-  const note=track.melody[gcMusicStep%track.melody.length];
-  gcScheduleMusicNote(note,2.15,.10,track.wave);
-  if(gcMusicStep%4===0)gcScheduleMusicNote(track.pad[(gcMusicStep/4|0)%track.pad.length]*2,.9,.035,'sine');
+  if(!state.presentation?.sound||!state.character?.branchChosen||gcMusicTrackKey!==branchId){gcStopAmbientAudio();return}
+  const step=gcMusicStep%32,bar=Math.floor(step/8),chordIndex=(gcMusicBar+bar)%track.progression.length;
+  if(step%8===0&&chordIndex!==gcMusicChordIndex){gcMusicChordIndex=chordIndex;gcPlayChord(track,chordIndex)}
+  const melody=gcMusicPhrase[step];
+  if(melody!==null&&melody!==undefined){
+   const freq=gcTrackFrequency(track,melody);
+   gcTrackNote(freq,step%8===0?1.12:.72,track.lead,'violin');
+   if(step%4===2)gcTrackNote(freq/2,1.25,track.lead*.34,'cello');
+  }
+  if(step%4===0){
+   const chord=track.progression[chordIndex],tone=chord[(step/4|0)%chord.length];
+   gcTrackNote(gcTrackFrequency(track,tone+24),.72,.026,'harp');
+  }
+  if(step%8===4&&Math.random()<.75){
+   const chord=track.progression[chordIndex],tone=chord[Math.floor(Math.random()*chord.length)];
+   gcTrackNote(gcTrackFrequency(track,tone-12),1.8,.045,'cello');
+  }
   gcMusicStep++;
+  if(gcMusicStep%32===0){gcMusicBar++;gcMusicPhrase=gcBuildMusicPhrase(track)}
+  const swing=(gcMusicStep%2===0?1.045:.955);
+  gcMusicTimer=setTimeout(playNext,track.tempo*swing);
  };
- playNext();gcMusicTimer=setInterval(playNext,track.tempo);
+ playNext();
 }
 function gcStopAmbientAudio(){
- if(gcMusicTimer){clearInterval(gcMusicTimer);gcMusicTimer=null}
- if(!gcAudioContext||!gcAmbientOscillators.length){gcMusicTrackKey=null;gcAmbientGain=null;return}
- try{
-  if(gcAmbientGain){gcAmbientGain.gain.cancelScheduledValues(gcAudioContext.currentTime);gcAmbientGain.gain.setTargetAtTime(.0001,gcAudioContext.currentTime,.16)}
-  gcAmbientOscillators.forEach(osc=>{try{osc.stop(gcAudioContext.currentTime+.65)}catch(e){}});
- }catch(e){}
- gcAmbientOscillators=[];gcAmbientGain=null;gcMusicTrackKey=null;
+ if(gcMusicTimer){clearTimeout(gcMusicTimer);gcMusicTimer=null}
+ if(gcAudioContext){
+  try{
+   if(gcAmbientGain){gcAmbientGain.gain.cancelScheduledValues(gcAudioContext.currentTime);gcAmbientGain.gain.setTargetAtTime(.0001,gcAudioContext.currentTime,.08)}
+   gcAmbientOscillators.forEach(osc=>{try{osc.stop(gcAudioContext.currentTime+.16)}catch(e){}});
+  }catch(e){}
+ }
+ gcAmbientOscillators=[];gcAmbientGain=null;gcMusicTrackKey=null;gcMusicPhrase=[];gcMusicStep=0;gcMusicBar=0;gcMusicChordIndex=-1;
 }
 function gcSyncBranchMusic(){
- if(!state.presentation?.sound||!gcAudioContext)return;
+ if(!state.presentation?.sound||!state.character?.branchChosen||!gcCurrentMusicBranch()){gcStopAmbientAudio();return}
  const branchId=gcCurrentMusicBranch();
  if(gcMusicTrackKey!==branchId)gcStartAmbientAudio();
 }
 function gcPlayUiSound(){
- if(!state.presentation?.sound||!gcAudioContext)return;
+ if(!state.presentation?.sound||!state.character?.branchChosen||!gcAudioContext)return;
  try{
   const osc=gcAudioContext.createOscillator(),gain=gcAudioContext.createGain(),now=gcAudioContext.currentTime;
   osc.type='sine';osc.frequency.setValueAtTime(587.33,now);osc.frequency.exponentialRampToValueAtTime(783.99,now+.09);
@@ -934,8 +990,9 @@ function gcPlayUiSound(){
 }
 function gcToggleAudio(){
  gcEnsureState();
- if(state.presentation.sound&&!gcAudioContext){gcStartAmbientAudio()}
- else{state.presentation.sound=!state.presentation.sound;if(state.presentation.sound)gcStartAmbientAudio();else gcStopAmbientAudio()}
+ state.presentation.sound=!state.presentation.sound;
+ if(state.presentation.sound){if(state.character?.branchChosen)gcStartAmbientAudio()}
+ else gcStopAmbientAudio();
  saveState();gcUpdatePresentationControls();
 }
 function gcToggleEffects(){
@@ -945,8 +1002,8 @@ function gcToggleEffects(){
 function gcUpdatePresentationControls(){
  gcSyncBranchMusic();
  const audio=document.getElementById('gc-audio-toggle'),effects=document.getElementById('gc-effects-toggle');
- if(audio)audio.textContent='Sound: '+(state.presentation.sound?(gcAudioContext?'On':'Resume'):'Off');
- if(effects)effects.textContent='Effects: '+(state.presentation.effects?'On':'Off');
+ if(audio){audio.textContent='Sound: '+(state.presentation.sound?(gcAudioContext?'On':'On · choose branch'):'Off');audio.setAttribute('aria-pressed',String(!!state.presentation.sound))}
+ if(effects){effects.textContent='Effects: '+(state.presentation.effects?'On':'Off');effects.setAttribute('aria-pressed',String(!!state.presentation.effects))}
  document.body.classList.toggle('gc-effects-off',!state.presentation.effects);
 }
 function gcInstallPresentationControls(){
