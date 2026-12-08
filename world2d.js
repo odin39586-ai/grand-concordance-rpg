@@ -372,6 +372,7 @@
     state.enemies.forEach(e=>{
       if(e.hp<=0||(e.boss&&(state.missionStep<2||(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<2))))return;
       const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
+      if(roomSocket?.readyState===1&&Math.hypot(dx/state.width,dy/state.height)>(e.boss?.07:.075))return;
       const facing=(dx*p.faceX+dy*p.faceY)/(d||1);
       if(d>skill.range)return;
       if(kind==='aerial'&&facing<.35)return;
