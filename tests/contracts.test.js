@@ -192,3 +192,13 @@ test('co-op client hit selection respects the server normalized strike radius on
   assert.match(room, /Math\.hypot\(player\.x-enemy\.x,player\.y-enemy\.y\) > 0\.075/);
   assert.match(room, /if \(distance > 0\.07\)/);
 });
+
+
+test('co-op client sends one target strike per attack to match the server cooldown', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  assert.match(field, /let coopStrikeSent=false/);
+  assert.match(field, /if\(roomSocket\?\.readyState===1&&coopStrikeSent\)return/);
+  assert.match(field, /coopStrikeSent=true/);
+  assert.match(room, /lastEnemyStrikeAt \|\| 0\) < 420/);
+});
