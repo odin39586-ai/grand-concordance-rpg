@@ -385,7 +385,7 @@
     if(distance(p,state.scout)<reach){
       const briefing=state.missionStep===0;
       if(briefing){state.missionStep=1;queueServerObjective('contact');state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
-      else if(state.missionStep===4){completeMission();}
+      else if(state.missionStep===4){completeMission();return;}
       state.dialogue=true;$('gc2d-dialogue-title').textContent=missionContactName();
       const mechanic=missionMechanic();
       $('gc2d-dialogue-text').textContent=briefing
