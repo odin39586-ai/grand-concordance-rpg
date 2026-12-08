@@ -126,7 +126,7 @@ export class WorldRoom {
         mission.collectCount += 1;
         if (mission.collectCount === 3) mission.stage = 2;
         accepted = true;
-      } else if (mission.stage === 2 && event === "defeat") { mission.stage = 3; accepted = true; }
+      } else if (mission.stage === 2 && event === "defeat" && (!mission.id.endsWith("-03") || world.boss?.defeated)) { mission.stage = 3; accepted = true; }
       else if (mission.stage === 3 && event === "cache") { mission.stage = 4; accepted = true; }
       else if (mission.stage === 4 && event === "report") { mission.stage = 5; mission.completed = true; accepted = true; }
       if (!accepted) return;
@@ -141,7 +141,7 @@ export class WorldRoom {
       if (now - Number(player.lastBossStrikeAt || 0) < 500) return;
       const world = await this.getWorldState();
       const boss = world.boss;
-      if (!world.mission?.id?.endsWith("-03") || boss.missionId !== world.mission.id || boss.defeated) return;
+      if (!world.mission?.id?.endsWith("-03") || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated) return;
       const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
       if (distance > 0.19) return;
       const branchDamage = { terrafort: 30, naval: 23, aerial: 21, vanguard: 26 };
