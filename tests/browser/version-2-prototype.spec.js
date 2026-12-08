@@ -101,23 +101,14 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await page.locator('[data-v2-tab="corps"]').click();
   await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
   await expect(page.locator('#v2-official')).toBeDisabled();
+  await page.locator('#mainNav [data-view="field3d"]').click();
+  await expect(page.locator('#view-field3d')).toHaveClass(/active/);
   await expect(page.locator('#gc3d-loading')).toBeHidden({ timeout: 20000 });
   await expect(page.locator('#gc3d-error')).toBeHidden();
   await expect.poll(() => page.evaluate(() => window.gc3dPrototypeReady === true), { timeout: 20000 }).toBe(true);
   await page.evaluate(() => {
     window.gc3dPlayer.position.set(4,0,7);
   });
-  console.log('FIELD INTERACTION DIAGNOSTIC:', JSON.stringify(await page.evaluate(() => ({
-    active: document.getElementById('view-field3d')?.classList.contains('active'),
-    activeViews: [...document.querySelectorAll('.view.active')].map(x=>x.id),
-    academy: state.version2?.academy,
-    character: {name:state.character?.name,branchId:state.character?.branchId,tutorialCompleted:state.tutorialCompleted},
-    player: {x:window.gc3dPlayer.position.x,y:window.gc3dPlayer.position.y,z:window.gc3dPlayer.position.z},
-    npc: {x:window.gc3dNPC.position.x,y:window.gc3dNPC.position.y,z:window.gc3dNPC.position.z},
-    field: window.gcV2GetFieldProgress?.(),
-    local: localStorage.getItem('gc3dPrototypeProgress'),
-    interaction: {hidden:document.getElementById('gc3d-interaction').hidden,text:document.getElementById('gc3d-interaction').textContent}
-  }))));
   await expect(page.locator('#gc3d-interaction')).toBeVisible();
   await page.locator('#gc3d-interaction').click();
   await expect(page.locator('#gc3d-dialogue')).toBeVisible();
