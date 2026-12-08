@@ -77,7 +77,7 @@ assert.equal((creatureOptions.match(/\{id:/g) || []).length, 30, 'Character crea
 assert.equal((game.match(/const HUMAN_VARIANTS=\['Hybrid','Mage','Knight','Ranger','Scholar'\]/) || []).length, 1, 'Five human variants are required');
 assert.ok(game.includes('const CHARACTER_SPECIALTIES=') && game.includes("['Guardian'"), 'The expanded specialty list is missing');
 assert.ok(game.includes('window.gcV2FlushSave'), 'Monthly backdrop changes must flush the authenticated cloud save before reload');
-assert.ok(v2.includes('gcV2SaveFieldProgress') && v2.includes('data.progression.materials.wood+=3'), '3D field mission cloud-save rewards are missing');
+assert.ok(v2.includes('gcV2SaveFieldProgress') && v2.includes('data.progression.materials.wood+=Math.ceil(3*(1+resourceBonus))'), '3D field mission cloud-save rewards are missing');
 assert.ok(source.includes('gcV2SaveFieldProgress') && source.includes('gcV2GetFieldProgress'), '3D field mission must use the Version 2 cloud-save bridge');
 console.log('Version 2 progression systems audit passed.');
 
