@@ -107,8 +107,8 @@
     state.sigils=layout.sigils.map(([x,y],i)=>({x:state.width*x,y:state.height*y,found:false,order:sequence.indexOf(i)+1}));
     state.beacons=mechanic.id==='beacon-relay'?[{x:state.width*.28,y:state.height*.32,active:false,label:'North relay'},{x:state.width*.72,y:state.height*.58,active:false,label:'South relay'}]:[];
     state.enemies=state.missionId.endsWith('-03')
-      ? [{x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:190,maxHp:190,r:27,wind:0,cool:1.5,flash:0,boss:true,enraged:false}]
-      : layout.enemies.map(([x,y],i)=>({x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
+      ? [{id:state.missionId+'-guardian',x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:190,maxHp:190,r:27,wind:0,cool:1.5,flash:0,boss:true,enraged:false}]
+      : layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
     state.chest={x:state.width*layout.cache[0],y:state.height*layout.cache[1],opened:false};
     state.scout={x:state.width*layout.scout[0],y:state.height*layout.scout[1],spoken:false};
     state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
@@ -354,7 +354,8 @@
       if(kind==='aerial'&&facing<.35)return;
       if(kind==='terrafort'&&d>skill.range*.78)return;
       e.hp=Math.max(0,e.hp-Math.round((skill.damage+(e.boss?0:5))*abilityPower));e.flash=.15;
-      if(e.boss){const socket=window.gcV2GetWorldRoomSocket?.();if(socket?.readyState===1){try{socket.send(JSON.stringify({type:'boss_strike'}))}catch{}}}
+      const socket=window.gcV2GetWorldRoomSocket?.();
+      if(socket?.readyState===1){try{socket.send(JSON.stringify(e.boss?{type:'boss_strike'}:{type:'enemy_strike',enemyId:e.id}))}catch{}}
       if(kind==='naval'){e.x+=dx/(d||1)*22;e.y+=dy/(d||1)*22;}
       if(kind==='terrafort'){e.x+=dx/(d||1)*10;e.y+=dy/(d||1)*10;}
       for(let i=0;i<9;i++)state.particles.push({x:e.x,y:e.y,life:.5,r:2+Math.random()*4,color:branchColors()[1]});
@@ -508,6 +509,13 @@
     if(mission?.id===activeMission().id){
       state.coopMission={...mission};
       updateHud();
+    }
+    if(world?.enemies&&world.mission?.id===activeMission().id){
+      for(const sharedEnemy of world.enemies){
+        const localEnemy=state.enemies.find(enemy=>enemy.id===sharedEnemy.id);
+        if(localEnemy){localEnemy.hp=Number(sharedEnemy.hp)||0;localEnemy.defeated=!!sharedEnemy.defeated;}
+      }
+      markEnemiesDefeated();
     }
     if(!world?.boss)return;
     const boss=state.enemies.find(enemy=>enemy.boss);
