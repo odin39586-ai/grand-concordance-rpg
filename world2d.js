@@ -324,10 +324,10 @@
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type:'action',action,value:String(value).slice(0,32)}))}catch{}}
   }
-  function sendCoopMission(type,value){
+  function sendCoopMission(type,value,extra={}){
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){
-      const payload=type==='mission_start'?{type,missionId:String(value||'')}:{type,event:String(value||'')};
+      const payload=type==='mission_start'?{type,missionId:String(value||'')}:{type,event:String(value||''),...extra};
       try{socket.send(JSON.stringify(payload))}catch{}
     }
   }
@@ -382,6 +382,7 @@
     const beacon=state.beacons.find(item=>!item.active&&distance(p,item)<reach);
     if(beacon){
       beacon.active=true;sendCoopAction('interact',beacon.label);
+      sendCoopMission('mission_objective','relay',{relayIndex:state.beacons.indexOf(beacon)});
       if(state.beacons.every(item=>item.active))state.message='Both relays are active. The signal chain is restored; recover the three realm traces.';
       else state.message=beacon.label+' activated. Find the remaining relay.';
       updateHud();return;
@@ -526,6 +527,7 @@
       state.coopMission={...mission};
       updateHud();
     }
+    if(world?.mission?.id===activeMission().id&&Array.isArray(world.mission.relays)){state.beacons.forEach((beacon,index)=>{beacon.active=!!world.mission.relays[index]})}
     if(world?.enemies&&world.mission?.id===activeMission().id){
       for(const sharedEnemy of world.enemies){
         const localEnemy=state.enemies.find(enemy=>enemy.id===sharedEnemy.id);
