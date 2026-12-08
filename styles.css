@@ -231,3 +231,17 @@ body.gc-v2-seasonal.gc-v2-season-winter{background:radial-gradient(ellipse at 72
 .gc2d-mobile-controls>button,.gc2d-mobile-controls div button{width:43px;height:43px;border:1px solid #d6c18a99;border-radius:10px;background:#101a2dcc;color:#fff;font-size:17px;pointer-events:auto;touch-action:none}
 .gc2d-mobile-controls div{display:grid;grid-template-columns:repeat(3,43px);gap:5px}.gc2d-mobile-controls div button:first-child{grid-column:2}.gc2d-mobile-controls div button:nth-child(2){grid-column:1;grid-row:2}.gc2d-mobile-controls div button:nth-child(3){grid-column:2;grid-row:2}.gc2d-mobile-controls div button:nth-child(4){grid-column:3;grid-row:2}
 @media(max-width:760px){.gc2d-toolbar{align-items:flex-start;flex-direction:column}.gc2d-toolbar-note{display:none}.gc2d-stage{height:62vh;min-height:430px}.gc2d-hud{left:8px;right:8px;top:8px;gap:5px}.gc2d-hud-card{min-width:0;padding:7px 8px}.gc2d-hud-card span{font-size:7px}.gc2d-hud-card strong{font-size:10px}.gc2d-sigil-count{min-width:65px}.gc2d-mobile-controls{display:flex;position:relative;left:auto;right:auto;bottom:auto;padding:12px 14px}.gc2d-controls{gap:9px}.gc2d-controls>div{font-size:9px}}
+
+
+/* Authored 2D quest journal */
+.gc2d-mission-journal{padding:12px 17px;background:#101a28;border-top:1px solid #35465a}
+.gc2d-mission-journal>strong{display:block;color:var(--gold2);font:500 15px Cinzel,serif;margin-bottom:7px}
+.gc2d-mission-journal ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none;counter-reset:quest}
+.gc2d-mission-journal li{position:relative;min-height:43px;padding:8px 8px 8px 28px;border:1px solid #35465a;border-radius:6px;color:#aebccc;font-size:10px;line-height:1.45;counter-increment:quest}
+.gc2d-mission-journal li:before{content:counter(quest);position:absolute;left:8px;top:8px;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:#26384a;color:#d8c59c;font-size:9px}
+.gc2d-mission-journal li.current{border-color:#b99a5e;color:#f4e7c8;background:#b99a5e12}
+.gc2d-mission-journal li.current:before{background:#b99a5e;color:#101a28}
+.gc2d-mission-journal li.done{border-color:#527f69;color:#a9d3b5;text-decoration:line-through;text-decoration-color:#719b7c}
+.gc2d-mission-journal li.done:before{content:'✓';background:#527f69;color:#fff}
+#gc2d-step-label{display:block;margin-top:4px;color:#d2bc87;font-size:9px;letter-spacing:.08em}
+@media(max-width:760px){.gc2d-mission-journal{padding:10px}.gc2d-mission-journal ol{grid-template-columns:repeat(2,minmax(0,1fr))}.gc2d-realm-picker select{max-width:150px}}
