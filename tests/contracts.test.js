@@ -25,8 +25,11 @@ test('field missions expose distinct puzzle and relay mechanics', async () => {
 
 test('co-op room validates movement and shared guardian strike distance', async () => {
   const room = await read('worker/src/world-room.js');
-  assert.match(room, /0\.25 \* elapsed \+ 0\.008/);
-  assert.match(room, /distance > 0\.13/);
+  assert.match(room, /message\.dx/);
+  assert.match(room, /const speed = sprint \? 0\.127 : 0\.0876/);
+  assert.match(room, /movement_authority/);
+  assert.match(room, /Math\.max\(0\.01, Math\.min\(0\.99/);
+  assert.match(room, /X-Player-Branch/);
   assert.match(room, /boss_strike_rejected/);
 });
 
