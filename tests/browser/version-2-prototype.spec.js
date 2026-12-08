@@ -107,6 +107,14 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await page.evaluate(() => {
     window.gc3dPlayer.position.set(4,0,7);
   });
+  console.log('FIELD INTERACTION DIAGNOSTIC:', JSON.stringify(await page.evaluate(() => ({
+    active: document.getElementById('view-field3d')?.classList.contains('active'),
+    player: {x:window.gc3dPlayer.position.x,y:window.gc3dPlayer.position.y,z:window.gc3dPlayer.position.z},
+    npc: {x:window.gc3dNPC.position.x,y:window.gc3dNPC.position.y,z:window.gc3dNPC.position.z},
+    field: window.gcV2GetFieldProgress?.(),
+    local: localStorage.getItem('gc3dPrototypeProgress'),
+    interaction: {hidden:document.getElementById('gc3d-interaction').hidden,text:document.getElementById('gc3d-interaction').textContent}
+  }))));
   await expect(page.locator('#gc3d-interaction')).toBeVisible();
   await page.locator('#gc3d-interaction').click();
   await expect(page.locator('#gc3d-dialogue')).toBeVisible();
