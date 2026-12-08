@@ -63,7 +63,11 @@ assert.ok(assetsIgnore.split('\n').includes('worker/'), 'Server-only Worker sour
 assert.ok(assetsIgnore.split('\n').includes('tests/'), 'Development tests must not be published as static assets');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_requests') && schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_attempts'), 'Account deletion schema tables must remain valid');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_progress') && schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_attempts'), 'Version 2 exam persistence schema is missing');
+assert.ok(v2.includes('gcV2StartAuthoredMission') && v2.includes('gcV2AdvanceAuthoredMission') && v2.includes('attemptId'), 'Client mission attempt bridge is missing');
 assert.ok(v2.includes("v2Request('/api/v2/exam/start'") && v2.includes("v2Request('/api/v2/exam/submit'"), 'Client must use authenticated server-side examination endpoints');
+assert.ok(worker.includes('/api/v2/world/mission/start') && worker.includes('/api/v2/world/mission/objective') && worker.includes('minimumDelay') && worker.includes('attempt.stage!==5'), 'Ordered server-tracked mission attempts are missing');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_mission_attempts'), 'Server mission attempt persistence schema is missing');
+assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS v2_mission_attempts'), 'Worker runtime must ensure mission attempt persistence exists');
 assert.ok(worker.includes('/api/v2/world/base/claim') && worker.includes('/api/v2/world/base/upgrade') && worker.includes('v2_base_outposts'), 'Authenticated server-owned base transactions are missing');
 assert.ok(worker.includes('tierRanks') && worker.includes('realmRanks') && worker.includes('wood>=3 AND stone>=2'), 'Base rank gates or atomic material costs are missing');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Base persistence schema is missing');
