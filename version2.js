@@ -72,7 +72,17 @@
     {q:'What should a mission report include?',a:['Only the rewards','Objectives, outcomes, risks, and relevant discoveries','Personal opinions only'],c:1,why:'Reports preserve operational knowledge.'},
     {q:'How should a squad respond to an unexpected change in the field?',a:['Communicate, reassess, and adapt together','Ignore the new information','Separate without coordination'],c:0,why:'Shared awareness and a revised plan are essential.'},
     {q:'What is the best reason to maintain equipment?',a:['It improves appearance only','It supports reliability and protects the user','It is only required before exams'],c:1,why:'Maintenance reduces avoidable failures.'},
-    {q:'What does responsible service require?',a:['Accountability for decisions and their effects','Seeking rank above all else','Hiding mistakes'],c:0,why:'Integrity and accountability sustain trust.'}
+    {q:'What does responsible service require?',a:['Accountability for decisions and their effects','Seeking rank above all else','Hiding mistakes'],c:0,why:'Integrity and accountability sustain trust.'},
+    {q:'A hostile force is using a narrow pass. Which tactical response is most sound?',a:['Study the terrain and choose a controlled position','Charge into the pass without scouting','Ignore the squad’s formation'],c:0,why:'Terrain analysis and controlled positioning reduce exposure.'},
+    {q:'What is the purpose of a reserve unit?',a:['To provide a flexible response when conditions change','To avoid all communication','To replace the commander'],c:0,why:'A reserve preserves options when a plan changes.'},
+    {q:'Why are historical campaign records studied?',a:['To understand previous decisions, outcomes, and lessons','To repeat every past tactic exactly','To replace current reconnaissance'],c:0,why:'History informs judgement but does not replace current context.'},
+    {q:'When a mission objective becomes impossible without unacceptable risk, what should the team do?',a:['Report the change and reassess the objective','Continue regardless of losses','Hide the situation from command'],c:0,why:'Command needs accurate information to make responsible decisions.'},
+    {q:'What is the best use of a diversion?',a:['Create a planned opportunity while protecting the main objective','Distract allies from the mission','Use it without coordinating with the squad'],c:0,why:'A diversion must support a coordinated plan.'},
+    {q:'Which factor should guide the choice of equipment for a realm?',a:['Character compatibility, terrain, and mission needs','Rarity color alone','The most expensive-looking item'],c:0,why:'Equipment should fit the user and the operation.'},
+    {q:'A commander receives conflicting reports. What should happen next?',a:['Verify information and communicate uncertainty','Treat the first report as certain','Discard all reports'],c:0,why:'Verification prevents decisions based on false assumptions.'},
+    {q:'What is the role of logistics in a long campaign?',a:['Keep people, equipment, and supplies sustainable','Only record trophies','Replace tactical planning'],c:0,why:'Logistics enables operations to continue.'},
+    {q:'Why should a squad rehearse an emergency signal?',a:['To ensure everyone understands it under pressure','To make missions longer','To avoid preparing equipment'],c:0,why:'Shared procedures reduce confusion during stressful moments.'},
+    {q:'What does a sound chain of command provide?',a:['Clear responsibility and coordinated decisions','A reason to ignore local information','A guarantee that every plan succeeds'],c:0,why:'Clear roles support accountability and coordination.'}
   ];
   const defaultV2=()=>({
     version:2,character:{name:'',branch:'Unassigned',kind:'Human',variant:'Hybrid',specialty:'Tactician',banner:{color:'Azure',insignia:'Dragon',pattern:'Chevron'}},
@@ -127,7 +137,7 @@
     return copy.slice(0,Math.min(count,copy.length));
   }
   function makeExamMarkup(items,prefix){
-    return '<form class="gc-v2-quiz" data-quiz="'+prefix+'">'+items.map((q,i)=>'<fieldset><legend>'+(i+1)+'. '+esc(q.q)+'</legend>'+q.a.map((a,j)=>'<label class="gc-v2-answer"><input type="radio" name="q'+i+'" value="'+j+'" required> '+esc(a)+'</label>').join('')+'</fieldset>').join('')+'<button class="button button-gold" type="submit">Submit answers</button></form>';
+    return '<form class="gc-v2-quiz" data-quiz="'+prefix+'">'+items.map((q,i)=>'<fieldset><legend>'+(i+1)+'. '+esc(q.q)+'</legend>'+q.a.map((a,j)=>'<label class="gc-v2-answer"><input type="radio" name="q'+i+'" value="'+j+'" required> '+esc(a)+'</label>').join('')+'</fieldset>').join('')+'<button class="button button-gold" type="submit">Submit answers</button><button class="button" type="button" data-exit-exam>Exit examination</button></form>';
   }
   function renderCharacter(){
     const c=data.character;
@@ -326,7 +336,7 @@
     if(type==='practice'&&data.corps.practiceAttempts>=3)return;
     if(type==='official'&&(!data.corps.practicePassed||data.corps.officialAttempts>=2||data.corps.officialPassed||data.corps.lockedOut))return;
     if(type==='academy'&&(data.academy.completed.length<10||data.academy.graduated))return;
-    const items=questionSet(EXAM_QUESTIONS,type==='official'?10: type==='practice'?10:5);lastQuestions=items;
+    const items=questionSet(EXAM_QUESTIONS,type==='official'?20:10);lastQuestions=items;
     const areaId=type==='academy'?'v2-academy-exam-area':'v2-exam-area';
     const area=$(areaId);
     area.innerHTML='<h4>'+(type==='academy'?'Academy graduation examination':type==='official'?'Vanguard Corps official examination':'Vanguard Corps practice examination')+'</h4>'+makeExamMarkup(items,type);
@@ -343,13 +353,13 @@
       }else{
         data.academy.examAttempts++;
         if(percent>=80){data.academy.graduated=true;data.academy.approval=100;data.progression.branchPromotion=1;data.progression.achievements.push('Academy Graduate')}
-        else data.academy.approval=Math.max(0,data.academy.approval-10);
+        else{const penalty={Friendly:5,Balanced:10,Strict:12,Demanding:15}[data.academy.commanderStyle]||10;data.academy.approval=Math.max(0,data.academy.approval-penalty);}
       }
       persist();
       const updatedArea=$(areaId);
       const passed=type==='academy'?percent>=80:type==='official'?percent>=90:percent>=70;
       updatedArea.innerHTML='<div class="gc-v2-result"><strong>'+percent+'%</strong><h4>'+(passed?'Assessment passed':'Assessment not passed')+'</h4><p>'+score+' of '+items.length+' correct. '+(type==='practice'?'Practice passing score: 70%.':type==='official'?'Official passing score: 90%.':'Academy passing score: 80%.')+'</p>'+(incorrect.length?'<details><summary>Review incorrect answers</summary>'+incorrect.map(q=>'<p><strong>'+esc(q.q)+'</strong><br>Correct answer: '+esc(q.a[q.c])+'<br>'+esc(q.why)+'</p>').join('')+'</details>':'')+'</div>';
-      if(type==='academy'&&passed)updatedArea.innerHTML+='<p class="gc-v2-note">Your commander approves your graduation. Your first branch promotion has been recorded in the Version 2 progression profile.</p>';
+      if(type==='academy'&&passed){updatedArea.innerHTML+='<p class="gc-v2-note">Your commander approves your graduation. Your first branch promotion has been recorded in the Version 2 progression profile.</p><button class="button button-gold" id="v2-starter-equipment" type="button">Continue to starter equipment</button>';updatedArea.querySelector('#v2-starter-equipment').onclick=()=>setTab('equipment')}
     });
   }
   function addView(){
