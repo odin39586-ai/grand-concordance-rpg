@@ -105,6 +105,8 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   expect(savedV2.character.banner.color).toBe('Emerald');
   await expect(page.locator('#playerBannerChip')).toContainText('Emerald');
   expect(savedV2.character.banner.insignia).toBe('Phoenix');
+  const specialtyEffects = await page.evaluate(() => window.gcV2GetSpecialtyEffects());
+  expect(specialtyEffects.abilityDamage).toBeCloseTo(0.12);
   await expect.poll(() => page.evaluate(() => window.gc3dPlayerVisual?.banner?.color)).toBe('Emerald');
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
