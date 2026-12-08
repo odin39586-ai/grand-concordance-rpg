@@ -45,6 +45,20 @@ export class WorldRoom {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  missionTargets(missionId) {
+    const plans = [
+      { scout:[.18,.36], sigils:[[.25,.25],[.77,.42],[.49,.57]], cache:[.84,.79], relays:[[.28,.32],[.72,.58]] },
+      { scout:[.78,.22], sigils:[[.22,.68],[.51,.28],[.82,.57]], cache:[.17,.78], relays:[[.28,.32],[.72,.58]] },
+      { scout:[.5,.18], sigils:[[.18,.46],[.8,.24],[.64,.72]], cache:[.5,.84], relays:[[.28,.32],[.72,.58]] }
+    ];
+    const [realmId, missionNumber] = String(missionId).split('-');
+    const missionIndex = Math.max(0, Number(missionNumber) - 1);
+    const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
+    const plan = plans[missionIndex] || plans[0];
+    const shift = (((realmIndex * 3 + missionIndex) % 7) - 3) * .012;
+    const clamp = value => Math.max(.12, Math.min(.88, value));
+    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:plan.relays };
+  }
   async getWorldState() {
     let world = await this.state.storage.get("shared-world");
     if (!world || typeof world !== "object") {
@@ -118,7 +132,7 @@ export class WorldRoom {
         return;
       }
       if (world.mission.id !== missionId || world.mission.completed) {
-        world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, participants: [player.playerId], updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], updatedAt: now };
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
@@ -136,20 +150,44 @@ export class WorldRoom {
       return;
     }
 
+    if (message.type === "mission_objective" && String(message.event || "") === "relay") {
+      const world = await this.getWorldState();
+      const mission = world.mission;
+      const index = Number(message.relayIndex);
+      const targets = mission.targets || this.missionTargets(mission.id);
+      if (!mission.id?.endsWith("-02") || mission.stage !== 1 || !Number.isInteger(index) || index < 0 || index > 1) return;
+      if (Math.hypot(player.x-targets.relays[index][0],player.y-targets.relays[index][1]) > .05) return;
+      if (!Array.isArray(mission.relays)) mission.relays = [false,false];
+      if (!mission.relays[index]) {
+        mission.relays[index] = true;
+        if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
+        mission.updatedAt = now; world.updatedAt = now;
+        await this.state.storage.put("shared-world", world);
+        this.broadcast({ type:"shared_world_state", world });
+      }
+      return;
+    }
+
     if (message.type === "mission_objective") {
       const event = String(message.event || "");
       const world = await this.getWorldState();
       const mission = world.mission;
       if (!mission.id || mission.completed) return;
       let accepted = false;
-      if (mission.stage === 0 && event === "contact") { mission.stage = 1; accepted = true; }
+      const targets = mission.targets || this.missionTargets(mission.id);
+      const near = (point, radius=.045) => !!point && Math.hypot(player.x-point[0],player.y-point[1]) <= radius;
+      if (mission.stage === 0 && event === "contact" && near(targets.scout,.05)) { mission.stage = 1; accepted = true; }
       else if (mission.stage === 1 && event === "collect" && mission.collectCount < 3) {
-        mission.collectCount += 1;
-        if (mission.collectCount === 3) mission.stage = 2;
-        accepted = true;
+        const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[mission.id.split("-")[0]] ?? 0;
+        const expectedSigil = [realmIndex%3,(realmIndex+1)%3,(realmIndex+2)%3][mission.collectCount];
+        if (near(targets.sigils[expectedSigil]) && (!mission.id.endsWith("-02") || mission.relays?.every(Boolean))) {
+          mission.collectCount += 1;
+          if (mission.collectCount === 3) mission.stage = 2;
+          accepted = true;
+        }
       } else if (mission.stage === 2 && event === "defeat" && (mission.id.endsWith("-03") ? !!world.boss?.defeated : world.enemies.length > 0 && world.enemies.every(enemy=>enemy.defeated))) { mission.stage = 3; accepted = true; }
-      else if (mission.stage === 3 && event === "cache") { mission.stage = 4; accepted = true; }
-      else if (mission.stage === 4 && event === "report") { mission.stage = 5; mission.completed = true; accepted = true; }
+      else if (mission.stage === 3 && event === "cache" && near(targets.cache,.055)) { mission.stage = 4; accepted = true; }
+      else if (mission.stage === 4 && event === "report" && near(targets.scout,.05)) { mission.stage = 5; mission.completed = true; accepted = true; }
       if (!accepted) return;
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
       mission.updatedAt = now;
