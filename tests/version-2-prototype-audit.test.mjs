@@ -18,6 +18,7 @@ assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes
 assert.ok(source2d.includes('function attack()') && source2d.includes('e.wind=.65'), '2D real-time combat implementation is missing');
 assert.ok(source2d.includes('data-move') && source2d.includes('gc2d-touch-attack'), 'Touch controls are missing');
 assert.ok(source2d.includes('function setRealm') && source2d.includes('palettes'), 'Seven-realm palette switching is missing');
+assert.ok(source2d.includes('function drawBiomeProp') && ['pyra','tide','sky','umbra','frost','aether'].every(id => source2d.includes("state.realm==='"+id+"'")), 'Distinct realm environmental silhouettes are missing');
 assert.ok(styles.includes('.gc2d-stage') && styles.includes('.gc2d-mobile-controls'), '2D field and mobile control styles are missing');
 assert.ok(source.includes('BABYLON.ArcRotateCamera'), 'Third-person camera is missing');
 assert.match(source, /lastHeal\s*=\s*0/, 'Healing specialty timer must be initialized before the render loop');
