@@ -48,6 +48,9 @@ assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D
 console.log('Version 2 prototype static audit passed.');
 
 const v2 = readFileSync('version2.js', 'utf8');
+assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.includes('Realm Gate'), 'Military base facility progression is missing');
+assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
+assert.ok(v2.includes('Tidemarch Expanse') && v2.includes('Skyrend Heights') && v2.includes('Frostbound Marches'), 'The seven realm names do not match the current world bible');
 for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES=', 'ACADEMY_LESSONS=', 'function generateGear', 'function renderMissions', 'function renderWorld', 'function renderEvents', 'function renderAchievements', 'window.gcV2Show']) {
   assert.ok(v2.includes(feature), `Missing Version 2 system: ${feature}`);
 }
