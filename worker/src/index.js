@@ -578,16 +578,30 @@ export default {
     let rank=1;
     try { const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1; } catch {}
     if (rank<mission.minRank) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
+    let partyBonus=null;
+    const roomId=String(body?.roomId||"");
+    if(roomId){
+      if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room for party rewards."},400,headers);
+      const membership=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
+      if(!membership)return json({error:"You must be a member of this co-op room to claim its party reward."},403,headers);
+      const roomStub=env.WORLD_ROOMS.get(env.WORLD_ROOMS.idFromName(roomId));
+      const roomResponse=await roomStub.fetch("https://world-room.internal/internal/state");
+      if(!roomResponse.ok)return json({error:"The shared party mission could not be verified."},503,headers);
+      const sharedWorld=await roomResponse.json();
+      if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true)return json({error:"The party has not completed this shared mission yet."},403,headers);
+      partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
+    }
+    const reward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
     const now=Date.now();
     const results=await env.DB.batch([
       env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
-      env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=wood+excluded.wood,stone=stone+excluded.stone,essence=essence+excluded.essence,updated_at=excluded.updated_at").bind(user.id,mission.wood,mission.stone,mission.essence,now),
-      env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,mission.xp,now)
+      env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=wood+excluded.wood,stone=stone+excluded.stone,essence=essence+excluded.essence,updated_at=excluded.updated_at").bind(user.id,reward.wood,reward.stone,reward.essence,now),
+      env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
     ]);
     if (!results[0]?.meta?.changes) return json({error:"This mission reward has already been claimed."},409,headers);
     const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
     const progress=await env.DB.prepare("SELECT xp,completed_count FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
-    return json({ok:true,missionId,reward:{xp:mission.xp,wood:mission.wood,stone:mission.stone,essence:mission.essence},resources,progress},200,headers);
+    return json({ok:true,missionId,reward,partyBonus,resources,progress},200,headers);
    }
    if (url.pathname === "/api/v2/world/craft" && request.method === "POST") {
     const user = await sessionUser(request,env);
