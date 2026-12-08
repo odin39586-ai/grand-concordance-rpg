@@ -55,3 +55,12 @@ test('all active game and Worker JavaScript files pass Node syntax checks', asyn
   ];
   for (const file of files) execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
 });
+
+test('four branch-specific commander SVGs are present and wired into the field renderer', async () => {
+  const field = await read('world2d.js');
+  for (const branch of ['terrafort','naval','aerial','vanguard']) {
+    const svg = await read('assets/sprites/commander-' + branch + '.svg');
+    assert.match(svg, /<svg[^>]+viewBox="0 0 128 160"/);
+    assert.match(field, new RegExp(branch + ":'assets/sprites/commander-" + branch + "\\.svg'"));
+  }
+});
