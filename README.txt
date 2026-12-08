@@ -76,3 +76,9 @@ VERSION 2 — UPDATED CREATIVE DIRECTION (2026-12-08)
 - Each realm's third mission features its named boss and a second enraged combat phase.
 - Terrafort, Naval Defence, Aerial Defence and Concordant Vanguard have distinct combat abilities; character specialties modify combat and field utility.
 - Player movement now includes a simple procedural walk cycle. These remain early vector placeholders; production sprite art and bespoke mission mechanics are not yet complete.
+
+SERVER PROGRESSION UPDATE (2026-12-08)
+- Mission attempts now have authenticated server start and ordered objective-step tracking; rewards require a completed server attempt.
+- Military base charters and upgrades are stored in D1, with rank gates and server-side material spending.
+- Three fixed equipment recipes can be crafted against the server resource ledger and owned equipment is recorded server-side.
+- Mission event names are still client-submitted; server-simulated combat and full anti-cheat remain required before this can be called fully authoritative.
