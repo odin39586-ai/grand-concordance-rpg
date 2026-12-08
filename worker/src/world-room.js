@@ -21,6 +21,9 @@ export class WorldRoom {
     if (!playerId) return new Response("Unauthorized.", { status: 401 });
     const sockets = this.state.getWebSockets();
     const world = await this.getWorldState();
+    if (world.mission?.id && !world.mission.completed && Number(world.mission.stage) > 0 && !world.mission.participants?.includes(playerId)) {
+      return new Response("This party mission is already underway. Join before the next assignment.", { status: 409 });
+    }
     if (sockets.length >= 10) return new Response("This co-op room is full.", { status: 409 });
     if (sockets.some(socket => socket.deserializeAttachment()?.playerId === playerId)) {
       return new Response("This commander is already connected to the room.", { status: 409 });
