@@ -30,6 +30,8 @@ jobs:
           node --check worker/src/index.js
           node --check worker/src/v2-exams.js
           node --check tests/browser/version-2-prototype.spec.js
+      - name: Build the Worker and static assets without deploying
+        run: npx wrangler deploy --dry-run --outdir /tmp/gc-rpg-worker --config worker/wrangler.toml
       - name: Run existing and Version 2 static audits
         run: |
           node tests/version-1-audit.test.mjs
