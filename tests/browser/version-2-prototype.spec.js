@@ -98,6 +98,12 @@ test('Version 2 third-person field screen is reachable after signing in and ente
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().missionId)).toBe('verdant-01');
   await expect(page.locator('.gc2d-controls')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().realm)).toBe('verdant');
+  const initialField = await page.evaluate(() => window.gcV2Get2DFieldStatus());
+  expect(initialField.worldSize.width).toBeGreaterThan(initialField.viewport.width);
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(250);
+  await page.keyboard.up('KeyW');
+  await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus().player.y)).toBeLessThan(initialField.player.y);
   await expect(page.locator('#mainNav [data-view="v2systems"]')).toBeVisible();
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
