@@ -149,7 +149,9 @@
   }
   function renderAcademy(){
     const a=data.academy;
-    return '<div class="gc-v2-panel"><div class="eyebrow">BRANCH ACADEMY</div><h3>'+(a.graduated?'Academy graduate':(data.character.branch==='Unassigned'?'Branch Academy':esc(data.character.branch)+' Academy'))+'</h3><p class="muted">Complete the lessons before attempting graduation. Your commander’s style affects the relationship context, while the approval score reflects your choices.</p><div class="gc-v2-stats"><div><strong>'+a.completed.length+'/10</strong><span>Lessons completed</span></div><div><strong>'+a.approval+'%</strong><span>Commander approval</span></div><div><strong>'+a.examAttempts+'</strong><span>Graduation attempts</span></div><div><strong>'+(a.graduated?'Graduated':'In training')+'</strong><span>Academy status</span></div></div><label>Commander temperament<select id="v2-commander-style">'+['Friendly','Balanced','Strict','Demanding'].map(x=>'<option '+(a.commanderStyle===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-v2-lessons">'+ACADEMY_LESSONS.map((x,i)=>'<label class="gc-v2-lesson"><input type="checkbox" data-lesson="'+i+'" '+(a.completed.includes(i)?'checked':'')+'><span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></span></label>').join('')+'</div><div class="gc-v2-actions"><button class="button button-gold" id="v2-academy-exam" '+(a.completed.length<10||a.graduated?'disabled':'')+'>Take graduation examination</button></div><div id="v2-academy-exam-area"></div><p class="gc-v2-note">Passing requires 80%. A failed attempt reduces commander approval by 10 percentage points. Passing grants your first branch promotion.</p></div>';
+    const academyNames={'Terrafort Legion':'Terrafort War College','Naval Defence':'Maritime Defence Academy','Aerial Defence':'Skyward Defence Academy','Concordant Vanguard Corps':'Vanguard Strategic Institute'};
+    const academyTitle=academyNames[data.character.branch]||'Branch Academy';
+    return '<div class="gc-v2-panel"><div class="eyebrow">BRANCH ACADEMY</div><h3>'+(a.graduated?'Academy graduate':esc(academyTitle))+'</h3><p class="muted">Complete the lessons before attempting graduation. Your commander’s style affects the relationship context, while the approval score reflects your choices.</p><div class="gc-v2-stats"><div><strong>'+a.completed.length+'/10</strong><span>Lessons completed</span></div><div><strong>'+a.approval+'%</strong><span>Commander approval</span></div><div><strong>'+a.examAttempts+'</strong><span>Graduation attempts</span></div><div><strong>'+(a.graduated?'Graduated':'In training')+'</strong><span>Academy status</span></div></div><label>Commander temperament<select id="v2-commander-style">'+['Friendly','Balanced','Strict','Demanding'].map(x=>'<option '+(a.commanderStyle===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-v2-lessons">'+ACADEMY_LESSONS.map((x,i)=>'<label class="gc-v2-lesson"><input type="checkbox" data-lesson="'+i+'" '+(a.completed.includes(i)?'checked':'')+'><span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></span></label>').join('')+'</div><div class="gc-v2-actions"><button class="button button-gold" id="v2-academy-exam" '+(a.completed.length<10||a.graduated?'disabled':'')+'>Take graduation examination</button></div><div id="v2-academy-exam-area"></div><p class="gc-v2-note">Passing requires 80%. A failed attempt reduces commander approval by 10 percentage points. Passing grants your first branch promotion.</p></div>';
   }
   function itemName(type,rarity,index,species){
     const a=['Dawn','Elder','Storm','Warden','Moon','Ember','Verdant','Astral','Runic','Oathbound','Frost','Shadow','Crown','Whisper','Sunfire','Deep'];
@@ -387,8 +389,9 @@
   }
   window.gcV2Show=showSystems;
   window.gcV2OpenAcademy=function(){tab='academy';showSystems()};
-  window.gcV2RequireAcademy=function(branchName){
+  window.gcV2RequireAcademy=function(branchName,commander){
     data.character.branch=branchName||data.character.branch;
+    if(commander){data.academy.commander=commander.name||'Assigned Commander';const p=(commander.personality||'').toLowerCase();data.academy.commanderStyle=p.includes('compassion')||p.includes('patient')?'Friendly':p.includes('disciplined')||p.includes('direct')?'Strict':p.includes('exacting')||p.includes('demanding')?'Demanding':'Balanced';}
     data.academy.required=true;
     data.academy.graduated=false;
     data.academy.completed=[];
@@ -406,6 +409,8 @@
     tab='academy';
     if(typeof window.gcV2Save==='function')window.gcV2Save(data);
     if(typeof window.assignBranchCommander==='function')window.assignBranchCommander();
+    const commander=typeof window.gcV2GetCommander==='function'?window.gcV2GetCommander():null;
+    if(commander){data.academy.commander=commander.name||'Assigned Commander';const p=(commander.personality||'').toLowerCase();data.academy.commanderStyle=p.includes('compassion')||p.includes('patient')?'Friendly':p.includes('disciplined')||p.includes('direct')?'Strict':p.includes('exacting')||p.includes('demanding')?'Demanding':'Balanced';}
     showSystems();
   };
   const previousShowView=window.showView;
