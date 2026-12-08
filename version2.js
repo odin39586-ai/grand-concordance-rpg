@@ -442,6 +442,15 @@
           if(!updatedArea)return;
           const label=type==='practice'?'Practice passing score: 70%.':type==='official'?'Official passing score: 90%.':'Academy passing score: 80%.';
           updatedArea.innerHTML='<div class="gc-v2-result"><strong>'+percent+'%</strong><h4>'+(passed?'Assessment passed':'Assessment not passed')+'</h4><p>'+Number(result.correct||0)+' of '+Number(result.total||items.length)+' correct. '+label+'</p>'+(review.length?'<details><summary>Review incorrect answers</summary>'+review.map(q=>'<p><strong>'+esc(q.question)+'</strong><br>Correct answer: '+esc(q.answers[q.correctIndex])+'<br>'+esc(q.explanation)+'</p>').join('')+'</details>':'')+'</div>';
+          if(type==='academy'&&!passed){
+            const commanderResponses={
+              Friendly:'Your commander remains encouraging and offers extra coaching before your next attempt.',
+              Balanced:'Your commander asks you to review the missed lessons and return with a stronger plan.',
+              Strict:'Your commander expects disciplined revision and a clear explanation of what went wrong.',
+              Demanding:'Your commander expects exceptional preparation and a detailed improvement plan before trying again.'
+            };
+            updatedArea.innerHTML+='<p class="gc-v2-note">'+esc(commanderResponses[data.academy.commanderStyle]||commanderResponses.Balanced)+'</p>';
+          }
           if(type==='academy'&&passed){
             updatedArea.innerHTML+='<p class="gc-v2-note">Your commander approves your graduation. Your first branch promotion has been recorded in the Version 2 progression profile.</p><button class="button button-gold" id="v2-starter-equipment" type="button">Continue to starter equipment</button>';
             updatedArea.querySelector('#v2-starter-equipment').onclick=()=>setTab('equipment');
