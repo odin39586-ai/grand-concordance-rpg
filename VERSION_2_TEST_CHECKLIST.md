@@ -12,6 +12,11 @@ This checklist records what has actually been implemented and what still require
 - [ ] Verify a real signed-in account can still cloud-save and restore after the Version 2 branch is merged.
 
 ## 3D prototype slice
+- [x] Added a seven-realm authored world bible with distinct biome palettes, capitals, landmarks, faction threats, boss identities, and 21 mission briefs across a connected twelve-act campaign outline.
+- [x] Added a seven-realm selector to the 3D field; changing realms rebuilds the environment using the selected realm's sky, fog, terrain, vegetation, stone, water, trail, and accent palette.
+- [x] Added seasonal event concepts and four branch-specific military base room/facility plans to the shared world-content registry.
+- [ ] Expand each realm brief into fully playable multi-stage missions with unique mechanics, dialogue trees, boss phases, cinematics, and bespoke art/audio assets.
+- [ ] Replace palette-swapped placeholder geometry with unique production environment kits and optimized terrain/vegetation meshes.
 - [x] Added a separate 3D Field Prototype menu entry and screen.
 - [x] Added a Babylon.js canvas and CDN loader.
 - [x] Added third-person orbit camera.
