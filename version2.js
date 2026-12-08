@@ -327,9 +327,9 @@
     const tier=realmTier(rank);
     let html='<div class="gc-v2-panel"><div class="eyebrow">THE SEVEN REALMS · 60 WORLD RANKS</div><h3>Mission board</h3>';
     const fieldDone=data.progression.completedMissions.includes('field-trial-verdant-frontier');
-    html+='<div class="gc-v2-playable-mission"><div><strong>The Verdant Frontier Field Trial</strong><p>Meet Scout Elowen, secure the supply cache, and defeat the frontier sentinel in the 3D field prototype.</p><small>Playable prototype · Progress and starter resources sync to your account</small></div><span>'+(fieldDone?'Completed':'Available')+'</span></div>';
+    html+='<div class="gc-v2-playable-mission"><div><strong>The Verdant Frontier Field Trial</strong><p>Explore the 2D frontier, solve the realm field challenge, secure the supply cache, and defeat the sentinel.</p><small>Playable prototype · Progress and starter resources sync to your account</small></div><span>'+(fieldDone?'Completed':'Available')+'</span></div>';
     html+='<div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Missions completed</span></div><div><strong>140</strong><span>Mission concepts planned</span></div></div>';
-    html+='<p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. The Verdant Frontier Field Trial is the current playable 3D mission. Other entries are story and reward concepts; they cannot grant progress or rewards until their explorable missions are built.</p>';
+    html+='<p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. The Verdant Frontier Field Trial is the current playable 2D mission prototype. Other entries are story and reward concepts; they cannot grant progress or rewards until their explorable missions are built.</p>';
     const realmPrefixes=['Crownwatch','Verdant','Emberfall','Frostbound','Starfall','Umbral','Tideward'];
     const realmRanks=[1,6,21,26,31,41,51];
     for(let ri=0;ri<REALM_NAMES.length;ri++){
