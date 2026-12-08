@@ -23,7 +23,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, moving:false
+    cooldown:0, time:0, moving:false, coopMission:null
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -82,7 +82,8 @@
     $('gc2d-mission-title').textContent=mission.title;
     $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
     $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
-    $('gc2d-status').textContent=state.message;
+    const party=state.coopMission?.id===mission.id?' · Party objective '+(state.coopMission.completed?'complete':Math.min(5,Number(state.coopMission.stage||0))+'/5'):'';
+    $('gc2d-status').textContent=state.message+party;
   }
   function roundedRect(x,y,w,h,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
@@ -407,9 +408,7 @@
     const world=message?.world;
     const mission=message?.mission||world?.mission;
     if(mission?.id===activeMission().id){
-      state.missionStep=Math.min(4,Number(mission.stage)||0);
-      state.sigils.forEach((sigil,index)=>{sigil.found=index<Number(mission.collectCount||0)});
-      if(mission.completed){state.missionStep=4;state.chest.opened=true;}
+      state.coopMission={...mission};
       updateHud();
     }
     if(!world?.boss)return;
