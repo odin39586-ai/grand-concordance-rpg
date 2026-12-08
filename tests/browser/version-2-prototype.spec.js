@@ -72,6 +72,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   page.on('pageerror', error => console.log('BROWSER PAGE ERROR:', JSON.stringify({ name: error.name, message: error.message, stack: error.stack, own: Object.getOwnPropertyNames(error) })));
   page.on('console', message => { if (message.type() === 'error') console.log('BROWSER CONSOLE ERROR:', message.text(), JSON.stringify(message.location())); });
   await page.addInitScript(() => {
+    const saved = JSON.parse(localStorage.getItem('grandConcordanceSave') || '{}');
+    saved.inventory = [{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}];
+    localStorage.setItem('grandConcordanceSave', JSON.stringify(saved));
     window.__GC_V2_TEST_MODE__ = true;
     class MockWebSocket extends EventTarget {
       constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x:.42,y:.57,branch:'aerial'}]})}));});}
