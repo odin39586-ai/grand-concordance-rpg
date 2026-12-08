@@ -3,6 +3,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const progressKey = 'gc3dPrototypeProgress';
+  const activeRealm = () => window.GC_V2_WORLDS?.getRealm($('gc3d-realm-select')?.value || 'verdant') || null;
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
   let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
   let initialized = false, running = false, lastDamage = 0, lastHeal = 0, abilityReadyAt = 0, enemyAttackReadyAt = 0, enemyWindupUntil = 0, jumpVelocity = 0, grounded = true;
@@ -25,7 +26,7 @@
       const firstClear=typeof window.gcV2CompleteFieldMission==='function'&&window.gcV2CompleteFieldMission();
       if(completionEl){
         $('gc3d-completion-title').textContent=firstClear?'Mission complete':'Replay complete';
-        $('gc3d-completion-summary').textContent='Scout Elowen confirms the supply route is secure and the frontier sentinel has been defeated. The Verdant Frontier field trial is complete.';
+        const realm=activeRealm();$('gc3d-completion-summary').textContent='The field patrol confirms '+(realm?.name||'the realm')+' is secure. '+(realm?.missions?.[0]?.reveal||'The first field operation is complete.');
         $('gc3d-completion-rewards').innerHTML=firstClear?'<span>+3 Wood</span><span>+2 Stone</span><span>+1 Essence</span>':'<span>First-clear rewards already claimed</span>';
         $('gc3d-completion-progress').textContent=firstClear?'Mission record, achievement, and resources added to your profile. Online sync follows your account connection.':'Replay progress saved to your profile; first-clear resources are not awarded again.';
         completionEl.hidden=false;
@@ -41,7 +42,7 @@
   const updateHud = () => {
     $('gc3d-health-value').textContent = Math.max(0, Math.round(playerHealth)) + ' / 100';
     $('gc3d-health-bar').style.width = Math.max(0, playerHealth) + '%';
-    $('gc3d-objective').textContent = enemyDefeated && chestOpened ? 'Frontier surveyed' : chestOpened ? 'Defeat the frontier guardian' : enemyDefeated ? 'Find the supply cache' : 'Explore · Meet the scout · Secure the cache';
+    const realm=activeRealm();$('gc3d-objective').textContent = enemyDefeated && chestOpened ? (realm?.name||'Frontier')+' surveyed' : chestOpened ? 'Defeat the realm guardian' : enemyDefeated ? 'Find the supply cache' : 'Explore · Meet the scout · Secure the cache';
   };
   const material = (name, color, roughness=0.9, metallic=0) => {
     const m = new BABYLON.StandardMaterial(name, scene);
@@ -194,50 +195,52 @@
     r.material=rockMat; r.receiveShadows=true;
   }
   function buildScene() {
+    const realm=activeRealm(),palette=realm?.palette||{sky:'#9ab9a0',fog:'#9ab9a0',ground:'#536c4c',foliage:'#486b46',canopy:'#304f3c',rock:'#657066',water:'#496e70',path:'#8b795c',accent:'#83b77b'};
     scene=new BABYLON.Scene(engine);
-    scene.clearColor=new BABYLON.Color4(.55,.68,.68,1);
+    const skyColor=BABYLON.Color3.FromHexString(palette.sky),fogColor=BABYLON.Color3.FromHexString(palette.fog);
+    scene.clearColor=new BABYLON.Color4(skyColor.r,skyColor.g,skyColor.b,1);
     scene.fogMode=BABYLON.Scene.FOGMODE_EXP2; scene.fogDensity=.008;
-    scene.fogColor=new BABYLON.Color3(.55,.66,.62);
+    scene.fogColor=fogColor;
     const hemi=new BABYLON.HemisphericLight('softSky',new BABYLON.Vector3(0,1,0),scene); hemi.intensity=.78;
     const sun=new BABYLON.DirectionalLight('lateAfternoonSun',new BABYLON.Vector3(-.45,-1,.35),scene);
     sun.position=new BABYLON.Vector3(-25,40,-20); sun.intensity=1.25;
     shadows=new BABYLON.ShadowGenerator(1024,sun); shadows.useBlurExponentialShadowMap=true; shadows.blurKernel=18;
-    const groundMat=material('forestFloor','#536c4c');
+    const groundMat=material('realmFloor',palette.ground);
     const ground=BABYLON.MeshBuilder.CreateGround('forest-floor',{width:180,height:180,subdivisions:48},scene);
     ground.position.y=0; ground.material=groundMat; ground.receiveShadows=true;
-    const grass=material('grass-patch','#6c8055');
+    const grass=material('realm-ground-cover',palette.foliage);
     for(let i=0;i<30;i++){const patch=BABYLON.MeshBuilder.CreateDisc('moss-patch',{radius:1+Math.random()*4,tessellation:16},scene);patch.rotation.x=Math.PI/2;patch.position.set((Math.random()-.5)*130,.012,(Math.random()-.5)*130);patch.material=grass;}
-    const hillMat=material('distant-hills','#43594b');
+    const hillMat=material('distant-ridges',palette.canopy);
     for(let i=0;i<12;i++){const hill=BABYLON.MeshBuilder.CreateSphere('woodland-rise',{diameter:1,segments:10},scene);hill.scaling.set(9+Math.random()*9,2+Math.random()*4,7+Math.random()*7);hill.position.set((Math.random()-.5)*125,1,(Math.random()-.5)*125);hill.material=hillMat;}
-    const woodMat=material('tree-bark','#554332');
-    const leafMats=[material('deep-leaves','#304f3c'),material('sunlit-leaves','#486b46'),material('fern-leaves','#61794a')];
-    const rockMat=material('stone','#657066');
+    const woodMat=material('realm-structure','#554b42');
+    const leafMats=[material('realm-foliage-deep',palette.canopy),material('realm-foliage-mid',palette.foliage),material('realm-foliage-light',palette.accent)];
+    const rockMat=material('realm-stone',palette.rock);
     for(let i=0;i<95;i++){
       const x=(Math.random()-.5)*135,z=(Math.random()-.5)*135;
       if(Math.abs(x)<12&&Math.abs(z)<18)continue;
       createTree(x,z,.7+Math.random()*.8,woodMat,leafMats);
     }
     for(let i=0;i<32;i++){const x=(Math.random()-.5)*95,z=(Math.random()-.5)*95;if(Math.abs(x)>10||Math.abs(z)>15)createRock(x,z,.5+Math.random()*1.2,rockMat);}
-    const pathMat=material('worn-earth-path','#8b795c');
+    const pathMat=material('realm-trail',palette.path);
     const path=BABYLON.MeshBuilder.CreateGround('winding-path',{width:7,height:78,subdivisions:1},scene);
     path.position.set(0,.025,0);path.rotation.y=.12;path.material=pathMat;
-    const waterMat=material('still-water','#496e70',.25,.1);
+    const waterMat=material('realm-water',palette.water,.25,.1);
     const pool=BABYLON.MeshBuilder.CreateCylinder('shallow-pool',{height:.08,diameter:15,tessellation:48},scene);
     pool.position.set(25,.05,22);pool.material=waterMat;
     // Small ruined arch gives the clearing a visible landmark.
-    const ruinMat=material('old-stone','#77796c');
+    const ruinMat=material('realm-landmark-stone',palette.rock);
     for(const x of [-5,5]){const pillar=BABYLON.MeshBuilder.CreateBox('ruin-pillar',{width:1.1,height:5,depth:1.1},scene);pillar.position.set(x,2.5,28);pillar.material=ruinMat;pillar.receiveShadows=true;}
     const lintel=BABYLON.MeshBuilder.CreateBox('ruin-lintel',{width:11,height:1.2,depth:1.3},scene);lintel.position.set(0,5,28);lintel.material=ruinMat;
     player=createCurrentPlayer(new BABYLON.Vector3(0,0,0));
     player.position.z=-3;window.gc3dPlayer=player;
     shadows.addShadowCaster(player.getChildMeshes()[0]||player);
     player.getChildMeshes().forEach(m=>{m.receiveShadows=true;shadows.addShadowCaster(m);});
-    const npcMaterials={skin:'#d2ae8a',cloth:'#526c4d',trim:'#b9a56d'};
+    const npcMaterials={skin:'#d2ae8a',cloth:palette.canopy,trim:palette.accent};
     const npc=createHumanoid('ScoutElowen',new BABYLON.Vector3(4,0,7),npcMaterials,.95);
     npc.rotation.y=-.5; npc.metadata.kind='npc'; window.gc3dNPC=npc;
     npc.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));
     // Enemy sentinel is a temporary creature stand-in for combat and targeting tests.
-    const wolfMat=material('sentinel-hide','#554f48'),glowMat=material('sentinel-eyes','#d78b43',.35);
+    const wolfMat=material('realm-guardian-hide',palette.canopy),glowMat=material('realm-guardian-eyes',palette.accent,.35);
     enemy=new BABYLON.TransformNode('frontierSentinel',scene); enemy.position.set(-7,0,17); enemyHealth=100;
     const torso=BABYLON.MeshBuilder.CreateSphere('sentinel-body',{diameter:1.8,segments:12},scene);torso.parent=enemy;torso.position.y=1;torso.scaling.set(1.35,.75,.75);torso.material=wolfMat;
     const head=BABYLON.MeshBuilder.CreateSphere('sentinel-head',{diameter:1,segments:12},scene);head.parent=enemy;head.position.set(0,1.35,.85);head.material=wolfMat;
@@ -400,6 +403,14 @@
     $('gc3d-dialogue-close').addEventListener('click',hideDialogue);
     $('gc3d-completion-close').addEventListener('click',()=>{completionEl.hidden=true});
     $('gc3d-reset').addEventListener('click',()=>resetField());
+    $('gc3d-realm-select')?.addEventListener('change',()=>{
+      const realm=activeRealm(),brief=$('gc3d-world-brief');
+      if(brief)brief.textContent=realm?realm.name+' · '+realm.biome+'. '+realm.tone+' First operation: '+realm.missions[0].title+'. '+realm.missions[0].brief:'';
+      if(initialized){
+        resetField();scene?.dispose();buildScene();
+        updateHud();say('Field environment changed to '+(realm?.name||'the selected realm')+'. Your patrol has been redeployed.');
+      }
+    });
     $('gc3d-fullscreen').addEventListener('click',()=>{const stage=$('view-field3d').querySelector('.gc3d-stage');if(stage.requestFullscreen)stage.requestFullscreen();});
     $('gc3d-retry').addEventListener('click',()=>start());
     window.addEventListener('resize',()=>engine?.resize());
@@ -417,6 +428,7 @@
     loadingEl.hidden=false;errorEl.hidden=true;
     if(!window.BABYLON){loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The Babylon.js library did not load. Check your internet connection and refresh the game.';return;}
     try{
+      const realm=activeRealm(),brief=$('gc3d-world-brief');if(brief&&realm)brief.textContent=realm.name+' · '+realm.biome+'. '+realm.tone+' First operation: '+realm.missions[0].title+'. '+realm.missions[0].brief;
       const saved=readProgress();chestOpened=!!saved.chestOpened;enemyDefeated=!!saved.enemyDefeated;npcMet=!!saved.npcMet;playerHealth=Number.isFinite(saved.playerHealth)?saved.playerHealth:100;
       if(!window.gcV2GetFieldProgress?.())saveProgress();
       engine=new BABYLON.Engine($('gc3d-canvas'),true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
