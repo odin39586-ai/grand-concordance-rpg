@@ -46,7 +46,7 @@
     root.metadata={arms:[armL,armR],legs:[legL,legR],baseY:position.y,anim:0};
     return root;
   }
-  function createTree(x,z,size=1) {
+  function createTree(x,z,size=1,woodMat,leafMats) {
     const trunk=BABYLON.MeshBuilder.CreateCylinder('tree-trunk',{height:3.5*size,diameter:.55*size,tessellation:9},scene);
     trunk.position.set(x,1.7*size,z); trunk.material=woodMat; trunk.receiveShadows=true;
     const crown=BABYLON.MeshBuilder.CreateSphere('tree-canopy',{diameter:3.5*size,segments:10},scene);
@@ -54,7 +54,7 @@
     const crown2=BABYLON.MeshBuilder.CreateSphere('tree-canopy-upper',{diameter:2.3*size,segments:9},scene);
     crown2.position.set(x+.45*size,4.5*size,z-.15*size); crown2.material=leafMats[1];
   }
-  function createRock(x,z,s=1) {
+  function createRock(x,z,s=1,rockMat) {
     const r=BABYLON.MeshBuilder.CreatePolyhedron('mossy-rock',{type:1,size:1},scene);
     r.position.set(x,.25*s,z); r.scaling.set(1.4*s,.65*s,1*s); r.rotation.y=Math.random()*Math.PI;
     r.material=rockMat; r.receiveShadows=true;
@@ -75,52 +75,15 @@
     for(let i=0;i<30;i++){const patch=BABYLON.MeshBuilder.CreateDisc('moss-patch',{radius:1+Math.random()*4,tessellation:16},scene);patch.rotation.x=Math.PI/2;patch.position.set((Math.random()-.5)*130,.012,(Math.random()-.5)*130);patch.material=grass;}
     const hillMat=material('distant-hills','#43594b');
     for(let i=0;i<12;i++){const hill=BABYLON.MeshBuilder.CreateSphere('woodland-rise',{diameter:1,segments:10},scene);hill.scaling.set(9+Math.random()*9,2+Math.random()*4,7+Math.random()*7);hill.position.set((Math.random()-.5)*125,1,(Math.random()-.5)*125);hill.material=hillMat;}
-    window.gc3dGround=ground;
-    window.gc3dShadows=shadows;
-    window.gc3dTreeMaterials=null;
-    window.gc3dShadows=shadows;
-    window.gc3dSun=sun;
-    window.gc3dGroundMat=groundMat;
-    window.gc3dGrassMat=grass;
-    window.gc3dHillMat=hillMat;
-    window.gc3dMaterials=true;
-    window.gc3dShadows=shadows;
-    window.gc3dSceneReady=true;
-    window.gc3dBuildScene=buildScene;
-    window.gc3dScene=scene;
-    window.gc3dEngine=engine;
-    window.gc3dCamera=null;
-    window.gc3dPlayer=null;
-    window.gc3dEnemy=null;
-    window.gc3dNPC=null;
-    window.gc3dChest=null;
-    window.gc3dShadowGenerator=shadows;
-    window.gc3dSunlight=sun;
-    window.gc3dSceneMaterials={groundMat,grass,hillMat};
-    window.gc3dPrototypeVersion='0.1.0';
-    window.gc3dWorldName='The Verdant Frontier';
-    window.gc3dControls='WASD, Shift, Space, E, Q, Mouse';
-    window.gc3dProgressKey=progressKey;
-    window.gc3dShadowsEnabled=true;
-    window.gc3dUsesPlaceholderMeshes=true;
-    window.gc3dEngineName='Babylon.js';
-    window.gc3dCameraMode='third-person';
-    window.gc3dArtDirection='realistic-fantasy-prototype';
-    window.gc3dSaveMode='local-prototype-progress';
-    window.gc3dMultiplayer='not-enabled-in-prototype';
-    window.gc3dProductionAssets='not-yet-integrated';
-    window.gc3dWorldRankIntegration='not-yet-integrated';
-    window.gc3dAccountSync='not-yet-integrated';
-    window.gc3dStatus='prototype';
     const woodMat=material('tree-bark','#554332');
     const leafMats=[material('deep-leaves','#304f3c'),material('sunlit-leaves','#486b46'),material('fern-leaves','#61794a')];
     const rockMat=material('stone','#657066');
     for(let i=0;i<95;i++){
       const x=(Math.random()-.5)*135,z=(Math.random()-.5)*135;
       if(Math.abs(x)<12&&Math.abs(z)<18)continue;
-      createTree(x,z,.7+Math.random()*.8);
+      createTree(x,z,.7+Math.random()*.8,woodMat,leafMats);
     }
-    for(let i=0;i<32;i++){const x=(Math.random()-.5)*95,z=(Math.random()-.5)*95;if(Math.abs(x)>10||Math.abs(z)>15)createRock(x,z,.5+Math.random()*1.2);}
+    for(let i=0;i<32;i++){const x=(Math.random()-.5)*95,z=(Math.random()-.5)*95;if(Math.abs(x)>10||Math.abs(z)>15)createRock(x,z,.5+Math.random()*1.2,rockMat);}
     const pathMat=material('worn-earth-path','#8b795c');
     const path=BABYLON.MeshBuilder.CreateGround('winding-path',{width:7,height:78,subdivisions:1},scene);
     path.position.set(0,.025,0);path.rotation.y=.12;path.material=pathMat;
