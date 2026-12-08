@@ -426,13 +426,52 @@ export default {
    if (url.pathname === "/api/v2/world/state" && request.method === "GET") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
-    const [progress,resources,claims,equipment] = await Promise.all([
+    const [progress,resources,claims,equipment,bases] = await Promise.all([
       env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
-      env.DB.prepare("SELECT id,recipe_id,created_at FROM v2_owned_equipment WHERE user_id=? ORDER BY created_at").bind(user.id).all()
+      env.DB.prepare("SELECT id,recipe_id,created_at FROM v2_owned_equipment WHERE user_id=? ORDER BY created_at").bind(user.id).all(),
+      env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all()
     ]);
-    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[]},200,headers);
+    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:bases.results||[]},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/base/claim" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const tier=String(body?.tier||"");
+    const realmId=String(body?.realmId||"");
+    const tierRanks={Easy:1,Medium:21,Hard:41};
+    const realmRanks={aether:1,verdant:6,pyra:21,tide:26,sky:31,umbra:36,frost:41};
+    if (!Object.hasOwn(tierRanks,tier)||!Object.hasOwn(realmRanks,realmId)) return json({error:"Choose a valid outpost tier and realm."},400,headers);
+    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let rank=1;
+    try { const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1; } catch {}
+    if (rank<Math.max(tierRanks[tier],realmRanks[realmId])) return json({error:"Your world rank is not high enough to establish this outpost."},403,headers);
+    const existing=await env.DB.prepare("SELECT tier,realm_id,level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
+    if(existing)return json({error:"You already established an outpost in this tier."},409,headers);
+    const now=Date.now();
+    await env.DB.prepare("INSERT INTO v2_base_outposts (user_id,tier,realm_id,level,created_at,updated_at) VALUES (?,?,?,1,?,?)").bind(user.id,tier,realmId,now,now).run();
+    const base=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
+    return json({ok:true,base},201,headers);
+   }
+   if (url.pathname === "/api/v2/world/base/upgrade" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const tier=String(body?.tier||"");
+    if (!["Easy","Medium","Hard"].includes(tier)) return json({error:"Choose a valid outpost tier."},400,headers);
+    const now=Date.now();
+    const result=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-3,stone=stone-2,updated_at=? WHERE user_id=? AND wood>=3 AND stone>=2 AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND level<5)").bind(now,user.id,user.id,tier),
+      env.DB.prepare("UPDATE v2_base_outposts SET level=level+1,updated_at=? WHERE user_id=? AND tier=? AND level<5 AND changes()=1").bind(now,user.id,tier)
+    ]);
+    if (!result[0]?.meta?.changes||!result[1]?.meta?.changes) return json({error:"You need an established outpost and at least 3 wood plus 2 stone to upgrade it (maximum level 5)."},409,headers);
+    const [base,resources]=await Promise.all([
+      env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first(),
+      env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first()
+    ]);
+    return json({ok:true,base,resources:resources||{wood:0,stone:0,essence:0}},200,headers);
    }
    if (url.pathname === "/api/v2/world/mission/complete" && request.method === "POST") {
     const user = await sessionUser(request,env);
@@ -443,7 +482,7 @@ export default {
     if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     let rank=1;
-    try { rank=Number(JSON.parse(saveRow?.save_json||"{}")?.character?.rank)||1; } catch {}
+    try { const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1; } catch {}
     if (rank<mission.minRank) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
     const now=Date.now();
     const results=await env.DB.batch([
