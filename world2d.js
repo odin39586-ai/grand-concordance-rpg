@@ -123,7 +123,9 @@
       umbra:[{x:.25,y:.56,r:34,kind:'rift',label:'Shadow rift'},{x:.77,y:.26,r:32,kind:'rift',label:'Veil fracture'}],
       frost:[{x:.25,y:.52,r:42,kind:'ice',label:'Glacier sheet'},{x:.78,y:.42,r:36,kind:'ice',label:'Frozen runnel'}]
     };
-    return (layouts[state.realm]||layouts.verdant).map(h=>({...h,x:h.x*state.width,y:h.y*state.height}));
+    const missionIndex=Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId));
+    const routeOffset=(missionIndex-1)*.045;
+    return (layouts[state.realm]||layouts.verdant).map((h,i)=>({...h,x:clamp((h.x+(i?routeOffset:-routeOffset)),.12,.88)*state.width,y:clamp((h.y+(i?-routeOffset:routeOffset)),.12,.88)*state.height}));
   }
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
