@@ -342,6 +342,8 @@
   function attack(){
     if(state.cooldown>0||state.dialogue||state.complete)return;
     if(state.missionStep<1){state.message='Speak with the field contact before engaging the corrupted forces.';updateHud();return;}
+    const roomSocket=window.gcV2GetWorldRoomSocket?.();
+    if(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<1){state.message='Waiting for the party contact to synchronize before combat.';updateHud();return;}
     const kind=branchKind(),p=state.player;
     const styles={
       terrafort:{range:84,damage:38,cooldown:.72,label:'Terrafort seismic cleave'},
@@ -351,7 +353,7 @@
     };
     const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;sendCoopAction('attack',skill.label);
     state.enemies.forEach(e=>{
-      if(e.hp<=0||(e.boss&&state.missionStep<2))return;
+      if(e.hp<=0||(e.boss&&(state.missionStep<2||(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<2))))return;
       const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
       const facing=(dx*p.faceX+dy*p.faceY)/(d||1);
       if(d>skill.range)return;
