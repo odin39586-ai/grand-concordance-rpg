@@ -101,6 +101,10 @@ export class WorldRoom {
       const missionId = String(message.missionId || "");
       if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]$/.test(missionId)) return;
       const world = await this.getWorldState();
+      if (world.mission.id && world.mission.id !== missionId && !world.mission.completed) {
+        socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
+        return;
+      }
       if (world.mission.id !== missionId) {
         world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, updatedAt: now };
         world.boss = { id: missionId + "-guardian", missionId, x: 0.66, y: 0.49, hp: 190, maxHp: 190, enraged: false, defeated: false };
