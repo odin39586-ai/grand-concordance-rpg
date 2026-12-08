@@ -205,7 +205,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null;
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
   function migrateLegacyEquipment(){
     const mapped=data.equipment.legacyItems||[],known=new Set(mapped.map(item=>item.id));let changed=false;
     (data.legacyItems||[]).forEach((legacy,index)=>{
@@ -237,6 +237,7 @@
   async function refreshServerWorldState(){
     if(!localStorage.getItem('gcSessionToken'))return null;
     try{
+      if(!pendingRewardRecoveryChecked&&window.gcV2RecoverPendingMissionReward){await window.gcV2RecoverPendingMissionReward();pendingRewardRecoveryChecked=true}
       serverWorldState=await v2Request('/api/v2/world/state');
       try{const seasonStatus=await v2Request('/api/v2/world/season');applyServerSeasonStatus(seasonStatus);persist()}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
@@ -724,6 +725,7 @@
       socket.addEventListener('open',resolve,{once:true});
       socket.addEventListener('error',()=>reject(new Error('The live co-op connection failed.')), {once:true});
     });
+    localStorage.setItem('gcV2LastWorldRoomId',targetRoomId);
     const fieldStatus=window.gcV2Get2DFieldStatus?.();
     if(fieldStatus?.missionId&&(!reconnecting||Number(fieldStatus.missionStep||0)===0&&!fieldStatus.complete)){
       if(!reconnecting&&(Number(fieldStatus.missionStep||0)>0||fieldStatus.complete))window.gcV2Restart2DFieldMission?.();
@@ -734,8 +736,8 @@
   window.gcV2GetActiveWorldRoomId=function(){return activeWorldRoomId};
   window.gcV2GetWorldRoomSocket=function(){return activeWorldRoomSocket};
   window.gcV2GetCoopPlayers=function(){return [...worldRoomPlayers.values()]};
-  window.gcV2LeaveWorldRoom=function(){if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}worldRoomReconnectAttempts=5;const socket=activeWorldRoomSocket;activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear();if(socket)socket.close(1000,'Commander left the room')};
-  window.addEventListener('beforeunload',()=>window.gcV2LeaveWorldRoom());
+  window.gcV2LeaveWorldRoom=function(preserveRecovery=false){if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}worldRoomReconnectAttempts=5;const socket=activeWorldRoomSocket;activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear();if(!preserveRecovery)localStorage.removeItem('gcV2LastWorldRoomId');if(socket)socket.close(1000,'Commander left the room')};
+  window.addEventListener('beforeunload',()=>window.gcV2LeaveWorldRoom(true));
   window.gcV2IsAuthenticated=function(){return !!localStorage.getItem('gcSessionToken')};
   function applyServerSeasonStatus(status){
     if(!status?.seasonKey)return;
@@ -770,6 +772,16 @@
   window.gcV2StartAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/start',{missionId:String(missionId||'')})};
   window.gcV2AdvanceAuthoredMission=async function(attemptId,event){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||'')})};
   window.gcV2CompleteAuthoredMission=async function(missionId,attemptId,roomId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||''),attemptId:String(attemptId||''),roomId:String(roomId||'')})};
+  window.gcV2RecoverPendingMissionReward=async function(){
+    const pending=await v2Request('/api/v2/world/mission/recover');
+    if(!pending.attempt)return {ok:true,recovered:false};
+    const attempt=pending.attempt,roomId=localStorage.getItem('gcV2LastWorldRoomId')||'';
+    let result;
+    try{result=await window.gcV2CompleteAuthoredMission(attempt.missionId,attempt.id,roomId)}
+    catch(error){if(!roomId)throw error;result=await window.gcV2CompleteAuthoredMission(attempt.missionId,attempt.id,'')}
+    try{const now=new Date(),seasonKey=now.getFullYear()+'-'+seasonFor(now).toLowerCase();const status=await v2Request('/api/v2/world/season',{missionId:attempt.missionId,seasonKey});applyServerSeasonStatus(status);persist()}catch(error){console.warn('Recovered mission reward; seasonal status will synchronize later:',error.message)}
+    return {...result,recovered:true,recoveredMissionId:attempt.missionId};
+  };
   window.gcV2CraftAuthoredItem=async function(recipeId){return await v2Request('/api/v2/world/craft',{recipeId:String(recipeId||'')})};
   window.gcV2GetPlayerVisual=function(){
     return {
