@@ -39,6 +39,14 @@ This checklist records what has actually been implemented and what still require
 - [x] Added a save bridge for field-trial state and first-completion records into the existing `grandConcordanceSave` object.
 - [ ] Verify a real signed-in account can cloud-save and restore Version 2 character and field-trial progress across sessions/devices.
 
+## Server-side Version 2 progression foundations
+- [x] Added authenticated world-state read endpoint backed by dedicated D1 progression, resources, mission-claim, and owned-equipment tables.
+- [x] Added a server-owned 21-mission allowlist with rank gates, fixed XP/material rewards, and idempotent claim records; clients cannot choose reward amounts.
+- [x] Added server-owned crafting recipes with atomic material sufficiency checks and server-recorded equipment ownership.
+- [x] Added browser API bridge functions for reading server world state, claiming an authored mission reward, and crafting an authored item.
+- [ ] Connect actual mission objective/combat events to server-verified mission attempts; the current claim endpoint records a whitelisted claim but does not yet prove that the player completed the 3D objectives.
+- [ ] Reconcile server-owned world progression with existing save migration and make all gameplay rewards use the server ledger exclusively.
+
 ## Full roadmap
 ### Prototype scaffolding now present (not full release completion)
 - [x] Dedicated Version 2 Systems screen and save bridge into the existing authenticated player save.
@@ -52,6 +60,10 @@ This checklist records what has actually been implemented and what still require
 - [x] Four branch backdrops and seasonal backdrop themes.
 
 ### Still required before release
+- [ ] Production character and creature models, skinning/rigs, locomotion/combat animation sets, facial animation, and bespoke environment asset kits.
+- [ ] Realm-specific playable mission mechanics, boss phases, cinematics, NPC dialogue trees, and audio implementation for all 21 authored mission briefs.
+- [ ] Server-authoritative combat simulation, objective event validation, anti-replay/anti-cheat, and economy abuse testing.
+- [ ] Real-time multiplayer session transport, authoritative world snapshots, interpolation, reconnect/recovery, party management, and cross-region load testing.
 - [ ] Server-authoritative validation for exams, progression, crafting, rewards, and equipment ownership.
 - [ ] Full production-quality 3D character/creature rigs, animation, environment art, sound, and optimization.
 - [ ] Complete authored 3D missions (140–280), unique NPC dialogue, exploration, combat AI, chests, and replay rewards.
