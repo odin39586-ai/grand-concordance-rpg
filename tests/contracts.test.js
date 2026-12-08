@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -45,4 +46,12 @@ test('legacy inventory data is preserved during Version 2 save loading', async (
   const progression = await read('version2.js');
   assert.match(progression, /legacyItems:Array\.isArray/);
   assert.match(progression, /main\.inventory/);
+});
+
+test('all active game and Worker JavaScript files pass Node syntax checks', async () => {
+  const files = [
+    'auth.js','game.js','world2d.js','version2.js','version2-content.js',
+    'worker/src/index.js','worker/src/world-room.js','worker/src/v2-world.js'
+  ];
+  for (const file of files) execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
 });
