@@ -28,7 +28,7 @@ export class WorldRoom {
       playerId,
       username: String(username).slice(0, 24),
       x: 0.5,
-      y: 0.5,
+      y: 0.82,
       branch,
       joinedAt: Date.now(),
       lastMessageAt: 0
@@ -80,26 +80,23 @@ export class WorldRoom {
     player.lastMessageAt = now;
 
     if (message.type === "move") {
-      const x = Number(message.x), y = Number(message.y);
-      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return;
-      if (player.lastMoveAt) {
-        const elapsed = Math.min(0.75, Math.max(0.04, (now - player.lastMoveAt) / 1000));
-        const distance = Math.hypot(x - player.x, y - player.y);
-        // Conservative normalized speed envelope for the current field dimensions,
-        // including sprinting and small network jitter. This is a guardrail, not
-        // a substitute for fully server-simulated movement and collision.
-        if (distance > 0.25 * elapsed + 0.008) {
-          socket.send(JSON.stringify({ type: "movement_rejected", reason: "Movement exceeded the field speed limit." }));
-          return;
-        }
-      }
-      player.x = x;
-      player.y = y;
+      let dx = Number(message.dx), dy = Number(message.dy);
+      if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dx) > 1 || Math.abs(dy) > 1) return;
+      const inputLength = Math.hypot(dx, dy);
+      if (inputLength > 1) { dx /= inputLength; dy /= inputLength; }
+      const elapsed = player.lastMoveAt ? Math.min(0.2, Math.max(0, (now - player.lastMoveAt) / 1000)) : 0;
+      const sprint = message.sprint === true;
+      // The client sends intent only. The room owns position, speed, sprint limits,
+      // and world bounds; submitted coordinates are deliberately ignored.
+      const speed = sprint ? 0.127 : 0.0876;
+      player.x = Math.max(0.01, Math.min(0.99, player.x + dx * speed * elapsed));
+      player.y = Math.max(0.04, Math.min(0.99, player.y + dy * speed * 1.6 * elapsed));
       player.lastMoveAt = now;
       // Branch identity is supplied by the authenticated account save at ticket redemption.
       // Never accept client-reported branch changes for combat damage calculations.
       socket.serializeAttachment(player);
       const { lastMessageAt, ...publicPlayer } = player;
+      socket.send(JSON.stringify({ type: "movement_authority", player: publicPlayer }));
       this.broadcast({ type: "player_state", player: publicPlayer }, socket);
       return;
     }
