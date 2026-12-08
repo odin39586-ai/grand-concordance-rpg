@@ -7,6 +7,8 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
   let cloudSave = null;
   await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; });
   const worldRooms = [];
+  let activeExamType = null;
+  const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
   const email = username + '@example.test';
   const user = { id: 'test-' + username, username, email, role, createdAt: '2026-01-01T00:00:00.000Z' };
   await page.addInitScript((stamp) => {
@@ -61,11 +63,15 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
       const count = body.type === 'official' ? 20 : 10;
       data = { ok: true, attemptId: 'mock-v2-exam-attempt-000000000000000000000000000000000000', questions: Array.from({length:count},(_,i)=>({id:'mock-q'+i,q:'Test question '+(i+1),a:['Correct answer','Incorrect answer A','Incorrect answer B']})), testAnswers: Array(count).fill(0), progress: examProgress };
     } else if (url.pathname === '/api/v2/exam/submit') {
-      const count = Object.keys(body.answers || {}).length;
-      if (activeExamType === 'practice') { examProgress.practiceAttempts++; examProgress.practicePassed = true; }
-      if (activeExamType === 'official') { examProgress.officialAttempts++; examProgress.officialPassed = true; }
-      if (activeExamType === 'academy') { examProgress.academyAttempts++; examProgress.academyGraduated = true; examProgress.commanderApproval = 100; }
-      data = { ok: true, score: 100, correct: count, total: count, passed: true, review: [], progress: examProgress };
+      const entries = Object.entries(body.answers || {});
+      const count = entries.length;
+      const correct = entries.filter(([,answer]) => Number(answer) === 0).length;
+      const score = count ? Math.round(correct / count * 100) : 0;
+      const passed = score >= (activeExamType === 'official' ? 90 : activeExamType === 'academy' ? 80 : 70);
+      if (activeExamType === 'practice') { examProgress.practiceAttempts++; if (passed) examProgress.practicePassed = true; }
+      if (activeExamType === 'official') { examProgress.officialAttempts++; if (passed) examProgress.officialPassed = true; else if (examProgress.officialAttempts >= 2) examProgress.lockedOut = true; }
+      if (activeExamType === 'academy') { examProgress.academyAttempts++; if (passed) { examProgress.academyGraduated = true; examProgress.commanderApproval = 100; } else examProgress.commanderApproval = Math.max(0, examProgress.commanderApproval - 10); }
+      data = { ok: true, score, correct, total: count, passed, review: [], progress: examProgress };
       activeExamType = null;
     } else if (url.pathname === '/api/profile') {
       data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: cloudSave ? '2026-06-21T12:00:00.000Z' : null } };
