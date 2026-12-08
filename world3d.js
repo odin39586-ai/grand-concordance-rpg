@@ -3,7 +3,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const progressKey = 'gc3dPrototypeProgress';
-  let engine = null, scene = null, player = null, camera = null, enemy = null, enemyHealth = 100;
+  let engine = null, scene = null, player = null, camera = null, enemy = null, shadows = null, enemyHealth = 100;
   let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
   let initialized = false, running = false, lastDamage = 0, abilityReadyAt = 0, jumpVelocity = 0, grounded = true;
   const keys = new Set();
@@ -201,7 +201,7 @@
     const hemi=new BABYLON.HemisphericLight('softSky',new BABYLON.Vector3(0,1,0),scene); hemi.intensity=.78;
     const sun=new BABYLON.DirectionalLight('lateAfternoonSun',new BABYLON.Vector3(-.45,-1,.35),scene);
     sun.position=new BABYLON.Vector3(-25,40,-20); sun.intensity=1.25;
-    const shadows=new BABYLON.ShadowGenerator(1024,sun); shadows.useBlurExponentialShadowMap=true; shadows.blurKernel=18;
+    shadows=new BABYLON.ShadowGenerator(1024,sun); shadows.useBlurExponentialShadowMap=true; shadows.blurKernel=18;
     const groundMat=material('forestFloor','#536c4c');
     const ground=BABYLON.MeshBuilder.CreateGround('forest-floor',{width:180,height:180,subdivisions:48},scene);
     ground.position.y=0; ground.material=groundMat; ground.receiveShadows=true;
