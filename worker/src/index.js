@@ -1,5 +1,7 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES } from './v2-world.js';
+import { WorldRoom } from './world-room.js';
+export { WorldRoom };
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
   return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
@@ -69,6 +71,8 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_base_outposts_realm_idx ON v2_base_outposts(realm_id)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_attempts (id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,mission_id TEXT NOT NULL,stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 5),collect_count INTEGER NOT NULL DEFAULT 0 CHECK(collect_count BETWEEN 0 AND 3),started_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,completed_at INTEGER)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_mission_attempts_user_idx ON v2_mission_attempts(user_id,mission_id,completed_at)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_room_tickets (ticket_id TEXT PRIMARY KEY,room_id TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at INTEGER NOT NULL,consumed_at INTEGER)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_room_tickets_expiry_idx ON v2_room_tickets(expires_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_rooms (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_members (room_id TEXT NOT NULL REFERENCES world_event_rooms(id) ON DELETE CASCADE, event_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, joined_at INTEGER NOT NULL, PRIMARY KEY(room_id,user_id), UNIQUE(event_id,user_id))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS world_event_rooms_event_idx ON world_event_rooms(event_id,created_at)").run();
@@ -438,6 +442,34 @@ export default {
       env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all()
     ]);
     return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:bases.results||[]},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/room/ticket" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const roomId=String(body?.roomId||"");
+    if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room."},400,headers);
+    const membership=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
+    if(!membership)return json({error:"Join the event room before connecting."},403,headers);
+    const now=Date.now(),ticket=crypto.randomUUID(),expiresAt=now+60_000;
+    await env.DB.prepare("DELETE FROM v2_room_tickets WHERE expires_at<? OR consumed_at IS NOT NULL").bind(now-60_000).run();
+    await env.DB.prepare("INSERT INTO v2_room_tickets (ticket_id,room_id,user_id,expires_at) VALUES (?,?,?,?)").bind(ticket,roomId,user.id,expiresAt).run();
+    return json({ok:true,ticket,expiresAt},201,headers);
+   }
+   if (url.pathname === "/api/v2/world/room/connect" && request.method === "GET") {
+    if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"WebSocket upgrade required."},426,headers);
+    const ticket=String(url.searchParams.get("ticket")||"");
+    if(!/^[0-9a-f-]{36}$/i.test(ticket))return json({error:"Invalid or expired co-op ticket."},401,headers);
+    const now=Date.now();
+    const ticketRow=await env.DB.prepare("SELECT room_id,user_id FROM v2_room_tickets WHERE ticket_id=? AND expires_at>? AND consumed_at IS NULL").bind(ticket,now).first();
+    if(!ticketRow)return json({error:"Invalid or expired co-op ticket."},401,headers);
+    const consumed=await env.DB.prepare("UPDATE v2_room_tickets SET consumed_at=? WHERE ticket_id=? AND consumed_at IS NULL AND expires_at>?").bind(now,ticket,now).run();
+    if(!consumed?.meta?.changes)return json({error:"This co-op ticket has already been used."},409,headers);
+    const user=await env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first();
+    const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
+    const stub=env.WORLD_ROOMS.get(id);
+    const internalRequest=new Request("https://world-room/connect",{headers:{Upgrade:"websocket","X-Player-Id":ticketRow.user_id,"X-Player-Name":user?.username||"Commander"}});
+    return await stub.fetch(internalRequest);
    }
    if (url.pathname === "/api/v2/world/base/claim" && request.method === "POST") {
     const user = await sessionUser(request,env);
