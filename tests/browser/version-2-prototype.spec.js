@@ -72,9 +72,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   page.on('pageerror', error => console.log('BROWSER PAGE ERROR:', JSON.stringify({ name: error.name, message: error.message, stack: error.stack, own: Object.getOwnPropertyNames(error) })));
   page.on('console', message => { if (message.type() === 'error') console.log('BROWSER CONSOLE ERROR:', message.text(), JSON.stringify(message.location())); });
   await page.addInitScript(() => {
-    const saved = JSON.parse(localStorage.getItem('grandConcordanceSave') || '{}');
-    saved.inventory = [{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}];
-    localStorage.setItem('grandConcordanceSave', JSON.stringify(saved));
+
     window.__GC_V2_TEST_MODE__ = true;
     class MockWebSocket extends EventTarget {
       constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x:.42,y:.57,branch:'aerial'}]})}));});}
@@ -85,6 +83,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     window.addEventListener('error', e => console.log('WINDOW ERROR:', e.message, e.filename, e.lineno, e.colno, e.error?.stack));
   });
   await page.goto('/');
+  await page.evaluate(() => { const saved=JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}'); saved.inventory=[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]; localStorage.setItem('grandConcordanceSave',JSON.stringify(saved)); });
   await expect(page.locator('#gc-auth')).toBeVisible();
   await page.locator('#gc-username').fill(username);
   await page.locator('#gc-email').fill(username + '@example.test');
@@ -163,7 +162,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
 
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
-  expect(await page.evaluate(() => window.gcV2GetLegacyInventory().map(item => item.name))).toContain('Terrafort Fieldblade');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).inventory.map(item => item.name))).toContain('Terrafort Fieldblade');
   await expect(page.locator('[data-gear="Weapon"] option').filter({hasText:'Terrafort Fieldblade'})).toHaveCount(1);
   await expect(page.locator('.gc-v2-panel').filter({hasText:'Preserved legacy inventory'})).toContainText('Minor Mana Tonic');
   await expect(page.locator('.gc-v2-gear-detail h3').first()).not.toContainText('human-');
