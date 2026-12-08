@@ -19,7 +19,7 @@
     frost:{ground:'#9aa8a7',foliage:'#6d8883',canopy:'#46636a',rock:'#aab8bd',water:'#6b9caf',path:'#c8c9bb',accent:'#d7f1f5'}
   };
   const state = {
-    realm:'verdant', missionId:'verdant-01', missionStep:0, width:960, height:600, last:0, running:false,
+    realm:'verdant', missionId:'verdant-01', missionStep:0, width:1920, height:1200, viewportWidth:960, viewportHeight:600, cameraX:0, cameraY:0, last:0, running:false,
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
@@ -33,9 +33,13 @@
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function resize(){
     const rect=canvas.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
-    state.width=Math.max(320,rect.width); state.height=Math.max(380,rect.height);
-    canvas.width=Math.round(state.width*dpr); canvas.height=Math.round(state.height*dpr);
+    state.viewportWidth=Math.max(320,rect.width);state.viewportHeight=Math.max(380,rect.height);
+    // Each realm is a larger scrolling field, not a single-screen arena.
+    state.width=Math.round(state.viewportWidth*2.2);state.height=Math.round(state.viewportHeight*2.2);
+    canvas.width=Math.round(state.viewportWidth*dpr);canvas.height=Math.round(state.viewportHeight*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);
+    state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
   }
   function reset(){
     state.missionStep=0;
@@ -50,6 +54,7 @@
     state.scout={x:state.width*.2,y:state.height*.3-100,spoken:false};
     state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;
     state.message='Mission briefing: '+activeMission().brief;
+    state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
     $('gc2d-completion').hidden=true;updateHud();
   }
   function updateHud(){
@@ -186,15 +191,17 @@
     ctx.restore();
   }
   function draw(){
+    ctx.save();ctx.translate(-state.cameraX,-state.cameraY);
     drawWorld();drawSigils();
     const s=state.scout;drawCharacter(s.x,s.y,'#496e78','#d6bd86',0,1);
-    ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('Scout Elowen',s.x,s.y-24);
+    ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('Field Contact',s.x,s.y-24);
     if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
     state.enemies.forEach(drawEnemy);
     const p=state.player;const playerColors=branchColors();drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY);
     if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
-    ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact',16,state.height-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.width-16,state.height-18);
+    ctx.restore();
+    ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact',16,state.viewportHeight-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.viewportWidth-16,state.viewportHeight-18);
   }
   function branchKind(){
     const branch=String(window.gcV2GetPlayerVisual?.().branch||'').toLowerCase();
@@ -301,6 +308,8 @@
   function frame(now){
     const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;
     if(!state.dialogue&&!state.complete)update(dt);
+    state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);
+    state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
     draw();requestAnimationFrame(frame);
   }
   function setRealm(id){
@@ -333,5 +342,5 @@
   });
   if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
   resize();setRealm('verdant');requestAnimationFrame(frame);
-  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind()});
+  window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind(),worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY}});
 })();
