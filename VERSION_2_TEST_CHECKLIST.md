@@ -54,7 +54,7 @@ This checklist records what has actually been implemented and what still require
 - [~] Add named bosses to each realm's third mission with a second enraged phase; individual boss move sets and encounter arenas remain open.
 - [~] Add basic player walk-cycle animation and four branch-specific abilities; full sprite animation state machines, sound effects, accessibility controls, and controller support remain open.
 - [ ] Verify combat, mission completion, and reward issuance through server-observed events before enabling authoritative rewards.
-- [ ] Implement and load-test real-time cooperative play for the 2D world.
+- [~] Add Durable Object co-op rooms, authenticated one-use connection tickets, ten-player presence, movement sync, and action broadcasts. Shared enemy/mission state, party progression, reconnect handling, anti-cheat simulation, and load testing remain open.
 
 ## Server-side Version 2 progression foundations
 - [x] Added authenticated world-state read endpoint backed by dedicated D1 progression, resources, mission-claim, and owned-equipment tables.
@@ -153,3 +153,13 @@ This checklist records what has actually been implemented and what still require
 - [x] Synchronize server resources, outposts and owned equipment into the Version 2 interface.
 - [ ] Replace client-submitted objective event names with server-simulated player/combat state and independently verified objectives; current ordered/timed events are not full anti-cheat.
 - [ ] Complete migration of legacy local materials and equipment into the server ledger without data loss.
+
+
+## Live co-op presence milestone
+- [x] Add a Cloudflare Durable Object for ten-player co-op room presence.
+- [x] Authenticate room membership before issuing a short-lived single-use WebSocket ticket.
+- [x] Validate allowed browser origins before WebSocket upgrade.
+- [x] Synchronize player positions and branch identities and broadcast attack/interaction actions.
+- [x] Add monthly event room connection, live player roster, and leave controls.
+- [ ] Synchronize enemy health, mission objectives, loot, party rewards and shared world events.
+- [ ] Add reconnection, disconnect recovery, room load tests, and server-side movement/combat simulation.
