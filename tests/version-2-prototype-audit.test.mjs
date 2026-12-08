@@ -24,6 +24,7 @@ assert.ok(source2d.includes('function populateMissions') && source2d.includes('m
 assert.ok(source2d.includes('function completeMission') && source2d.includes('state.missionStep===4'), 'Playable mission objective progression is missing');
 assert.ok(source2d.includes("$('gc2d-mission-steps').innerHTML") && source2d.includes("mission.objectives"), 'Live authored quest journal is missing');
 assert.ok(styles.includes('.gc2d-mission-journal') && styles.includes('.gc2d-mission-journal li.current'), 'Quest journal progress styling is missing');
+assert.ok(source2d.includes('gcV2GetCoopPlayers') && source2d.includes('lastCoopSent>100'), '2D live co-op presence sync is missing');
 assert.ok(source2d.includes('viewportWidth*2.2') && source2d.includes('ctx.translate(-state.cameraX,-state.cameraY)'), 'Scrollable camera-following realm maps are missing');
 assert.ok(source2d.includes('function realmHazards') && ['ward','grove','lava','current','gust','rift','ice'].every(k=>source2d.includes("kind:'"+k+"'")), 'Unique realm traversal hazards are missing');
 assert.ok(source2d.includes('function drawRealmLandmark') && source2d.includes('activeRealm().boss'), 'Realm-specific map landmarks or boss identity are missing');
@@ -57,6 +58,11 @@ for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES
 }
 const worker = readFileSync('worker/src/index.js', 'utf8');
 const worldWorker = readFileSync('worker/src/v2-world.js', 'utf8');
+const worldRoom = readFileSync('worker/src/world-room.js', 'utf8');
+const wrangler = readFileSync('worker/wrangler.toml', 'utf8');
+assert.ok(worker.includes('/api/v2/world/room/ticket') && worker.includes('/api/v2/world/room/connect') && worker.includes('v2_room_tickets'), 'Authenticated co-op room ticket endpoints are missing');
+assert.ok(worldRoom.includes('acceptWebSocket') && worldRoom.includes('player_state') && worldRoom.includes('player_action') && worldRoom.includes('getWebSockets'), 'Durable Object real-time co-op room is incomplete');
+assert.ok(wrangler.includes('name = "WORLD_ROOMS"') && wrangler.includes('class_name = "WorldRoom"') && wrangler.includes('new_classes = ["WorldRoom"]'), 'Co-op Durable Object binding or migration is missing');
 assert.ok(worldWorker.includes("'verdant-01':{realm:'verdant',minRank:1"), 'The starting Verdant Reach mission must be available to new commanders');
 const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
 const schema = readFileSync('worker/schema.sql', 'utf8');
