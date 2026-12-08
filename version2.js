@@ -372,7 +372,7 @@
     $('v2-unlock-third')?.addEventListener('click',()=>unlockCompanion(3));
     $('v2-save-character')?.addEventListener('click',()=>{
       const kind=$('v2-kind').value,previousVariant=data.character.variant,nextVariant=kind==='Human'?$('v2-human').value:$('v2-creature').value;data.character={...data.character,name:$('v2-name').value.trim(),kind,variant:nextVariant,specialty:$('v2-specialty').value,banner:{color:$('v2-banner-color').value,insignia:$('v2-banner-insignia').value,pattern:$('v2-banner-pattern').value}};if(previousVariant!==nextVariant){data.equipment.selected={Armor:null,Weapon:null,Tool:null};ensureStarterGear();}
-      if(!data.character.name){alert('Enter a character name first.');return}persist();
+      if(!data.character.name){alert('Enter a character name first.');return}persist();if(typeof window.gcV2UpdateLegacyCharacter==='function')window.gcV2UpdateLegacyCharacter(data.character);window.dispatchEvent(new Event('gc-v2-character-updated'));
     });
     for(const id of ['v2-banner-color','v2-banner-insignia','v2-banner-pattern'])$(id)?.addEventListener('change',()=>{
       const col=BANNER_COLORS.find(x=>x[0]===$('v2-banner-color').value)?.[1]||'#3475bd';
@@ -504,7 +504,7 @@
   window.gcV2Show=showSystems;
   window.gcV2OpenAcademy=function(){tab='academy';showSystems()};
   function syncLegacyCharacter(){
-    const legacy=window.state?.character;
+    const legacy=typeof window.gcV2GetLegacyCharacter==='function'?window.gcV2GetLegacyCharacter():null;
     if(!legacy)return;
     const isCreature=legacy.kind==='Creature'||!!(legacy.species&&legacy.species!=='human');
     const legacyCreatureMap={dragon:'Aetherwing Dragon',griffon:'Griffin',wolf:'Shadow Wolf',phoenix:'Celestial Phoenix',fox:'Celestial Fox',feline:'Manticore'};
