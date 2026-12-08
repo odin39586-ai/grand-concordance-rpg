@@ -205,7 +205,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null;
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null;
   function persist(){
     data.lastUpdated=new Date().toISOString();
     try{
@@ -665,9 +665,13 @@
   window.gcV2UpgradeBase=async function(tier){return await v2Request('/api/v2/world/base/upgrade',{tier:String(tier||'')})};
   window.addEventListener('gc-v2-room-update',()=>{const status=$('v2-event-room-status'),roster=$('v2-event-roster');if(status)status.textContent=activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room';if(roster)roster.textContent=[...worldRoomPlayers.values()].map(player=>player.username).join(' · ')||'Waiting for allied commanders…'});
   window.gcV2JoinWorldRoom=async function(roomId){
-    const ticket=await v2Request('/api/v2/world/room/ticket',{roomId:String(roomId||'')});
+    const targetRoomId=String(roomId||'');
+    if(!targetRoomId)throw new Error('Choose a co-op room before connecting.');
+    if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}
+    activeWorldRoomId=targetRoomId;
+    const ticket=await v2Request('/api/v2/world/room/ticket',{roomId:targetRoomId});
     const socketUrl=API_BASE.replace(/^http/,'ws')+'/api/v2/world/room/connect?ticket='+encodeURIComponent(ticket.ticket);
-    const socket=new WebSocket(socketUrl);activeWorldRoomSocket=socket;activeWorldRoomId=String(roomId||'');worldRoomPlayers.clear();
+    const socket=new WebSocket(socketUrl);activeWorldRoomSocket=socket;worldRoomPlayers.clear();
     socket.addEventListener('message',event=>{
       let message;try{message=JSON.parse(event.data)}catch{return}
       if(message.type==='welcome'){worldRoomPlayers.clear();(message.players||[]).forEach(player=>worldRoomPlayers.set(player.playerId,player))}
@@ -675,13 +679,33 @@
       else if(message.type==='player_left'){worldRoomPlayers.delete(message.playerId)}
       window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:message.type,roomId:activeWorldRoomId,message}}));
     });
-    socket.addEventListener('close',()=>{if(activeWorldRoomSocket===socket){activeWorldRoomSocket=null;worldRoomPlayers.clear()}window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:'closed',roomId:activeWorldRoomId}}))});
-    await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',()=>reject(new Error('The live co-op connection failed.')), {once:true})});
+    socket.addEventListener('open',()=>{worldRoomReconnectAttempts=0});
+    socket.addEventListener('close',()=>{
+      const shouldReconnect=activeWorldRoomSocket===socket&&activeWorldRoomId===targetRoomId&&worldRoomReconnectAttempts<5;
+      if(activeWorldRoomSocket===socket){activeWorldRoomSocket=null;worldRoomPlayers.clear()}
+      window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:shouldReconnect?'reconnecting':'closed',roomId:targetRoomId,attempt:worldRoomReconnectAttempts+1}}));
+      if(shouldReconnect){
+        const delay=Math.min(15000,1000*(2**worldRoomReconnectAttempts));
+        worldRoomReconnectAttempts++;
+        worldRoomReconnectTimer=setTimeout(()=>{
+          worldRoomReconnectTimer=null;
+          if(!activeWorldRoomSocket&&activeWorldRoomId===targetRoomId){
+            window.gcV2JoinWorldRoom(targetRoomId).catch(error=>{
+              window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:'reconnect_failed',roomId:targetRoomId,error:error.message||'Connection could not be restored'}}));
+            });
+          }
+        },delay);
+      }
+    });
+    await new Promise((resolve,reject)=>{
+      socket.addEventListener('open',resolve,{once:true});
+      socket.addEventListener('error',()=>reject(new Error('The live co-op connection failed.')), {once:true});
+    });
     return {roomId:activeWorldRoomId,playerCount:worldRoomPlayers.size+1};
   };
   window.gcV2GetWorldRoomSocket=function(){return activeWorldRoomSocket};
   window.gcV2GetCoopPlayers=function(){return [...worldRoomPlayers.values()]};
-  window.gcV2LeaveWorldRoom=function(){if(activeWorldRoomSocket)activeWorldRoomSocket.close(1000,'Commander left the room');activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear()};
+  window.gcV2LeaveWorldRoom=function(){if(worldRoomReconnectTimer){clearTimeout(worldRoomReconnectTimer);worldRoomReconnectTimer=null}worldRoomReconnectAttempts=5;const socket=activeWorldRoomSocket;activeWorldRoomSocket=null;activeWorldRoomId=null;worldRoomPlayers.clear();if(socket)socket.close(1000,'Commander left the room')};
   window.addEventListener('beforeunload',()=>window.gcV2LeaveWorldRoom());
   window.gcV2IsAuthenticated=function(){return !!localStorage.getItem('gcSessionToken')};
   window.gcV2RecordSeasonalMission=function(missionId){
