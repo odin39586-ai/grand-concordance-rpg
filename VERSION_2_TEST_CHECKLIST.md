@@ -133,3 +133,12 @@ This checklist records what has actually been implemented and what still require
 - [ ] Run fresh CI/static audit and browser tests on this 2D branch; workflow results have not yet been observed.
 - [ ] Replace placeholder artwork with authored sprite sheets and frame animation.
 - [ ] Replace the generic four-step mission loop with bespoke objective mechanics for all 21 authored missions.
+
+
+## Realm hazards and military base milestone
+- [x] Add a distinct traversal hazard or restorative field for each of the seven realms.
+- [x] Add five staged military base facilities with unlock levels and descriptions.
+- [x] Connect base levels to passive vitality, combat, mitigation and recovery bonuses in the 2D field.
+- [x] Align the strategic atlas realm labels with the authored seven-realm world registry.
+- [ ] Move base charters, facility upgrades and material deductions to authenticated server-owned transactions.
+- [ ] Add automated seasonal event schedules, event objectives, reward tracks and server-coordinated event sessions.
