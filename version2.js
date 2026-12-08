@@ -26,8 +26,7 @@
       data.academy.graduated=!!p.academyGraduated;
       data.academy.approval=Number.isFinite(Number(p.commanderApproval))?Number(p.commanderApproval):100;
       if(data.academy.graduated)data.academy.required=false;
-      try{const save=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');save.version2=data;localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch{}
-      render();
+      persist();
     }catch(error){console.warn('Version 2 examination status could not be synchronized:',error.message)}
   }
   const $=id=>document.getElementById(id);
