@@ -703,6 +703,11 @@
       socket.addEventListener('open',resolve,{once:true});
       socket.addEventListener('error',()=>reject(new Error('The live co-op connection failed.')), {once:true});
     });
+    const fieldStatus=window.gcV2Get2DFieldStatus?.();
+    if(fieldStatus?.missionId){
+      if(Number(fieldStatus.missionStep||0)>0||fieldStatus.complete)window.gcV2Restart2DFieldMission?.();
+      else socket.send(JSON.stringify({type:'mission_start',missionId:String(fieldStatus.missionId)}));
+    }
     return {roomId:activeWorldRoomId,playerCount:worldRoomPlayers.size+1};
   };
   window.gcV2GetActiveWorldRoomId=function(){return activeWorldRoomId};
