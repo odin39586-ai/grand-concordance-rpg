@@ -54,7 +54,9 @@
     ];
     const plan=plans[index%plans.length];
     const realmIndex=Math.max(0,worlds.findIndex(r=>r.id===state.realm));
-    const shift=((realmIndex%3)-1)*.018;
+    // Deterministic realm+mission offset gives every authored assignment its own
+    // field route while keeping the co-op encounter coordinates reproducible.
+    const shift=(((realmIndex*3+index)%7)-3)*.012;
     return {
       ...plan,
       scout:[clamp(plan.scout[0]+shift,.12,.88),plan.scout[1]],
