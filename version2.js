@@ -388,7 +388,7 @@
     $('v2-unlock-third')?.addEventListener('click',()=>unlockCompanion(3));
     $('v2-save-character')?.addEventListener('click',()=>{
       const kind=$('v2-kind').value,previousVariant=data.character.variant,nextVariant=kind==='Human'?$('v2-human').value:$('v2-creature').value;data.character={...data.character,name:$('v2-name').value.trim(),kind,variant:nextVariant,specialty:$('v2-specialty').value,banner:{color:$('v2-banner-color').value,insignia:$('v2-banner-insignia').value,pattern:$('v2-banner-pattern').value}};if(previousVariant!==nextVariant){data.equipment.selected={Armor:null,Weapon:null,Tool:null};ensureStarterGear();}
-      if(!data.character.name){alert('Enter a character name first.');return}persist();if(typeof window.gcV2UpdateLegacyCharacter==='function')window.gcV2UpdateLegacyCharacter(data.character);window.dispatchEvent(new Event('gc-v2-character-updated'));
+      if(!data.character.name){alert('Enter a character name first.');return}persist();if(typeof window.gcV2UpdateLegacyCharacter==='function')window.gcV2UpdateLegacyCharacter(data.character);if(typeof window.gc3dRefreshPlayerAvatar==='function')window.gc3dRefreshPlayerAvatar();else if(typeof window.gcV2GetPlayerVisual==='function')window.gc3dPlayerVisual=window.gcV2GetPlayerVisual();
     });
     for(const id of ['v2-banner-color','v2-banner-insignia','v2-banner-pattern'])$(id)?.addEventListener('change',()=>{
       const col=BANNER_COLORS.find(x=>x[0]===$('v2-banner-color').value)?.[1]||'#3475bd';
