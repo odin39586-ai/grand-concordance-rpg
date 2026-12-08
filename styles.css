@@ -154,3 +154,10 @@ body.gc-effects-off *,body.gc-effects-off *:before,body.gc-effects-off *:after{a
 body.gc-v2-seasonal{background:radial-gradient(ellipse at 75% -20%,#51402c 0,transparent 46%),linear-gradient(130deg,#151b29,#241d25 60%,#101827)}body.gc-v2-branch-terrafort{background:radial-gradient(ellipse at 75% -20%,#315044 0,transparent 46%),linear-gradient(130deg,#101e23,#172d2d 60%,#0b1220)}body.gc-v2-branch-naval{background:radial-gradient(ellipse at 75% -20%,#285a72 0,transparent 46%),linear-gradient(130deg,#0d1c2b,#173449 60%,#0b1220)}body.gc-v2-branch-aerial{background:radial-gradient(ellipse at 75% -20%,#5d6d7e 0,transparent 46%),linear-gradient(130deg,#17202c,#283b50 60%,#0b1220)}body.gc-v2-branch-vanguard{background:radial-gradient(ellipse at 75% -20%,#4d4569 0,transparent 46%),linear-gradient(130deg,#171626,#2b2542 60%,#0b1220)}
 
 .gc-v2-approval{background:#0d1928;border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0}.gc-v2-approval>div:first-child{display:flex;justify-content:space-between;color:#c9d3df;font-size:12px}.gc-v2-approval>div:first-child span{color:var(--gold);font-weight:700}.gc-v2-approval-track{height:8px;background:#26364b;border-radius:10px;overflow:hidden;margin-top:9px}.gc-v2-approval-track i{display:block;height:100%;background:linear-gradient(90deg,#4f9c80,#d2b36c);border-radius:10px}
+
+.gc3d-completion{position:absolute;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 28px));padding:22px;background:rgba(12,20,23,.96);border:1px solid rgba(218,190,128,.62);border-radius:12px;color:#eee6d4;box-shadow:0 18px 60px #000b;text-align:left}
+.gc3d-completion[hidden]{display:none}
+.gc3d-completion>strong{display:block;margin:8px 0 10px;font:600 22px Cinzel,serif;color:#f1dfb8}
+.gc3d-completion p{font-size:12px;line-height:1.7;color:#c1c8be}
+.gc3d-reward-list{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.gc3d-reward-list span{padding:7px 10px;border:1px solid rgba(218,190,128,.35);border-radius:6px;background:rgba(180,147,89,.12);font-size:11px;color:#f1dfb8}
