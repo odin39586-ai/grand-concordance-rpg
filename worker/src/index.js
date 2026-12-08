@@ -474,7 +474,7 @@ export default {
     const internalHeaders=new Headers(request.headers);
     internalHeaders.set("X-Player-Id",ticketRow.user_id);
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
-    const internalRequest=new Request("https://world-room/connect",{method:"GET",headers:internalHeaders});
+    const internalRequest=new Request(request,{headers:internalHeaders});
     return await stub.fetch(internalRequest);
    }
    if (url.pathname === "/api/v2/world/base/claim" && request.method === "POST") {
