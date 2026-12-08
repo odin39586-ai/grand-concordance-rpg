@@ -21,13 +21,20 @@ assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D
 console.log('Version 2 prototype static audit passed.');
 
 const v2 = readFileSync('version2.js', 'utf8');
-for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES=', 'ACADEMY_LESSONS=', 'EXAM_QUESTIONS=', 'function generateGear', 'function renderMissions', 'function renderWorld', 'function renderEvents', 'function renderAchievements', 'window.gcV2Show']) {
+for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES=', 'ACADEMY_LESSONS=', 'function generateGear', 'function renderMissions', 'function renderWorld', 'function renderEvents', 'function renderAchievements', 'window.gcV2Show']) {
   assert.ok(v2.includes(feature), `Missing Version 2 system: ${feature}`);
 }
-assert.ok(v2.includes('practiceAttempts>=3'), 'Vanguard practice attempt limit is missing');
-assert.ok(v2.includes('officialAttempts>=2'), 'Vanguard official attempt limit is missing');
-assert.ok(v2.includes('percent>=90'), 'Vanguard official pass threshold is missing');
-assert.ok(v2.includes('percent>=80'), 'Academy pass threshold is missing');
+const worker = readFileSync('worker/src/index.js', 'utf8');
+const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
+assert.ok(v2.includes("v2Request('/api/v2/exam/start'") && v2.includes("v2Request('/api/v2/exam/submit'"), 'Client must use authenticated server-side examination endpoints');
+assert.ok(worker.includes('/api/v2/exam/start') && worker.includes('/api/v2/exam/submit') && worker.includes('/api/v2/exam/status'), 'Server-side examination routes are missing');
+assert.ok(worker.includes('progress.practiceAttempts>=3'), 'Vanguard practice attempt limit is missing');
+assert.ok(worker.includes('progress.officialAttempts>=2'), 'Vanguard official attempt limit is missing');
+assert.ok(worker.includes('attempt.exam_type==="official"?90'), 'Vanguard official pass threshold is missing');
+assert.ok(worker.includes('attempt.exam_type==="academy"?80'), 'Academy pass threshold is missing');
+assert.ok(worker.includes('answer_key_json') && worker.includes('V2_EXAM_BANK'), 'Exam answer keys must remain server-side');
+assert.equal(v2.includes('EXAM_QUESTIONS='), false, 'Client source must not contain the exam answer bank');
+assert.ok(examBank.includes('V2_EXAM_BANK') && examBank.includes('correct:'), 'Server exam question bank is missing');
 assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
 assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
 console.log('Version 2 progression systems audit passed.');
@@ -36,7 +43,7 @@ const gameSource = readFileSync('game.js', 'utf8');
 assert.ok(gameSource.includes("BRANCH_OPTIONS.filter(b=>!b.exam)"), 'Vanguard Corps must be hidden from ordinary branch selection');
 assert.ok(v2.includes("window.gcV2RequireAcademy"), 'Mandatory academy onboarding entry point is missing');
 assert.ok(v2.includes("data.academy.required&&!data.academy.graduated"), 'Academy navigation gate is missing');
-assert.ok(v2.includes("type==='official'?20:10"), 'Official exam must contain 20 questions');
+assert.ok(worker.includes('type==="official"?20:10'), 'Official exam must contain 20 questions');
 assert.ok(v2.includes("data-exit-exam"), 'Examination exit control is missing');
 assert.ok(v2.includes("field-trial-verdant-frontier"), 'Playable field mission progression link is missing');
 console.log('Version 2 academy and branch qualification audit passed.');
