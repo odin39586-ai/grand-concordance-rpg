@@ -350,3 +350,17 @@ test('co-op shared mission state restores the local journal and objectives after
   assert.match(field, /restoreSharedMissionState\(mission,world\)/);
   assert.match(field, /message\?\.type==='welcome'/);
 });
+
+
+test('all 21 assignments tune environmental hazard damage, radius, and recovery cadence independently', async () => {
+  const field = await read('world2d.js');
+  const realms = ['aether','verdant','pyra','tide','sky','umbra','frost'];
+  for (const realm of realms) for (let mission = 1; mission <= 3; mission++) {
+    const id = realm + '-0' + mission;
+    const rule = field.match(new RegExp("'" + id + "':\\{[^}]+\\}"));
+    assert.ok(rule, 'Missing field rules for ' + id);
+    for (const property of ['hazardDamage','hazardRadius','hazardCooldown']) assert.match(rule[0], new RegExp(property + ':'));
+  }
+  assert.match(field, /state\.hazardCooldown=Number\(state\.fieldRules\?\.hazardCooldown\)/);
+  assert.match(field, /state\.fieldRules\?\.hazardDamage/);
+});
