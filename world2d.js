@@ -588,7 +588,7 @@
     select.value=state.missionId;
   }
   function restoreSharedMissionState(mission,world){
-    if(!mission||mission.id!==state.missionId||mission.completed)return;
+    if(!mission||mission.id!==state.missionId)return;
     const stage=clamp(Number(mission.stage)||0,0,5);
     const collected=clamp(Number(mission.collectCount)||0,0,3);
     // The Durable Object is the recovery source after a browser reload. Rebuild
@@ -597,7 +597,9 @@
     state.nextSigilIndex=collected;
     state.sigils.forEach(sigil=>{sigil.found=sigil.order<=collected});
     state.scout.spoken=stage>=1;
-    state.chest.opened=stage>=4;
+    state.chest.opened=stage>=4||mission.completed===true;
+    state.complete=mission.completed===true;
+    if(state.complete){$('gc2d-completion-text').textContent=activeMission().reveal||'Your findings have been recorded for the Concordance.';$('gc2d-completion').hidden=false;}
     if(Array.isArray(mission.relays))state.beacons.forEach((beacon,index)=>{beacon.active=!!mission.relays[index]});
     if(Array.isArray(world?.enemies)){
       for(const sharedEnemy of world.enemies){
@@ -611,7 +613,7 @@
       localBoss.enraged=!!sharedBoss.enraged;
       if(sharedBoss.defeated)localBoss.hp=0;
     }
-    state.message='Party mission restored from the shared field record.';
+    state.message=state.complete?'The completed party mission was restored from the shared field record.':'Party mission restored from the shared field record.';
     updateHud();
   }
   window.addEventListener('gc-v2-room-update',event=>{
