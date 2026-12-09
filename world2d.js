@@ -564,7 +564,7 @@
       }else{
         ctx.beginPath();ctx.arc(t.x*state.width,t.y*state.height,radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.95;ctx.beginPath();ctx.arc(t.x*state.width,t.y*state.height,radius*(.8+.2*Math.sin(state.time*12)),0,Math.PI*2);ctx.stroke();
       }
-      ctx.fillStyle='#fff4dc';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText('GUARDIAN STRIKE · '+remaining.toFixed(1)+'s',t.x*state.width,t.y*state.height-radius-12);ctx.restore();if(remaining<=0)state.bossTelegraph=null;
+      ctx.fillStyle='#fff4dc';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText(String(t.attackName||'GUARDIAN STRIKE').slice(0,42)+' · '+remaining.toFixed(1)+'s',t.x*state.width,t.y*state.height-radius-12);ctx.restore();if(remaining<=0)state.bossTelegraph=null;
     }
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
@@ -877,7 +877,7 @@
       state.player.hp=Math.max(0,Number(message.hp)||0);state.player.maxHp=Number(message.maxHp)||state.player.maxHp;state.downed=!!message.downed;if(!state.downed){state.guardUntil=0;state.evadeUntil=0;}
       state.message=state.downed?'You are down. A nearby ally can revive you.':(message.guarded?'Your guard absorbed part of the strike.':'The guardian struck you. Move and defend!');updateHud();
     }
-    if(message?.type==='boss_telegraph'){state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,bossX:Number(message.bossX)||.5,bossY:Number(message.bossY)||.5,directionX:Number(message.directionX)||0,directionY:Number(message.directionY)||1,move:String(message.attack||'targeted-crush'),radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
+    if(message?.type==='boss_telegraph'){state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,bossX:Number(message.bossX)||.5,bossY:Number(message.bossY)||.5,directionX:Number(message.directionX)||0,directionY:Number(message.directionY)||1,move:String(message.attack||'targeted-crush'),attackName:String(message.attackName||message.warning||'Guardian strike'),radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
     if(message?.type==='player_recovered'&&message.playerId){state.message='A fallen commander has returned to the fight.';updateHud();}
     if(message?.type==='mission_start_rejected'){
       state.message='Your party is already on '+String(message.activeMissionId||'another mission')+'. Finish it before starting a different assignment.';
