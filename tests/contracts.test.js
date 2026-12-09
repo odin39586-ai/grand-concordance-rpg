@@ -396,7 +396,7 @@ test('all 21 guardian encounters have distinct per-mission combat profiles', asy
   assert.equal(signatures.size, 21, 'Every mission guardian should have a unique combat profile');
   assert.match(field, /function missionGuardianRules\(\)/);
   assert.match(field, /strikeRange:mission\.strikeRange/);
-  assert.match(field, /e\.boss\?realmBossStats\(\)\.strikeRange:55/);
+  assert.ok(field.includes('Number(e.attackMove?.[4]||realmBossStats().strikeRange)'));
 });
 
 
