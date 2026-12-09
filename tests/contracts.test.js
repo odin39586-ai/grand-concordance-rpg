@@ -589,3 +589,15 @@ test('solo and co-op guardian strikes share identical branch base damage and mis
   assert.match(field,/e\.boss\?Number\(missionGuardianRules\(\)\.strikeDamage\|\|1\):1/);
   assert.match(room,/missionStrikeScale\[world\.mission\.id\] \|\| 1/);
 });
+
+
+test('solo mission rewards require the new server-verified bespoke trial stage', async () => {
+  const worker = await read('worker/src/index.js');
+  const field = await read('world2d.js');
+  assert.match(worker,/expectedStage=\{contact:0,trial:1,collect:2,defeat:3,cache:4,report:5\}/);
+  assert.match(worker,/minimumDelay=\{contact:5000,trial:1000,collect:400/);
+  assert.match(worker,/attempt\.stage!==6\|\|!attempt\.completed_at/);
+  assert.match(worker,/a\.stage=6 AND a\.completed_at IS NOT NULL/);
+  assert.match(field,/queueServerObjective\('trial'\)/);
+  assert.match(field,/event==='trial'\?\{nodeIndex:Number\(state\.trial\?\.lastNodeIndex\)\|\|0\}:\{\}/);
+});
