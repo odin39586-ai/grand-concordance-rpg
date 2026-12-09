@@ -75,7 +75,14 @@
   const SERVER_RECIPES=[
     {id:'fieldblade-ii',name:'Concordant Fieldblade II',slot:'Weapon',power:18,wood:2,stone:2,essence:1},
     {id:'warden-mantle',name:'Warden’s Reinforced Mantle',slot:'Armour',power:16,wood:3,stone:1,essence:2},
-    {id:'arcane-focus',name:'Sevenfold Arcane Focus',slot:'Relic',power:24,wood:1,stone:2,essence:3}
+    {id:'arcane-focus',name:'Sevenfold Arcane Focus',slot:'Relic',power:24,wood:1,stone:2,essence:3},
+    {id:'thornwake-bow',name:'Thornwake Ranger Bow',slot:'Weapon',power:26,wood:4,stone:3,essence:2},
+    {id:'cinderplate',name:'Cinderforged Plate',slot:'Armor',power:30,wood:3,stone:5,essence:3},
+    {id:'tideglass-trident',name:'Tideglass Trident',slot:'Weapon',power:32,wood:2,stone:4,essence:4},
+    {id:'stormwing-longbow',name:'Stormwing Longbow',slot:'Weapon',power:36,wood:4,stone:3,essence:4},
+    {id:'umbral-lantern',name:'Umbral Wayfinder Lantern',slot:'Relic',power:40,wood:2,stone:3,essence:6},
+    {id:'frostbound-aegis',name:'Frostbound Aegis',slot:'Armor',power:44,wood:4,stone:6,essence:5},
+    {id:'crown-of-aether',name:'Aetherion Crown Relic',slot:'Relic',power:48,wood:3,stone:4,essence:8}
   ];
   const SERVER_CONSUMABLES=[{id:'field-tonic',name:'Field Vitality Tonic',description:'Restores up to 35 vitality',wood:2,stone:0,essence:1,control:'H'},{id:'ward-draught',name:'Warden’s Ward Draught',description:'Reduces incoming damage by 35% for 12 seconds',wood:1,stone:2,essence:2,control:'J'},{id:'arcane-surge',name:'Sevenfold Arcane Surge',description:'Increases branch ability damage by 30% for 10 seconds',wood:0,stone:1,essence:3,control:'K'}];
   const BASE_FACILITIES=[
