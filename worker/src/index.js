@@ -659,13 +659,29 @@ export default {
     }
     const completedRows = await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at IS NOT NULL").bind(user.id,seasonStart).all();
     const missionIds = (completedRows.results || []).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id)).sort();
-    const claimId = "seasonal:" + seasonKey + ":banner-flourish";
-    let rewardUnlocked = !!(await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,claimId).first());
-    if (missionIds.length >= 3 && !rewardUnlocked) {
-      await env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,claimId,Date.now()).run();
-      rewardUnlocked = true;
+    const milestoneRewards=[
+      {threshold:1,id:"supply-cache",claimId:"seasonal:"+seasonKey+":supply-cache",name:"Seasonal Supply Cache",kind:"materials",xp:10,wood:2,stone:2,essence:1},
+      {threshold:2,id:"codex-sigil",claimId:"seasonal:"+seasonKey+":codex-sigil",name:"Seasonal Codex Sigil",kind:"collectible",xp:20,wood:3,stone:3,essence:2},
+      {threshold:3,id:"banner-flourish",claimId:"seasonal:"+seasonKey+":banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic",xp:30,wood:5,stone:5,essence:3}
+    ];
+    const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
+    const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
+    const rewards=[];
+    for(const milestone of milestoneRewards){
+      let claimed=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,milestone.claimId).first();
+      if(!claimed&&request.method==="POST"&&missionIds.length>=milestone.threshold){
+        const now=Date.now();
+        await env.DB.batch([
+          env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,milestone.claimId,now),
+          env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,milestone.wood,storageCapacity,milestone.stone,storageCapacity,milestone.essence,now,storageCapacity,storageCapacity,storageCapacity),
+          env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,milestone.xp,now)
+        ]);
+        claimed=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,milestone.claimId).first();
+      }
+      if(claimed)rewards.push({id:milestone.id,name:milestone.name,kind:milestone.kind,threshold:milestone.threshold,unlocked:true});
     }
-    return json({ok:true,seasonKey,missionIds,progress:Math.min(3,missionIds.length),rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+    const rewardUnlocked=rewards.some(reward=>reward.id==="banner-flourish");
+    return json({ok:true,seasonKey,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
    }
    if (url.pathname === "/api/v2/world/craft" && request.method === "POST") {
     const user = await sessionUser(request,env);
