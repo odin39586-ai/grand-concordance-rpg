@@ -46,7 +46,10 @@ export class WorldRoom {
       maxHp: 100,
       downed: false,
       guardUntil: 0,
+      guardCooldownUntil: 0,
       evadeUntil: 0,
+      evadeCooldownUntil: 0,
+      lastReviveAt: 0,
       lastMoveAt: 0
     };
     server.serializeAttachment(player);
@@ -193,22 +196,29 @@ export class WorldRoom {
     if (message.type === "guard" || message.type === "dodge") {
       const activeWorld = await this.getWorldState();
       if (player.downed || !activeWorld.mission?.id || activeWorld.mission.stage < 2 || activeWorld.mission.completed) return;
-      if (message.type === "guard") player.guardUntil = now + 1150;
-      else player.evadeUntil = now + 520;
+      if (message.type === "guard") {
+        if (now < Number(player.guardCooldownUntil || 0)) return;
+        player.guardUntil = now + 1150; player.guardCooldownUntil = now + 2100;
+      } else {
+        if (now < Number(player.evadeCooldownUntil || 0)) return;
+        player.evadeUntil = now + 520; player.evadeCooldownUntil = now + 1750;
+      }
       socket.serializeAttachment(player);
       socket.send(JSON.stringify({type:"combat_stance",stance:message.type,until:message.type==="guard"?player.guardUntil:player.evadeUntil}));
       return;
     }
 
     if (message.type === "revive") {
-      if (player.downed) return;
+      if (player.downed || now < Number(player.lastReviveAt || 0) + 3000) return;
       const targetId = String(message.playerId || "");
       const targetSocket = this.state.getWebSockets().find(candidate => candidate.deserializeAttachment()?.playerId === targetId);
       if (!targetSocket) return;
       const target = targetSocket.deserializeAttachment();
       if (!target?.downed || Math.hypot(player.x-target.x,player.y-target.y) > .065) return;
       target.downed = false; target.hp = Math.max(30, Math.round(target.maxHp*.35)); target.recoveredAt = now;
-      targetSocket.serializeAttachment(target);
+      player.lastReviveAt = now;
+      socket.serializeAttachment(player); targetSocket.serializeAttachment(target);
+      targetSocket.send(JSON.stringify({type:"self_combat_state",playerId:targetId,hp:target.hp,maxHp:target.maxHp||100,downed:false,source:"revive"}));
       this.broadcast({type:"player_recovered",playerId:targetId,hp:target.hp,maxHp:target.maxHp,by:player.playerId});
       return;
     }
