@@ -345,7 +345,8 @@ test('co-op shared mission state restores the local journal and objectives after
   assert.match(field, /state\.missionStep=stage/);
   assert.match(field, /state\.nextSigilIndex=collected/);
   assert.match(field, /sigil\.found=sigil\.order<=collected/);
-  assert.match(field, /state\.chest\.opened=stage>=4/);
+  assert.match(field, /state\.chest\.opened=stage>=4\|\|mission\.completed===true/);
+  assert.match(field, /state\.complete=mission\.completed===true/);
   assert.match(field, /restoreSharedMissionState\(mission,world\)/);
   assert.match(field, /message\?\.type==='welcome'/);
 });
