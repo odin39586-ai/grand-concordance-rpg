@@ -376,8 +376,13 @@ export class WorldRoom {
       for (const entry of live) {
         const p=entry.player;if(p.downed)continue;
         const distance=Math.hypot(p.x-strike.x,p.y-strike.y);
-        if(distance>strike.radius)continue;
-        if(now<Number(p.evadeUntil||0))continue;
+        let hit=distance<=strike.radius;
+        if(strike.move==="radial-pulse")hit=Math.hypot(p.x-strike.bossX,p.y-strike.bossY)<=strike.radius;
+        else if(strike.move==="sweeping-arc"){
+          const vx=p.x-strike.bossX,vy=p.y-strike.bossY,along=vx*strike.directionX+vy*strike.directionY,side=Math.abs(vx*strike.directionY-vy*strike.directionX);
+          hit=along>0&&along<strike.radius&&side<strike.radius*.42;
+        }
+        if(!hit||now<Number(p.evadeUntil||0))continue;
         const guarded=now<Number(p.guardUntil||0),damage=Math.max(1,Math.round(strike.damage*(guarded?.45:1)));
         p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;
         if(p.downed)p.downedAt=now;
