@@ -188,7 +188,7 @@
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},
     collection:[],
     progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],activeCharacterSlot:1,power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
-    events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null,seasonMissionIds:[],seasonRewardKeys:[],legacyMigrationVersion:0},
+    events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null,seasonMissionIds:[],seasonRewardKeys:[],seasonRewards:[],legacyMigrationVersion:0},
     loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
     lastUpdated:new Date().toISOString()
   });
@@ -211,6 +211,7 @@
           ...(main.version2?.events||{}),
           seasonMissionIds:Array.isArray(main.version2?.events?.seasonMissionIds)?main.version2.events.seasonMissionIds:[],
           seasonRewardKeys:Array.isArray(main.version2?.events?.seasonRewardKeys)?main.version2.events.seasonRewardKeys:[],
+          seasonRewards:Array.isArray(main.version2?.events?.seasonRewards)?main.version2.events.seasonRewards:[],
           legacyMigrationVersion:Math.max(0,Number(main.version2?.events?.legacyMigrationVersion)||0)
         },
         legacyItems:Array.isArray(main.version2?.legacyItems)?main.version2.legacyItems:(Array.isArray(main.inventory)?main.inventory:[]),
@@ -428,7 +429,10 @@
     const seasonMissions=(data.events.seasonMissionIds||[]).filter(id=>id.startsWith(seasonKey+'-'));
     const seasonRewardKey=seasonKey+'-banner-flourish';
     const seasonRewardEarned=(data.events.seasonRewardKeys||[]).includes(seasonRewardKey);
-    const seasonalTrack='<div class="gc-v2-event"><div class="eyebrow">SEASONAL FIELD CAMPAIGN</div><h3>'+season+' · Three Field Reports</h3><p>Complete three different authored 2D field missions during this season. Each completed report advances this saved seasonal track.</p><div class="gc-v2-stats"><div><strong>'+Math.min(3,seasonMissions.length)+'/3</strong><span>Unique field reports</span></div><div><strong>'+(seasonRewardEarned?'Unlocked':'Locked')+'</strong><span>Seasonal banner flourish</span></div></div><small>'+(seasonRewardEarned?'Seasonal cosmetic recorded in your account save.':'Complete three different field missions to unlock the seasonal banner flourish.')+'</small></div>';
+    const unlockedSeasonRewards=data.events.seasonRewards||[];
+    const rewardMilestones=[{id:'supply-cache',name:'Supply Cache',threshold:1,detail:'2 wood · 2 stone · 1 essence · 10 XP'},{id:'codex-sigil',name:'Codex Sigil',threshold:2,detail:'Rare seasonal keepsake · 3 wood · 3 stone · 2 essence · 20 XP'},{id:'banner-flourish',name:'Banner Flourish',threshold:3,detail:'Equipable banner cosmetic · 5 wood · 5 stone · 3 essence · 30 XP'}];
+    const rewardLadder='<div class="gc-v2-season-ladder">'+rewardMilestones.map(item=>'<div class="gc-v2-season-milestone '+(unlockedSeasonRewards.some(reward=>reward.id===item.id)?'unlocked':'locked')+'"><strong>'+item.threshold+'. '+item.name+'</strong><small>'+esc(item.detail)+'</small><em>'+(unlockedSeasonRewards.some(reward=>reward.id===item.id)?'Claimed':'At '+item.threshold+' reports')+'</em></div>').join('')+'</div>';
+    const seasonalTrack='<div class="gc-v2-event"><div class="eyebrow">SEASONAL FIELD CAMPAIGN</div><h3>'+season+' · Three Field Reports</h3><p>Complete three different server-verified 2D field missions this season. Each milestone grants a one-time reward from the account server.</p><div class="gc-v2-stats"><div><strong>'+Math.min(3,seasonMissions.length)+'/3</strong><span>Unique field reports</span></div><div><strong>'+(seasonRewardEarned?'Unlocked':'Locked')+'</strong><span>Seasonal banner flourish</span></div></div>'+rewardLadder+'<small>'+(seasonRewardEarned?'The seasonal cosmetic is recorded and available in banner customization.':'The first two milestones grant supplies and a Codex keepsake; the third unlocks the banner flourish.')+'</small></div>';
     const eventNames=['The Eclipse Convergence','The Verdant Awakening','The Shattered Comet','The Deepwater Omen','The Emberfall Siege','The Frostbound Hunt','The Celestial Accord','The Umbral Breach','The Waking Colossus','The Starforged Trial','The Tidal Reckoning','The Forgotten Crown'];
     const eventDetails=[
       {mission:'aether-03',story:'The Crown’s seven observatories have aligned beneath an eclipse. Restore the tribunal emblems before the Ashen Chancellor seals the sky.',objective:'Align the rotating tribunal emblems in the order of Mercy, Memory and Unity.',reward:'Eclipse-forged banner flourish'},
@@ -841,11 +845,19 @@
     if(!status?.seasonKey)return;
     const prefix=status.seasonKey+'-';
     data.events.seasonMissionIds=(data.events.seasonMissionIds||[]).filter(entry=>!entry.startsWith(prefix)).concat((status.missionIds||[]).map(id=>prefix+id)).slice(-40);
-    const rewardKey=status.seasonKey+'-banner-flourish';
-    if(status.rewardUnlocked&&!data.events.seasonRewardKeys.includes(rewardKey)){
-      data.events.seasonRewardKeys.push(rewardKey);
-      data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
-      data.events.seasonalBannerFlourishes.push({season:status.seasonKey,name:status.seasonKey.split('-')[1]+' Banner Flourish',unlockedAt:new Date().toISOString(),source:'server'});
+    data.events.seasonRewards=Array.isArray(status.rewards)?status.rewards:[];
+    for(const reward of data.events.seasonRewards){
+      const rewardKey=status.seasonKey+'-'+reward.id;
+      if(!data.events.seasonRewardKeys.includes(rewardKey))data.events.seasonRewardKeys.push(rewardKey);
+      if(reward.id==='codex-sigil'){
+        data.collection=data.collection||[];
+        const key=status.seasonKey+'-seasonal-codex-sigil';
+        if(!data.collection.some(item=>item.key===key))data.collection.push({key,name:reward.name,type:'Seasonal Relic',rarity:'Rare',description:'A keepsake earned from the second seasonal field-report milestone.',registeredAt:new Date().toISOString()});
+      }
+      if(reward.id==='banner-flourish'){
+        data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
+        if(!data.events.seasonalBannerFlourishes.some(item=>item.season===status.seasonKey))data.events.seasonalBannerFlourishes.push({season:status.seasonKey,name:status.seasonKey.split('-')[1]+' Banner Flourish',unlockedAt:new Date().toISOString(),source:'server'});
+      }
     }
   }
   window.gcV2RecordSeasonalMission=async function(missionId){
@@ -855,7 +867,7 @@
     if(localStorage.getItem('gcSessionToken')){
       try{
         const status=await v2Request('/api/v2/world/season',{missionId:id,seasonKey});
-        applyServerSeasonStatus(status);persist();return status;
+        applyServerSeasonStatus(status);persist();await refreshServerWorldState();return status;
       }catch(error){console.warn('Seasonal campaign progress could not be verified by the account server:',error.message);return {ok:false,error:error.message};}
     }
     const entry=seasonKey+'-'+id;
