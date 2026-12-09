@@ -163,3 +163,67 @@ This checklist records what has actually been implemented and what still require
 - [x] Add monthly event room connection, live player roster, and leave controls.
 - [ ] Synchronize enemy health, mission objectives, loot, party rewards and shared world events.
 - [ ] Add reconnection, disconnect recovery, room load tests, and server-side movement/combat simulation.
+
+
+## Current 2D completion pass — 2026-12-08
+
+This section supersedes older 2D prototype status notes above where they conflict. These are implementation statuses on the development branch, not claims of production release.
+
+### Mission mechanics and boss encounters
+- [x] Implement 21 individually authored puzzle grammars with distinct rules, node layouts, target/order states and instructions.
+- [x] Require trial completion, authored-order sigil recovery, guardian/patrol defeat, cache recovery and final report progression.
+- [x] Add 21 mission-specific guardian identities, each with three individually authored attacks.
+- [x] Move the co-op guardian move sets to server-owned scripts, including per-move wind-up, cooldown, bounded damage, range and radial/targeted/sweeping hit shapes.
+- [ ] Complete final gameplay balance passes and manual playthroughs of every puzzle and boss encounter.
+
+### Artwork, effects, environments and sound
+- [x] Add seven realm-specific guardian SVG illustrations and seven realm-specific field-creature SVG illustrations.
+- [x] Add seven realm-specific environment backdrops and integrate them into the 2D renderer.
+- [x] Integrate the existing four branch commander illustrations.
+- [x] Add animated canvas movement/guardian presentation, guardian attack telegraphs, field particles and defensive visual feedback.
+- [x] Add optional layered string/harp combat sound cues that respect the existing sound/effects settings.
+- [~] Full frame-by-frame player/creature/enemy animation sheets, all animation states, cinematic effects and final audio mastering remain unfinished.
+
+### Multiplayer combat, party rewards and recovery
+- [x] Calculate co-op movement and clamp field positions on the server.
+- [x] Resolve co-op guardian and patrol damage on the Durable Object server.
+- [x] Add server-owned guard/dodge windows with cooldowns, damage reduction/evade windows and anti-spam checks.
+- [x] Add downed-player states and proximity-checked party revives, including direct authoritative recovery updates.
+- [x] Create the matching authenticated D1 mission attempt before the co-op mission starts.
+- [x] Verify party room membership, shared mission completion and actual participant membership before awarding the individual co-op bonus.
+- [x] Preserve idempotent reward claims and pending-claim recovery.
+- [ ] Complete real-account multiplayer tests, reconnect/reload recovery tests, anti-cheat review and multi-region/load testing.
+
+### Legacy inventory and playable characters
+- [x] Keep legacy weapons, armour and tools available in the Version 2 equipment selector.
+- [x] Make remaining legacy consumables usable from the Version 2 inventory with bounded vitality/mana effects and saved item consumption.
+- [x] Allow legacy quest objects, artifacts and keepsakes to be registered in the Concordance Codex without deleting their original records.
+- [x] Make unlocked companions selectable as the active playable character; magical-creature selections use creature artwork in the field.
+- [~] Unique character-specific jobs, complete movesets, separate progression/gear and companion management remain to be developed.
+
+### Seasonal events, bases and crafting
+- [x] Author twelve monthly event scenarios with distinct story briefings, mission mechanics and objectives.
+- [x] Connect each monthly event to its selected shared mission and expose earned seasonal banner flourishes in customization.
+- [~] Full holiday shop, event encounter modifiers, broad reward ladder and recurring seasonal automation remain unfinished.
+- [x] Expand server-backed outposts to eight levels with hourly wood/essence/stone production and storage capacity.
+- [x] Add seven additional server-validated equipment recipes to the crafting workshop.
+- [~] Base decorations, deeper crafting tiers, complete companion facilities and resource economy balancing remain unfinished.
+- [x] Add D1 migration 0002 to preserve existing outposts while expanding the level constraint to eight.
+- [ ] Apply and verify the D1 migration on a staging database before any production release.
+
+### Security, performance, accessibility and device testing
+- [x] Add server combat cooldowns, server-measured attack proximity, bounded damage/healing, participant checks and idempotent rewards.
+- [x] Cache static realm terrain/backdrops instead of redrawing the full environment tile field every frame.
+- [x] Add skip navigation, visible keyboard focus, reduced-motion styling and 44px+ touch controls.
+- [x] Add Node tests for co-op movement/combat/revive and all 21 server guardian move sets.
+- [~] Browser tests now cover legacy item use, active-character state, realm art loading, mobile viewport sizing and keyboard navigation; the latest complete CI run is still pending.
+- [ ] Perform real desktop/mobile device playtests, accessibility audit, security review, performance profiling and multiplayer load tests.
+
+### Current branch and release state
+- Development branch: version-2-2d-development.
+- Pull request: #18, draft and not merged.
+- Production main remains unchanged.
+- Production Cloudflare Worker and GitHub Pages backup remain unchanged.
+- D1 migration is authored but not applied.
+- [ ] All latest CI checks must pass on one final commit before review/merge.
+- [ ] Real-account cloud save, cross-device migration, staging migration/rollback, deployment and live health checks remain release gates.
