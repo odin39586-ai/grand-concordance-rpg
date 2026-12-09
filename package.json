@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:ui": "node --test tests/contracts.test.js tests/world-room-combat.test.mjs && playwright test"
+    "test:ui": "node --test tests/contracts.test.js tests/world-room-combat.test.mjs tests/mission-combat.test.mjs && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.55.0"
