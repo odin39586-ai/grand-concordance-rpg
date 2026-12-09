@@ -536,3 +536,26 @@ test('all 21 missions spawn their own named guardian with three authored telegra
   assert.doesNotMatch(room,/!world\.mission\?\.id\?\.endsWith\("-03"\)/);
   assert.doesNotMatch(room,/world\.mission\.id\.endsWith\("-03"\) \? \!\!world\.boss/);
 });
+
+
+test('co-op parties must solve the mission-specific field trial before collecting realm traces', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  assert.match(field,/sendCoopMission\('mission_objective','trial',\{nodeIndex:/);
+  assert.match(field,/state\.coopMission\?\.trialSolved/);
+  assert.match(field,/if\(mission\.trialSolved&&state\.trial\)state\.trial\.solved=true/);
+  assert.match(room,/trialNodes:\[\[\.22,\.28\],\[\.76,\.3\],\[\.5,\.55\],\[\.24,\.7\]\]/);
+  assert.match(room,/event === "trial" && !mission\.trialSolved/);
+  assert.match(room,/event === "collect" && mission\.trialSolved/);
+  assert.match(room,/near\(targets\.trialNodes\[index\],\.075\)/);
+});
+
+test('every co-op mission requires defeating its named shared guardian as well as its patrols', async () => {
+  const room = await read('worker/src/world-room.js');
+  const field = await read('world2d.js');
+  assert.match(room,/trialSolved:false/);
+  assert.match(room,/!!world\.boss\?\.defeated && world\.boss\.missionId === mission\.id && world\.enemies\.every/);
+  assert.match(room,/if \(!world\.mission\?\.id \|\| world\.mission\.stage < 2 \|\| world\.mission\.completed\) return/);
+  assert.match(room,/if \(!world\.mission\?\.id \|\| world\.mission\.stage < 2 \|\| boss\.missionId !== world\.mission\.id \|\| boss\.defeated\) return/);
+  assert.match(field,/const guardianHp=Math\.round\(bossStats\.hp\*\(state\.missionId\.endsWith\('-01'\)\?\.72:state\.missionId\.endsWith\('-02'\)\?\.84:1\)\)/);
+});
