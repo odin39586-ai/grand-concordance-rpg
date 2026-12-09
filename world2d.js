@@ -45,7 +45,7 @@
   }
   const state = {
     realm:'verdant', missionId:'verdant-01', missionStep:0, width:1920, height:1200, viewportWidth:960, viewportHeight:600, cameraX:0, cameraY:0, last:0, running:false,
-    player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
+    player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0,hitUntil:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
     cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0
@@ -469,6 +469,14 @@
     const moving=kind==='player'?state.moving:kind==='enemy'&&state.enemies.some(e=>e.x===x&&e.y===y&&e.hp>0);
     const stride=moving?Math.sin(state.time*13)*4:Math.sin(state.time*2+x)*.8;
     ctx.save();
+    if(kind==='player'){
+      const attackPulse=Math.max(0,Number(state.player.attack)||0),dodging=Date.now()<state.evadeUntil,hit=Date.now()<state.player.hitUntil;
+      ctx.translate(x,y);
+      if(attackPulse>0){const phase=1-Math.min(1,attackPulse/.32);ctx.rotate((faceX||.2)*Math.sin(phase*Math.PI)*.22);ctx.scale(1+Math.sin(phase*Math.PI)*.08,1-Math.sin(phase*Math.PI)*.035);}
+      else if(dodging){ctx.rotate((faceX||.2)*-.22);ctx.scale(.88,1.06);}
+      if(hit){ctx.globalAlpha=.72+.28*Math.sin(state.time*42);}
+      ctx.translate(-x,-y);
+    }
     const spriteBranch=String(branch||(kind==='player'?branchKind():'vanguard')).toLowerCase();
     const activeCharacter=kind==='player'?window.gcV2GetActiveCharacter?.():null;
     const species=String(activeCharacter?.variant||'').toLowerCase();
@@ -519,10 +527,11 @@
     const realmSprite=e.boss?guardianSprites[state.realm]:creatureSprites[state.realm];
     if(realmSprite?.complete&&realmSprite.naturalWidth){
       const size=e.boss?Math.max(84,e.r*2.35):54;
+      if(e.flash>0)ctx.filter='brightness(1.65) saturate(1.25)';
       const bob=Math.sin(state.time*(e.boss?3.1:5.2)+(e.x*.01))* (e.boss?3.2:2.1);
       ctx.shadowBlur=e.boss?(e.enraged?28:16):9;ctx.shadowColor=e.enraged?'#ff744f':style.accent;
       ctx.drawImage(realmSprite,e.x-size/2,e.y-size*.72+bob,size,size);
-      ctx.shadowBlur=0;
+      ctx.filter='none';ctx.shadowBlur=0;
       if(e.boss){ctx.fillStyle=p.accent;ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(e.name||activeRealm().boss||'Realm Guardian',e.x,e.y-e.r-24);}
     }else if(e.boss){
       ctx.shadowBlur=e.enraged?24:12;ctx.shadowColor=e.enraged?'#ff744f':style.accent;
@@ -877,7 +886,7 @@
     }
     if(message?.type==='combat_stance'){if(message.stance==='guard')state.guardUntil=Number(message.until)||0;else if(message.stance==='dodge')state.evadeUntil=Number(message.until)||0;}
     if(message?.type==='self_combat_state'){
-      state.player.hp=Math.max(0,Number(message.hp)||0);state.player.maxHp=Number(message.maxHp)||state.player.maxHp;state.downed=!!message.downed;if(!state.downed){state.guardUntil=0;state.evadeUntil=0;}
+      const previousHp=state.player.hp;state.player.hp=Math.max(0,Number(message.hp)||0);if(state.player.hp<previousHp)state.player.hitUntil=Date.now()+260;state.player.maxHp=Number(message.maxHp)||state.player.maxHp;state.downed=!!message.downed;if(!state.downed){state.guardUntil=0;state.evadeUntil=0;}
       state.message=state.downed?'You are down. A nearby ally can revive you.':(message.guarded?'Your guard absorbed part of the strike.':'The guardian struck you. Move and defend!');updateHud();
     }
     if(message?.type==='boss_telegraph'){state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,bossX:Number(message.bossX)||.5,bossY:Number(message.bossY)||.5,directionX:Number(message.directionX)||0,directionY:Number(message.directionY)||1,move:String(message.attack||'targeted-crush'),attackName:String(message.attackName||message.warning||'Guardian strike'),radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
