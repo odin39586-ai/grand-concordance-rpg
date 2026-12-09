@@ -372,7 +372,9 @@ export class WorldRoom {
         p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;
         if(p.downed)p.downedAt=now;
         entry.socket.serializeAttachment(p);changed=true;
-        this.broadcast({type:"player_combat_state",playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"guardian"});
+        const combatState={playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"guardian"};
+        entry.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));
+        this.broadcast({type:"player_combat_state",...combatState});
       }
       boss.telegraph=null;boss.nextAttackAt=now+profile.cooldown;changed=true;
     } else if (!boss.telegraph && now>=Number(boss.nextAttackAt||0)) {
@@ -388,7 +390,7 @@ export class WorldRoom {
       if(d>.055){const step=Math.min(.0028,(d-.055)*.045);enemy.x+=(target.player.x-enemy.x)/d*step;enemy.y+=(target.player.y-enemy.y)/d*step;changed=true;}
       else if(now>=Number(enemy.nextAttackAt||0)){
         enemy.nextAttackAt=now+1850;const p=target.player;
-        if(now>=Number(p.evadeUntil||0)){const guarded=now<Number(p.guardUntil||0),damage=guarded?4:9;p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;target.socket.serializeAttachment(p);this.broadcast({type:"player_combat_state",playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol"});}
+        if(now>=Number(p.evadeUntil||0)){const guarded=now<Number(p.guardUntil||0),damage=guarded?4:9;p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;target.socket.serializeAttachment(p);const combatState={playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol"};target.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});}
         changed=true;
       }
     }
