@@ -178,7 +178,7 @@
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
   }
   function reset(){
-    state.missionStep=0;
+    state.missionStep=0;state.wardTimer=0;state.focusTimer=0;
     const missionSelect=$('gc2d-mission-select');
     if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
     const baseEffects=window.gcV2GetBaseBonuses?.()||{};
@@ -487,6 +487,7 @@
     if(state.dialogue||state.complete)return;
     if(!window.gcV2UseConsumable){state.message='Field supplies require an authenticated account inventory.';updateHud();return;}
     try{
+      if(itemId==='field-tonic'&&state.player.hp>=state.player.maxHp){state.message='Your vitality is already full; the tonic was not consumed.';updateHud();return;}
       const result=await window.gcV2UseConsumable(itemId);
       if(result.effect==='heal'){
         const restored=Math.min(state.player.maxHp-state.player.hp,Number(result.healing)||0);
