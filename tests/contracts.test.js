@@ -364,3 +364,13 @@ test('all 21 assignments tune environmental hazard damage, radius, and recovery 
   assert.match(field, /state\.hazardCooldown=Number\(state\.fieldRules\?\.hazardCooldown\)/);
   assert.match(field, /state\.fieldRules\?\.hazardDamage/);
 });
+
+
+test('co-op commander positions persist across disconnects and restore on room re-entry', async () => {
+  const room = await read('worker/src/world-room.js');
+  assert.match(room, /const savedPosition = world\.playerPositions\?\.\[playerId\]/);
+  assert.match(room, /x: Number\.isFinite\(Number\(savedPosition\?\.x\)\)/);
+  assert.match(room, /async persistPlayerPosition\(player\)/);
+  assert.match(room, /world\.playerPositions\[player\.playerId\]/);
+  assert.match(room, /await this\.persistPlayerPosition\(player\)/);
+});
