@@ -79,7 +79,10 @@ assert.ok(worker.includes('/api/v2/world/mission/start') && worker.includes('/ap
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_mission_attempts'), 'Server mission attempt persistence schema is missing');
 assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS v2_mission_attempts'), 'Worker runtime must ensure mission attempt persistence exists');
 assert.ok(worker.includes('/api/v2/world/base/claim') && worker.includes('/api/v2/world/base/upgrade') && worker.includes('v2_base_outposts'), 'Authenticated server-owned base transactions are missing');
-assert.ok(worker.includes('tierRanks') && worker.includes('realmRanks') && worker.includes('wood>=3 AND stone>=2'), 'Base rank gates or atomic material costs are missing');
+assert.ok(worker.includes('tierRanks') && worker.includes('realmRanks') && worker.includes('const costs=[null,{wood:3,stone:2,essence:0}') && worker.includes('wood>=? AND stone>=? AND essence>=?'), 'Base rank gates or level-scaled atomic material costs are missing');
+assert.ok(schema.includes('level BETWEEN 1 AND 8'), 'Outpost schema must support all eight facility levels');
+const baseMigration=readFileSync('worker/migrations/0002_expand_base_levels.sql','utf8');
+assert.ok(baseMigration.includes('CHECK(level BETWEEN 1 AND 8)') && baseMigration.includes('INSERT INTO v2_base_outposts_new'), 'Existing base records must be preserved by the level-eight D1 migration');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Base persistence schema is missing');
 assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Worker runtime must ensure the base persistence table exists');
 assert.ok(worker.includes('/api/v2/exam/start') && worker.includes('/api/v2/exam/submit') && worker.includes('/api/v2/exam/status'), 'Server-side examination routes are missing');
