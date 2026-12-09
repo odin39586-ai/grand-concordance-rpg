@@ -36,7 +36,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false
+    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -510,9 +510,18 @@
     }
     const p=state.player;const playerColors=branchColors();drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY,'player',branchKind());
     if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
+    if(state.bossTelegraph){const t=state.bossTelegraph,remaining=Math.max(0,(t.impactAt-Date.now())/1000);ctx.save();ctx.translate(t.x*state.width,t.y*state.height);ctx.globalAlpha=.3+.25*Math.sin(state.time*18);ctx.fillStyle='#ff6b61';ctx.beginPath();ctx.arc(0,0,t.radius*state.width,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.95;ctx.strokeStyle='#ffd6a0';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,t.radius*state.width*(.8+.2*Math.sin(state.time*12)),0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff4dc';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText('GUARDIAN STRIKE · '+remaining.toFixed(1)+'s',0,-t.radius*state.width-12);ctx.restore();if(remaining<=0)state.bossTelegraph=null;}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
     ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact  ·  H  Use tonic',16,state.viewportHeight-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.viewportWidth-16,state.viewportHeight-18);
+  }
+  function defensiveStance(type){
+    if(state.downed||state.dialogue||state.complete)return;
+    const socket=window.gcV2GetWorldRoomSocket?.();
+    if(socket?.readyState===1){try{socket.send(JSON.stringify({type}))}catch{}}
+    else if(type==='dodge'){state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';}
+    else {state.player.guardUntil=Date.now()+1150;state.message='You brace behind your guard.';}
+    state.player.attack=.12;updateHud();
   }
   function sendCoopAction(action,value=''){
     const socket=window.gcV2GetWorldRoomSocket?.();
@@ -536,7 +545,7 @@
     return ({terrafort:['#554a3a','#c3a36b'],naval:['#31566a','#75d0d0'],aerial:['#43566c','#c3e6f4'],vanguard:['#3f3c68','#c6a7ee']})[branchKind()];
   }
   function attack(){
-    if(state.cooldown>0||state.dialogue||state.complete)return;
+    if(state.cooldown>0||state.dialogue||state.complete||state.downed)return;
     if(state.missionStep<1){state.message='Speak with the field contact before engaging the corrupted forces.';updateHud();return;}
     const roomSocket=window.gcV2GetWorldRoomSocket?.();
     if(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<1){state.message='Waiting for the party contact to synchronize before combat.';updateHud();return;}
@@ -797,6 +806,12 @@
       state.player.x=clamp(Number(message.player.x)*state.width,22,state.width-22);
       state.player.y=clamp(Number(message.player.y)*state.height,55,state.height-22);
     }
+    if(message?.type==='self_combat_state'){
+      state.player.hp=Math.max(0,Number(message.hp)||0);state.player.maxHp=Number(message.maxHp)||state.player.maxHp;state.downed=!!message.downed;
+      state.message=state.downed?'You are down. A nearby ally can revive you.':(message.guarded?'Your guard absorbed part of the strike.':'The guardian struck you. Move and defend!');updateHud();
+    }
+    if(message?.type==='boss_telegraph'){state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
+    if(message?.type==='player_recovered'&&message.playerId){state.message='A fallen commander has returned to the fight.';updateHud();}
     if(message?.type==='mission_start_rejected'){
       state.message='Your party is already on '+String(message.activeMissionId||'another mission')+'. Finish it before starting a different assignment.';
       updateHud();
@@ -825,7 +840,7 @@
   });
   function frame(now){
     const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;
-    if(!state.dialogue&&!state.complete)update(dt);
+    if(!state.dialogue&&!state.complete&&!state.downed)update(dt);
     state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
     const socket=window.gcV2GetWorldRoomSocket?.();
@@ -852,6 +867,8 @@
     if(e.code==='KeyH'&&!e.repeat)consumeFieldTonic();
     if(e.code==='KeyJ'&&!e.repeat)consumeWardDraught();
     if(e.code==='KeyK'&&!e.repeat)consumeArcaneSurge();
+    if(e.code==='KeyQ'&&!e.repeat)defensiveStance('guard');
+    if(e.code==='KeyR'&&!e.repeat)defensiveStance('dodge');
   });
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   window.addEventListener('blur',()=>state.keys.clear());
@@ -864,6 +881,8 @@
   $('gc2d-touch-tonic')?.addEventListener('click',consumeFieldTonic);
   $('gc2d-touch-ward')?.addEventListener('click',consumeWardDraught);
   $('gc2d-touch-focus')?.addEventListener('click',consumeArcaneSurge);
+  $('gc2d-touch-guard')?.addEventListener('click',()=>defensiveStance('guard'));
+  $('gc2d-touch-dodge')?.addEventListener('click',()=>defensiveStance('dodge'));
   document.querySelectorAll('[data-move]').forEach(button=>{
     const direction=button.dataset.move;
     button.addEventListener('pointerdown',e=>{e.preventDefault();state.touch.add(direction);button.setPointerCapture(e.pointerId);});
