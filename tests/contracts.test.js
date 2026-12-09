@@ -337,3 +337,15 @@ test('legacy migration restores archived inventory to the live Version 1 save be
   assert.match(progression, /gcV2RestoreLegacyInventory\?\.\(data\.legacyItems\)/);
   assert.match(progression, /gcV2RestoreLegacyInventory\?\.\(incoming\)/);
 });
+
+
+test('co-op shared mission state restores the local journal and objectives after a full browser reload', async () => {
+  const field = await read('world2d.js');
+  assert.match(field, /function restoreSharedMissionState\(mission,world\)/);
+  assert.match(field, /state\.missionStep=stage/);
+  assert.match(field, /state\.nextSigilIndex=collected/);
+  assert.match(field, /sigil\.found=sigil\.order<=collected/);
+  assert.match(field, /state\.chest\.opened=stage>=4/);
+  assert.match(field, /restoreSharedMissionState\(mission,world\)/);
+  assert.match(field, /message\?\.type==='welcome'/);
+});
