@@ -50,9 +50,9 @@ export class WorldRoom {
 
   missionTargets(missionId) {
     const plans = [
-      { scout:[.18,.36], sigils:[[.25,.25],[.77,.42],[.49,.57]], cache:[.84,.79], relays:[[.28,.32],[.72,.58]] },
-      { scout:[.78,.22], sigils:[[.22,.68],[.51,.28],[.82,.57]], cache:[.17,.78], relays:[[.28,.32],[.72,.58]] },
-      { scout:[.5,.18], sigils:[[.18,.46],[.8,.24],[.64,.72]], cache:[.5,.84], relays:[[.28,.32],[.72,.58]] }
+      { scout:[.18,.36], sigils:[[.25,.25],[.77,.42],[.49,.57]], cache:[.84,.79], relays:[[.28,.32],[.72,.58]], enemies:[[.68,.64],[.34,.56]] },
+      { scout:[.78,.22], sigils:[[.22,.68],[.51,.28],[.82,.57]], cache:[.17,.78], relays:[[.28,.32],[.72,.72]], enemies:[[.42,.48],[.72,.72]] },
+      { scout:[.5,.18], sigils:[[.18,.46],[.8,.24],[.64,.72]], cache:[.5,.84], relays:[[.35,.24],[.65,.68]], enemies:[] }
     ];
     const [realmId, missionNumber] = String(missionId).split('-');
     const missionIndex = Math.max(0, Number(missionNumber) - 1);
@@ -61,8 +61,22 @@ export class WorldRoom {
     const shift = (((realmIndex * 3 + missionIndex) % 7) - 3) * .012;
     const clamp = value => Math.max(.12, Math.min(.88, value));
     const relayPlans = [[[.28,.32],[.72,.58]],[[.2,.42],[.8,.66]],[[.35,.24],[.65,.68]],[[.22,.6],[.78,.34]],[[.32,.18],[.68,.72]],[[.18,.32],[.82,.62]],[[.38,.46],[.62,.24]]];
-    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:relayPlans[realmIndex]||relayPlans[0] };
+    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:relayPlans[realmIndex]||relayPlans[0], enemies:plan.enemies.map(([x,y],i)=>[clamp(x+(i?shift:-shift)),y]) };
   }
+  missionFieldRules(missionId) {
+    const rules = {
+      "aether-01":[2,1.08],"aether-02":[3,.94],"aether-03":[1,1.12],
+      "verdant-01":[3,.92],"verdant-02":[2,1.16],"verdant-03":[1,1.2],
+      "pyra-01":[3,1.14],"pyra-02":[2,1.22],"pyra-03":[1,1.28],
+      "tide-01":[2,.98],"tide-02":[3,1.06],"tide-03":[1,1.18],
+      "sky-01":[3,.9],"sky-02":[2,1.1],"sky-03":[1,1.24],
+      "umbra-01":[2,1.12],"umbra-02":[3,1.18],"umbra-03":[1,1.3],
+      "frost-01":[3,1.04],"frost-02":[2,1.2],"frost-03":[1,1.34]
+    };
+    const [patrols,vitality] = rules[missionId] || [2,1];
+    return { patrols, vitality };
+  }
+
   async getWorldState() {
     let world = await this.state.storage.get("shared-world");
     if (!world || typeof world !== "object") {
@@ -143,8 +157,14 @@ export class WorldRoom {
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
         // Keep shared enemy and guardian coordinates identical to the field client.
         const realmShift = (((realmIndex * 3 + missionIndex) % 7) - 3) * 0.012;
-        const enemyPoints = missionIndex === 0 ? [[0.68,0.64],[0.34,0.56]] : missionIndex === 1 ? [[0.42,0.48],[0.72,0.72]] : [];
-        world.enemies = enemyPoints.map(([x,y],index)=>({id:missionId+"-sentinel-"+(index+1),x:Math.max(.12,Math.min(.88,x+(index?realmShift:-realmShift))),y,hp:index?38:65,maxHp:index?38:65,defeated:false}));
+        const targets = world.mission.targets;
+        const fieldRules = this.missionFieldRules(missionId);
+        const enemyPoints = targets.enemies.slice();
+        while (enemyPoints.length < fieldRules.patrols) {
+          const n = enemyPoints.length, point = targets.enemies[n % targets.enemies.length] || [0.5,0.5];
+          enemyPoints.push([Math.max(.12,Math.min(.88,point[0]+(n%2?.08:-.08))),Math.max(.12,Math.min(.88,point[1]+(n%2?-.07:.07)))]);
+        }
+        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality);return {id:missionId+"-sentinel-"+(index+1),x,y,hp,maxHp:hp,defeated:false};});
         const bossProfiles={
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
