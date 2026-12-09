@@ -795,7 +795,8 @@
     return state.serverStartPromise;
   }
   window.gcV2Start2DServerMission=startServerMission;
-  window.gcV2Get2DServerAttempt=()=>({missionId:state.serverAttemptMissionId||'',attemptId:state.serverAttemptId||'',pending:!!state.serverStartPromise&&!state.serverAttemptId});
+  window.gcV2Get2DServerAttempt=()=>({missionId:state.serverAttemptMissionId||'',attemptId:state.serverAttemptId||'',pending:!!state.serverStartPromise&&!state.serverAttemptId,syncError:state.serverSyncError||''});
+  window.gcV2Set2DServerAttempt=(missionId,attemptId)=>{if(!missionId||!attemptId)return false;state.serverAttemptGeneration++;state.serverAttemptMissionId=String(missionId);state.serverAttemptId=String(attemptId);state.serverStartPromise=Promise.resolve(state.serverAttemptId);state.serverSyncError='';state.serverQueue=Promise.resolve();updateHud();return true;};
   function queueServerObjective(event){
     if(!state.serverStartPromise)startServerMission();
     if(!state.serverStartPromise)return Promise.resolve(null);
