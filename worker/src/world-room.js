@@ -259,7 +259,16 @@ export class WorldRoom {
         return;
       }
       const branchDamage = { terrafort: 30, naval: 23, aerial: 21, vanguard: 26 };
-      const damage = branchDamage[player.branch] || 20;
+      const missionStrikeScale = {
+        "aether-01":.96,"aether-02":1.02,"aether-03":1.08,
+        "verdant-01":.92,"verdant-02":1.04,"verdant-03":1.1,
+        "pyra-01":1.08,"pyra-02":1.12,"pyra-03":1.16,
+        "tide-01":.94,"tide-02":1,"tide-03":1.08,
+        "sky-01":.92,"sky-02":1.02,"sky-03":1.12,
+        "umbra-01":1.04,"umbra-02":1.1,"umbra-03":1.16,
+        "frost-01":1.08,"frost-02":1.14,"frost-03":1.2
+      };
+      const damage = Math.round((branchDamage[player.branch] || 20) * (missionStrikeScale[world.mission.id] || 1));
       boss.hp = Math.max(0, boss.hp - damage);
       boss.enraged = boss.hp > 0 && boss.hp <= boss.maxHp * 0.5;
       boss.defeated = boss.hp === 0;
