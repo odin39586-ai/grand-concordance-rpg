@@ -164,11 +164,11 @@
       ctx.strokeStyle=palette().accent;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,25,-Math.PI/2,Math.PI*1.5);ctx.stroke();
       ctx.globalAlpha=1;ctx.fillStyle='#18212b';ctx.font='bold 11px Inter';ctx.textAlign='center';ctx.fillText(String(i+1),0,4);
       ctx.fillStyle='#fff';ctx.font='10px Inter';ctx.fillText(node.label,0,-33);
-      if(['rotate','balance','mirror','lattice'].includes(script.kind)){ctx.fillStyle='#fff';ctx.fillText('Face '+node.rotation,0,39);}
+      if(['rotate','balance','mirror','lattice'].includes(script.kind)){ctx.fillStyle='#fff';ctx.fillText('Face '+node.rotation+' → '+script.targets[i],0,39);}
       if(['hold','capture','survive'].includes(script.kind)){ctx.fillStyle='#fff';ctx.fillText(Math.floor(node.hold/(script.hold||2)*100)+'%',0,39);}
       ctx.restore();
     });
-    ctx.save();ctx.fillStyle='#111b28cc';ctx.fillRect(state.player.x-110,state.player.y+35,220,25);ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText(script.name+' · '+trial.progress+'/'+(script.order?.length||trial.nodes.length),state.player.x,state.player.y+52);ctx.restore();
+    ctx.save();ctx.fillStyle='#111b28cc';ctx.fillRect(state.player.x-110,state.player.y+35,220,25);ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText(script.name+' · '+trial.progress+'/'+(script.order?.length||trial.nodes.length)+' · '+(script.kind==='chain'?Math.max(0,Math.ceil((script.limit||18)-trial.elapsed))+'s remaining':'E to interact'),state.player.x,state.player.y+52);ctx.restore();
   }
     // Mission-specific field pressure profiles make each assignment play differently
   // even when it shares a core interaction archetype with another mission.
