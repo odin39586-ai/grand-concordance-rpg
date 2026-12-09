@@ -75,7 +75,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
 
     window.__GC_V2_TEST_MODE__ = true;
     class MockWebSocket extends EventTarget {
-      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x:.42,y:.57,branch:'aerial'}]})}));});}
+      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x:.25,y:.35,branch:'aerial',downed:true,hp:0,maxHp:100}]})}));});}
       send(data){this.sent.push(data)}
       close(){this.readyState=3;this.dispatchEvent(new Event('close'))}
     }
@@ -186,7 +186,10 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).inventory.map(item => item.name))).toContain('Terrafort Fieldblade');
   await expect(page.locator('[data-gear="Weapon"] option').filter({hasText:'Terrafort Fieldblade'})).toHaveCount(1);
-  await expect(page.locator('.gc-v2-panel').filter({hasText:'Preserved legacy inventory'})).toContainText('Minor Mana Tonic');
+  await expect(page.locator('.gc-v2-legacy-inventory')).toContainText('Minor Mana Tonic');
+  await expect(page.locator('[data-legacy-use]')).toContainText('Use supply');
+  await page.locator('[data-legacy-use]').click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).inventory.map(item=>item.name))).not.toContain('Minor Mana Tonic');
   await expect(page.locator('.gc-v2-gear-detail h3').first()).not.toContainText('human-');
   await page.locator('[data-v2-tab="corps"]').click();
   await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
@@ -216,6 +219,17 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   expect(coop.playerCount).toBe(2);
   expect(await page.evaluate(() => localStorage.getItem('gcV2LastWorldRoomId'))).toBe('mock-room-00000000-0000-0000-0000-000000000000');
   expect(await page.evaluate(() => window.gcV2GetCoopPlayers()[0].username)).toBe('Allied Commander');
+  await page.keyboard.press('KeyQ');
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyF');
+  expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.map(raw=>{try{return JSON.parse(raw).type}catch{return ''}}))).toEqual(expect.arrayContaining(['guard','dodge','revive']));
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator('.gc2d-mobile-controls')).toBeVisible();
+  const fieldBox=await page.locator('#gc2d-canvas').boundingBox();
+  expect(fieldBox.width).toBeLessThanOrEqual(390);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect(await page.locator('body').evaluate(el=>getComputedStyle(el).scrollBehavior)).not.toBe('smooth');
+  await page.setViewportSize({width:1280,height:720});
   expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.some(raw => { try { const m=JSON.parse(raw); return m.type==='mission_start' && m.missionId==='verdant-01'; } catch { return false; } }))).toBe(true);
   await page.keyboard.press('Space');
   await expect(page.locator('#gc2d-canvas')).toBeVisible();
