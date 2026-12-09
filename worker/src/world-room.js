@@ -259,7 +259,7 @@ export class WorldRoom {
         socket.send(JSON.stringify({ type: "boss_strike_rejected", reason: "Move closer to the shared guardian before striking." }));
         return;
       }
-      const branchDamage = { terrafort: 30, naval: 23, aerial: 21, vanguard: 26 };
+      const branchDamage = { terrafort: 38, naval: 27, aerial: 25, vanguard: 32 };
       const missionStrikeScale = {
         "aether-01":.96,"aether-02":1.02,"aether-03":1.08,
         "verdant-01":.92,"verdant-02":1.04,"verdant-03":1.1,
