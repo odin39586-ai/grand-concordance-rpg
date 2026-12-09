@@ -40,6 +40,7 @@ jobs:
         run: |
           node tests/version-1-audit.test.mjs
           node tests/version-2-prototype-audit.test.mjs
+          node --test tests/world-room-combat.test.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:
