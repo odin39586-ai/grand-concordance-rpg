@@ -73,7 +73,8 @@ test('guardian telegraphs resolve against server health and guard reduces damage
 test('boss damage requires a live encounter and server-measured proximity',async()=>{
   const {room,sockets,values}=fixture();
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
-  assert.equal(values.get('shared-world').boss.hp,152);
+  assert.equal(values.get('shared-world').boss.hp,154);
+  sockets[0].player.lastBossStrikeAt=Date.now()-1000;
   sockets[0].player.x=.9;
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
   assert.equal(values.get('shared-world').boss.hp,152);
