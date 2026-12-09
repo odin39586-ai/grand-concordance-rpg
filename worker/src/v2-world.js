@@ -30,5 +30,7 @@ export const V2_CRAFT_RECIPES = Object.freeze({
 });
 
 export const V2_CONSUMABLE_RECIPES = Object.freeze({
-  'field-tonic':{name:'Field Vitality Tonic',wood:2,stone:0,essence:1,healing:35}
+  'field-tonic':{name:'Field Vitality Tonic',wood:2,stone:0,essence:1,effect:'heal',healing:35},
+  'ward-draught':{name:'Warden’s Ward Draught',wood:1,stone:2,essence:2,effect:'ward',damageReduction:.35,duration:12},
+  'arcane-surge':{name:'Sevenfold Arcane Surge',wood:0,stone:1,essence:3,effect:'focus',abilityDamage:.3,duration:10}
 });
