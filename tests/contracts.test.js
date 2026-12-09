@@ -393,3 +393,15 @@ test('all 21 guardian encounters have distinct per-mission combat profiles', asy
   assert.match(field, /strikeRange:mission\.strikeRange/);
   assert.match(field, /e\.boss\?realmBossStats\(\)\.strikeRange:55/);
 });
+
+
+test('solo and co-op guardian strikes use the same mission-specific damage balance', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  assert.match(field, /strikeDamage:1\.2/);
+  assert.match(field, /missionGuardianRules\(\)\.strikeDamage/);
+  const block = room.slice(room.indexOf('const missionStrikeScale'), room.indexOf('const damage = Math.round', room.indexOf('const missionStrikeScale')));
+  const ids = [...block.matchAll(/"(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]":/g)];
+  assert.equal(ids.length, 21);
+  assert.match(room, /Math\.round\(\(branchDamage\[player\.branch\] \|\| 20\) \* \(missionStrikeScale\[world\.mission\.id\] \|\| 1\)\)/);
+});
