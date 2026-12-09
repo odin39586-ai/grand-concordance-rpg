@@ -452,7 +452,12 @@
     const stride=moving?Math.sin(state.time*13)*4:Math.sin(state.time*2+x)*.8;
     ctx.save();
     const spriteBranch=String(branch||(kind==='player'?branchKind():'vanguard')).toLowerCase();
-    const sprite=kind==='player'||kind==='remote'?commanderSprites[spriteBranch]:null;
+    const activeCharacter=kind==='player'?window.gcV2GetActiveCharacter?.():null;
+    const species=String(activeCharacter?.variant||'').toLowerCase();
+    const creatureLookups={dragon:'pyra',griffin:'sky',wolf:'umbra',phoenix:'aether',fox:'verdant',feline:'tide',manticore:'tide'};
+    const sprite=kind==='player'&&activeCharacter?.kind==='Magical Creature'
+      ?creatureSprites[creatureLookups[species]||'verdant']
+      :(kind==='player'||kind==='remote'?commanderSprites[spriteBranch]:null);
     if(sprite?.complete&&sprite.naturalWidth){
       const bob=moving?Math.sin(state.time*13)*1.8:Math.sin(state.time*2+x)*.7;
       ctx.drawImage(sprite,x-23,y-31+bob,46,62);
