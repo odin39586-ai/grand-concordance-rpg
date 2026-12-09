@@ -170,8 +170,8 @@ export class WorldRoom {
         const bossProfiles={
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
-      const bossHp=bossProfiles[realmId]||190;
-      world.boss = { id: missionId + "-guardian", missionId, x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false };
+      const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1));
+      world.boss = { id: missionId + "-guardian", missionId, name: missionId+"-guardian", x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, moveIndex:0 };
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
       }
@@ -216,7 +216,7 @@ export class WorldRoom {
           if (mission.collectCount === 3) mission.stage = 2;
           accepted = true;
         }
-      } else if (mission.stage === 2 && event === "defeat" && (mission.id.endsWith("-03") ? !!world.boss?.defeated : world.enemies.length > 0 && world.enemies.every(enemy=>enemy.defeated))) { mission.stage = 3; accepted = true; }
+      } else if (mission.stage === 2 && event === "defeat" && !!world.boss?.defeated && world.boss.missionId === mission.id && world.enemies.every(enemy=>enemy.defeated)) { mission.stage = 3; accepted = true; }
       else if (mission.stage === 3 && event === "cache" && near(targets.cache,.09)) { mission.stage = 4; accepted = true; }
       else if (mission.stage === 4 && event === "report" && near(targets.scout,.09)) { mission.stage = 5; mission.completed = true; accepted = true; }
       if (!accepted) return;
@@ -231,7 +231,7 @@ export class WorldRoom {
     if (message.type === "enemy_strike") {
       if (now - Number(player.lastEnemyStrikeAt || 0) < 420) return;
       const world = await this.getWorldState();
-      if (!world.mission?.id || world.mission.stage < 2 || world.mission.id.endsWith("-03") || world.mission.completed) return;
+      if (!world.mission?.id || world.mission.stage < 2 || world.mission.completed) return;
       const enemy = world.enemies.find(item=>item.id===String(message.enemyId||""));
       if (!enemy || enemy.defeated) return;
       if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075) return;
@@ -252,7 +252,7 @@ export class WorldRoom {
       if (now - Number(player.lastBossStrikeAt || 0) < 500) return;
       const world = await this.getWorldState();
       const boss = world.boss;
-      if (!world.mission?.id?.endsWith("-03") || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated) return;
+      if (!world.mission?.id || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated) return;
       const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
       if (distance > 0.07) {
         socket.send(JSON.stringify({ type: "boss_strike_rejected", reason: "Move closer to the shared guardian before striking." }));
