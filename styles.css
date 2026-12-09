@@ -257,3 +257,22 @@ body.gc-v2-seasonal.gc-v2-season-winter{background:radial-gradient(ellipse at 72
 
 .gc-v2-room-status{margin-top:10px;padding:8px 10px;border:1px solid #4a6b5c;border-radius:6px;background:#162c27;color:#a9d8b7;font-size:10px}
 .gc-v2-room-roster{margin-top:6px;color:#c5d2df;font-size:10px;line-height:1.6}
+
+
+/* Accessibility and responsive field controls */
+.gc-skip-link{position:fixed;z-index:10000;left:1rem;top:-5rem;padding:.75rem 1rem;border-radius:.5rem;background:#f3d58a;color:#171b25;font-weight:800;box-shadow:0 4px 18px #0008}
+.gc-skip-link:focus{top:1rem}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #f4d98e;outline-offset:3px}
+#main-content:focus{outline:none}
+.gc2d-mobile-controls button{min-width:44px;min-height:44px;touch-action:manipulation}
+.gc2d-controls kbd{font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+ .gc2d-controls{flex-wrap:wrap;gap:.45rem}
+ .gc2d-controls>div{min-height:36px}
+ .gc2d-mobile-controls{padding:.65rem;gap:.5rem}
+ .gc2d-mobile-controls button{min-width:46px;min-height:46px;font-size:1rem}
+ .gc2d-stage{overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
