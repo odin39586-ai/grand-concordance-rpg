@@ -377,7 +377,7 @@ export class WorldRoom {
         const p=entry.player;if(p.downed)continue;
         const distance=Math.hypot(p.x-strike.x,p.y-strike.y);
         let hit=distance<=strike.radius;
-        if(strike.move==="radial-pulse")hit=Math.hypot(p.x-strike.bossX,p.y-strike.bossY)<=strike.radius;
+        if(strike.move==="radial-pulse")hit=Math.hypot(p.x-Number(strike.bossX??boss.x),p.y-Number(strike.bossY??boss.y))<=strike.radius;
         else if(strike.move==="sweeping-arc"){
           const vx=p.x-strike.bossX,vy=p.y-strike.bossY,along=vx*strike.directionX+vy*strike.directionY,side=Math.abs(vx*strike.directionY-vy*strike.directionX);
           hit=along>0&&along<strike.radius&&side<strike.radius*.42;
