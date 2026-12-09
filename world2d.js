@@ -136,7 +136,7 @@
       else if(index>0&&trial.progress>=1){node.active=true;trial.progress++;state.message=node.label+' disabled.';if(trial.progress>=3)solveTrial();}
       else state.message='The beacon is moving too quickly. Catch it during its pause.';
     }else if(kind==='shadow'){
-      const active=Math.floor(state.time*(script.rate||1.6))%trial.nodes.length;
+      const active=script.order[trial.progress]??0;
       if(index===active){trial.progress++;state.message='True shadow captured ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
       else {trial.progress=0;state.message='False shadow. The sequence has reset.';}
     }
@@ -152,7 +152,7 @@
     }
     if(script.kind==='chain'&&trial.elapsed>(script.limit||18)&&!trial.solved){trial.elapsed=0;trial.progress=0;trial.selected=[];state.message='The conductor charge faded. Reconnect the chain.';}
     if(script.kind==='disable'&&trial.nodes[0]&&!trial.nodes[0].active)trial.nodes[0].x=state.width*(.5+Math.sin(state.time*1.1)*.22);
-    if(script.kind==='shadow')trial.nodes.forEach((node,i)=>{node.lit=i===Math.floor(state.time*(script.rate||1.6))%trial.nodes.length;});
+    if(script.kind==='shadow')trial.nodes.forEach((node,i)=>{node.lit=i===(script.order[trial.progress]??0)&&Math.sin(state.time*(script.rate||1.6))>.15;});
   }
   function drawMissionTrial(){
     const trial=state.trial,script=missionScript();if(!trial||trial.solved||state.missionStep!==1)return;
@@ -262,7 +262,7 @@
     const relayPoints=relayPlans[realmIndex]||relayPlans[0];
     const relayNames={aether:['Crownwatch Beacon','Courier Road Beacon'],verdant:['Watchtower Lens','Village Grove Beacon'],pyra:['Forge Signal','Caldera Signal'],tide:['Harbour Ward','Reliquary Ward'],sky:['Thunderstep Beacon','Cloudrest Beacon'],umbra:['Lantern Signal','Observatory Signal'],frost:['North Watchfire','Glacier Watchfire']};
     const labels=relayNames[state.realm]||['North relay','South relay'];
-    state.beacons=mechanic.id==='beacon-relay'?relayPoints.map(([x,y],i)=>({x:state.width*x,y:state.height*y,active:false,label:labels[i]})):[ ];
+    state.beacons=state.missionId.endsWith('-02')?relayPoints.map(([x,y],i)=>({x:state.width*x,y:state.height*y,active:false,label:labels[i]})):[ ];
     const bossStats=realmBossStats();
     const realmIndexForBoss=Math.max(0,worlds.findIndex(r=>r.id===state.realm)),bossShift=(((realmIndexForBoss*3+Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId)))%7)-3)*.012;
     state.enemies=state.missionId.endsWith('-03')?[]:layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
@@ -612,7 +612,7 @@
     if(sigil){
       if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
       if(!state.trial?.solved){state.message='Complete the mission-specific field script before collecting the realm traces.';updateHud();return;}
-      if(missionMechanic().id==='beacon-relay'&&!state.beacons.every(item=>item.active)){state.message='Restore both signal beacons before collecting the realm traces.';updateHud();return;}
+      if(state.missionId.endsWith('-02')&&!state.beacons.every(item=>item.active)){state.message='Restore both signal beacons before collecting the realm traces.';updateHud();return;}
       if(missionMechanic().id==='resonance-sequence'&&sigil.order!==state.nextSigilIndex+1){state.message='The resonance is out of sequence. Follow the numbered seal order.';updateHud();return;}
       sigil.found=true;state.nextSigilIndex++;queueServerObjective('collect');
       if(state.sigils.every(s=>s.found)){state.missionStep=2;state.message=activeMission().objectives?.[2]||'Secure the area.';}
