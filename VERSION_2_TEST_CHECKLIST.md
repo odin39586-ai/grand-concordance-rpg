@@ -180,8 +180,8 @@ This section supersedes older 2D prototype status notes above where they conflic
 - [x] Add seven realm-specific guardian SVG illustrations and seven realm-specific field-creature SVG illustrations.
 - [x] Add seven realm-specific environment backdrops and integrate them into the 2D renderer.
 - [x] Integrate the existing four branch commander illustrations.
-- [x] Add animated canvas movement/guardian presentation, guardian attack telegraphs, field particles and defensive visual feedback.
-- [x] Add optional layered string/harp combat sound cues that respect the existing sound/effects settings.
+- [x] Add animated canvas movement/guardian presentation, attack/dodge/hit reactions, guardian attack telegraphs, field particles and defensive visual feedback.
+- [x] Add optional layered string/harp cues for attacks, guardian telegraphs, revives, sigils, caches and victories; cues respect the existing sound/effects settings.
 - [~] Full frame-by-frame player/creature/enemy animation sheets, all animation states, cinematic effects and final audio mastering remain unfinished.
 
 ### Multiplayer combat, party rewards and recovery
@@ -230,13 +230,13 @@ This section supersedes older 2D prototype status notes above where they conflic
 - [ ] Real-account cloud save, cross-device migration, staging migration/rollback, deployment and live health checks remain release gates.
 
 
-### Latest verification — development head 7417e29e7ff2d758aedb2a46d724ac65aac3b552
+### Latest verification — development head c4a7aa60ff52a88ef0d4563af49f4e9390d63217
 - [x] JavaScript syntax validation passed.
 - [x] Repository Worker dry-run build passed; this does not deploy.
 - [x] Version 2 static audit and Node tests passed, including 21 server-authored guardian move sets, combat/recovery tests and base migration checks.
-- [x] Version 2 Playwright browser suite passed: 10/10 (42.4 seconds).
-- [x] Version 1 headless browser regression suite passed: 10/10 (45.1 seconds).
-- [ ] Cloudflare Workers Builds integration check failed. The private dashboard build log was inaccessible from this session, so the cause remains unknown and production Worker state must be checked in the Cloudflare dashboard.
+- [x] Version 2 Playwright browser suite passed: 10/10 (46.2 seconds).
+- [x] Version 1 headless browser regression suite passed: 10/10 (44.2 seconds).
+- [ ] Cloudflare Workers Builds integration check failed on the preceding checkpoint. The private dashboard build log was inaccessible from this session, so the cause remains unknown and production Worker state must be checked in the Cloudflare dashboard.
 - [ ] Apply D1 migration 0002 to staging and verify existing outposts, production and rollback before production.
 - [ ] Perform real-account, real-device, accessibility, security and multiplayer load testing.
 
