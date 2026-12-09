@@ -152,7 +152,7 @@ test('seven realm guardians have distinct authored vitality and combat profiles 
   }
   assert.match(field, /bossStats\.enragedDamage/);
   assert.match(field, /bossStats\.enragedSpeed/);
-  assert.match(field, /bossStats\.enragedWindup/);
+  assert.ok(field.includes('enragedWindup:base.enragedWindup*mission.windup'));
 });
 
 
@@ -545,7 +545,7 @@ test('all 21 missions spawn their own named guardian with three authored telegra
 test('co-op parties must solve the mission-specific field trial before collecting realm traces', async () => {
   const field = await read('world2d.js');
   const room = await read('worker/src/world-room.js');
-  assert.match(field,/queueServerObjective\\('trial'\\)/);
+  assert.ok(field.includes("queueServerObjective('trial')"));
   assert.match(field,/state\.coopMission\?\.trialSolved/);
   assert.match(field,/if\(mission\.trialSolved&&state\.trial\)state\.trial\.solved=true/);
   assert.match(room,/trialNodes:\[\[\.22,\.28\],\[\.76,\.3\],\[\.5,\.55\],\[\.24,\.7\]\]/);
