@@ -381,7 +381,7 @@
     ctx.restore();
   }
   const ENEMY_PALETTES={
-    aether:{armor:'#55506f',alternate:'#756a87',accent:'#f0d28a,boss:'#41375f'},
+    aether:{armor:'#55506f',alternate:'#756a87',accent:'#f0d28a',boss:'#41375f'},
     verdant:{armor:'#334f3e',alternate:'#536b45',accent:'#a9c878',boss:'#293f35'},
     pyra:{armor:'#633b35',alternate:'#86513a',accent:'#ffad62',boss:'#542c2d'},
     tide:{armor:'#31566b',alternate:'#467d82',accent:'#8be0d9',boss:'#25495e'},
