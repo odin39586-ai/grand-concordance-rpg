@@ -552,8 +552,8 @@
     if(state.downed||state.dialogue||state.complete)return;
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type}))}catch{}}
-    else if(type==='dodge'){state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';}
-    else {state.player.guardUntil=Date.now()+1150;state.message='You brace behind your guard.';}
+    else if(type==='dodge'){state.evadeUntil=Date.now()+520;state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';}
+    else {state.guardUntil=Date.now()+1150;state.message='You brace behind your guard.';}
     window.gcPlayFieldSfx?.(type);
     state.player.attack=.12;updateHud();
   }
