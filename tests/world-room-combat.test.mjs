@@ -85,3 +85,31 @@ test('boss damage requires a live encounter and server-measured proximity',async
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
   assert.equal(values.get('shared-world').boss.hp,154);
 });
+
+test('downed health persists across room disconnects',async()=>{
+  const {room,values}=fixture();
+  const player={playerId:'one',x:.5,y:.5,hp:0,maxHp:100,downed:true,downedAt:Date.now()-1000,guardUntil:0,guardCooldownUntil:0,evadeUntil:0,evadeCooldownUntil:0,lastReviveAt:0};
+  await room.persistPlayerPosition(player);
+  const saved=values.get('shared-world').playerStates.one;
+  assert.equal(saved.hp,0);
+  assert.equal(saved.downed,true);
+  assert.ok(saved.downedAt>0);
+});
+
+test('a disconnected downed commander receives timed field recovery',async()=>{
+  const downedAt=Date.now()-31000;
+  const world={
+    version:2,
+    mission:{id:'aether-01',stage:2,completed:false,participants:['one'],targets:{}},
+    enemies:[],
+    playerPositions:{},
+    playerStates:{one:{hp:0,maxHp:100,downed:true,downedAt}},
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  };
+  const {room,values}=fixture({players:[],world});
+  await room.alarm();
+  const saved=values.get('shared-world').playerStates.one;
+  assert.equal(saved.downed,false);
+  assert.equal(saved.hp,30);
+  assert.ok(saved.recoveredAt>=downedAt+30000);
+});
