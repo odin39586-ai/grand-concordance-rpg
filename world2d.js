@@ -83,13 +83,13 @@
     'pyra-02':{name:'Master Forge Balance',kind:'balance',prompt:'Balance the three forge wheels. Each turn raises one furnace and lowers the next; stop when all three marks align.',nodes:['Air Wheel','Coal Wheel','Iron Wheel'],targets:[1,2,1],boss:'The Furnace Pattern Sentinel',moves:[['slag-line','A line of slag sweeps the forge',.7,1.3,96,1.1],['hammer-fall','A colossal hammer crashes down',1.1,1.6,58,1.35],['forge-ring','The furnace releases a burning ring',.9,1.5,104,1.2]]},
     'pyra-03':{name:'Living-Fire Covenant',kind:'survive',prompt:'Keep the covenant brazier contained through three surges. Stay inside the ward circle while the flame tests your resolve.',nodes:['Covenant Brazier'],hold:6.5,boss:'The Molten Covenant',moves:[['magma-lunge','The covenant lunges in a molten line',.6,1.2,84,1.1],['eruption-cross','Four eruptions cross the caldera',.85,1.5,100,1.25],['living-inferno','A wide inferno pulse engulfs the arena',1.15,1.8,116,1.4]]},
     'tide-01':{name:'Tideward Calibration',kind:'tide',prompt:'Calibrate each wardstone at low tide. The waterline recedes in a repeating rhythm; act only at the trough.',nodes:['Harbour Wardstone','Outer Reef Wardstone','Sea-Gate Wardstone'],order:[0,2,1],rate:1.8,window:.38,boss:'The Abyssal Wardbreaker',moves:[['undertow-pull','An undertow drags you toward the guardian',.8,1.3,80,1],['reef-spear','A reef spear thrusts in a straight line',.65,1.2,94,1.1],['surge-wall','A wall of water crashes across the shore',1,1.6,110,1.25]]},
-    'tide-02':{name:'Reliquary Tide Script',kind:'decode',prompt:'Translate the drowned tablets from shore-language to deep-script. Follow the tide glyphs in the order the current carries them.',nodes:['Shore Glyph','Current Glyph','Abyss Glyph','Return Glyph'],order:[2,1,3,0],boss:'The Reliquary Deep-Speaker',moves:[['sonic-lance','A focused song-lance pierces the hall',.7,1.25,96,1.05],['undertow-pull','A current pulls you off your footing',.9,1.4,78,1],['drowned-choir','A circular chorus shockwave erupts',1.1,1.7,108,1.25]]},
+    'tide-02':{name:'Reliquary Tide Script',kind:'decode',prompt:'Rotate each drowned tablet through its glyph wheel until the translated rune matches the tide-script target shown beneath it.',nodes:['Shore Glyph','Current Glyph','Abyss Glyph','Return Glyph'],targets:[1,2,0,1],boss:'The Reliquary Deep-Speaker',moves:[['sonic-lance','A focused song-lance pierces the hall',.7,1.25,96,1.05],['undertow-pull','A current pulls you off your footing',.9,1.4,78,1],['drowned-choir','A circular chorus shockwave erupts',1.1,1.7,108,1.25]]},
     'tide-03':{name:'Leviathan False Beacon',kind:'disable',prompt:'The false beacon drifts between channels. Catch it while it pauses, then disable its two echo anchors.',nodes:['False Beacon','East Echo Anchor','West Echo Anchor'],boss:'The Choir of the Deep',moves:[['sonic-lance','A narrow sonic lance tracks your position',.6,1.2,104,1.1],['undertow-pull','The trench current pulls inward',.8,1.35,88,1],['leviathan-chorus','A huge circular chorus wave expands',1.15,1.8,120,1.3]]},
     'sky-01':{name:'Thunderstep Conductor Chain',kind:'chain',prompt:'Connect the storm conductors without breaking the chain. Reach each conductor before the charge fades.',nodes:['Ridge Conductor','Spires Conductor','Cloudrest Conductor','Monastery Conductor'],order:[0,2,1,3],limit:18,boss:'The Stormwing Conductor',moves:[['dive-line','A high-speed dive cuts across the ridge',.55,1.15,104,1.05],['gust-ring','A ring of compressed wind bursts outward',.8,1.4,88,1.1],['lightning-lane','A lightning lane flashes across the arena',.95,1.55,112,1.2]]},
     'sky-02':{name:'Aurelion Raider Flag Capture',kind:'capture',prompt:'Capture each lift-platform flag. Remain in its circle until the raider signal is fully replaced.',nodes:['Lower Lift Flag','East Platform Flag','Upper Lift Flag'],hold:1.7,boss:'The Stormwing Captain',moves:[['dive-line','The captain dives through your position',.5,1.1,92,1],['gust-ring','A compressed wind ring expands',.75,1.35,100,1.1],['wing-scissor','A double wing-sweep crosses the platform',.9,1.5,116,1.25]]},
     'sky-03':{name:'Tempest Bastion Grounding Trial',kind:'dodge',prompt:'Ground the conductors between lightning strikes. The warning flash marks the safe interaction window.',nodes:['West Lightning Rod','Central Lightning Rod','East Lightning Rod'],order:[1,0,2],rate:2.7,window:.4,boss:'The Thunder Regent',moves:[['dive-line','The Regent dives along a marked lane',.48,1.05,112,1.05],['lightning-lane','A lightning lane splits the arena',.72,1.3,124,1.2],['tempest-storm','A storm burst strikes the entire platform',1,1.65,132,1.35]]},
     'umbra-01':{name:'Lanternless Shadow Pursuit',kind:'shadow',prompt:'Only one shadow is real at a time. Touch the lantern mark that carries a living flame; false shadows vanish.',nodes:['North Shadow','West Shadow','East Shadow','South Shadow'],order:[3,0,2,1],rate:1.6,boss:'The Coldflame Shade',moves:[['shade-step','The shade blinks before striking',.6,1.2,70,1],['false-self','A false self attacks from behind',.75,1.35,88,1.1],['blackout-ring','A darkness ring closes inward',1,1.6,104,1.25]]},
-    'umbra-02':{name:'Hollow Observatory Mirror Alignment',kind:'mirror',prompt:'Rotate the mirrors until each beam points toward the starless chart. Each mirror turns one quarter per interaction.',nodes:['Lower Mirror','Zenith Mirror','Dusk Mirror'],targets:[1,3,0],boss:'The Observatory Sentinel',moves:[['prism-ray','A reflected ray sweeps across the floor',.65,1.25,96,1.05],['mirror-split','Two reflected images strike in sequence',.8,1.4,80,1.1],['starless-burst','A starless burst erupts from the chart',1.05,1.7,112,1.3]]},
+    'umbra-02':{name:'Hollow Observatory Mirror Alignment',kind:'mirror',prompt:'Align the observatory mirrors in the order Zenith, Lower, Dusk. Finish one beam before turning the next mirror.',nodes:['Lower Mirror','Zenith Mirror','Dusk Mirror'],order:[1,0,2],targets:[1,3,0],boss:'The Observatory Sentinel',moves:[['prism-ray','A reflected ray sweeps across the floor',.65,1.25,96,1.05],['mirror-split','Two reflected images strike in sequence',.8,1.4,80,1.1],['starless-burst','A starless burst erupts from the chart',1.05,1.7,112,1.3]]},
     'umbra-03':{name:'Mirror Archivist Counter-Seal',kind:'counter',prompt:'The Archivist repeats your last movement. Counter each reflection by interacting during the brief violet flash.',nodes:['First Reflection','Second Reflection','True Reflection'],order:[2,0,1],rate:2.2,window:.32,boss:'The Mirror Archivist',moves:[['mirror-copy','A copied strike mirrors your last direction',.58,1.15,84,1],['prism-ray','A reflected ray sweeps the chamber',.78,1.4,104,1.15],['memory-shatter','The archive shatters into a radial burst',1.05,1.7,118,1.3]]},
     'frost-01':{name:'Glacier Watchfire Relay',kind:'watchfire',prompt:'Relight the watchfires in the order of the old patrol route: valley, ridge, gate. Each flame must remain lit.',nodes:['Valley Watchfire','Ridge Watchfire','Gate Watchfire'],order:[1,0,2],boss:'The Frostbound Trailbreaker',moves:[['ice-charge','The colossus charges through the snow',.9,1.4,94,1.15],['shard-fan','A fan of ice shards sweeps outward',.75,1.3,106,1.1],['whiteout-pulse','A whiteout shockwave fills the field',1.1,1.7,120,1.3]]},
     'frost-02':{name:'Shiverdeep Crystal Lattice',kind:'lattice',prompt:'Tune the three crystals to the same resonance. Each crystal has a different starting phase and rotates one step at a time.',nodes:['Deep Crystal','Glacier Crystal','Vault Crystal'],targets:[2,2,2],boss:'The Glacial Lattice Keeper',moves:[['ice-quake','A ground quake fractures the cavern floor',.9,1.45,82,1.1],['shard-fan','A fan of ice shards cuts across the chamber',.7,1.25,112,1.15],['crystal-storm','A storm of crystal fragments bursts outward',1.15,1.8,124,1.35]]},
@@ -99,7 +99,7 @@
   function createMissionTrial(){
     const script=missionScript(),layout=missionLayout();
     const spots=[[.22,.28],[.76,.3],[.5,.55],[.24,.7]];
-    return {kind:script.kind,progress:0,solved:false,elapsed:0,started:state.time,selected:[],nodes:script.nodes.map((label,i)=>({label,x:state.width*spots[i%spots.length][0],y:state.height*spots[i%spots.length][1],rotation:0,hold:0,active:false,lit:false,pair:script.pairs?.[i]??-1}))};
+    return {kind:script.kind,progress:0,solved:false,elapsed:0,started:state.time,selected:[],nodes:script.nodes.map((label,i)=>({label,x:state.width*spots[i%spots.length][0],y:state.height*spots[i%spots.length][1],baseX:state.width*spots[i%spots.length][0],baseY:state.height*spots[i%spots.length][1],rotation:0,hold:0,active:false,lit:false,pair:script.pairs?.[i]??-1}))};
   }
   function trialPulseOpen(){const script=missionScript(),rate=script.rate||2,phase=(Math.sin(state.time*rate)+1)/2;return phase>(1-(script.window||.4))&&phase<.98;}
   function solveTrial(){state.trial.solved=true;sendCoopMission('mission_objective','trial',{nodeIndex:Number(state.trial.lastNodeIndex)||0});state.message=missionScript().name+' complete. The field traces are now accessible.';updateHud();}
@@ -112,17 +112,28 @@
     if(['sequence','trail','vent','decode','chain','watchfire','unity'].includes(kind)){
       const expected=script.order[trial.progress];
       if(index!==expected){trial.progress=0;trial.selected=[];state.message='Wrong mark. The field script resets; study the clues and try again.';}
-      else {trial.selected.push(index);trial.progress++;state.message=node.label+' attuned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
-    }else if(['timing','tide','dodge','counter'].includes(kind)){
-      if(!trialPulseOpen()){state.message='The pulse is unstable. Wait for the correct signal window.';}
+      else {trial.selected.push(index);trial.progress++;if(kind==='watchfire')node.done=true;state.message=node.label+' attuned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+    }else if(['timing','vent','tide','dodge','counter'].includes(kind)){
+      const phase=(Math.sin(state.time*(script.rate||2))+1)/2;
+      const inWindow=kind==='tide'?phase<(script.window||.38):trialPulseOpen();
+      const safe=kind!=='dodge'||(!state.moving&&!state.hazards.some(h=>distance(p,h)<h.r));
+      const facing=kind!=='counter'||((node.x-p.x)*p.faceX+(node.y-p.y)*p.faceY)>0;
+      if(!inWindow||!safe||!facing){state.message=kind==='tide'?'Wait for the low-tide trough.':kind==='dodge'?'Evade the lightning lane, then ground the rod while standing clear.':kind==='counter'?'Face the reflection and counter during its violet flash.':'The pulse is unstable. Wait for the correct signal window.';}
       else if(index!==(script.order[trial.progress]??0)){trial.progress=0;state.message='The signal sequence broke. Begin again.';}
-      else {trial.progress++;state.message='Perfect timing ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+      else {trial.progress++;state.message=(kind==='vent'?'Vent pressure released. ':kind==='tide'?'Wardstone calibrated. ':'Perfect timing. ')+'('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
     }else if(kind==='balance'){
       node.rotation=(node.rotation+1)%4;
       const next=trial.nodes[(index+1)%trial.nodes.length];next.rotation=(next.rotation+3)%4;
       state.message='Coupled forge wheels shifted. Align all three balance marks.';
       if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
-    }else if(['rotate','mirror','lattice'].includes(kind)){
+    }else if(kind==='mirror'){
+      const expected=script.order[trial.progress];
+      if(index!==expected){state.message='Finish the currently illuminated mirror before turning another.';}
+      else {node.rotation=(node.rotation+1)%4;if(node.rotation===script.targets[index]){trial.progress++;state.message=node.label+' beam aligned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}else state.message=node.label+' beam is still misaligned.';}
+    }else if(kind==='decode'){
+      node.rotation=(node.rotation+1)%4;state.message=node.label+' glyph rotated to '+node.rotation+'.';
+      if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
+    }else if(['rotate','lattice'].includes(kind)){
       node.rotation=(node.rotation+1)%4;
       state.message=node.label+' rotated to '+node.rotation+'/3.';
       if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
@@ -154,6 +165,7 @@
       if(target&&distance(state.player,target)<54){target.hold+=dt;const required=script.hold||2;if(target.hold>=required){target.done=true;target.active=false;trial.progress++;state.message=target.label+' secured ('+trial.progress+'/'+trial.nodes.length+').';if(trial.progress>=trial.nodes.length)solveTrial();}}
       else if(target&&target.hold>0){target.hold=0;state.message='Leave the ward circle and its progress fades.';}
     }
+    if(script.kind==='trail'&&!trial.solved){const target=trial.nodes[script.order[trial.progress]??0];if(target&&!target.done){target.x=target.baseX+Math.sin(state.time*1.7+trial.progress)*24;target.y=target.baseY+Math.cos(state.time*1.3+trial.progress)*18;}}
     if(script.kind==='chain'&&trial.elapsed>(script.limit||18)&&!trial.solved){trial.elapsed=0;trial.progress=0;trial.selected=[];state.message='The conductor charge faded. Reconnect the chain.';}
     if(script.kind==='disable'&&trial.nodes[0]&&!trial.nodes[0].active)trial.nodes[0].x=state.width*(.5+Math.sin(state.time*1.1)*.22);
     if(script.kind==='shadow')trial.nodes.forEach((node,i)=>{node.lit=i===(script.order[trial.progress]??0)&&Math.sin(state.time*(script.rate||1.6))>.15;});
@@ -168,7 +180,7 @@
       ctx.strokeStyle=palette().accent;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,25,-Math.PI/2,Math.PI*1.5);ctx.stroke();
       ctx.globalAlpha=1;ctx.fillStyle='#18212b';ctx.font='bold 11px Inter';ctx.textAlign='center';ctx.fillText(String(i+1),0,4);
       ctx.fillStyle='#fff';ctx.font='10px Inter';ctx.fillText(node.label,0,-33);
-      if(['rotate','balance','mirror','lattice'].includes(script.kind)){ctx.fillStyle='#fff';ctx.fillText('Face '+node.rotation+' → '+script.targets[i],0,39);}
+      if(['rotate','balance','mirror','lattice','decode'].includes(script.kind)){ctx.fillStyle='#fff';ctx.fillText('Face '+node.rotation+' → '+script.targets[i],0,39);}
       if(['hold','capture','survive'].includes(script.kind)){ctx.fillStyle='#fff';ctx.fillText(Math.floor(node.hold/(script.hold||2)*100)+'%',0,39);}
       ctx.restore();
     });
