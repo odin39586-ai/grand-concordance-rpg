@@ -31,15 +31,17 @@
     sprite.onload = () => { commanderSprites[branch] = sprite; };
     sprite.src = src;
   }
-  const guardianSprites = {}, creatureSprites = {};
+  const guardianSprites = {}, creatureSprites = {}, environmentSprites = {};
   const realmSpriteIds = ['aether','verdant','pyra','tide','sky','umbra','frost'];
   for (const realm of realmSpriteIds) {
-    const guardian = new Image(), creature = new Image();
-    guardian.decoding = creature.decoding = 'async';
+    const guardian = new Image(), creature = new Image(), environment = new Image();
+    guardian.decoding = creature.decoding = environment.decoding = 'async';
     guardian.onload = () => { guardianSprites[realm] = guardian; };
     creature.onload = () => { creatureSprites[realm] = creature; };
+    environment.onload = () => { environmentSprites[realm] = environment; cachedWorldBackground=null; };
     guardian.src = 'assets/sprites/guardian-'+realm+'.svg';
     creature.src = 'assets/sprites/creature-'+realm+'.svg';
+    environment.src = 'assets/sprites/environment-'+realm+'.svg';
   }
   const state = {
     realm:'verdant', missionId:'verdant-01', missionStep:0, width:1920, height:1200, viewportWidth:960, viewportHeight:600, cameraX:0, cameraY:0, last:0, running:false,
@@ -407,7 +409,9 @@
   }
   function drawWorldLayer(){
     const p=palette(),w=state.width,h=state.height;
-    ctx.fillStyle=p.ground;ctx.fillRect(0,0,w,h);
+    const environment=environmentSprites[state.realm];
+    if(environment?.complete&&environment.naturalWidth)ctx.drawImage(environment,0,0,w,h);
+    else {ctx.fillStyle=p.ground;ctx.fillRect(0,0,w,h);}
     for(let y=0;y<h;y+=42)for(let x=0;x<w;x+=42){
       const n=Math.abs(Math.sin(x*12.9898+y*78.233))*0.12;
       ctx.fillStyle='rgba(15,25,20,'+n+')';ctx.fillRect(x,y,40,40);
