@@ -600,3 +600,12 @@ test('solo mission rewards require the new server-verified bespoke trial stage',
   assert.match(field,/queueServerObjective\('trial'\)/);
   assert.match(field,/event==='trial'\?\{nodeIndex:Number\(state\.trial\?\.lastNodeIndex\)\|\|0\}:\{\}/);
 });
+
+
+test('mission guardians retain their authored vitality while patrol counts follow each field profile', async () => {
+  const field = await read('world2d.js');
+  assert.match(field,/const patrols=state\.enemies\.filter\(enemy=>!enemy\.boss\)/);
+  assert.match(field,/while\(patrols\.length<state\.fieldRules\.patrols\)/);
+  assert.match(field,/guardianHp=Math\.round\(bossStats\.hp/);
+  assert.match(field,/state\.enemies\.push\(\{id:state\.missionId\+'-guardian'/);
+});
