@@ -33,11 +33,12 @@ export class WorldRoom {
     const client = pair[0];
     const server = pair[1];
     this.state.acceptWebSocket(server);
+    const savedPosition = world.playerPositions?.[playerId];
     const player = {
       playerId,
       username: String(username).slice(0, 24),
-      x: 0.5,
-      y: 0.82,
+      x: Number.isFinite(Number(savedPosition?.x)) ? Math.max(0.01, Math.min(0.99, Number(savedPosition.x))) : 0.5,
+      y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
       joinedAt: Date.now(),
       lastMessageAt: 0
@@ -284,13 +285,32 @@ export class WorldRoom {
     }
   }
 
-  webSocketClose(socket, code, reason) {
-    const player = socket.deserializeAttachment();
-    if (player?.playerId) this.broadcast({ type: "player_left", playerId: player.playerId, username: player.username });
+  async persistPlayerPosition(player) {
+    if (!player?.playerId) return;
+    const world = await this.getWorldState();
+    if (!world.playerPositions || typeof world.playerPositions !== "object") world.playerPositions = {};
+    world.playerPositions[player.playerId] = {
+      x: Math.max(0.01, Math.min(0.99, Number(player.x) || 0.5)),
+      y: Math.max(0.04, Math.min(0.99, Number(player.y) || 0.82)),
+      savedAt: Date.now()
+    };
+    world.updatedAt = Date.now();
+    await this.state.storage.put("shared-world", world);
   }
 
-  webSocketError(socket) {
+  async webSocketClose(socket, code, reason) {
     const player = socket.deserializeAttachment();
-    if (player?.playerId) this.broadcast({ type: "player_left", playerId: player.playerId, username: player.username });
+    if (player?.playerId) {
+      await this.persistPlayerPosition(player);
+      this.broadcast({ type: "player_left", playerId: player.playerId, username: player.username });
+    }
+  }
+
+  async webSocketError(socket) {
+    const player = socket.deserializeAttachment();
+    if (player?.playerId) {
+      await this.persistPlayerPosition(player);
+      this.broadcast({ type: "player_left", playerId: player.playerId, username: player.username });
+    }
   }
 }
