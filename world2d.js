@@ -264,9 +264,10 @@
     const labels=relayNames[state.realm]||['North relay','South relay'];
     state.beacons=mechanic.id==='beacon-relay'?relayPoints.map(([x,y],i)=>({x:state.width*x,y:state.height*y,active:false,label:labels[i]})):[ ];
     const bossStats=realmBossStats();
-    state.enemies=state.missionId.endsWith('-03')
-      ? [{id:state.missionId+'-guardian',x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:bossStats.hp,maxHp:bossStats.hp,r:27,wind:0,cool:bossStats.cooldown,flash:0,boss:true,enraged:false}]
-      : layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
+    const realmIndexForBoss=Math.max(0,worlds.findIndex(r=>r.id===state.realm)),bossShift=(((realmIndexForBoss*3+Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId)))%7)-3)*.012;
+    state.enemies=state.missionId.endsWith('-03')?[]:layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
+    const guardianHp=Math.round(bossStats.hp*(state.missionId.endsWith('-01')?.72:state.missionId.endsWith('-02')?.84:1));
+    state.enemies.push({id:state.missionId+'-guardian',name:missionScript().boss,x:state.width*(.5+bossShift),y:state.height*.56,hp:guardianHp,maxHp:guardianHp,r:27,wind:0,cool:bossStats.cooldown,flash:0,boss:true,enraged:false,moveIndex:0,attackMove:null,windX:0,windY:1});
     state.fieldRules=missionFieldRules();
     if(!state.missionId.endsWith('-03')){
       state.enemies.forEach(enemy=>{enemy.hp=Math.round(enemy.hp*state.fieldRules.vitality);enemy.maxHp=enemy.hp;});
@@ -462,11 +463,11 @@
   function drawEnemy(e){
     if(e.hp<=0)return;
     const p=palette(),style=ENEMY_PALETTES[state.realm]||ENEMY_PALETTES.verdant;ctx.save();
-    if(e.wind>0){ctx.strokeStyle=style.accent;ctx.lineWidth=3;ctx.globalAlpha=.45+Math.sin(state.time*18)*.35;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,Math.PI*2);ctx.stroke();}
+    if(e.wind>0){ctx.strokeStyle=style.accent;ctx.lineWidth=3;ctx.globalAlpha=.45+Math.sin(state.time*18)*.35;const kind=e.attackMove?.[0]||'strike';ctx.beginPath();if(/line|charge|lance|dive|lane|ray/.test(kind)){ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+e.windX*Number(e.attackMove?.[4]||90),e.y+e.windY*Number(e.attackMove?.[4]||90));}else if(/cone|fan|sweep|scissor|wave/.test(kind)){ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,Number(e.attackMove?.[4]||80),Math.atan2(e.windY,e.windX)-.65,Math.atan2(e.windY,e.windX)+.65);}else ctx.arc(e.x,e.y,Number(e.attackMove?.[4]||76),0,Math.PI*2);ctx.stroke();}
     if(e.boss){
       ctx.shadowBlur=e.enraged?24:12;ctx.shadowColor=e.enraged?'#ff744f':style.accent;
       drawCharacter(e.x,e.y,e.enraged?'#672e37':style.boss,e.enraged?'#ff8a54':style.accent,0,1,'enemy');
-      ctx.shadowBlur=0;ctx.fillStyle=p.accent;ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(activeRealm().boss||'Realm Guardian',e.x,e.y-e.r-24);
+      ctx.shadowBlur=0;ctx.fillStyle=p.accent;ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(e.name||activeRealm().boss||'Realm Guardian',e.x,e.y-e.r-24);
     }else{
       const variant=Number(String(e.id||'').match(/sentinel-(\\d+)/)?.[1]||1);
       drawCharacter(e.x,e.y,variant%2?style.armor:style.alternate,style.accent,0,1,'enemy');
@@ -659,9 +660,27 @@
     }
     for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
-      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<(e.boss?realmBossStats().strikeRange:55)&&p.invuln<=0){const bossStats=e.boss?realmBossStats():null,rawDamage=e.boss?(e.enraged?bossStats.enragedDamage:bossStats.damage):13*Number(state.fieldRules?.patrolDamage||1),damage=rawDamage*(1-Math.min(.65,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)+(state.wardTimer>0?.35:0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
-      else if(d>33){const bossStats=e.boss?realmBossStats():null,speed=e.boss?(e.enraged?bossStats.enragedSpeed:bossStats.speed):52*Number(state.fieldRules?.patrolSpeed||1);e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
-      else if(e.cool<=0){const bossStats=e.boss?realmBossStats():null;e.wind=e.boss?(e.enraged?bossStats.enragedWindup:bossStats.windup):0.65*Number(state.fieldRules?.patrolWindup||1);e.cool=e.boss?(e.enraged?bossStats.enragedCooldown:bossStats.cooldown):2.1*Number(state.fieldRules?.patrolCooldown||1);state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
+      if(e.wind>0){
+        e.wind-=dt;
+        if(e.wind<=0){
+          if(e.boss){
+            const move=e.attackMove||missionScript().moves[0],kind=move[0],range=Number(move[4])||realmBossStats().strikeRange;
+            const vx=p.x-e.x,vy=p.y-e.y,along=vx*e.windX+vy*e.windY,side=Math.abs(vx*e.windY-vy*e.windX);
+            const radial=/pulse|ring|storm|eruption|quake|crush|inferno|chorus|whiteout|shatter|burst|blackout|surge/.test(kind);
+            const line=/line|charge|lance|dive|lane|ray/.test(kind);
+            const cone=/cone|fan|sweep|scissor|wave|slash/.test(kind);
+            const hit=radial?d<range:line?(along>0&&along<range&&side<22):cone?(d<range&&(along>0||d<34)):d<range*.72;
+            if(hit&&p.invuln<=0){const bossStats=realmBossStats(),rawDamage=(e.enraged?bossStats.enragedDamage:bossStats.damage)*(Number(move[5])||1),damage=rawDamage*(1-Math.min(.65,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)+(state.wardTimer>0?.35:0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.name||'Guardian')+' used '+kind.replace(/-/g,' ')+'. Evade its next telegraph.';updateHud();}
+          }else if(d<55&&p.invuln<=0){const damage=13*Number(state.fieldRules?.patrolDamage||1)*(1-Math.min(.65,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)+(state.wardTimer>0?.35:0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message='The sentinel struck you. Evade when its warning ring appears.';updateHud();}
+        }
+      }else if(d>33){const bossStats=e.boss?realmBossStats():null,speed=e.boss?(e.enraged?bossStats.enragedSpeed:bossStats.speed):52*Number(state.fieldRules?.patrolSpeed||1);e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
+      else if(e.cool<=0){
+        if(e.boss){
+          const moves=missionScript().moves,move=moves[e.moveIndex%moves.length];e.moveIndex++;e.attackMove=move;e.wind=Number(move[2])*(e.enraged?.78:1);e.cool=Number(move[3])*(e.enraged?.82:1);
+          const aim=Math.hypot(p.x-e.x,p.y-e.y)||1;e.windX=(p.x-e.x)/aim;e.windY=(p.y-e.y)/aim;
+          state.message=(e.name||'Guardian')+': '+move[1]+'.';updateHud();
+        }else{e.wind=0.65*Number(state.fieldRules?.patrolWindup||1);e.cool=2.1*Number(state.fieldRules?.patrolCooldown||1);state.message='Sentinel preparing a heavy strike — evade now!';updateHud();}
+      }
     }
     state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
     if(p.hp<=0){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
