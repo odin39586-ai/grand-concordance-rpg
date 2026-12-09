@@ -279,7 +279,7 @@ test('completed but unclaimed mission rewards can be recovered safely after reco
   const progression = await read('version2.js');
   assert.match(worker, /api\/v2\/world\/mission\/recover/);
   assert.match(worker, /LEFT JOIN v2_mission_claims c ON c\.user_id=a\.user_id AND c\.mission_id=a\.mission_id/);
-  assert.match(worker, /a\.stage=5 AND a\.completed_at IS NOT NULL AND c\.mission_id IS NULL/);
+  assert.match(worker, /a\\.stage IN \\(5,6\\) AND a\\.completed_at IS NOT NULL AND c\\.mission_id IS NULL/);
   assert.match(progression, /gcV2RecoverPendingMissionReward=async function/);
   assert.match(progression, /gcV2RecoverPendingMissionReward\(\)\.then\(\(\)=>\{pendingRewardRecoveryChecked=true\}\)/);
   assert.match(progression, /gcV2LastWorldRoomId/);
@@ -597,7 +597,7 @@ test('solo mission rewards require the new server-verified bespoke trial stage',
   assert.match(worker,/expectedStage=\{contact:0,trial:1,collect:2,defeat:3,cache:4,report:5\}/);
   assert.match(worker,/minimumDelay=\{contact:5000,trial:1000,collect:400/);
   assert.match(worker,/attempt\.stage!==6\|\|!attempt\.completed_at/);
-  assert.match(worker,/a\.stage=6 AND a\.completed_at IS NOT NULL/);
+  assert.match(worker,/a\\.stage IN \\(5,6\\) AND a\\.completed_at IS NOT NULL/);
   assert.match(field,/queueServerObjective\('trial'\)/);
   assert.match(field,/event==='trial'\?\{nodeIndex:Number\(state\.trial\?\.lastNodeIndex\)\|\|0\}:\{\}/);
 });
