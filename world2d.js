@@ -46,7 +46,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false
+    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -273,7 +273,7 @@
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
   }
   function reset(){
-    state.missionStep=0;state.wardTimer=0;state.focusTimer=0;state.downed=false;state.bossTelegraph=null;
+    state.missionStep=0;state.wardTimer=0;state.focusTimer=0;state.downed=false;state.guardUntil=0;state.evadeUntil=0;state.bossTelegraph=null;
     const missionSelect=$('gc2d-mission-select');
     if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
     const baseEffects=window.gcV2GetBaseBonuses?.()||{};
@@ -531,7 +531,11 @@
       drawCharacter(rx,ry,colors[0],colors[1],0,1,'remote',remote.branch);
       ctx.fillStyle='#f7ebd4';ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(String(remote.username||'Commander').slice(0,18),rx,ry-25);
     }
-    const p=state.player;const playerColors=branchColors();drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY,'player',branchKind());
+    const p=state.player;const playerColors=branchColors();
+    if(state.downed){ctx.save();ctx.translate(p.x,p.y+9);ctx.rotate(-.85);drawCharacter(0,0,playerColors[0],playerColors[1],p.faceX,p.faceY,'player',branchKind());ctx.restore();ctx.fillStyle='#ffd7a0';ctx.font='bold 10px Inter';ctx.textAlign='center';ctx.fillText('DOWN · F TO REVIVE',p.x,p.y-32);}
+    else drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY,'player',branchKind());
+    if(Date.now()<state.guardUntil){ctx.strokeStyle='#e9d48f';ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(p.x,p.y,28,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+    if(Date.now()<state.evadeUntil){ctx.strokeStyle='#9bdcf1';ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(p.x,p.y,34,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
     if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
     if(state.bossTelegraph){const t=state.bossTelegraph,remaining=Math.max(0,(t.impactAt-Date.now())/1000);ctx.save();ctx.translate(t.x*state.width,t.y*state.height);ctx.globalAlpha=.3+.25*Math.sin(state.time*18);ctx.fillStyle='#ff6b61';ctx.beginPath();ctx.arc(0,0,t.radius*state.width,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.95;ctx.strokeStyle='#ffd6a0';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,t.radius*state.width*(.8+.2*Math.sin(state.time*12)),0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff4dc';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText('GUARDIAN STRIKE · '+remaining.toFixed(1)+'s',0,-t.radius*state.width-12);ctx.restore();if(remaining<=0)state.bossTelegraph=null;}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
@@ -840,8 +844,9 @@
       state.player.x=clamp(Number(message.player.x)*state.width,22,state.width-22);
       state.player.y=clamp(Number(message.player.y)*state.height,55,state.height-22);
     }
+    if(message?.type==='combat_stance'){if(message.stance==='guard')state.guardUntil=Number(message.until)||0;else if(message.stance==='dodge')state.evadeUntil=Number(message.until)||0;}
     if(message?.type==='self_combat_state'){
-      state.player.hp=Math.max(0,Number(message.hp)||0);state.player.maxHp=Number(message.maxHp)||state.player.maxHp;state.downed=!!message.downed;
+      state.player.hp=Math.max(0,Number(message.hp)||0);state.player.maxHp=Number(message.maxHp)||state.player.maxHp;state.downed=!!message.downed;if(!state.downed){state.guardUntil=0;state.evadeUntil=0;}
       state.message=state.downed?'You are down. A nearby ally can revive you.':(message.guarded?'Your guard absorbed part of the strike.':'The guardian struck you. Move and defend!');updateHud();
     }
     if(message?.type==='boss_telegraph'){state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
