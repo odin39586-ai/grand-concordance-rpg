@@ -563,3 +563,29 @@ test('every co-op mission requires defeating its named shared guardian as well a
   assert.match(room,/if \(!world\.mission\?\.id \|\| world\.mission\.stage < 2 \|\| boss\.missionId !== world\.mission\.id \|\| boss\.defeated\) return/);
   assert.match(field,/const guardianHp=Math\.round\(bossStats\.hp\*\(state\.missionId\.endsWith\('-01'\)\?\.72:state\.missionId\.endsWith\('-02'\)\?\.84:1\)\)/);
 });
+
+
+test('mission puzzle grammars use their dedicated interaction rules rather than one shared collect loop', async () => {
+  const field = await read('world2d.js');
+  assert.ok(field.includes("kind==='tide'?phase<(script.window||.38):trialPulseOpen()"));
+  assert.ok(field.includes("kind==='dodge'||(!state.moving&&!state.hazards.some"));
+  assert.ok(field.includes("kind==='counter'||((node.x-p.x)*p.faceX+(node.y-p.y)*p.faceY)>0"));
+  assert.ok(field.includes("target.x=target.baseX+Math.sin"));
+  assert.ok(field.includes("node.rotation=(node.rotation+1)%4;const next=trial.nodes"));
+  assert.ok(field.includes("script.pairs[a]===script.pairs[b]"));
+  assert.ok(field.includes("trial.elapsed>(script.limit||18)"));
+  assert.ok(field.includes("target.hold+=dt"));
+  assert.ok(field.includes("node.lit"));
+  assert.ok(field.includes("node.rotation===script.targets[i]"));
+});
+
+test('solo and co-op guardian strikes share identical branch base damage and mission multipliers', async () => {
+  const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
+  for (const [branch,damage] of [['terrafort',38],['naval',27],['aerial',25],['vanguard',32]]) {
+    assert.ok(field.includes(branch+':'+damage));
+    assert.ok(room.includes(branch+': '+damage));
+  }
+  assert.match(field,/e\.boss\?Number\(missionGuardianRules\(\)\.strikeDamage\|\|1\):1/);
+  assert.match(room,/missionStrikeScale\[world\.mission\.id\] \|\| 1/);
+});
