@@ -545,6 +545,7 @@
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type}))}catch{}}
     else if(type==='dodge'){state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';}
     else {state.player.guardUntil=Date.now()+1150;state.message='You brace behind your guard.';}
+    window.gcPlayFieldSfx?.(type);
     state.player.attack=.12;updateHud();
   }
   function sendCoopAction(action,value=''){
@@ -580,7 +581,7 @@
       aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
-    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
+    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;window.gcPlayFieldSfx?.('attack');if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
     let coopStrikeSent=false;
     state.enemies.forEach(e=>{
       if(roomSocket?.readyState===1&&coopStrikeSent)return;
