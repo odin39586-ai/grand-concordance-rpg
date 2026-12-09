@@ -273,7 +273,7 @@
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
   }
   function reset(){
-    state.missionStep=0;state.wardTimer=0;state.focusTimer=0;
+    state.missionStep=0;state.wardTimer=0;state.focusTimer=0;state.downed=false;state.bossTelegraph=null;
     const missionSelect=$('gc2d-mission-select');
     if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
     const baseEffects=window.gcV2GetBaseBonuses?.()||{};
