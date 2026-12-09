@@ -239,7 +239,8 @@ test('co-op reconnect preserves in-progress local mission state and does not ret
   assert.match(progression, /socketOpened=false/);
   assert.match(progression, /socketOpened&&activeWorldRoomSocket===socket/);
   assert.match(progression, /!reconnecting\|\|Number\(fieldStatus\.missionStep\|\|0\)===0/);
-  assert.match(progression, /if\(!reconnecting&&\(Number\(fieldStatus\.missionStep\|\|0\)>0\|\|fieldStatus\.complete\)\)/);
+  assert.match(progression, /const restartingForRoom=!reconnecting&&\(Number\(fieldStatus\.missionStep\|\|0\)>0\|\|fieldStatus\.complete\)/);
+  assert.match(progression, /if\(restartingForRoom\)window\.gcV2Restart2DFieldMission\?\.\(\)/);
 });
 
 
