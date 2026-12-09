@@ -568,7 +568,7 @@ test('every co-op mission requires defeating its named shared guardian as well a
 test('mission puzzle grammars use their dedicated interaction rules rather than one shared collect loop', async () => {
   const field = await read('world2d.js');
   assert.ok(field.includes("kind==='tide'?phase<(script.window||.38):trialPulseOpen()"));
-  assert.ok(field.includes("kind==='dodge'||(!state.moving&&!state.hazards.some"));
+  assert.ok(field.includes("kind!=='dodge'||(!state.moving&&!state.hazards.some"));
   assert.ok(field.includes("kind==='counter'||((node.x-p.x)*p.faceX+(node.y-p.y)*p.faceY)>0"));
   assert.ok(field.includes("target.x=target.baseX+Math.sin"));
   assert.ok(field.includes("node.rotation=(node.rotation+1)%4;const next=trial.nodes"));
@@ -576,7 +576,7 @@ test('mission puzzle grammars use their dedicated interaction rules rather than 
   assert.ok(field.includes("trial.elapsed>(script.limit||18)"));
   assert.ok(field.includes("target.hold+=dt"));
   assert.ok(field.includes("node.lit"));
-  assert.ok(field.includes("node.rotation===script.targets[i]"));
+  assert.ok(field.includes("item.rotation===script.targets[i]"));
 });
 
 test('solo and co-op guardian strikes share identical branch base damage and mission multipliers', async () => {
