@@ -62,7 +62,7 @@ export class WorldRoom {
     const shift = (((realmIndex * 3 + missionIndex) % 7) - 3) * .012;
     const clamp = value => Math.max(.12, Math.min(.88, value));
     const relayPlans = [[[.28,.32],[.72,.58]],[[.2,.42],[.8,.66]],[[.35,.24],[.65,.68]],[[.22,.6],[.78,.34]],[[.32,.18],[.68,.72]],[[.18,.32],[.82,.62]],[[.38,.46],[.62,.24]]];
-    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:relayPlans[realmIndex]||relayPlans[0], enemies:plan.enemies.map(([x,y],i)=>[clamp(x+(i?shift:-shift)),y]) };
+    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:relayPlans[realmIndex]||relayPlans[0], trialNodes:[[.22,.28],[.76,.3],[.5,.55],[.24,.7]], enemies:plan.enemies.map(([x,y],i)=>[clamp(x+(i?shift:-shift)),y]) };
   }
   missionFieldRules(missionId) {
     const rules = {
@@ -153,7 +153,7 @@ export class WorldRoom {
         return;
       }
       if (world.mission.id !== missionId || world.mission.completed) {
-        world.mission = { id: missionId, stage: 0, collectCount: 0, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], updatedAt: now };
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
@@ -208,7 +208,8 @@ export class WorldRoom {
       const targets = mission.targets || this.missionTargets(mission.id);
       const near = (point, radius=.07) => !!point && Math.hypot(player.x-point[0],player.y-point[1]) <= radius;
       if (mission.stage === 0 && event === "contact" && near(targets.scout,.09)) { mission.stage = 1; accepted = true; }
-      else if (mission.stage === 1 && event === "collect" && mission.collectCount < 3) {
+      else if (mission.stage === 1 && event === "trial" && !mission.trialSolved) { const index=Number(message.nodeIndex); if(Number.isInteger(index)&&index>=0&&index<targets.trialNodes.length&&near(targets.trialNodes[index],.075)){mission.trialSolved=true;accepted=true;} }
+      else if (mission.stage === 1 && event === "collect" && mission.trialSolved && mission.collectCount < 3) {
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[mission.id.split("-")[0]] ?? 0;
         const expectedSigil = [realmIndex%3,(realmIndex+1)%3,(realmIndex+2)%3][mission.collectCount];
         if (near(targets.sigils[expectedSigil]) && (!mission.id.endsWith("-02") || mission.relays?.every(Boolean))) {
