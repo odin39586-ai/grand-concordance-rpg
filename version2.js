@@ -746,6 +746,8 @@
       if(message.type==='welcome'){worldRoomPlayers.clear();(message.players||[]).forEach(player=>worldRoomPlayers.set(player.playerId,player))}
       else if(message.type==='player_joined'||message.type==='player_state'){if(message.player)worldRoomPlayers.set(message.player.playerId,message.player)}
       else if(message.type==='player_left'){worldRoomPlayers.delete(message.playerId)}
+      else if(message.type==='player_combat_state'){const player=worldRoomPlayers.get(message.playerId);if(player)worldRoomPlayers.set(message.playerId,{...player,hp:message.hp,maxHp:message.maxHp,downed:message.downed})}
+      else if(message.type==='player_recovered'){const player=worldRoomPlayers.get(message.playerId);if(player)worldRoomPlayers.set(message.playerId,{...player,hp:message.hp,maxHp:message.maxHp,downed:false})}
       window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{type:message.type,roomId:activeWorldRoomId,message}}));
     });
     socket.addEventListener('open',()=>{socketOpened=true;worldRoomReconnectAttempts=0});
