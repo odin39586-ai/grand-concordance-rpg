@@ -568,7 +568,7 @@ export default {
    if (url.pathname === "/api/v2/world/mission/recover" && request.method === "GET") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
-    const attempt = await env.DB.prepare("SELECT a.id,a.mission_id,a.completed_at FROM v2_mission_attempts a LEFT JOIN v2_mission_claims c ON c.user_id=a.user_id AND c.mission_id=a.mission_id WHERE a.user_id=? AND a.stage=6 AND a.completed_at IS NOT NULL AND c.mission_id IS NULL ORDER BY a.completed_at DESC LIMIT 1").bind(user.id).first();
+    const attempt = await env.DB.prepare("SELECT a.id,a.mission_id,a.completed_at FROM v2_mission_attempts a LEFT JOIN v2_mission_claims c ON c.user_id=a.user_id AND c.mission_id=a.mission_id WHERE a.user_id=? AND a.stage IN (5,6) AND a.completed_at IS NOT NULL AND c.mission_id IS NULL ORDER BY a.completed_at DESC LIMIT 1").bind(user.id).first();
     if (!attempt || !V2_WORLD_MISSIONS[attempt.mission_id]) return json({ok:true,attempt:null},200,headers);
     return json({ok:true,attempt:{id:attempt.id,missionId:attempt.mission_id,completedAt:attempt.completed_at}},200,headers);
    }
@@ -582,7 +582,7 @@ export default {
     if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
     if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
     const attempt=await env.DB.prepare("SELECT stage,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
-    if(!attempt||attempt.stage!==6||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
+    if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     let rank=1;
     try { const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1; } catch {}
@@ -631,10 +631,10 @@ export default {
     if (request.method === "POST") {
       if (!V2_WORLD_MISSIONS[missionId]) return json({error:"Unknown seasonal field mission."},400,headers);
       if (String(body?.seasonKey || "") !== seasonKey) return json({error:"The seasonal campaign has changed. Refresh the event board and try again."},409,headers);
-      const completedAttempt = await env.DB.prepare("SELECT id FROM v2_mission_attempts WHERE user_id=? AND mission_id=? AND stage=6 AND completed_at>=? LIMIT 1").bind(user.id,missionId,seasonStart).first();
+      const completedAttempt = await env.DB.prepare("SELECT id FROM v2_mission_attempts WHERE user_id=? AND mission_id=? AND stage IN (5,6) AND completed_at>=? LIMIT 1").bind(user.id,missionId,seasonStart).first();
       if (!completedAttempt) return json({error:"A server-verified mission completion in this season is required."},403,headers);
     }
-    const completedRows = await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage=6 AND completed_at>=? AND completed_at IS NOT NULL").bind(user.id,seasonStart).all();
+    const completedRows = await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at IS NOT NULL").bind(user.id,seasonStart).all();
     const missionIds = (completedRows.results || []).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id)).sort();
     const claimId = "seasonal:" + seasonKey + ":banner-flourish";
     let rewardUnlocked = !!(await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,claimId).first());
