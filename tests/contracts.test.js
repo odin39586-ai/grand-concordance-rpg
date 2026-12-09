@@ -414,3 +414,20 @@ test('production Worker deployment watches the Version 2 2D runtime and artwork 
   assert.match(workflow, /- "version2-content\.js"/);
   assert.match(workflow, /branches:\s*\n\s*- main/);
 });
+
+
+test('each of the 21 missions configures its sentinel pursuit and attack cadence', async () => {
+  const field = await read('world2d.js');
+  const block = field.slice(field.indexOf('const MISSION_FIELD_RULES'), field.indexOf('function missionFieldRules'));
+  const realms = ['aether','verdant','pyra','tide','sky','umbra','frost'];
+  for (const realm of realms) for (let mission = 1; mission <= 3; mission++) {
+    const id = realm + '-0' + mission;
+    const match = block.match(new RegExp("'" + id + "':\\{([^}]+)\\}"));
+    assert.ok(match, 'Missing patrol profile for ' + id);
+    for (const property of ['patrolSpeed','patrolDamage','patrolWindup','patrolCooldown']) assert.match(match[1], new RegExp(property + ':'));
+  }
+  assert.match(field, /state\.fieldRules\?\.patrolDamage/);
+  assert.match(field, /state\.fieldRules\?\.patrolSpeed/);
+  assert.match(field, /state\.fieldRules\?\.patrolWindup/);
+  assert.match(field, /state\.fieldRules\?\.patrolCooldown/);
+});
