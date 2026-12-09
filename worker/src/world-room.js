@@ -87,6 +87,7 @@ export class WorldRoom {
     if (!world.mission) world.mission = { id: null, stage: 0, collectCount: 0, completed: false, participants: [] };
     if (!Array.isArray(world.mission.participants)) world.mission.participants = [];
     if (!Array.isArray(world.enemies)) world.enemies = [];
+    if (!world.playerPositions || typeof world.playerPositions !== "object" || Array.isArray(world.playerPositions)) world.playerPositions = {};
     if (!world.boss) world.boss = { id: "realm-guardian", missionId: null, x: 0.5, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false };
     return world;
   }
