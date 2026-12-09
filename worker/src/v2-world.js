@@ -28,3 +28,7 @@ export const V2_CRAFT_RECIPES = Object.freeze({
   'warden-mantle':{name:'Warden’s Reinforced Mantle',slot:'armour',wood:3,stone:1,essence:2,power:16},
   'arcane-focus':{name:'Sevenfold Arcane Focus',slot:'relic',wood:1,stone:2,essence:3,power:24}
 });
+
+export const V2_CONSUMABLE_RECIPES = Object.freeze({
+  'field-tonic':{name:'Field Vitality Tonic',wood:2,stone:0,essence:1,healing:35}
+});
