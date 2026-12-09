@@ -121,6 +121,14 @@ CREATE TABLE IF NOT EXISTS v2_owned_equipment (
 );
 CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at);
 
+CREATE TABLE IF NOT EXISTS v2_inventory_items (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_id TEXT NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity >= 0),
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id, item_id)
+);
+
 CREATE TABLE IF NOT EXISTS v2_base_outposts (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')),
