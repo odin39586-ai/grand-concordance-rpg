@@ -132,7 +132,10 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     const missionIds = await page.locator('#gc2d-mission-select option').evaluateAll(options => options.map(option => option.value));
     for (const missionId of missionIds) {
       await page.locator('#gc2d-mission-select').selectOption(missionId);
-      const authored = await page.evaluate(() => window.gcV2Get2DFieldStatus().missionScript);
+      const status = await page.evaluate(() => window.gcV2Get2DFieldStatus());
+      const authored = status.missionScript;
+      expect(status.trial.nodeCount).toBeGreaterThan(0);
+      expect(status.bossActive).toBe(true);
       expect(authored.name).toBeTruthy();
       expect(authored.boss).toBeTruthy();
       expect(authored.moves).toHaveLength(3);
