@@ -41,6 +41,7 @@ test('guard and dodge windows are server-owned and unavailable outside combat',a
   const {room,sockets}=fixture();
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'guard'}));
   assert.ok(sockets[0].player.guardUntil>Date.now());
+  sockets[0].player.lastMessageAt=0;
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'dodge'}));
   assert.ok(sockets[0].player.evadeUntil>Date.now());
 });
