@@ -405,3 +405,12 @@ test('solo and co-op guardian strikes use the same mission-specific damage balan
   assert.equal(ids.length, 21);
   assert.match(room, /Math\.round\(\(branchDamage\[player\.branch\] \|\| 20\) \* \(missionStrikeScale\[world\.mission\.id\] \|\| 1\)\)/);
 });
+
+
+test('production Worker deployment watches the Version 2 2D runtime and artwork assets', async () => {
+  const workflow = await read('.github/workflows/deploy-cloudflare-worker.yml');
+  assert.match(workflow, /- "world2d\.js"/);
+  assert.match(workflow, /- "assets\/\*\*"/);
+  assert.match(workflow, /- "version2-content\.js"/);
+  assert.match(workflow, /branches:\s*\n\s*- main/);
+});
