@@ -435,7 +435,22 @@ export default {
    if (url.pathname === "/api/v2/world/state" && request.method === "GET") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
-    const [progress,resources,claims,equipment,bases,items] = await Promise.all([
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+    let bases=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all();
+    const production={wood:0,stone:0,essence:0};
+    for(const base of (bases.results||[])){
+      const level=Number(base.level)||1,elapsedHours=Math.floor(Math.max(0,now-Number(base.updated_at||now))/3600000);
+      if(level<6||elapsedHours<1)continue;
+      const wood=elapsedHours,essence=level>=7?elapsedHours:0,stone=level>=8?elapsedHours:0;
+      const tick=elapsedHours*3600000;
+      const result=await env.DB.batch([
+        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(9999,wood+?),stone=MIN(9999,stone+?),essence=MIN(9999,essence+?),updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND updated_at=? AND level>=6)").bind(wood,stone,essence,now,user.id,user.id,base.tier,base.updated_at),
+        env.DB.prepare("UPDATE v2_base_outposts SET updated_at=updated_at+? WHERE user_id=? AND tier=? AND updated_at=? AND level>=6 AND changes()=1").bind(tick,user.id,base.tier,base.updated_at)
+      ]);
+      if(result[0]?.meta?.changes){production.wood+=wood;production.stone+=stone;production.essence+=essence;}
+    }
+    const [progress,resources,claims,equipment,refreshedBases,items] = await Promise.all([
       env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
@@ -443,7 +458,7 @@ export default {
       env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all(),
       env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all()
     ]);
-    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:bases.results||[],items:items.results||[]},200,headers);
+    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],baseProduction:production,storageCapacity:1000+(refreshedBases.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0)},200,headers);
    }
    if (url.pathname === "/api/v2/world/room/ticket" && request.method === "POST") {
     const user=await sessionUser(request,env);
@@ -516,17 +531,22 @@ export default {
     const body = await request.json().catch(()=>({}));
     const tier=String(body?.tier||"");
     if (!["Easy","Medium","Hard"].includes(tier)) return json({error:"Choose a valid outpost tier."},400,headers);
-    const now=Date.now();
+    const current=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
+    if(!current)return json({error:"Establish an outpost in this tier before upgrading it."},409,headers);
+    const level=Number(current.level)||1;
+    if(level>=8)return json({error:"This outpost has reached its maximum level of 8."},409,headers);
+    const costs=[null,{wood:3,stone:2,essence:0},{wood:4,stone:3,essence:0},{wood:5,stone:4,essence:0},{wood:6,stone:5,essence:0},{wood:8,stone:6,essence:1},{wood:10,stone:7,essence:2},{wood:12,stone:9,essence:3}];
+    const cost=costs[level],now=Date.now();
     const result=await env.DB.batch([
-      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-3,stone=stone-2,updated_at=? WHERE user_id=? AND wood>=3 AND stone>=2 AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND level<5)").bind(now,user.id,user.id,tier),
-      env.DB.prepare("UPDATE v2_base_outposts SET level=level+1,updated_at=? WHERE user_id=? AND tier=? AND level<5 AND changes()=1").bind(now,user.id,tier)
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence),
+      env.DB.prepare("UPDATE v2_base_outposts SET level=level+1,updated_at=? WHERE user_id=? AND tier=? AND level=? AND changes()=1").bind(now,user.id,tier,level)
     ]);
-    if (!result[0]?.meta?.changes||!result[1]?.meta?.changes) return json({error:"You need an established outpost and at least 3 wood plus 2 stone to upgrade it (maximum level 5)."},409,headers);
+    if (!result[0]?.meta?.changes||!result[1]?.meta?.changes) return json({error:"The outpost upgrade requires more server-recorded materials or the base changed. Refresh and try again."},409,headers);
     const [base,resources]=await Promise.all([
       env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first()
     ]);
-    return json({ok:true,base,resources:resources||{wood:0,stone:0,essence:0}},200,headers);
+    return json({ok:true,base,cost,resources:resources||{wood:0,stone:0,essence:0}},200,headers);
    }
    if (url.pathname === "/api/v2/world/mission/start" && request.method === "POST") {
     const user=await sessionUser(request,env);
