@@ -396,7 +396,7 @@ test('all 21 guardian encounters have distinct per-mission combat profiles', asy
   assert.equal(signatures.size, 21, 'Every mission guardian should have a unique combat profile');
   assert.match(field, /function missionGuardianRules\(\)/);
   assert.match(field, /strikeRange:mission\.strikeRange/);
-  assert.ok(field.includes('Number(e.attackMove?.[4]||realmBossStats().strikeRange)'));
+  assert.ok(field.includes('Number(move[4])||realmBossStats().strikeRange'));
 });
 
 
@@ -571,7 +571,7 @@ test('mission puzzle grammars use their dedicated interaction rules rather than 
   assert.ok(field.includes("kind!=='dodge'||(!state.moving&&!state.hazards.some"));
   assert.ok(field.includes("kind!=='counter'||((node.x-p.x)*p.faceX+(node.y-p.y)*p.faceY)>0"));
   assert.ok(field.includes("target.x=target.baseX+Math.sin"));
-  assert.ok(field.includes("node.rotation=(node.rotation+1)%4;const next=trial.nodes"));
+  assert.ok(field.includes('node.rotation=(node.rotation+1)%4;') && field.includes('next.rotation=(next.rotation+3)%4'));
   assert.ok(field.includes("script.pairs[a]===script.pairs[b]"));
   assert.ok(field.includes("trial.elapsed>(script.limit||18)"));
   assert.ok(field.includes("target.hold+=dt"));
