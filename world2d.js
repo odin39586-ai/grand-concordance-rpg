@@ -761,7 +761,7 @@
     return state.serverStartPromise;
   }
   window.gcV2Start2DServerMission=startServerMission;
-  window.gcV2Get2DServerAttempt=()=>({missionId:state.serverAttemptMissionId||'',attemptId:state.serverAttemptId||''});
+  window.gcV2Get2DServerAttempt=()=>({missionId:state.serverAttemptMissionId||'',attemptId:state.serverAttemptId||'',pending:!!state.serverStartPromise&&!state.serverAttemptId});
   function queueServerObjective(event){
     if(!state.serverStartPromise)startServerMission();
     if(!state.serverStartPromise)return Promise.resolve(null);
