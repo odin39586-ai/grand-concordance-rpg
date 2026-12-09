@@ -104,13 +104,13 @@
   // Mission-specific field pressure profiles make each assignment play differently
   // even when it shares a core interaction archetype with another mission.
   const MISSION_FIELD_RULES={
-    'aether-01':{patrols:2,vitality:1.08,cacheHeal:18,traceReach:30},'aether-02':{patrols:3,vitality:.94,cacheHeal:22,traceReach:34},'aether-03':{patrols:1,vitality:1.12,cacheHeal:20,traceReach:32},
-    'verdant-01':{patrols:3,vitality:.92,cacheHeal:24,traceReach:36},'verdant-02':{patrols:2,vitality:1.16,cacheHeal:19,traceReach:28},'verdant-03':{patrols:1,vitality:1.2,cacheHeal:25,traceReach:34},
-    'pyra-01':{patrols:3,vitality:1.14,cacheHeal:18,traceReach:29},'pyra-02':{patrols:2,vitality:1.22,cacheHeal:23,traceReach:32},'pyra-03':{patrols:1,vitality:1.28,cacheHeal:20,traceReach:30},
-    'tide-01':{patrols:2,vitality:.98,cacheHeal:27,traceReach:38},'tide-02':{patrols:3,vitality:1.06,cacheHeal:21,traceReach:31},'tide-03':{patrols:1,vitality:1.18,cacheHeal:24,traceReach:35},
-    'sky-01':{patrols:3,vitality:.9,cacheHeal:19,traceReach:28},'sky-02':{patrols:2,vitality:1.1,cacheHeal:26,traceReach:37},'sky-03':{patrols:1,vitality:1.24,cacheHeal:22,traceReach:33},
-    'umbra-01':{patrols:2,vitality:1.12,cacheHeal:17,traceReach:27},'umbra-02':{patrols:3,vitality:1.18,cacheHeal:20,traceReach:30},'umbra-03':{patrols:1,vitality:1.3,cacheHeal:18,traceReach:29},
-    'frost-01':{patrols:3,vitality:1.04,cacheHeal:28,traceReach:39},'frost-02':{patrols:2,vitality:1.2,cacheHeal:25,traceReach:34},'frost-03':{patrols:1,vitality:1.34,cacheHeal:23,traceReach:31}
+     'aether-01':{patrols:2,vitality:1.08,cacheHeal:18,traceReach:30,hazardDamage:.9,hazardRadius:.92,hazardCooldown:1.2},'aether-02':{patrols:3,vitality:.94,cacheHeal:22,traceReach:34,hazardDamage:1.05,hazardRadius:1.08,hazardCooldown:1.0},'aether-03':{patrols:1,vitality:1.12,cacheHeal:20,traceReach:32,hazardDamage:1.2,hazardRadius:1.1,hazardCooldown:.92},
+    'verdant-01':{patrols:3,vitality:.92,cacheHeal:24,traceReach:36,hazardDamage:.82,hazardRadius:.9,hazardCooldown:1.28},'verdant-02':{patrols:2,vitality:1.16,cacheHeal:19,traceReach:28,hazardDamage:1.1,hazardRadius:1.12,hazardCooldown:.98},'verdant-03':{patrols:1,vitality:1.2,cacheHeal:25,traceReach:34,hazardDamage:1.18,hazardRadius:1.04,hazardCooldown:.9},
+    'pyra-01':{patrols:3,vitality:1.14,cacheHeal:18,traceReach:29,hazardDamage:1.25,hazardRadius:1.1,hazardCooldown:.88},'pyra-02':{patrols:2,vitality:1.22,cacheHeal:23,traceReach:32,hazardDamage:1.32,hazardRadius:1.14,hazardCooldown:.84},'pyra-03':{patrols:1,vitality:1.28,cacheHeal:20,traceReach:30,hazardDamage:1.38,hazardRadius:1.16,hazardCooldown:.82},
+    'tide-01':{patrols:2,vitality:.98,cacheHeal:27,traceReach:38,hazardDamage:.78,hazardRadius:.9,hazardCooldown:1.25},'tide-02':{patrols:3,vitality:1.06,cacheHeal:21,traceReach:31,hazardDamage:1.02,hazardRadius:1.08,hazardCooldown:1.02},'tide-03':{patrols:1,vitality:1.18,cacheHeal:24,traceReach:35,hazardDamage:1.16,hazardRadius:1.12,hazardCooldown:.92},
+    'sky-01':{patrols:3,vitality:.9,cacheHeal:19,traceReach:28,hazardDamage:.86,hazardRadius:1.08,hazardCooldown:1.1},'sky-02':{patrols:2,vitality:1.1,cacheHeal:26,traceReach:37,hazardDamage:1.04,hazardRadius:1.14,hazardCooldown:.98},'sky-03':{patrols:1,vitality:1.24,cacheHeal:22,traceReach:33,hazardDamage:1.22,hazardRadius:1.18,hazardCooldown:.86},
+    'umbra-01':{patrols:2,vitality:1.12,cacheHeal:17,traceReach:27,hazardDamage:1.12,hazardRadius:1.06,hazardCooldown:.98},'umbra-02':{patrols:3,vitality:1.18,cacheHeal:20,traceReach:30,hazardDamage:1.24,hazardRadius:1.14,hazardCooldown:.88},'umbra-03':{patrols:1,vitality:1.3,cacheHeal:18,traceReach:29,hazardDamage:1.34,hazardRadius:1.2,hazardCooldown:.8},
+    'frost-01':{patrols:3,vitality:1.04,cacheHeal:28,traceReach:39,hazardDamage:.8,hazardRadius:1.08,hazardCooldown:1.2},'frost-02':{patrols:2,vitality:1.2,cacheHeal:25,traceReach:34,hazardDamage:1.08,hazardRadius:1.16,hazardCooldown:.96},'frost-03':{patrols:1,vitality:1.34,cacheHeal:23,traceReach:31,hazardDamage:1.28,hazardRadius:1.22,hazardCooldown:.84}
   };
   function missionFieldRules(){return MISSION_FIELD_RULES[state.missionId]||{patrols:2,vitality:1,cacheHeal:25,traceReach:32};}
   function realmBossStats(){
@@ -137,7 +137,8 @@
     };
     const missionIndex=Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId));
     const routeOffset=(missionIndex-1)*.045;
-    return (layouts[state.realm]||layouts.verdant).map((h,i)=>({...h,x:clamp((h.x+(i?routeOffset:-routeOffset)),.12,.88)*state.width,y:clamp((h.y+(i?-routeOffset:routeOffset)),.12,.88)*state.height}));
+    const rules=missionFieldRules();
+    return (layouts[state.realm]||layouts.verdant).map((h,i)=>({...h,r:h.r*(rules.hazardRadius||1),x:clamp((h.x+(i?routeOffset:-routeOffset)),.12,.88)*state.width,y:clamp((h.y+(i?-routeOffset:routeOffset)),.12,.88)*state.height}));
   }
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -509,9 +510,9 @@
     p.y=clamp(p.y+dy*moveSpeedY*(running?1.45:1)*dt,minY,maxY);
     const activeHazard=state.hazards.find(h=>distance(p,h)<h.r);
     if(activeHazard&&state.hazardCooldown<=0){
-      state.hazardCooldown=1.1;
+      state.hazardCooldown=Number(state.fieldRules?.hazardCooldown)||1.1;
       if(activeHazard.kind==='lava'||activeHazard.kind==='rift'){
-        const damage=activeHazard.kind==='lava'?10:8;p.hp=Math.max(0,p.hp-damage);p.invuln=Math.max(p.invuln,.45);state.message=activeHazard.label+' burns your vitality. Move clear!';
+        const damage=Math.round((activeHazard.kind==='lava'?10:8)*Number(state.fieldRules?.hazardDamage||1));p.hp=Math.max(0,p.hp-damage);p.invuln=Math.max(p.invuln,.45);state.message=activeHazard.label+' burns your vitality. Move clear!';
       }else if(activeHazard.kind==='current'){
         p.x=clamp(p.x+(p.x-activeHazard.x)*.18,22,state.width-22);p.y=clamp(p.y+(p.y-activeHazard.y)*.18,55,state.height-22);state.message='The undertow drags you away from the reef.';
       }else if(activeHazard.kind==='gust'){
