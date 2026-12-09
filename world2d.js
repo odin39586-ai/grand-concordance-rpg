@@ -706,7 +706,7 @@
     if(state.missionStep===1&&interactTrial())return;
     if(distance(p,state.chest)<reach&&!state.chest.opened){
       if(state.missionStep<3){state.message='The supply cache is secured for now. Complete the current mission objective first.';updateHud();return;}
-      state.chest.opened=true;state.player.hp=Math.min(state.player.maxHp,state.player.hp+Number(state.fieldRules?.cacheHeal||25));state.missionStep=4;queueServerObjective('cache');state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
+      state.chest.opened=true;state.player.hp=Math.min(state.player.maxHp,state.player.hp+Number(state.fieldRules?.cacheHeal||25));state.missionStep=4;queueServerObjective('cache');window.gcPlayFieldSfx?.('cache');state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
     }
     const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<Math.max(24,Number(state.fieldRules?.traceReach||32)));
     if(sigil){
@@ -715,7 +715,7 @@
       if(sigil.order!==state.nextSigilIndex+1){state.message='Recover the realm sigils in the order shown by the field chart.';updateHud();return;}
       if(state.missionId.endsWith('-02')&&!state.beacons.every(item=>item.active)){state.message='Restore both signal beacons before collecting the realm traces.';updateHud();return;}
       if(missionMechanic().id==='resonance-sequence'&&sigil.order!==state.nextSigilIndex+1){state.message='The resonance is out of sequence. Follow the numbered seal order.';updateHud();return;}
-      sigil.found=true;state.nextSigilIndex++;queueServerObjective('collect');
+      sigil.found=true;state.nextSigilIndex++;queueServerObjective('collect');window.gcPlayFieldSfx?.('sigil');
       if(state.sigils.every(s=>s.found)){state.missionStep=2;state.message=activeMission().objectives?.[2]||'Secure the area.';}
       else state.message='Mission trace recovered ('+state.sigils.filter(x=>x.found).length+'/3).';
       updateHud();return;
@@ -831,7 +831,7 @@
       queueServerObjective('report').then(async()=>{
         if(!state.serverAttemptId)throw new Error(state.serverSyncError||'No active server mission attempt.');
         return await window.gcV2CompleteAuthoredMission(activeMission().id,state.serverAttemptId,window.gcV2GetActiveWorldRoomId?.()||'');
-      }).then(async result=>{const seasonStatus=await window.gcV2RecordSeasonalMission?.(activeMission().id);state.message=seasonStatus?.ok===false?'Mission rewards recorded; seasonal progress is awaiting account-server verification.':result.partyBonus?'Mission rewards recorded, including the co-op participation bonus.':'Mission rewards recorded by the account server.';updateHud();window.gcV2RefreshServerWorldState?.()}).catch(error=>{state.message='Field mission complete; server reward pending: '+(error.message||'verification failed');updateHud()});
+      }).then(async result=>{window.gcPlayFieldSfx?.('success');const seasonStatus=await window.gcV2RecordSeasonalMission?.(activeMission().id);state.message=seasonStatus?.ok===false?'Mission rewards recorded; seasonal progress is awaiting account-server verification.':result.partyBonus?'Mission rewards recorded, including the co-op participation bonus.':'Mission rewards recorded by the account server.';updateHud();window.gcV2RefreshServerWorldState?.()}).catch(error=>{state.message='Field mission complete; server reward pending: '+(error.message||'verification failed');updateHud()});
     }else {window.gcV2RecordSeasonalMission?.(activeMission().id);state.message='Field mission complete. Sign in to record server rewards.';}
     $('gc2d-completion-text').textContent=activeMission().reveal||'Your findings have been recorded for the Concordance.';
     $('gc2d-completion').hidden=false;
@@ -889,8 +889,8 @@
       const previousHp=state.player.hp;state.player.hp=Math.max(0,Number(message.hp)||0);if(state.player.hp<previousHp)state.player.hitUntil=Date.now()+260;state.player.maxHp=Number(message.maxHp)||state.player.maxHp;state.downed=!!message.downed;if(!state.downed){state.guardUntil=0;state.evadeUntil=0;}
       state.message=state.downed?'You are down. A nearby ally can revive you.':(message.guarded?'Your guard absorbed part of the strike.':'The guardian struck you. Move and defend!');updateHud();
     }
-    if(message?.type==='boss_telegraph'){state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,bossX:Number(message.bossX)||.5,bossY:Number(message.bossY)||.5,directionX:Number(message.directionX)||0,directionY:Number(message.directionY)||1,move:String(message.attack||'targeted-crush'),attackName:String(message.attackName||message.warning||'Guardian strike'),radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
-    if(message?.type==='player_recovered'&&message.playerId){state.message='A fallen commander has returned to the fight.';updateHud();}
+    if(message?.type==='boss_telegraph'){window.gcPlayFieldSfx?.('telegraph');state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,bossX:Number(message.bossX)||.5,bossY:Number(message.bossY)||.5,directionX:Number(message.directionX)||0,directionY:Number(message.directionY)||1,move:String(message.attack||'targeted-crush'),attackName:String(message.attackName||message.warning||'Guardian strike'),radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
+    if(message?.type==='player_recovered'&&message.playerId){window.gcPlayFieldSfx?.('revive');state.message='A fallen commander has returned to the fight.';updateHud();}
     if(message?.type==='mission_start_rejected'){
       state.message='Your party is already on '+String(message.activeMissionId||'another mission')+'. Finish it before starting a different assignment.';
       updateHud();
