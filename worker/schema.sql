@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS v2_base_outposts (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')),
   realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')),
-  level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 5),
+  level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 8),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   PRIMARY KEY(user_id,tier)
