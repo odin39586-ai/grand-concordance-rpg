@@ -188,7 +188,7 @@ This section supersedes older 2D prototype status notes above where they conflic
 - [x] Calculate co-op movement and clamp field positions on the server.
 - [x] Resolve co-op guardian and patrol damage on the Durable Object server.
 - [x] Add server-owned guard/dodge windows with cooldowns, damage reduction/evade windows and anti-spam checks.
-- [x] Add downed-player states and proximity-checked party revives, including direct authoritative recovery updates.
+- [x] Add downed-player states, persisted health across reconnects, proximity-checked party revives, and a 30-second server recovery when no ally is available.
 - [x] Create the matching authenticated D1 mission attempt before the co-op mission starts.
 - [x] Verify party room membership, shared mission completion and actual participant membership before awarding the individual co-op bonus.
 - [x] Preserve idempotent reward claims and pending-claim recovery.
@@ -198,12 +198,13 @@ This section supersedes older 2D prototype status notes above where they conflic
 - [x] Keep legacy weapons, armour and tools available in the Version 2 equipment selector.
 - [x] Make remaining legacy consumables usable from the Version 2 inventory with bounded vitality/mana effects and saved item consumption.
 - [x] Allow legacy quest objects, artifacts and keepsakes to be registered in the Concordance Codex without deleting their original records.
-- [x] Make unlocked companions selectable as the active playable character; magical-creature selections use creature artwork in the field.
+- [x] Make unlocked companions selectable as the active playable character; all 30 creature variants map to realm-specific creature artwork in the field.
 - [~] Unique character-specific jobs, complete movesets, separate progression/gear and companion management remain to be developed.
 
 ### Seasonal events, bases and crafting
 - [x] Author twelve monthly event scenarios with distinct story briefings, mission mechanics and objectives.
 - [x] Connect each monthly event to its selected shared mission and expose earned seasonal banner flourishes in customization.
+- [x] Add a server-verified three-step seasonal reward ladder: supply cache, Codex sigil and banner flourish.
 - [~] Full holiday shop, event encounter modifiers, broad reward ladder and recurring seasonal automation remain unfinished.
 - [x] Expand server-backed outposts to eight levels with hourly wood/essence/stone production and storage capacity.
 - [x] Add seven additional server-validated equipment recipes to the crafting workshop.
@@ -227,3 +228,16 @@ This section supersedes older 2D prototype status notes above where they conflic
 - D1 migration is authored but not applied.
 - [ ] All latest CI checks must pass on one final commit before review/merge.
 - [ ] Real-account cloud save, cross-device migration, staging migration/rollback, deployment and live health checks remain release gates.
+
+
+### Latest verification — development head 7417e29e7ff2d758aedb2a46d724ac65aac3b552
+- [x] JavaScript syntax validation passed.
+- [x] Repository Worker dry-run build passed; this does not deploy.
+- [x] Version 2 static audit and Node tests passed, including 21 server-authored guardian move sets, combat/recovery tests and base migration checks.
+- [x] Version 2 Playwright browser suite passed: 10/10 (42.4 seconds).
+- [x] Version 1 headless browser regression suite passed: 10/10 (45.1 seconds).
+- [ ] Cloudflare Workers Builds integration check failed. The private dashboard build log was inaccessible from this session, so the cause remains unknown and production Worker state must be checked in the Cloudflare dashboard.
+- [ ] Apply D1 migration 0002 to staging and verify existing outposts, production and rollback before production.
+- [ ] Perform real-account, real-device, accessibility, security and multiplayer load testing.
+
+The PR remains draft #18 and is not merged. Production main remains at 23323b45242a2eb62b91bf488a17657e0a1752e7. No manual deployment was initiated.
