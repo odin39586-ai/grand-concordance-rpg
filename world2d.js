@@ -922,6 +922,15 @@
   });
   if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
   resize();setRealm('verdant');requestAnimationFrame(frame);
+  window.gcV2Set2DFieldMission=function(missionId){
+    const id=String(missionId||''),realmId=id.split('-')[0];
+    if(!realmMap.has(realmId)||!/^((aether|verdant|pyra|tide|sky|umbra|frost))-0[1-3]$/.test(id))return false;
+    if(state.realm!==realmId)setRealm(realmId);
+    if(!missionsForRealm().some(mission=>mission.id===id))return false;
+    state.missionId=id;populateMissions();reset();
+    state.message='Monthly event briefing: '+activeMission().title+'. '+activeMission().brief;
+    updateHud();return true;
+  };
   window.gcV2Refresh2DPlayer=()=>updateHud();
   window.gcV2Restart2DFieldMission=()=>{reset();state.message='Co-op joined. The field assignment has been restarted so the party can share one objective sequence.';updateHud()};
     window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,missionScript:{name:missionScript().name,kind:missionScript().kind,boss:missionScript().boss,moves:missionScript().moves.map(move=>move[0])},trial:{progress:state.trial?.progress||0,solved:!!state.trial?.solved,nodeCount:state.trial?.nodes?.length||0},branch:branchKind(),baseEffects:window.gcV2GetBaseBonuses?.()||{},worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind),activeConsumables:{wardSeconds:Math.ceil(state.wardTimer),focusSeconds:Math.ceil(state.focusTimer)}});
