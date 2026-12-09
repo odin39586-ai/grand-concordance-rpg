@@ -36,7 +36,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, wardTimer:0, focusTimer:0, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false
+    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -69,38 +69,7 @@
   function missionContactName(){
     return ({aether:'Archivist Maelin',verdant:'Scout Elowen',pyra:'Forgewarden Kera',tide:'Harbourmaster Neris',sky:'Aerial Captain Vael',umbra:'Lanternkeeper Sable',frost:'Watch-Captain Haldor'})[state.realm]||'Field Contact';
   }
-  function missionMechanic(){
-    const index=Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId));
-    const archetype=index===0
-      ? {id:'resonance-sequence',name:'Resonance sequence',hint:'Recover the three seals in the numbered order. The field only accepts the correct harmonic sequence.'}
-      : index===1
-        ? {id:'beacon-relay',name:'Signal-beacon relay',hint:'Activate both field beacons before collecting the realm traces. The route remains unstable until both lights answer.'}
-        : {id:'guardian-trial',name:'Guardian trial',hint:'The realm guardian adapts at half vitality. Read its warning ring, evade the strike, and finish the trial.'};
-    const authored={
-      'aether-01':['Harmonic Archive Cipher','The treaty vault has hidden its warning inside three ordered resonance seals. Recover them in the sequence shown by their markings.'],
-      'aether-02':['Crownwatch Courier Signal','Reignite both Crownwatch beacons to reveal the courier route, then recover the sealed dispatch before the oathbound patrol closes in.'],
-      'aether-03':['Seven-Emblem Tribunal','The buried tribunal judges every intruder. Read the seven-emblem chamber, survive the Chancellor’s changing attack rhythm, and break the false verdict.'],
-      'verdant-01':['Whisperleaf Trail','The forest repeats false paths. Follow the whisperleaf traces in their natural order and avoid the rootbound sentries guarding the living wound.'],
-      'verdant-02':['Watchtower Memory Lens','The watchtower projects a false battle. Restore both signal relays to stabilize its lens, then gather the scattered memory echoes.'],
-      'verdant-03':['Heartwood Rune Trial','Three heartwood runes protect the wounded tree. The Thornwake Guardian changes its rhythm when its vitality is halved.'],
-      'pyra-01':['Emberglass Vent Survey','Ashfall conceals unstable vents along the trade road. Trace the vent sequence, then withstand the cinderbound overseer’s heavy blows.'],
-      'pyra-02':['Master Forge Pattern','The silent forge responds to two signal relays. Restore the pattern route before the furnace cools beyond recovery.'],
-      'pyra-03':['Living-Fire Covenant','The Heartforge wards feed a sentient flame. Break the ordered seals and prepare for the Covenant’s faster second phase.'],
-      'tide-01':['Tideward Calibration','The harbour wardstones answer in a tide sequence. Recover the fragments and keep clear of the undertow currents.'],
-      'tide-02':['Reliquary Tide Script','The drowned tablets are scattered through the reliquary. Activate the paired sea-gates, then recover the erased chart-name.'],
-      'tide-03':['Leviathan False Beacon','The trench song is carried by a false beacon. Disable the paired signal relays before facing the Choir of the Deep.'],
-      'sky-01':['Thunderstep Conductor Chain','The storm beacons must be restored in sequence. Follow the focusing trail and avoid the crosswinds along the exposed ridge.'],
-      'sky-02':['Aurelion Raider Signal','Two lift-platform relays reveal the raider route. Reclaim their signal flags before the stormwing captain can regroup.'],
-      'sky-03':['Tempest Bastion Trial','Ground the conductors and read the Thunder Regent’s dive warnings. Its attack cadence accelerates when the storm core weakens.'],
-      'umbra-01':['Lanternless Observatory Trail','The lanterns have lost their flame. Follow the shadow marks in order and do not mistake the rift echoes for safe ground.'],
-      'umbra-02':['Hollow Observatory Mirrors','The observatory mirrors must answer together. Restore both relays to expose the hidden name in the shadow tablets.'],
-      'umbra-03':['Mirror Archivist Duel','The Mirror Archivist copies familiar attacks, then changes tempo at half vitality. Watch the warning ring rather than the reflection.'],
-      'frost-01':['Glacier Watchfire Sequence','The watchfires mark a safe route across the ice. Recover the three frozen traces in order and brace against sliding ground.'],
-      'frost-02':['Glacial Seal Relay','The glacial seals are linked to two watch beacons. Restore both signals before collecting the frozen fragments.'],
-      'frost-03':['Frostbound Guardian Trial','The guardian’s heavy strikes are slow but punishing. Evade the first warning ring and prepare for its faster enrage phase.']
-    }[state.missionId];
-    return authored?{...archetype,name:authored[0],hint:authored[1]}:archetype;
-  }
+  function missionMechanic(){const script=MISSION_SCRIPTS[state.missionId];return script?{id:script.kind,name:script.name,hint:script.prompt}:{id:'field-trial',name:'Field Trial',hint:'Complete the mission-specific field script.'};}
   // Twenty-one authored field scripts. Each assignment has its own puzzle grammar,
   // ordered beats, interaction rules and named guardian attack vocabulary.
   const MISSION_SCRIPTS={
@@ -285,6 +254,7 @@
     const layout=missionLayout();
     state.player={x:state.width*.5,y:state.height*.82,r:15,hp:100+Number(baseEffects.maxHealth||0),maxHp:100+Number(baseEffects.maxHealth||0),speed:185,faceX:0,faceY:-1,attack:0,invuln:0};
     state.nextSigilIndex=0;
+    state.trial=createMissionTrial();
     const mechanic=missionMechanic(),realmIndex=Math.max(0,worlds.findIndex(r=>r.id===state.realm));
     const sequence=[realmIndex%3,(realmIndex+1)%3,(realmIndex+2)%3];
     state.sigils=layout.sigils.map(([x,y],i)=>({x:state.width*x,y:state.height*y,found:false,order:sequence.indexOf(i)+1}));
@@ -507,7 +477,7 @@
   }
   function draw(){
     ctx.save();ctx.translate(-state.cameraX,-state.cameraY);
-    drawWorld();drawHazards();drawBeacons();drawSigils();
+    drawWorld();drawHazards();drawBeacons();drawMissionTrial();drawSigils();
     const s=state.scout;drawCharacter(s.x,s.y,'#496e78','#d6bd86',0,1);
     ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText(missionContactName(),s.x,s.y-24);
     if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
@@ -632,6 +602,7 @@
           : 'The mission is underway. '+mechanic.hint;
       $('gc2d-dialogue').hidden=false;state.scout.spoken=true;return;
     }
+    if(state.missionStep===1&&interactTrial())return;
     if(distance(p,state.chest)<reach&&!state.chest.opened){
       if(state.missionStep<3){state.message='The supply cache is secured for now. Complete the current mission objective first.';updateHud();return;}
       state.chest.opened=true;state.player.hp=Math.min(state.player.maxHp,state.player.hp+Number(state.fieldRules?.cacheHeal||25));state.missionStep=4;queueServerObjective('cache');state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
@@ -639,6 +610,7 @@
     const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<Math.max(24,Number(state.fieldRules?.traceReach||32)));
     if(sigil){
       if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
+      if(!state.trial?.solved){state.message='Complete the mission-specific field script before collecting the realm traces.';updateHud();return;}
       if(missionMechanic().id==='beacon-relay'&&!state.beacons.every(item=>item.active)){state.message='Restore both signal beacons before collecting the realm traces.';updateHud();return;}
       if(missionMechanic().id==='resonance-sequence'&&sigil.order!==state.nextSigilIndex+1){state.message='The resonance is out of sequence. Follow the numbered seal order.';updateHud();return;}
       sigil.found=true;state.nextSigilIndex++;queueServerObjective('collect');
@@ -668,6 +640,7 @@
     const minY=coopMovement?state.height*.04:55,maxY=coopMovement?state.height*.99:state.height-22;
     p.x=clamp(p.x+dx*moveSpeedX*(running?1.45:1)*dt,minX,maxX);
     p.y=clamp(p.y+dy*moveSpeedY*(running?1.45:1)*dt,minY,maxY);
+    updateMissionTrial(dt);
     const activeHazard=state.hazards.find(h=>distance(p,h)<h.r);
     if(activeHazard&&state.hazardCooldown<=0){
       state.hazardCooldown=Number(state.fieldRules?.hazardCooldown)||1.1;
