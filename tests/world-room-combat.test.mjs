@@ -67,7 +67,7 @@ test('guardian telegraphs resolve against server health and guard reduces damage
   const {room,sockets,values,alarms}=fixture();
   sockets[0].player.guardUntil=now+5000;
   const world=values.get('shared-world');
-  world.boss.telegraph={id:'test-strike',x:.5,y:.5,radius:.2,damage:20,impactAt:now-10,move:'radial-pulse'};
+  world.boss.telegraph={id:'test-strike',x:.5,y:.5,radius:.2,bossX:.5,bossY:.5,damage:20,impactAt:now-10,move:'radial-pulse'};
   await values.set('shared-world',world);
   await room.alarm();
   assert.equal(sockets[0].player.hp,91);
