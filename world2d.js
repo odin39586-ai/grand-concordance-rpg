@@ -422,7 +422,7 @@
       ctx.save();ctx.translate(s.x,s.y);ctx.scale(pulse,pulse);ctx.shadowBlur=22;ctx.shadowColor=palette().accent;ctx.fillStyle=palette().accent;
       ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(10,0);ctx.lineTo(0,13);ctx.lineTo(-10,0);ctx.closePath();ctx.fill();
       ctx.fillStyle='#fff4cf';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
-      if(missionMechanic().id==='resonance-sequence'){ctx.shadowBlur=0;ctx.fillStyle='#17212a';ctx.font='bold 10px Inter';ctx.textAlign='center';ctx.fillText(String(s.order),0,4);}
+      if(s.order){ctx.shadowBlur=0;ctx.fillStyle='#17212a';ctx.font='bold 10px Inter';ctx.textAlign='center';ctx.fillText(String(s.order),0,4);}
       ctx.restore();
     }
   }
@@ -628,6 +628,7 @@
     if(sigil){
       if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
       if(!state.trial?.solved||((window.gcV2GetWorldRoomSocket?.()?.readyState===1)&&!state.coopMission?.trialSolved)){state.message='Complete the mission-specific field script before collecting the realm traces.';updateHud();return;}
+      if(sigil.order!==state.nextSigilIndex+1){state.message='Recover the realm sigils in the order shown by the field chart.';updateHud();return;}
       if(state.missionId.endsWith('-02')&&!state.beacons.every(item=>item.active)){state.message='Restore both signal beacons before collecting the realm traces.';updateHud();return;}
       if(missionMechanic().id==='resonance-sequence'&&sigil.order!==state.nextSigilIndex+1){state.message='The resonance is out of sequence. Follow the numbered seal order.';updateHud();return;}
       sigil.found=true;state.nextSigilIndex++;queueServerObjective('collect');
