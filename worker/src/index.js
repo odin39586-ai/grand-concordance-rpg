@@ -688,7 +688,7 @@ export default {
     const used=await env.DB.prepare("UPDATE v2_inventory_items SET quantity=quantity-1,updated_at=? WHERE user_id=? AND item_id=? AND quantity>0").bind(now,user.id,itemId).run();
     if(!used?.meta?.changes)return json({error:"You do not have this consumable in your account inventory."},409,headers);
     const stack=await env.DB.prepare("SELECT quantity FROM v2_inventory_items WHERE user_id=? AND item_id=?").bind(user.id,itemId).first();
-    return json({ok:true,itemId,healing:recipe.healing,quantity:stack?.quantity||0},200,headers);
+    return json({ok:true,itemId,effect:recipe.effect||"heal",healing:recipe.healing||0,damageReduction:recipe.damageReduction||0,abilityDamage:recipe.abilityDamage||0,duration:recipe.duration||0,quantity:stack?.quantity||0},200,headers);
    }
    if (url.pathname === "/api/save" && request.method === "GET") {
     const user = await sessionUser(request,env);
