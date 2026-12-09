@@ -385,7 +385,7 @@ test('all 21 guardian encounters have distinct per-mission combat profiles', asy
     const id = realm + '-0' + mission;
     const match = block.match(new RegExp("'" + id + "':\\{([^}]+)\\}"));
     assert.ok(match, 'Missing guardian profile for ' + id);
-    for (const property of ['speed','damage','windup','cooldown','strikeRange']) assert.match(match[1], new RegExp(property + ':'));
+    for (const property of ['speed','damage','windup','cooldown','strikeRange','strikeDamage']) assert.match(match[1], new RegExp(property + ':'));
     signatures.add(match[1]);
   }
   assert.equal(signatures.size, 21, 'Every mission guardian should have a unique combat profile');
