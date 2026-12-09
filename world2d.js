@@ -557,8 +557,8 @@
       if(kind==='aerial'&&facing<.35)return;
       if(kind==='terrafort'&&d>skill.range*.78)return;
       const socket=window.gcV2GetWorldRoomSocket?.();
-      const sharedDamage=e.boss?Math.round(({terrafort:30,naval:23,aerial:21,vanguard:26}[kind]||20)*Number(missionGuardianRules().strikeDamage||1)):({terrafort:43,naval:32,aerial:30,vanguard:37}[kind]||32);
-      const hitDamage=socket?.readyState===1?sharedDamage:Math.round((skill.damage+(e.boss?0:5))*abilityPower);
+      const sharedDamage=e.boss?Math.round(({terrafort:38,naval:27,aerial:25,vanguard:32}[kind]||20)*Number(missionGuardianRules().strikeDamage||1)):({terrafort:43,naval:32,aerial:30,vanguard:37}[kind]||32);
+      const hitDamage=socket?.readyState===1?sharedDamage:Math.round((skill.damage+(e.boss?0:5))*abilityPower*(e.boss?Number(missionGuardianRules().strikeDamage||1):1));
       e.hp=Math.max(0,e.hp-hitDamage);e.flash=.15;
       if(socket?.readyState===1){try{socket.send(JSON.stringify(e.boss?{type:'boss_strike'}:{type:'enemy_strike',enemyId:e.id}));coopStrikeSent=true}catch{}}
       if(kind==='naval'){e.x+=dx/(d||1)*22;e.y+=dy/(d||1)*22;}
