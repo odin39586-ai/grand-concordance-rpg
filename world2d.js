@@ -735,6 +735,7 @@
   $('gc2d-dialogue-close').addEventListener('click',()=>{$('gc2d-dialogue').hidden=true;state.dialogue=false;});
   $('gc2d-restart').addEventListener('click',reset);
   $('gc2d-touch-attack').addEventListener('click',attack);
+  $('gc2d-touch-tonic')?.addEventListener('click',consumeFieldTonic);
   document.querySelectorAll('[data-move]').forEach(button=>{
     const direction=button.dataset.move;
     button.addEventListener('pointerdown',e=>{e.preventDefault();state.touch.add(direction);button.setPointerCapture(e.pointerId);});
