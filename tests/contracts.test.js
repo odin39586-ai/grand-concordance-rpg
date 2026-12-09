@@ -462,6 +462,7 @@ test('field tonic crafting and consumption use the authenticated server inventor
   const schema = await read('worker/schema.sql');
   const progression = await read('version2.js');
   const field = await read('world2d.js');
+  const html = await read('index.html');
   assert.match(recipes, /'field-tonic':\{name:'Field Vitality Tonic'/);
   assert.match(worker, /CREATE TABLE IF NOT EXISTS v2_inventory_items/);
   assert.match(worker, /\/api\/v2\/world\/items\/craft/);
@@ -474,4 +475,6 @@ test('field tonic crafting and consumption use the authenticated server inventor
   assert.match(progression, /data-consumable-craft/);
   assert.match(field, /e\.code==='KeyH'&&!e\.repeat\)consumeFieldTonic\(\)/);
   assert.match(field, /Number\(result\.healing\)\|\|0/);
+  assert.match(html, /gc2d-touch-tonic/);
+  assert.match(field, /gc2d-touch-tonic.*consumeFieldTonic/);
 });
