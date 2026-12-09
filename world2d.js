@@ -587,6 +587,33 @@
     if(!list.some(m=>m.id===state.missionId))state.missionId=list[0]?.id||'';
     select.value=state.missionId;
   }
+  function restoreSharedMissionState(mission,world){
+    if(!mission||mission.id!==state.missionId||mission.completed)return;
+    const stage=clamp(Number(mission.stage)||0,0,5);
+    const collected=clamp(Number(mission.collectCount)||0,0,3);
+    // The Durable Object is the recovery source after a browser reload. Rebuild
+    // the local journal and interactable flags from its ordered mission state.
+    state.missionStep=stage;
+    state.nextSigilIndex=collected;
+    state.sigils.forEach(sigil=>{sigil.found=sigil.order<=collected});
+    state.scout.spoken=stage>=1;
+    state.chest.opened=stage>=4;
+    if(Array.isArray(mission.relays))state.beacons.forEach((beacon,index)=>{beacon.active=!!mission.relays[index]});
+    if(Array.isArray(world?.enemies)){
+      for(const sharedEnemy of world.enemies){
+        const localEnemy=state.enemies.find(enemy=>enemy.id===sharedEnemy.id);
+        if(localEnemy){localEnemy.hp=Number(sharedEnemy.hp)||0;localEnemy.defeated=!!sharedEnemy.defeated}
+      }
+    }
+    const sharedBoss=world?.boss,localBoss=state.enemies.find(enemy=>enemy.boss);
+    if(localBoss&&sharedBoss?.missionId===state.missionId){
+      localBoss.hp=Number(sharedBoss.hp)||0;
+      localBoss.enraged=!!sharedBoss.enraged;
+      if(sharedBoss.defeated)localBoss.hp=0;
+    }
+    state.message='Party mission restored from the shared field record.';
+    updateHud();
+  }
   window.addEventListener('gc-v2-room-update',event=>{
     const message=event.detail?.message;
     const world=message?.world;
@@ -601,6 +628,7 @@
     }
     if(mission?.id===activeMission().id){
       state.coopMission={...mission};
+      if(message?.type==='welcome'||message?.type==='shared_world_state'||message?.type==='shared_mission_state')restoreSharedMissionState(mission,world);
       updateHud();
     }
     if(world?.mission?.id===activeMission().id&&Array.isArray(world.mission.relays)){state.beacons.forEach((beacon,index)=>{beacon.active=!!world.mission.relays[index]})}
