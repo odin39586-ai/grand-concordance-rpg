@@ -101,6 +101,18 @@
     }[state.missionId];
     return authored?{...archetype,name:authored[0],hint:authored[1]}:archetype;
   }
+  // Mission-specific field pressure profiles make each assignment play differently
+  // even when it shares a core interaction archetype with another mission.
+  const MISSION_FIELD_RULES={
+    'aether-01':{patrols:2,vitality:1.08,cacheHeal:18,traceReach:30},'aether-02':{patrols:3,vitality:.94,cacheHeal:22,traceReach:34},'aether-03':{patrols:1,vitality:1.12,cacheHeal:20,traceReach:32},
+    'verdant-01':{patrols:3,vitality:.92,cacheHeal:24,traceReach:36},'verdant-02':{patrols:2,vitality:1.16,cacheHeal:19,traceReach:28},'verdant-03':{patrols:1,vitality:1.2,cacheHeal:25,traceReach:34},
+    'pyra-01':{patrols:3,vitality:1.14,cacheHeal:18,traceReach:29},'pyra-02':{patrols:2,vitality:1.22,cacheHeal:23,traceReach:32},'pyra-03':{patrols:1,vitality:1.28,cacheHeal:20,traceReach:30},
+    'tide-01':{patrols:2,vitality:.98,cacheHeal:27,traceReach:38},'tide-02':{patrols:3,vitality:1.06,cacheHeal:21,traceReach:31},'tide-03':{patrols:1,vitality:1.18,cacheHeal:24,traceReach:35},
+    'sky-01':{patrols:3,vitality:.9,cacheHeal:19,traceReach:28},'sky-02':{patrols:2,vitality:1.1,cacheHeal:26,traceReach:37},'sky-03':{patrols:1,vitality:1.24,cacheHeal:22,traceReach:33},
+    'umbra-01':{patrols:2,vitality:1.12,cacheHeal:17,traceReach:27},'umbra-02':{patrols:3,vitality:1.18,cacheHeal:20,traceReach:30},'umbra-03':{patrols:1,vitality:1.3,cacheHeal:18,traceReach:29},
+    'frost-01':{patrols:3,vitality:1.04,cacheHeal:28,traceReach:39},'frost-02':{patrols:2,vitality:1.2,cacheHeal:25,traceReach:34},'frost-03':{patrols:1,vitality:1.34,cacheHeal:23,traceReach:31}
+  };
+  function missionFieldRules(){return MISSION_FIELD_RULES[state.missionId]||{patrols:2,vitality:1,cacheHeal:25,traceReach:32};}
   function realmBossStats(){
     const profiles={
       aether:{hp:190,speed:62,enragedSpeed:82,damage:18,enragedDamage:23,windup:.85,enragedWindup:.55,cooldown:1.8,enragedCooldown:1.35},
@@ -159,6 +171,16 @@
     state.enemies=state.missionId.endsWith('-03')
       ? [{id:state.missionId+'-guardian',x:state.width*layout.boss[0],y:state.height*layout.boss[1],hp:bossStats.hp,maxHp:bossStats.hp,r:27,wind:0,cool:bossStats.cooldown,flash:0,boss:true,enraged:false}]
       : layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
+    state.fieldRules=missionFieldRules();
+    if(!state.missionId.endsWith('-03')){
+      state.enemies.forEach(enemy=>{enemy.hp=Math.round(enemy.hp*state.fieldRules.vitality);enemy.maxHp=enemy.hp;});
+      while(state.enemies.length<state.fieldRules.patrols){
+        const n=state.enemies.length,point=layout.enemies[n%layout.enemies.length];
+        const x=clamp(point[0]+(n%2?.08:-.08),.12,.88),y=clamp(point[1]+(n%2?-.07:.07),.12,.88);
+        const hp=Math.round((n%2?38:52)*state.fieldRules.vitality);
+        state.enemies.push({id:state.missionId+'-sentinel-'+(n+1),x:state.width*x,y:state.height*y,hp,maxHp:hp,r:15,wind:0,cool:1.8,flash:0});
+      }
+    }
     state.chest={x:state.width*layout.cache[0],y:state.height*layout.cache[1],opened:false};
     state.scout={x:state.width*layout.scout[0],y:state.height*layout.scout[1],spoken:false};
     state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
@@ -451,9 +473,9 @@
     }
     if(distance(p,state.chest)<reach&&!state.chest.opened){
       if(state.missionStep<3){state.message='The supply cache is secured for now. Complete the current mission objective first.';updateHud();return;}
-      state.chest.opened=true;state.player.hp=Math.min(state.player.maxHp,state.player.hp+25);state.missionStep=4;queueServerObjective('cache');state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
+      state.chest.opened=true;state.player.hp=Math.min(state.player.maxHp,state.player.hp+Number(state.fieldRules?.cacheHeal||25));state.missionStep=4;queueServerObjective('cache');state.message='Supply cache opened. Return to your field contact to report.';updateHud();return;
     }
-    const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<Math.max(32,reach-20));
+    const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<Math.max(24,Number(state.fieldRules?.traceReach||32)));
     if(sigil){
       if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
       if(missionMechanic().id==='beacon-relay'&&!state.beacons.every(item=>item.active)){state.message='Restore both signal beacons before collecting the realm traces.';updateHud();return;}
