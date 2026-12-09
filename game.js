@@ -917,6 +917,19 @@ function gcTrackNote(frequency,duration=1,volume=.08,kind='violin'){
  gcAmbientOscillators.push(osc,osc2,vibrato);
  osc.onended=()=>{gcAmbientOscillators=gcAmbientOscillators.filter(node=>node!==osc&&node!==osc2&&node!==vibrato)};
 }
+window.gcPlayFieldSfx=function(kind='attack'){
+ if(!state.presentation?.sound||!state.presentation?.effects||!gcAudioContext||!gcAmbientGain)return;
+ const cues={
+  attack:[[523.25,.14,.035,'harp'],[783.99,.22,.025,'violin']],
+  guard:[[220,.2,.04,'cello'],[329.63,.18,.025,'viola']],
+  dodge:[[659.25,.12,.03,'harp'],[987.77,.16,.022,'violin']],
+  hit:[[164.81,.24,.04,'cello'],[246.94,.16,.025,'viola']],
+  success:[[523.25,.2,.025,'harp'],[659.25,.24,.025,'viola'],[783.99,.36,.03,'violin']]
+ };
+ (cues[kind]||cues.attack).forEach(([frequency,duration,volume,instrument],index)=>{
+  setTimeout(()=>gcTrackNote(frequency,duration,volume,instrument),index*65);
+ });
+};
 function gcBuildMusicPhrase(track){
  const phrase=[],count=32,scale=track.scale;
  let previous=3+Math.floor(Math.random()*3);
