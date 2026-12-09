@@ -286,12 +286,14 @@
     state.enemies.push({id:state.missionId+'-guardian',name:missionScript().boss,x:state.width*(.5+bossShift),y:state.height*.56,hp:guardianHp,maxHp:guardianHp,r:27,wind:0,cool:bossStats.cooldown,flash:0,boss:true,enraged:false,moveIndex:0,attackMove:null,windX:0,windY:1});
     state.fieldRules=missionFieldRules();
     if(!state.missionId.endsWith('-03')){
-      state.enemies.forEach(enemy=>{enemy.hp=Math.round(enemy.hp*state.fieldRules.vitality);enemy.maxHp=enemy.hp;});
-      while(state.enemies.length<state.fieldRules.patrols){
-        const n=state.enemies.length,point=layout.enemies[n%layout.enemies.length];
+      const patrols=state.enemies.filter(enemy=>!enemy.boss);
+      patrols.forEach(enemy=>{enemy.hp=Math.round(enemy.hp*state.fieldRules.vitality);enemy.maxHp=enemy.hp;});
+      while(patrols.length<state.fieldRules.patrols){
+        const n=patrols.length,point=layout.enemies[n%layout.enemies.length];
         const x=clamp(point[0]+(n%2?.08:-.08),.12,.88),y=clamp(point[1]+(n%2?-.07:.07),.12,.88);
         const hp=Math.round((n%2?38:52)*state.fieldRules.vitality);
-        state.enemies.push({id:state.missionId+'-sentinel-'+(n+1),x:state.width*x,y:state.height*y,hp,maxHp:hp,r:15,wind:0,cool:1.8,flash:0});
+        const patrol={id:state.missionId+'-sentinel-'+(n+1),x:state.width*x,y:state.height*y,hp,maxHp:hp,r:15,wind:0,cool:1.8,flash:0};
+        state.enemies.push(patrol);patrols.push(patrol);
       }
     }
     state.chest={x:state.width*layout.cache[0],y:state.height*layout.cache[1],opened:false};
