@@ -229,10 +229,15 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.map(raw=>{try{return JSON.parse(raw).type}catch{return ''}}))).toEqual(expect.arrayContaining(['guard','dodge','revive']));
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('.gc2d-mobile-controls')).toBeVisible();
+  const touchSize=await page.locator('#gc2d-touch-guard').boundingBox();
+  expect(touchSize.width).toBeGreaterThanOrEqual(44);
+  expect(touchSize.height).toBeGreaterThanOrEqual(44);
   const fieldBox=await page.locator('#gc2d-canvas').boundingBox();
   expect(fieldBox.width).toBeLessThanOrEqual(390);
   await page.emulateMedia({reducedMotion:'reduce'});
   expect(await page.locator('body').evaluate(el=>getComputedStyle(el).scrollBehavior)).not.toBe('smooth');
+  await page.locator('.gc-skip-link').focus();
+  await expect(page.locator('.gc-skip-link')).toBeFocused();
   await page.setViewportSize({width:1280,height:720});
   expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.some(raw => { try { const m=JSON.parse(raw); return m.type==='mission_start' && m.missionId==='verdant-01'; } catch { return false; } }))).toBe(true);
   await page.keyboard.press('Space');
