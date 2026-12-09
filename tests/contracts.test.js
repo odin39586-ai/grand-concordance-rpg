@@ -374,3 +374,22 @@ test('co-op commander positions persist across disconnects and restore on room r
   assert.match(room, /world\.playerPositions\[player\.playerId\]/);
   assert.match(room, /await this\.persistPlayerPosition\(player\)/);
 });
+
+
+test('all 21 guardian encounters have distinct per-mission combat profiles', async () => {
+  const field = await read('world2d.js');
+  const block = field.slice(field.indexOf('const MISSION_GUARDIAN_RULES'), field.indexOf('function missionGuardianRules'));
+  const realms = ['aether','verdant','pyra','tide','sky','umbra','frost'];
+  const signatures = new Set();
+  for (const realm of realms) for (let mission = 1; mission <= 3; mission++) {
+    const id = realm + '-0' + mission;
+    const match = block.match(new RegExp("'" + id + "':\\{([^}]+)\\}"));
+    assert.ok(match, 'Missing guardian profile for ' + id);
+    for (const property of ['speed','damage','windup','cooldown','strikeRange']) assert.match(match[1], new RegExp(property + ':'));
+    signatures.add(match[1]);
+  }
+  assert.equal(signatures.size, 21, 'Every mission guardian should have a unique combat profile');
+  assert.match(field, /function missionGuardianRules\(\)/);
+  assert.match(field, /strikeRange:mission\.strikeRange/);
+  assert.match(field, /e\.boss\?realmBossStats\(\)\.strikeRange:55/);
+});
