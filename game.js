@@ -924,6 +924,10 @@ window.gcPlayFieldSfx=function(kind='attack'){
   guard:[[220,.2,.04,'cello'],[329.63,.18,.025,'viola']],
   dodge:[[659.25,.12,.03,'harp'],[987.77,.16,.022,'violin']],
   hit:[[164.81,.24,.04,'cello'],[246.94,.16,.025,'viola']],
+  telegraph:[[146.83,.34,.035,'cello'],[220,.28,.025,'viola'],[329.63,.2,.02,'violin']],
+  revive:[[392,.18,.025,'harp'],[523.25,.22,.03,'viola'],[783.99,.3,.025,'violin']],
+  sigil:[[659.25,.13,.025,'harp'],[987.77,.2,.02,'violin'],[1318.51,.26,.016,'harp']],
+  cache:[[196,.2,.03,'cello'],[392,.22,.025,'harp'],[587.33,.25,.02,'viola']],
   success:[[523.25,.2,.025,'harp'],[659.25,.24,.025,'viola'],[783.99,.36,.03,'violin']]
  };
  (cues[kind]||cues.attack).forEach(([frequency,duration,volume,instrument],index)=>{
