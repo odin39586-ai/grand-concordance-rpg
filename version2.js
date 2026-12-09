@@ -176,6 +176,7 @@
     corps:{practiceAttempts:0,practicePassed:false,latestPractice:null,officialAttempts:0,officialPassed:false,lockedOut:false},
     academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},
+    collection:[],
     progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
     events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null,seasonMissionIds:[],seasonRewardKeys:[],legacyMigrationVersion:0},
     loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
@@ -202,7 +203,8 @@
           seasonRewardKeys:Array.isArray(main.version2?.events?.seasonRewardKeys)?main.version2.events.seasonRewardKeys:[],
           legacyMigrationVersion:Math.max(0,Number(main.version2?.events?.legacyMigrationVersion)||0)
         },
-        legacyItems:Array.isArray(main.version2?.legacyItems)?main.version2.legacyItems:(Array.isArray(main.inventory)?main.inventory:[])
+        legacyItems:Array.isArray(main.version2?.legacyItems)?main.version2.legacyItems:(Array.isArray(main.inventory)?main.inventory:[]),
+        collection:Array.isArray(main.version2?.collection)?main.version2.collection:[]
       };
     }catch{return defaultV2()}
   }
@@ -339,8 +341,11 @@
     const serverCraft='<div class="gc-v2-panel gc-v2-server-crafting"><div class="eyebrow">SECURE ACCOUNT INVENTORY</div><h3>Server-owned crafting</h3><p class="muted">These three recipes are validated against your authenticated account ledger. Owned items are recorded by the Worker, not just in this browser.</p><p class="gc-v2-note">Server materials · Wood '+ledger.wood+' · Stone '+ledger.stone+' · Essence '+ledger.essence+'</p><div class="gc-v2-grid">'+SERVER_RECIPES.map(recipe=>'<article class="gc-v2-panel"><strong>'+esc(recipe.name)+'</strong><p class="muted">'+esc(recipe.slot)+' · Power '+recipe.power+'</p><small>Cost: '+recipe.wood+' wood · '+recipe.stone+' stone · '+recipe.essence+' essence</small><button class="button" data-server-craft="'+recipe.id+'" '+(recipe.wood>ledger.wood||recipe.stone>ledger.stone||recipe.essence>ledger.essence?'disabled':'')+'>Craft on server</button></article>').join('')+'</div><p class="gc-v2-note">Server-owned items: '+(owned.length?owned.map(item=>esc(SERVER_RECIPES.find(x=>x.id===item.recipe_id)?.name||item.recipe_id)).join(' · '):'No server-crafted equipment yet')+'</p></div>';
     const inventory=serverWorldState?.items||[];
     const consumables='<div class="gc-v2-panel"><div class="eyebrow">FIELD SUPPLIES · ACCOUNT INVENTORY</div><h3>Consumables</h3><p class="muted">Crafting and use are recorded by your secure account inventory. During a field mission press H for a tonic, J for a ward draught, or K for an arcane surge.</p>'+SERVER_CONSUMABLES.map(item=>{const stack=inventory.find(x=>x.item_id===item.id)?.quantity||0;return '<article class="gc-v2-panel"><strong>'+esc(item.name)+'</strong><p class="muted">'+esc(item.description)+' · Owned: '+stack+'</p><small>Cost: '+item.wood+' wood · '+item.stone+' stone · '+item.essence+' essence · Field key: '+item.control+'</small><button class="button" data-consumable-craft="'+item.id+'" '+(item.wood>ledger.wood||item.stone>ledger.stone||item.essence>ledger.essence?'disabled':'')+'>Craft item</button></article>'}).join('')+'</div>';
-    const legacyArchive=(data.legacyItems||[]).filter(item=>!['Weapon','Armor','Tool'].includes(item?.type));
-    const legacyArchiveMarkup=legacyArchive.length?'<div class="gc-v2-panel"><h3>Preserved legacy inventory</h3><p class="muted">Earlier consumables and collectibles are safely retained. They will become usable when the corresponding Version 2 item systems are implemented.</p><ul>'+legacyArchive.map(item=>'<li>'+esc(item.name||'Legacy item')+' · '+esc(item.type||'Item')+'</li>').join('')+'</ul></div>':'';
+    const legacyArchive=(data.legacyItems||[]).map((item,index)=>({item,index})).filter(entry=>!['Weapon','Armor','Tool'].includes(entry.item?.type));
+    const legacyArchiveMarkup=legacyArchive.length?'<div class="gc-v2-panel gc-v2-legacy-inventory"><div class="eyebrow">MIGRATED LEGACY STORES</div><h3>Recovered supplies and keepsakes</h3><p class="muted">Consumables can now be used from this screen; quest objects, relics and collectibles can be registered in your Concordance Codex. Original records are retained until an action succeeds.</p>'+legacyArchive.map(({item,index})=>{
+      const type=String(item?.type||'Item'),consumable=type.toLowerCase()==='consumable',key=[item?.name,type].join('|'),registered=(data.collection||[]).some(entry=>entry.key===key);
+      return '<article class="gc-v2-legacy-item"><div><strong>'+esc(item?.name||'Legacy item')+'</strong><small>'+esc(type)+' · '+esc(item?.rarity||'Unrated')+(Number(item?.quantity)>1?' · ×'+Number(item.quantity):'')+'</small><p class="muted">'+esc(item?.desc||item?.description||'Preserved from your earlier inventory.')+'</p></div>'+(consumable?'<button class="button" type="button" data-legacy-use="'+index+'">Use supply</button>':'<button class="button" type="button" data-legacy-register="'+index+'" '+(registered?'disabled':'')+'>'+(registered?'In Codex':'Register in Codex')+'</button>')+'</article>';
+    }).join('')+'<p class="gc-v2-note">Codex records: '+(data.collection||[]).length+'</p></div>':'';
     return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div>'+serverCraft+consumables+legacyArchiveMarkup+'<div class="gc-v2-panel"><h3>Legacy equipment catalogue preview</h3><p class="muted">The generated catalogue remains a local preview. Only items shown in the secure account inventory above are currently recorded as server-owned equipment.</p></div>';
   }
   function ensureStarterGear(){
@@ -518,6 +523,23 @@
       Object.entries(cost).forEach(([key,value])=>data.progression.materials[key]-=value);
       data.equipment.upgrades={...(data.equipment.upgrades||{}),[id]:level+1};
       data.progression.power=calculatePower();persist();
+    }));
+    root.querySelectorAll('[data-legacy-use]').forEach(button=>button.addEventListener('click',()=>{
+      const item=data.legacyItems[Number(button.dataset.legacyUse)];
+      if(!item||String(item.type||'').toLowerCase()!=='consumable')return;
+      const result=window.gcV2ConsumeLegacyItem?.(item.name);
+      if(!result?.ok){alert(result?.reason||'This supply could not be used.');return;}
+      data.legacyItems=window.gcV2GetLegacyInventory?.()||data.legacyItems;
+      persist();
+    }));
+    root.querySelectorAll('[data-legacy-register]').forEach(button=>button.addEventListener('click',()=>{
+      const item=data.legacyItems[Number(button.dataset.legacyRegister)];
+      if(!item)return;
+      const type=String(item.type||'Item'),key=[item.name,type].join('|');
+      if((data.collection||[]).some(entry=>entry.key===key))return;
+      data.collection=data.collection||[];
+      data.collection.push({key,name:String(item.name||'Legacy item'),type,rarity:String(item.rarity||'Unrated'),description:String(item.desc||item.description||''),registeredAt:new Date().toISOString()});
+      persist();
     }));
     root.querySelectorAll('[data-consumable-craft]').forEach(button=>button.addEventListener('click',async()=>{
       button.disabled=true;
