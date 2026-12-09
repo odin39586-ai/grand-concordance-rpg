@@ -1,5 +1,5 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
-import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES } from './v2-world.js';
+import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES } from './v2-world.js';
 import { WorldRoom } from './world-room.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -67,6 +67,7 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_claims (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mission_id TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY(user_id,mission_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_owned_equipment (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, recipe_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_inventory_items (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, item_id TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0), updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,item_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_base_outposts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')), realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')), level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 5), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,tier))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_base_outposts_realm_idx ON v2_base_outposts(realm_id)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_attempts (id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,mission_id TEXT NOT NULL,stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 5),collect_count INTEGER NOT NULL DEFAULT 0 CHECK(collect_count BETWEEN 0 AND 3),started_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,completed_at INTEGER)").run();
@@ -434,14 +435,15 @@ export default {
    if (url.pathname === "/api/v2/world/state" && request.method === "GET") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
-    const [progress,resources,claims,equipment,bases] = await Promise.all([
+    const [progress,resources,claims,equipment,bases,items] = await Promise.all([
       env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
       env.DB.prepare("SELECT id,recipe_id,created_at FROM v2_owned_equipment WHERE user_id=? ORDER BY created_at").bind(user.id).all(),
-      env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all()
+      env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all(),
+      env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all()
     ]);
-    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:bases.results||[]},200,headers);
+    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:bases.results||[],items:items.results||[]},200,headers);
    }
    if (url.pathname === "/api/v2/world/room/ticket" && request.method === "POST") {
     const user=await sessionUser(request,env);
@@ -657,6 +659,36 @@ export default {
     ]);
     if (!result[0]?.meta?.changes) return json({error:"Not enough server-recorded materials for this recipe."},409,headers);
     return json({ok:true,item:{recipeId,name:recipe.name,slot:recipe.slot,power:recipe.power},cost:{wood:recipe.wood,stone:recipe.stone,essence:recipe.essence}},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/items/craft" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const itemId=String(body?.itemId||"");
+    const recipe=V2_CONSUMABLE_RECIPES[itemId];
+    if(!recipe)return json({error:"Unknown consumable recipe."},400,headers);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+    const result=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(recipe.wood,recipe.stone,recipe.essence,now,user.id,recipe.wood,recipe.stone,recipe.essence),
+      env.DB.prepare("INSERT INTO v2_inventory_items (user_id,item_id,quantity,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id,item_id) DO UPDATE SET quantity=quantity+1,updated_at=excluded.updated_at").bind(user.id,itemId,now)
+    ]);
+    if(!result[0]?.meta?.changes)return json({error:"Not enough server-recorded materials for this tonic."},409,headers);
+    const stack=await env.DB.prepare("SELECT item_id,quantity FROM v2_inventory_items WHERE user_id=? AND item_id=?").bind(user.id,itemId).first();
+    return json({ok:true,item:{id:itemId,name:recipe.name,quantity:stack?.quantity||1},cost:{wood:recipe.wood,stone:recipe.stone,essence:recipe.essence}},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/items/use" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const itemId=String(body?.itemId||"");
+    const recipe=V2_CONSUMABLE_RECIPES[itemId];
+    if(!recipe)return json({error:"Unknown consumable item."},400,headers);
+    const now=Date.now();
+    const used=await env.DB.prepare("UPDATE v2_inventory_items SET quantity=quantity-1,updated_at=? WHERE user_id=? AND item_id=? AND quantity>0").bind(now,user.id,itemId).run();
+    if(!used?.meta?.changes)return json({error:"You do not have this consumable in your account inventory."},409,headers);
+    const stack=await env.DB.prepare("SELECT quantity FROM v2_inventory_items WHERE user_id=? AND item_id=?").bind(user.id,itemId).first();
+    return json({ok:true,itemId,healing:recipe.healing,quantity:stack?.quantity||0},200,headers);
    }
    if (url.pathname === "/api/save" && request.method === "GET") {
     const user = await sessionUser(request,env);
