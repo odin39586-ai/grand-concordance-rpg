@@ -4,7 +4,7 @@
   'use strict';
   const canvas = document.getElementById('gc2d-canvas');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
   const worlds = window.GC_V2_WORLDS?.realms || [];
   const realmMap = new Map(worlds.map(realm => [realm.id, realm]));
@@ -391,7 +391,21 @@
     }
     ctx.restore();
   }
+  let cachedWorldBackground=null,cachedWorldBackgroundKey='';
   function drawWorld(){
+    const key=[state.realm,state.missionId,state.width,state.height].join('|');
+    if(!cachedWorldBackground||cachedWorldBackgroundKey!==key){
+      const targetContext=ctx,layer=document.createElement('canvas');
+      layer.width=state.width;layer.height=state.height;
+      const layerContext=layer.getContext('2d');
+      if(!layerContext){drawWorldLayer();return;}
+      try{ctx=layerContext;drawWorldLayer();}
+      finally{ctx=targetContext;}
+      cachedWorldBackground=layer;cachedWorldBackgroundKey=key;
+    }
+    ctx.drawImage(cachedWorldBackground,0,0);
+  }
+  function drawWorldLayer(){
     const p=palette(),w=state.width,h=state.height;
     ctx.fillStyle=p.ground;ctx.fillRect(0,0,w,h);
     for(let y=0;y<h;y+=42)for(let x=0;x<w;x+=42){
