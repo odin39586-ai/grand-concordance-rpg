@@ -36,7 +36,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false
+    cooldown:0, time:0, wardTimer:0, focusTimer:0, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -458,7 +458,7 @@
       aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
-    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0);state.cooldown=skill.cooldown;state.player.attack=.32;if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
+    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
     let coopStrikeSent=false;
     state.enemies.forEach(e=>{
       if(roomSocket?.readyState===1&&coopStrikeSent)return;
@@ -483,17 +483,28 @@
     state.message=skill.label+' unleashed.';
     updateHud();
   }
-  async function consumeFieldTonic(){
+  async function consumeFieldItem(itemId){
     if(state.dialogue||state.complete)return;
     if(!window.gcV2UseConsumable){state.message='Field supplies require an authenticated account inventory.';updateHud();return;}
     try{
-      const result=await window.gcV2UseConsumable('field-tonic');
-      const restored=Math.min(state.player.maxHp-state.player.hp,Number(result.healing)||0);
-      state.player.hp+=restored;
-      state.message=restored>0?'Field Vitality Tonic used. Restored '+restored+' vitality.':'Field Vitality Tonic used, but your vitality is already full.';
+      const result=await window.gcV2UseConsumable(itemId);
+      if(result.effect==='heal'){
+        const restored=Math.min(state.player.maxHp-state.player.hp,Number(result.healing)||0);
+        state.player.hp+=restored;
+        state.message=restored>0?'Field Vitality Tonic used. Restored '+restored+' vitality.':'Your vitality is already full.';
+      }else if(result.effect==='ward'){
+        state.wardTimer=Math.max(state.wardTimer,Number(result.duration)||12);
+        state.message='Warden’s Ward Draught active. Incoming damage reduced for '+Math.ceil(state.wardTimer)+' seconds.';
+      }else if(result.effect==='focus'){
+        state.focusTimer=Math.max(state.focusTimer,Number(result.duration)||10);
+        state.message='Sevenfold Arcane Surge active. Branch ability damage increased for '+Math.ceil(state.focusTimer)+' seconds.';
+      }
       updateHud();
-    }catch(error){state.message=error.message||'No field tonic is available.';updateHud();}
+    }catch(error){state.message=error.message||'That field supply is not available.';updateHud();}
   }
+  function consumeFieldTonic(){return consumeFieldItem('field-tonic');}
+  function consumeWardDraught(){return consumeFieldItem('ward-draught');}
+  function consumeArcaneSurge(){return consumeFieldItem('arcane-surge');}
   function interact(){
     if(state.dialogue)return;
     const p=state.player;
@@ -537,7 +548,7 @@
     state.message='Move closer to the scout, supply cache, or a glowing sigil.';updateHud();
   }
   function update(dt){
-    state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);state.hazardCooldown=Math.max(0,state.hazardCooldown-dt);
+    state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);state.hazardCooldown=Math.max(0,state.hazardCooldown-dt);state.wardTimer=Math.max(0,state.wardTimer-dt);state.focusTimer=Math.max(0,state.focusTimer-dt);
     const p=state.player,effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{};
     const regen=Number(effects.healthRegen||0)+Number(baseEffects.healthRegen||0);if(regen>0&&p.hp>0&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+regen*dt);p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
     let dx=0,dy=0;
@@ -574,7 +585,7 @@
     }
     for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
-      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<(e.boss?realmBossStats().strikeRange:55)&&p.invuln<=0){const bossStats=e.boss?realmBossStats():null,rawDamage=e.boss?(e.enraged?bossStats.enragedDamage:bossStats.damage):13*Number(state.fieldRules?.patrolDamage||1),damage=rawDamage*(1-Math.min(.45,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
+      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<(e.boss?realmBossStats().strikeRange:55)&&p.invuln<=0){const bossStats=e.boss?realmBossStats():null,rawDamage=e.boss?(e.enraged?bossStats.enragedDamage:bossStats.damage):13*Number(state.fieldRules?.patrolDamage||1),damage=rawDamage*(1-Math.min(.65,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)+(state.wardTimer>0?.35:0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
       else if(d>33){const bossStats=e.boss?realmBossStats():null,speed=e.boss?(e.enraged?bossStats.enragedSpeed:bossStats.speed):52*Number(state.fieldRules?.patrolSpeed||1);e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
       else if(e.cool<=0){const bossStats=e.boss?realmBossStats():null;e.wind=e.boss?(e.enraged?bossStats.enragedWindup:bossStats.windup):0.65*Number(state.fieldRules?.patrolWindup||1);e.cool=e.boss?(e.enraged?bossStats.enragedCooldown:bossStats.cooldown):2.1*Number(state.fieldRules?.patrolCooldown||1);state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
     }
@@ -726,6 +737,8 @@
     if(e.code==='Space'&&!e.repeat)attack();
     if(e.code==='KeyE'&&!e.repeat)interact();
     if(e.code==='KeyH'&&!e.repeat)consumeFieldTonic();
+    if(e.code==='KeyJ'&&!e.repeat)consumeWardDraught();
+    if(e.code==='KeyK'&&!e.repeat)consumeArcaneSurge();
   });
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   window.addEventListener('blur',()=>state.keys.clear());
@@ -736,6 +749,8 @@
   $('gc2d-restart').addEventListener('click',reset);
   $('gc2d-touch-attack').addEventListener('click',attack);
   $('gc2d-touch-tonic')?.addEventListener('click',consumeFieldTonic);
+  $('gc2d-touch-ward')?.addEventListener('click',consumeWardDraught);
+  $('gc2d-touch-focus')?.addEventListener('click',consumeArcaneSurge);
   document.querySelectorAll('[data-move]').forEach(button=>{
     const direction=button.dataset.move;
     button.addEventListener('pointerdown',e=>{e.preventDefault();state.touch.add(direction);button.setPointerCapture(e.pointerId);});
@@ -745,5 +760,5 @@
   resize();setRealm('verdant');requestAnimationFrame(frame);
   window.gcV2Refresh2DPlayer=()=>updateHud();
   window.gcV2Restart2DFieldMission=()=>{reset();state.message='Co-op joined. The field assignment has been restarted so the party can share one objective sequence.';updateHud()};
-    window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind(),baseEffects:window.gcV2GetBaseBonuses?.()||{},worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind)});
+    window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,branch:branchKind(),baseEffects:window.gcV2GetBaseBonuses?.()||{},worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind),activeConsumables:{wardSeconds:Math.ceil(state.wardTimer),focusSeconds:Math.ceil(state.focusTimer)}});
 })();
