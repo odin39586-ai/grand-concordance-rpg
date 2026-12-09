@@ -441,3 +441,16 @@ test('each of the 21 missions configures its sentinel pursuit and attack cadence
   assert.match(field, /state\.fieldRules\?\.patrolWindup/);
   assert.match(field, /state\.fieldRules\?\.patrolCooldown/);
 });
+
+
+test('all seven realms render their own sentinel and guardian visual palette', async () => {
+  const field = await read('world2d.js');
+  const block = field.slice(field.indexOf('const ENEMY_PALETTES'), field.indexOf('function drawEnemy'));
+  for (const realm of ['aether','verdant','pyra','tide','sky','umbra','frost']) {
+    const match = block.match(new RegExp(realm + ':\\{([^}]+)\\}'));
+    assert.ok(match, 'Missing enemy palette for ' + realm);
+    for (const key of ['armor','alternate','accent','boss']) assert.match(match[1], new RegExp(key + ':'));
+  }
+  assert.match(field, /ENEMY_PALETTES\[state\.realm\]/);
+  assert.match(field, /style\.alternate/);
+});
