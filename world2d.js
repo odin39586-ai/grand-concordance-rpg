@@ -92,7 +92,7 @@
     'umbra-02':{name:'Hollow Observatory Mirror Alignment',kind:'mirror',prompt:'Rotate the mirrors until each beam points toward the starless chart. Each mirror turns one quarter per interaction.',nodes:['Lower Mirror','Zenith Mirror','Dusk Mirror'],targets:[1,3,0],boss:'The Observatory Sentinel',moves:[['prism-ray','A reflected ray sweeps across the floor',.65,1.25,96,1.05],['mirror-split','Two reflected images strike in sequence',.8,1.4,80,1.1],['starless-burst','A starless burst erupts from the chart',1.05,1.7,112,1.3]]},
     'umbra-03':{name:'Mirror Archivist Counter-Seal',kind:'counter',prompt:'The Archivist repeats your last movement. Counter each reflection by interacting during the brief violet flash.',nodes:['First Reflection','Second Reflection','True Reflection'],order:[2,0,1],rate:2.2,window:.32,boss:'The Mirror Archivist',moves:[['mirror-copy','A copied strike mirrors your last direction',.58,1.15,84,1],['prism-ray','A reflected ray sweeps the chamber',.78,1.4,104,1.15],['memory-shatter','The archive shatters into a radial burst',1.05,1.7,118,1.3]]},
     'frost-01':{name:'Glacier Watchfire Relay',kind:'watchfire',prompt:'Relight the watchfires in the order of the old patrol route: valley, ridge, gate. Each flame must remain lit.',nodes:['Valley Watchfire','Ridge Watchfire','Gate Watchfire'],order:[1,0,2],boss:'The Frostbound Trailbreaker',moves:[['ice-charge','The colossus charges through the snow',.9,1.4,94,1.15],['shard-fan','A fan of ice shards sweeps outward',.75,1.3,106,1.1],['whiteout-pulse','A whiteout shockwave fills the field',1.1,1.7,120,1.3]]},
-    'frost-02':{name:'Shiverdeep Crystal Lattice',kind:'lattice',prompt:'Tune the three crystals to the same resonance. Each crystal has a different starting phase and rotates one step at a time.',nodes:['Deep Crystal','Glacier Crystal','Vault Crystal'],targets:[2,1,3],boss:'The Glacial Lattice Keeper',moves:[['ice-quake','A ground quake fractures the cavern floor',.9,1.45,82,1.1],['shard-fan','A fan of ice shards cuts across the chamber',.7,1.25,112,1.15],['crystal-storm','A storm of crystal fragments bursts outward',1.15,1.8,124,1.35]]},
+    'frost-02':{name:'Shiverdeep Crystal Lattice',kind:'lattice',prompt:'Tune the three crystals to the same resonance. Each crystal has a different starting phase and rotates one step at a time.',nodes:['Deep Crystal','Glacier Crystal','Vault Crystal'],targets:[2,2,2],boss:'The Glacial Lattice Keeper',moves:[['ice-quake','A ground quake fractures the cavern floor',.9,1.45,82,1.1],['shard-fan','A fan of ice shards cuts across the chamber',.7,1.25,112,1.15],['crystal-storm','A storm of crystal fragments bursts outward',1.15,1.8,124,1.35]]},
     'frost-03':{name:'Titanwake Unity Trial',kind:'unity',prompt:'Stand at each of the three gate marks, then return to the central seal. The vault opens only when every mark has felt your presence.',nodes:['Memory Gate','Courage Gate','Unity Gate','Central Seal'],order:[0,2,1,3],boss:'The Titanwake Warden',moves:[['titan-stomp','A titan stomp shakes the vault',1,1.5,96,1.2],['glacier-sweep','A glacier-wide sweep crosses the hall',.9,1.45,122,1.25],['last-gate-crush','The Warden crushes the central seal',1.2,1.9,138,1.45]]}
   };
   const missionScript=()=>MISSION_SCRIPTS[state.missionId]||MISSION_SCRIPTS['verdant-01'];
@@ -117,9 +117,13 @@
       if(!trialPulseOpen()){state.message='The pulse is unstable. Wait for the correct signal window.';}
       else if(index!==(script.order[trial.progress]??0)){trial.progress=0;state.message='The signal sequence broke. Begin again.';}
       else {trial.progress++;state.message='Perfect timing ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
-    }else if(['rotate','balance','mirror','lattice'].includes(kind)){
+    }else if(kind==='balance'){
       node.rotation=(node.rotation+1)%4;
-      const target=script.targets[index];
+      const next=trial.nodes[(index+1)%trial.nodes.length];next.rotation=(next.rotation+3)%4;
+      state.message='Coupled forge wheels shifted. Align all three balance marks.';
+      if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
+    }else if(['rotate','mirror','lattice'].includes(kind)){
+      node.rotation=(node.rotation+1)%4;
       state.message=node.label+' rotated to '+node.rotation+'/3.';
       if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
     }else if(kind==='pairs'){
@@ -137,7 +141,7 @@
       else state.message='The beacon is moving too quickly. Catch it during its pause.';
     }else if(kind==='shadow'){
       const active=script.order[trial.progress]??0;
-      if(index===active){trial.progress++;state.message='True shadow captured ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+      if(index===active&&node.lit){trial.progress++;state.message='True shadow captured ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
       else {trial.progress=0;state.message='False shadow. The sequence has reset.';}
     }
     updateHud();return true;
