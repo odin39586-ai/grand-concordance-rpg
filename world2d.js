@@ -380,15 +380,27 @@
     if(kind==='enemy'){ctx.fillStyle='#ffcfaa';ctx.fillRect(x-4,y-14,2,2);ctx.fillRect(x+3,y-14,2,2);}
     ctx.restore();
   }
+  const ENEMY_PALETTES={
+    aether:{armor:'#55506f',alternate:'#756a87',accent:'#f0d28a,boss:'#41375f'},
+    verdant:{armor:'#334f3e',alternate:'#536b45',accent:'#a9c878',boss:'#293f35'},
+    pyra:{armor:'#633b35',alternate:'#86513a',accent:'#ffad62',boss:'#542c2d'},
+    tide:{armor:'#31566b',alternate:'#467d82',accent:'#8be0d9',boss:'#25495e'},
+    sky:{armor:'#465b70',alternate:'#718b9b',accent:'#d2ecf4',boss:'#35495f'},
+    umbra:{armor:'#3e344f',alternate:'#625074',accent:'#c6a1ef',boss:'#2d253f'},
+    frost:{armor:'#526c77',alternate:'#829ca5',accent:'#d9f4fa',boss:'#405c6a'}
+  };
   function drawEnemy(e){
     if(e.hp<=0)return;
-    const p=palette();ctx.save();
-    if(e.wind>0){ctx.strokeStyle='#ffbd72';ctx.lineWidth=3;ctx.globalAlpha=.45+Math.sin(state.time*18)*.35;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,Math.PI*2);ctx.stroke();}
+    const p=palette(),style=ENEMY_PALETTES[state.realm]||ENEMY_PALETTES.verdant;ctx.save();
+    if(e.wind>0){ctx.strokeStyle=style.accent;ctx.lineWidth=3;ctx.globalAlpha=.45+Math.sin(state.time*18)*.35;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,Math.PI*2);ctx.stroke();}
     if(e.boss){
-      ctx.shadowBlur=e.enraged?24:12;ctx.shadowColor=e.enraged?'#ff744f':p.accent;
-      drawCharacter(e.x,e.y,e.enraged?'#672e37':'#463d50',e.enraged?'#ff8a54':'#c18a77',0,1,'enemy');
+      ctx.shadowBlur=e.enraged?24:12;ctx.shadowColor=e.enraged?'#ff744f':style.accent;
+      drawCharacter(e.x,e.y,e.enraged?'#672e37':style.boss,e.enraged?'#ff8a54':style.accent,0,1,'enemy');
       ctx.shadowBlur=0;ctx.fillStyle=p.accent;ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(activeRealm().boss||'Realm Guardian',e.x,e.y-e.r-24);
-    }else drawCharacter(e.x,e.y,'#463d50','#b66b72',0,1,'enemy');
+    }else{
+      const variant=Number(String(e.id||'').match(/sentinel-(\\d+)/)?.[1]||1);
+      drawCharacter(e.x,e.y,variant%2?style.armor:style.alternate,style.accent,0,1,'enemy');
+    }
     roundedRect(e.x-(e.boss?31:19),e.y-(e.boss?e.r+13:29),e.boss?62:38,5,3,'#1c1820');
     roundedRect(e.x-(e.boss?31:19),e.y-(e.boss?e.r+13:29),(e.boss?62:38)*e.hp/e.maxHp,5,3,e.enraged?'#ff744f':'#d56f73');
     ctx.restore();
