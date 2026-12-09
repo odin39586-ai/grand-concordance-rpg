@@ -409,7 +409,9 @@ test('solo and co-op guardian strikes use the same mission-specific damage balan
     assert.ok(profile, 'Missing solo guardian profile for ' + id);
     const scale = profile[1].match(/strikeDamage:([0-9.]+)/)?.[1];
     assert.ok(scale, 'Missing solo strike damage scale for ' + id);
-    assert.ok(serverBlock.includes('"' + id + '":' + scale), 'Solo/co-op damage differs for ' + id);
+    const serverScale = serverBlock.match(new RegExp('"' + id + '":([0-9.]+)'));
+    assert.ok(serverScale, 'Missing co-op strike damage scale for ' + id);
+    assert.equal(Number(serverScale[1]), Number(scale), 'Solo/co-op damage differs for ' + id);
     checked++;
   }
   assert.equal(checked, 21);
