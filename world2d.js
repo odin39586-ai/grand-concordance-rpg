@@ -109,9 +109,9 @@
     const index=trial.nodes.findIndex(node=>distance(p,node)<66);
     if(index<0)return false;
     const node=trial.nodes[index],kind=script.kind;trial.lastNodeIndex=index;
-    if(['sequence','trail','vent','decode','chain','watchfire','unity'].includes(kind)){
+    if(['sequence','trail','chain','watchfire','unity'].includes(kind)){
       const expected=script.order[trial.progress];
-      if(index!==expected){trial.progress=0;trial.selected=[];state.message='Wrong mark. The field script resets; study the clues and try again.';}
+      if(index!==expected){trial.progress=0;trial.selected=[];if(kind==='watchfire')trial.nodes.forEach(item=>item.done=false);state.message='Wrong mark. The field script resets; study the clues and try again.';}
       else {trial.selected.push(index);trial.progress++;if(kind==='watchfire')node.done=true;state.message=node.label+' attuned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
     }else if(['timing','vent','tide','dodge','counter'].includes(kind)){
       const phase=(Math.sin(state.time*(script.rate||2))+1)/2;
