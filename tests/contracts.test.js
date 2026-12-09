@@ -15,13 +15,15 @@ test('all seven realms and twenty-one authored field missions are present', asyn
   }
 });
 
-test('field missions expose distinct puzzle and relay mechanics', async () => {
+test('field missions expose 21 unique puzzle grammars and realm relay prerequisites', async () => {
   const field = await read('world2d.js');
-  assert.match(field, /resonance-sequence/);
-  assert.match(field, /beacon-relay/);
-  assert.match(field, /guardian-trial/);
-  assert.match(field, /state\.beacons\.every\(item=>item\.active\)/);
-  assert.match(field, /sigil\.order!==state\.nextSigilIndex\+1/);
+  assert.match(field, /const MISSION_SCRIPTS/);
+  assert.match(field, /kind:'sequence'/);
+  assert.match(field, /kind:'timing'/);
+  assert.match(field, /kind:'unity'/);
+  assert.match(field, /state\\.beacons\\.every\\(item=>item\\.active\\)/);
+  assert.match(field, /script\\.order\\[trial\\.progress\\]/);
+  assert.match(field, /Complete the mission-specific field script/);
 });
 
 test('all 21 missions have individually tuned encounter pressure and field recovery rules', async () => {
@@ -242,10 +244,11 @@ test('co-op reconnect preserves in-progress local mission state and does not ret
 
 test('all twenty-one missions have authored field challenge identities and tactical clues', async () => {
   const field = await read('world2d.js');
+  const block = field.slice(field.indexOf('const MISSION_SCRIPTS'),field.indexOf('const missionScript='));
   const realms = ['aether','verdant','pyra','tide','sky','umbra','frost'];
   for (const realm of realms) for (let mission = 1; mission <= 3; mission++) {
     const id = realm + '-0' + mission;
-    assert.match(field, new RegExp("'" + id + "':\\['[^']+','[^']+'\\]"));
+    assert.match(block, new RegExp("'" + id + "':\\\\{name:'[^']+',kind:'[^']+',prompt:'[^']+'"));
   }
 });
 
@@ -357,7 +360,8 @@ test('all 21 assignments tune environmental hazard damage, radius, and recovery 
   const realms = ['aether','verdant','pyra','tide','sky','umbra','frost'];
   for (const realm of realms) for (let mission = 1; mission <= 3; mission++) {
     const id = realm + '-0' + mission;
-    const rule = field.match(new RegExp("'" + id + "':\\{[^}]+\\}"));
+    const block = field.slice(field.indexOf('const MISSION_FIELD_RULES'),field.indexOf('function missionFieldRules'));
+    const rule = block.match(new RegExp("'" + id + "':\\{[^}]+\\}"));
     assert.ok(rule, 'Missing field rules for ' + id);
     for (const property of ['hazardDamage','hazardRadius','hazardCooldown']) assert.match(rule[0], new RegExp(property + ':'));
   }
