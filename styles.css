@@ -276,3 +276,15 @@ body.gc-v2-seasonal.gc-v2-season-winter{background:radial-gradient(ellipse at 72
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+.gc-v2-active-roster{display:grid;gap:.6rem;margin-top:1rem}
+.gc-v2-active-roster h4{margin:.25rem 0}
+.gc-v2-roster-card{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border:1px solid var(--border,#435064);border-radius:.7rem;background:#101b2a}
+.gc-v2-roster-card.active{border-color:#d8b66e;box-shadow:inset 0 0 0 1px #d8b66e44}
+.gc-v2-roster-card>div{display:grid;gap:.2rem;min-width:0}
+.gc-v2-roster-card small{color:var(--muted,#aab4c3)}
+.gc-v2-legacy-item{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 0;border-top:1px solid #ffffff18}
+.gc-v2-legacy-item>div{min-width:0}
+.gc-v2-legacy-item small{display:block;color:var(--muted,#aab4c3)}
+.gc-v2-legacy-item p{margin:.25rem 0}
+@media(max-width:540px){.gc-v2-legacy-item{align-items:flex-start;flex-direction:column}.gc-v2-roster-card{align-items:flex-start;flex-direction:column}}
