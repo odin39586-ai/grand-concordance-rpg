@@ -102,7 +102,7 @@
     return {kind:script.kind,progress:0,solved:false,elapsed:0,started:state.time,selected:[],nodes:script.nodes.map((label,i)=>({label,x:state.width*spots[i%spots.length][0],y:state.height*spots[i%spots.length][1],baseX:state.width*spots[i%spots.length][0],baseY:state.height*spots[i%spots.length][1],rotation:0,hold:0,active:false,lit:false,pair:script.pairs?.[i]??-1}))};
   }
   function trialPulseOpen(){const script=missionScript(),rate=script.rate||2,phase=(Math.sin(state.time*rate)+1)/2;return phase>(1-(script.window||.4))&&phase<.98;}
-  function solveTrial(){state.trial.solved=true;sendCoopMission('mission_objective','trial',{nodeIndex:Number(state.trial.lastNodeIndex)||0});state.message=missionScript().name+' complete. The field traces are now accessible.';updateHud();}
+  function solveTrial(){state.trial.solved=true;queueServerObjective('trial');state.message=missionScript().name+' complete. The field traces are now accessible.';updateHud();}
   function interactTrial(){
     const trial=state.trial,script=missionScript(),p=state.player;
     if(!trial||trial.solved||state.missionStep!==1)return false;
@@ -724,7 +724,7 @@
       const attemptId=await state.serverStartPromise;
       if(!attemptId)return null;
       const result=await window.gcV2AdvanceAuthoredMission(attemptId,event);
-      sendCoopMission('mission_objective',event);
+      sendCoopMission('mission_objective',event,event==='trial'?{nodeIndex:Number(state.trial?.lastNodeIndex)||0}:{});
       return result;
     }).catch(error=>{state.serverSyncError=error.message||'Objective sync failed';updateHud();return null});
     return state.serverQueue;
