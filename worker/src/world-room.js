@@ -1,3 +1,4 @@
+import { MISSION_COMBAT } from './mission-combat.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -391,10 +392,21 @@ export class WorldRoom {
         entry.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));
         this.broadcast({type:"player_combat_state",...combatState});
       }
-      boss.telegraph=null;boss.nextAttackAt=now+profile.cooldown;changed=true;
+      boss.telegraph=null;changed=true;
     } else if (!boss.telegraph && now>=Number(boss.nextAttackAt||0)) {
       const target=live.filter(entry=>!entry.player.downed).sort((a,b)=>Math.hypot(a.player.x-boss.x,a.player.y-boss.y)-Math.hypot(b.player.x-boss.x,b.player.y-boss.y))[0];
-      if(target){const moves=["radial-pulse","targeted-crush","sweeping-arc"];const move=moves[Number(boss.moveIndex||0)%moves.length];boss.moveIndex=(Number(boss.moveIndex||0)+1)%moves.length;const radius=move==="radial-pulse"?profile.radius*1.3:move==="sweeping-arc"?profile.radius:profile.radius*.82;boss.telegraph={id:mission.id+"-"+move,x:target.player.x,y:target.player.y,radius,damage:profile.damage+(boss.enraged?Math.round(profile.damage*.35):0),impactAt:now+profile.windup,move};this.broadcast({type:"boss_telegraph",bossId:boss.id,attack:move,x:target.player.x,y:target.player.y,radius,impactAt:boss.telegraph.impactAt,warning:"The guardian is preparing "+move.replace(/-/g," ")+". Move clear or brace."});changed=true;}
+      if(target){
+        const encounter=MISSION_COMBAT[mission.id]||{boss:"Realm Guardian",moves:[{id:"radial-pulse",name:"A guardian pulse expands",shape:"radial-pulse",windupMs:1000,cooldownMs:2600,damage:14,range:1}]};
+        const move=encounter.moves[Number(boss.moveIndex||0)%encounter.moves.length];boss.moveIndex=(Number(boss.moveIndex||0)+1)%encounter.moves.length;
+        const dx=target.player.x-boss.x,dy=target.player.y-boss.y,length=Math.hypot(dx,dy)||1;
+        const radius=profile.radius*Number(move.range||1)*(move.shape==="radial-pulse"?1.3:move.shape==="sweeping-arc"?1.8:.82);
+        const telegraphX=move.shape==="radial-pulse"?boss.x:target.player.x,telegraphY=move.shape==="radial-pulse"?boss.y:target.player.y;
+        const damage=Number(move.damage||profile.damage)+(boss.enraged?Math.round(Number(move.damage||profile.damage)*.35):0);
+        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,Number(move.windupMs)||profile.windup),move:move.shape,moveId:move.id};
+        boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Number(move.cooldownMs)||profile.cooldown);
+        this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:encounter.boss,attack:move.shape,attackId:move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:move.name+". Move clear or brace."});
+        changed=true;
+      }
     }
     // Patrols pressure the nearest commander, but only the room may apply their damage.
     for (const enemy of world.enemies) {
