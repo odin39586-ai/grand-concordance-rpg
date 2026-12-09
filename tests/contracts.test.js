@@ -173,7 +173,13 @@ test('seasonal campaign progress and cosmetic claims are verified and persisted 
   const field = await read('world2d.js');
   assert.match(worker, /api\/v2\/world\/season/);
   assert.match(worker, /SELECT DISTINCT mission_id FROM v2_mission_attempts/);
-  assert.match(worker, /seasonal:\" \+ seasonKey \+ \":banner-flourish\"/);
+  assert.match(worker, /milestoneRewards=\[/);
+  assert.match(worker, /threshold:1,id:\"supply-cache\"/);
+  assert.match(worker, /threshold:2,id:\"codex-sigil\"/);
+  assert.match(worker, /threshold:3,id:\"banner-flourish\"/);
+  assert.match(worker, /storageCapacity/);
+  assert.match(progression, /seasonRewards/);
+  assert.match(progression, /seasonal-codex-sigil/);
   assert.match(worker, /INSERT OR IGNORE INTO v2_mission_claims/);
   assert.match(progression, /v2Request\('\/api\/v2\/world\/season'/);
   assert.match(progression, /applyServerSeasonStatus/);
