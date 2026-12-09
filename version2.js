@@ -830,7 +830,12 @@
       if(restartingForRoom||!attemptId&&activeAttempt?.missionId!==fieldStatus.missionId)attemptId=await window.gcV2Start2DServerMission?.(true,false);
       else if(!attemptId&&activeAttempt?.missionId===fieldStatus.missionId&&activeAttempt.pending)attemptId=await window.gcV2Start2DServerMission?.(false,false);
       if(!attemptId)attemptId=await window.gcV2Start2DServerMission?.(true,false);
-      if(!attemptId)throw new Error('The account server could not open this co-op mission attempt. '+(window.gcV2Get2DServerAttempt?.().syncError||'Please retry before starting the shared field.'));
+      if(!attemptId&&window.gcV2StartAuthoredMission){
+        const created=await window.gcV2StartAuthoredMission(fieldStatus.missionId);
+        attemptId=created?.attempt?.id||'';
+        if(attemptId)window.gcV2Set2DServerAttempt?.(fieldStatus.missionId,attemptId);
+      }
+      if(!attemptId)throw new Error('The account server could not open this co-op mission attempt. '+(window.gcV2Get2DServerAttempt?.().syncError||'Check your sign-in and retry before starting the shared field.'));
       socket.send(JSON.stringify({type:'mission_start',missionId:String(fieldStatus.missionId)}));
     }
     return {roomId:activeWorldRoomId,playerCount:worldRoomPlayers.size+1};
