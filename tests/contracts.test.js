@@ -545,7 +545,7 @@ test('all 21 missions spawn their own named guardian with three authored telegra
 test('co-op parties must solve the mission-specific field trial before collecting realm traces', async () => {
   const field = await read('world2d.js');
   const room = await read('worker/src/world-room.js');
-  assert.match(field,/sendCoopMission\('mission_objective','trial',\{nodeIndex:/);
+  assert.match(field,/queueServerObjective\\('trial'\\)/);
   assert.match(field,/state\.coopMission\?\.trialSolved/);
   assert.match(field,/if\(mission\.trialSolved&&state\.trial\)state\.trial\.solved=true/);
   assert.match(room,/trialNodes:\[\[\.22,\.28\],\[\.76,\.3\],\[\.5,\.55\],\[\.24,\.7\]\]/);
@@ -569,7 +569,7 @@ test('mission puzzle grammars use their dedicated interaction rules rather than 
   const field = await read('world2d.js');
   assert.ok(field.includes("kind==='tide'?phase<(script.window||.38):trialPulseOpen()"));
   assert.ok(field.includes("kind!=='dodge'||(!state.moving&&!state.hazards.some"));
-  assert.ok(field.includes("kind==='counter'||((node.x-p.x)*p.faceX+(node.y-p.y)*p.faceY)>0"));
+  assert.ok(field.includes("kind!=='counter'||((node.x-p.x)*p.faceX+(node.y-p.y)*p.faceY)>0"));
   assert.ok(field.includes("target.x=target.baseX+Math.sin"));
   assert.ok(field.includes("node.rotation=(node.rotation+1)%4;const next=trial.nodes"));
   assert.ok(field.includes("script.pairs[a]===script.pairs[b]"));
