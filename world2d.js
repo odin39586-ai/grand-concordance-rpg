@@ -537,7 +537,17 @@
     if(Date.now()<state.guardUntil){ctx.strokeStyle='#e9d48f';ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(p.x,p.y,28,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
     if(Date.now()<state.evadeUntil){ctx.strokeStyle='#9bdcf1';ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(p.x,p.y,34,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
     if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
-    if(state.bossTelegraph){const t=state.bossTelegraph,remaining=Math.max(0,(t.impactAt-Date.now())/1000);ctx.save();ctx.translate(t.x*state.width,t.y*state.height);ctx.globalAlpha=.3+.25*Math.sin(state.time*18);ctx.fillStyle='#ff6b61';ctx.beginPath();ctx.arc(0,0,t.radius*state.width,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.95;ctx.strokeStyle='#ffd6a0';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,t.radius*state.width*(.8+.2*Math.sin(state.time*12)),0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff4dc';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText('GUARDIAN STRIKE · '+remaining.toFixed(1)+'s',0,-t.radius*state.width-12);ctx.restore();if(remaining<=0)state.bossTelegraph=null;}
+    if(state.bossTelegraph){
+      const t=state.bossTelegraph,remaining=Math.max(0,(t.impactAt-Date.now())/1000),radius=t.radius*state.width;
+      ctx.save();ctx.globalAlpha=.3+.25*Math.sin(state.time*18);ctx.fillStyle='#ff6b61';ctx.strokeStyle='#ffd6a0';ctx.lineWidth=4;
+      if(t.move==='sweeping-arc'){
+        const bx=t.bossX*state.width,by=t.bossY*state.height,angle=Math.atan2(t.directionY,t.directionX);
+        ctx.beginPath();ctx.moveTo(bx,by);ctx.arc(bx,by,radius,angle-.46,angle+.46);ctx.closePath();ctx.fill();ctx.globalAlpha=.95;ctx.stroke();
+      }else{
+        ctx.beginPath();ctx.arc(t.x*state.width,t.y*state.height,radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.95;ctx.beginPath();ctx.arc(t.x*state.width,t.y*state.height,radius*(.8+.2*Math.sin(state.time*12)),0,Math.PI*2);ctx.stroke();
+      }
+      ctx.fillStyle='#fff4dc';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText('GUARDIAN STRIKE · '+remaining.toFixed(1)+'s',t.x*state.width,t.y*state.height-radius-12);ctx.restore();if(remaining<=0)state.bossTelegraph=null;
+    }
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
     ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact  ·  H  Use tonic',16,state.viewportHeight-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.viewportWidth-16,state.viewportHeight-18);
@@ -849,7 +859,7 @@
       state.player.hp=Math.max(0,Number(message.hp)||0);state.player.maxHp=Number(message.maxHp)||state.player.maxHp;state.downed=!!message.downed;if(!state.downed){state.guardUntil=0;state.evadeUntil=0;}
       state.message=state.downed?'You are down. A nearby ally can revive you.':(message.guarded?'Your guard absorbed part of the strike.':'The guardian struck you. Move and defend!');updateHud();
     }
-    if(message?.type==='boss_telegraph'){state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
+    if(message?.type==='boss_telegraph'){state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,bossX:Number(message.bossX)||.5,bossY:Number(message.bossY)||.5,directionX:Number(message.directionX)||0,directionY:Number(message.directionY)||1,move:String(message.attack||'targeted-crush'),radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
     if(message?.type==='player_recovered'&&message.playerId){state.message='A fallen commander has returned to the fight.';updateHud();}
     if(message?.type==='mission_start_rejected'){
       state.message='Your party is already on '+String(message.activeMissionId||'another mission')+'. Finish it before starting a different assignment.';
