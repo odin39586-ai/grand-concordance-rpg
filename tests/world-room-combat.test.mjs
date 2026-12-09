@@ -113,3 +113,15 @@ test('a disconnected downed commander receives timed field recovery',async()=>{
   assert.equal(saved.hp,30);
   assert.ok(saved.recoveredAt>=downedAt+30000);
 });
+
+test('downed commanders cannot advance shared mission objectives',async()=>{
+  const world={
+    version:2,
+    mission:{id:'aether-01',stage:0,collectCount:0,completed:false,participants:['one'],targets:{scout:[.5,.5],sigils:[[.2,.2],[.7,.2],[.5,.7]],cache:[.8,.8],relays:[[.2,.3],[.8,.3]]}},
+    enemies:[],
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  };
+  const {room,sockets,values}=fixture({players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:0,maxHp:100,downed:true}],world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'contact'}));
+  assert.equal(values.get('shared-world').mission.stage,0);
+});
