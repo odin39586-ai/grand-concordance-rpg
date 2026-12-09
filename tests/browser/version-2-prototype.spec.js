@@ -126,6 +126,25 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('#gc2d-objective')).toBeVisible();
   await expect(page.locator('#gc2d-mission-select option')).toHaveCount(3);
   await expect(page.locator('#gc2d-mission-journal')).toContainText('Whispers Beneath the Boughs');
+  const authoredNames = new Set(), guardianNames = new Set(), guardianMoveSets = new Set();
+  for (const realm of ['aether','verdant','pyra','tide','sky','umbra','frost']) {
+    await page.locator('#gc2d-realm-select').selectOption(realm);
+    const missionIds = await page.locator('#gc2d-mission-select option').evaluateAll(options => options.map(option => option.value));
+    for (const missionId of missionIds) {
+      await page.locator('#gc2d-mission-select').selectOption(missionId);
+      const authored = await page.evaluate(() => window.gcV2Get2DFieldStatus().missionScript);
+      expect(authored.name).toBeTruthy();
+      expect(authored.boss).toBeTruthy();
+      expect(authored.moves).toHaveLength(3);
+      authoredNames.add(authored.name);
+      guardianNames.add(authored.boss);
+      guardianMoveSets.add(authored.moves.join('|'));
+    }
+  }
+  expect(authoredNames.size).toBe(21);
+  expect(guardianNames.size).toBe(21);
+  expect(guardianMoveSets.size).toBe(21);
+  await page.locator('#gc2d-realm-select').selectOption('verdant');
   await expect(page.locator('#gc2d-server-sync')).toBeVisible();
   await page.locator('#gc2d-realm-select').selectOption('pyra');
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().missionId)).toBe('pyra-01');
