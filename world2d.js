@@ -883,7 +883,7 @@
     }
     draw();requestAnimationFrame(frame);
   }
-  function setRealm(id){
+  function setRealm(id,skipServerStart=false){
     state.realm=realmMap.has(id)?id:'verdant';
     const select=$('gc2d-realm-select');if(select)select.value=state.realm;
     const realm=realmMap.get(state.realm)||fallback;
@@ -891,7 +891,7 @@
     populateMissions();
     reset();
     state.message='Entering '+realm.name+'. Recover the three sigils and protect the frontier.';
-    updateHud();if(window.gcV2IsAuthenticated?.())startServerMission(true);
+    updateHud();if(!skipServerStart&&window.gcV2IsAuthenticated?.())startServerMission(true);
   }
   window.addEventListener('keydown',e=>{
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
@@ -929,7 +929,7 @@
   window.gcV2Set2DFieldMission=function(missionId){
     const id=String(missionId||''),realmId=id.split('-')[0];
     if(!realmMap.has(realmId)||!/^((aether|verdant|pyra|tide|sky|umbra|frost))-0[1-3]$/.test(id))return false;
-    if(state.realm!==realmId)setRealm(realmId);
+    if(state.realm!==realmId)setRealm(realmId,true);
     if(!missionsForRealm().some(mission=>mission.id===id))return false;
     state.missionId=id;populateMissions();reset();
     state.message='Monthly event briefing: '+activeMission().title+'. '+activeMission().brief;
