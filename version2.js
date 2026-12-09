@@ -820,7 +820,12 @@
     const fieldStatus=window.gcV2Get2DFieldStatus?.();
     if(fieldStatus?.missionId&&(!reconnecting||Number(fieldStatus.missionStep||0)===0&&!fieldStatus.complete)){
       if(!reconnecting&&(Number(fieldStatus.missionStep||0)>0||fieldStatus.complete))window.gcV2Restart2DFieldMission?.();
-      else socket.send(JSON.stringify({type:'mission_start',missionId:String(fieldStatus.missionId)}));
+      const activeAttempt=window.gcV2Get2DServerAttempt?.();
+      if(!activeAttempt?.attemptId||activeAttempt.missionId!==fieldStatus.missionId){
+        const attempt=await window.gcV2Start2DServerMission?.(true,false);
+        if(!attempt)throw new Error('The account server could not open this co-op mission attempt. Please retry before starting the shared field.');
+      }
+      socket.send(JSON.stringify({type:'mission_start',missionId:String(fieldStatus.missionId)}));
     }
     return {roomId:activeWorldRoomId,playerCount:worldRoomPlayers.size+1};
   };
