@@ -31,6 +31,16 @@
     sprite.onload = () => { commanderSprites[branch] = sprite; };
     sprite.src = src;
   }
+  const guardianSprites = {}, creatureSprites = {};
+  const realmSpriteIds = ['aether','verdant','pyra','tide','sky','umbra','frost'];
+  for (const realm of realmSpriteIds) {
+    const guardian = new Image(), creature = new Image();
+    guardian.decoding = creature.decoding = 'async';
+    guardian.onload = () => { guardianSprites[realm] = guardian; };
+    creature.onload = () => { creatureSprites[realm] = creature; };
+    guardian.src = 'assets/sprites/guardian-'+realm+'.svg';
+    creature.src = 'assets/sprites/creature-'+realm+'.svg';
+  }
   const state = {
     realm:'verdant', missionId:'verdant-01', missionStep:0, width:1920, height:1200, viewportWidth:960, viewportHeight:600, cameraX:0, cameraY:0, last:0, running:false,
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0},
@@ -482,7 +492,15 @@
     if(e.hp<=0)return;
     const p=palette(),style=ENEMY_PALETTES[state.realm]||ENEMY_PALETTES.verdant;ctx.save();
     if(e.wind>0){ctx.strokeStyle=style.accent;ctx.lineWidth=3;ctx.globalAlpha=.45+Math.sin(state.time*18)*.35;const kind=e.attackMove?.[0]||'strike';ctx.beginPath();if(/line|charge|lance|dive|lane|ray/.test(kind)){ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+e.windX*Number(e.attackMove?.[4]||90),e.y+e.windY*Number(e.attackMove?.[4]||90));}else if(/cone|fan|sweep|scissor|wave/.test(kind)){ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,Number(e.attackMove?.[4]||80),Math.atan2(e.windY,e.windX)-.65,Math.atan2(e.windY,e.windX)+.65);}else ctx.arc(e.x,e.y,Number(e.attackMove?.[4]||76),0,Math.PI*2);ctx.stroke();}
-    if(e.boss){
+    const realmSprite=e.boss?guardianSprites[state.realm]:creatureSprites[state.realm];
+    if(realmSprite?.complete&&realmSprite.naturalWidth){
+      const size=e.boss?Math.max(84,e.r*2.35):54;
+      const bob=Math.sin(state.time*(e.boss?3.1:5.2)+(e.x*.01))* (e.boss?3.2:2.1);
+      ctx.shadowBlur=e.boss?(e.enraged?28:16):9;ctx.shadowColor=e.enraged?'#ff744f':style.accent;
+      ctx.drawImage(realmSprite,e.x-size/2,e.y-size*.72+bob,size,size);
+      ctx.shadowBlur=0;
+      if(e.boss){ctx.fillStyle=p.accent;ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(e.name||activeRealm().boss||'Realm Guardian',e.x,e.y-e.r-24);}
+    }else if(e.boss){
       ctx.shadowBlur=e.enraged?24:12;ctx.shadowColor=e.enraged?'#ff744f':style.accent;
       drawCharacter(e.x,e.y,e.enraged?'#672e37':style.boss,e.enraged?'#ff8a54':style.accent,0,1,'enemy');
       ctx.shadowBlur=0;ctx.fillStyle=p.accent;ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(e.name||activeRealm().boss||'Realm Guardian',e.x,e.y-e.r-24);
