@@ -472,9 +472,10 @@
     const spriteBranch=String(branch||(kind==='player'?branchKind():'vanguard')).toLowerCase();
     const activeCharacter=kind==='player'?window.gcV2GetActiveCharacter?.():null;
     const species=String(activeCharacter?.variant||'').toLowerCase();
-    const creatureLookups={dragon:'pyra',griffin:'sky',wolf:'umbra',phoenix:'aether',fox:'verdant',feline:'tide',manticore:'tide'};
+    const creatureLookups={'aetherwing':'aether','ember dragon':'pyra','frost dragon':'frost','verdant dragon':'verdant','storm dragon':'sky','celestial phoenix':'aether','moon phoenix':'umbra','griffin':'sky','hippogriff':'sky','kitsune':'verdant','celestial fox':'verdant','shadow wolf':'umbra','dire wolf':'frost','moon stag':'umbra','crystal elk':'frost','thunder roc':'sky','basilisk':'pyra','wyvern':'sky','drake':'pyra','serpent wyrm':'tide','leviathan':'tide','siren':'tide','naga':'tide','faerie':'verdant','dryad':'verdant','golem':'aether','stoneborn giant':'frost','unicorn':'aether','pegasus':'sky','manticore':'tide'};
+    const creatureRealm=Object.entries(creatureLookups).find(([key])=>species.includes(key))?.[1]||'verdant';
     const sprite=kind==='player'&&activeCharacter?.kind==='Magical Creature'
-      ?creatureSprites[creatureLookups[species]||'verdant']
+      ?creatureSprites[creatureRealm]
       :(kind==='player'||kind==='remote'?commanderSprites[spriteBranch]:null);
     if(sprite?.complete&&sprite.naturalWidth){
       const bob=moving?Math.sin(state.time*13)*1.8:Math.sin(state.time*2+x)*.7;
@@ -552,6 +553,7 @@
     const p=state.player;const playerColors=branchColors();
     if(state.downed){ctx.save();ctx.translate(p.x,p.y+9);ctx.rotate(-.85);drawCharacter(0,0,playerColors[0],playerColors[1],p.faceX,p.faceY,'player',branchKind());ctx.restore();ctx.fillStyle='#ffd7a0';ctx.font='bold 10px Inter';ctx.textAlign='center';ctx.fillText('DOWN · F TO REVIVE',p.x,p.y-32);}
     else drawCharacter(p.x,p.y,playerColors[0],playerColors[1],p.faceX,p.faceY,'player',branchKind());
+    const activeName=window.gcV2GetActiveCharacter?.()?.name;if(activeName){ctx.fillStyle='#f7e7c1';ctx.font='bold 11px Inter';ctx.textAlign='center';ctx.fillText(String(activeName).slice(0,22),p.x,p.y-37);}
     if(Date.now()<state.guardUntil){ctx.strokeStyle='#e9d48f';ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(p.x,p.y,28,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
     if(Date.now()<state.evadeUntil){ctx.strokeStyle='#9bdcf1';ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(p.x,p.y,34,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
     if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
