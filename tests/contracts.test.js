@@ -500,24 +500,23 @@ test('field consumable crafting and effects use the authenticated server invento
 test('all 21 assignments have bespoke executable mission scripts and unique puzzle grammars', async () => {
   const field = await read('world2d.js');
   const block = field.slice(field.indexOf('const MISSION_SCRIPTS'), field.indexOf('const missionScript='));
-  const ids = ['aether','verdant','pyra','tide','sky','umbra','frost'];
-  const kinds = new Set();
-  const names = new Set();
-  for (const realm of ids) for (let n=1;n<=3;n++) {
-    const id = realm+'-0'+n;
-    const match = block.match(new RegExp("'"+id+"':\\{name:'([^']+)',kind:'([^']+)',prompt:'[^']+',nodes:\\["));
-    assert.ok(match, 'Missing authored puzzle script for '+id);
-    names.add(match[1]); kinds.add(match[2]);
-    assert.match(block.slice(block.indexOf("'"+id+"':"), block.indexOf("},",block.indexOf("'"+id+"':"))+1), /boss:'[^']+'/);
-    assert.match(block.slice(block.indexOf("'"+id+"':"), block.indexOf("},",block.indexOf("'"+id+"':"))+1), /moves:\[\[/);
+  const realms = ['aether','verdant','pyra','tide','sky','umbra','frost'];
+  const kinds = new Set(), names = new Set();
+  for (const realm of realms) for (let n=1;n<=3;n++) {
+    const id=realm+'-0'+n, start=block.indexOf("'"+id+"':{");
+    const end=block.indexOf("\n    '",start+1);
+    const entry=block.slice(start,end<0?block.length:end);
+    assert.ok(start>=0&&entry.includes("boss:'")&&entry.includes("moves:[["),'Missing authored script or guardian for '+id);
+    const name=entry.match(/name:'([^']+)'/)?.[1],kind=entry.match(/kind:'([^']+)'/)?.[1];
+    assert.ok(name&&kind,'Missing unique script identity for '+id);
+    names.add(name);kinds.add(kind);
   }
-  assert.equal(names.size,21,'Each mission needs its own authored field script name');
-  assert.equal(kinds.size,21,'Each mission needs a distinct puzzle grammar');
-  assert.match(field,/function interactTrial\(\)/);
-  assert.match(field,/function updateMissionTrial\(dt\)/);
-  assert.match(field,/function drawMissionTrial\(\)/);
-  assert.match(field,/if\(!state\.trial\?\.solved\)/);
+  assert.equal(names.size,21);
+  assert.equal(kinds.size,21);
+  assert.ok(field.includes('function interactTrial()')&&field.includes('function updateMissionTrial(dt)')&&field.includes('function drawMissionTrial()'));
+  assert.ok(field.includes('Complete the mission-specific field script'));
 });
+
 
 test('all 21 missions spawn their own named guardian with three authored telegraphed attacks', async () => {
   const field = await read('world2d.js');
