@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Glacier Titan">
+ <defs><linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e5fbff"/><stop offset=".48" stop-color="#8bc9e8"/><stop offset="1" stop-color="#536f88"/></linearGradient><radialGradient id="glow"><stop stop-color="#e5fbff" stop-opacity=".85"/><stop offset="1" stop-color="#e5fbff" stop-opacity="0"/></radialGradient></defs>
+ <title>Glacier Titan</title><desc>A hulking ice colossus with crystalline shoulders, frozen tusks, layered glacier armor and a bright blue core.</desc>
+ <ellipse cx="80" cy="145" rx="48" ry="9" fill="#09131d" opacity=".42"/>
+ <circle cx="80" cy="84" r="66" fill="url(#glow)" opacity=".42"/>
+ <g><animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="2.8s" repeatCount="indefinite"/>
+ <path d="M45 72 Q2 29 8 92 L34 113Z M115 72 Q158 29 152 92 L126 113Z" fill="#8bc9e8" stroke="#e5fbff" stroke-width="3"/><path d="M14 77l20 10m-13-26 18 16m75 0 18-16m-5 29-20 10" stroke="#e5fbff" stroke-width="2" fill="none"/><path d="M45 66 L25 102 L42 132 L80 146 L118 132 L135 102 L115 66 L80 50Z" fill="url(#body)" stroke="#e5fbff" stroke-width="3"/><path d="M52 92l-12 26 14 15 8-22m28-19 12 26-14 15-8-22" fill="#536f88" stroke="#e5fbff" stroke-width="3"/><path d="M64 89l16 12 16-12" fill="none" stroke="#fff5d4" stroke-width="4"/><path d="M52 53l-9-23 20 12 17-24 17 24 20-12-9 23Z" fill="#e5fbff" stroke="#fff4d6" stroke-width="2"/>
+ <path d="M66 81h8m12 0h8" stroke="#fff9df" stroke-width="5" stroke-linecap="round"/>
+ <path d="M72 101q8 7 16 0" stroke="#e5fbff" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <circle cx="80" cy="92" r="9" fill="#e5fbff" opacity=".92"/>
+ </g>
+ </svg>
