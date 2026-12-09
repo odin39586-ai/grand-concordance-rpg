@@ -160,7 +160,7 @@ export class WorldRoom {
         const targets = world.mission.targets;
         const fieldRules = this.missionFieldRules(missionId);
         const enemyPoints = targets.enemies.slice();
-        while (enemyPoints.length < fieldRules.patrols) {
+        while (missionIndex !== 2 && enemyPoints.length < fieldRules.patrols) {
           const n = enemyPoints.length, point = targets.enemies[n % targets.enemies.length] || [0.5,0.5];
           enemyPoints.push([Math.max(.12,Math.min(.88,point[0]+(n%2?.08:-.08))),Math.max(.12,Math.min(.88,point[1]+(n%2?-.07:.07)))]);
         }
