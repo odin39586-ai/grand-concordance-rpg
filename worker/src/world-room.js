@@ -191,7 +191,8 @@ export class WorldRoom {
     }
 
     if (message.type === "guard" || message.type === "dodge") {
-      if (player.downed || !worldCombatActive(await this.getWorldState())) return;
+      const activeWorld = await this.getWorldState();
+      if (player.downed || !activeWorld.mission?.id || activeWorld.mission.stage < 2 || activeWorld.mission.completed) return;
       if (message.type === "guard") player.guardUntil = now + 1150;
       else player.evadeUntil = now + 520;
       socket.serializeAttachment(player);
