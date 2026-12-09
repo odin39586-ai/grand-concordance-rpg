@@ -41,7 +41,13 @@ export class WorldRoom {
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
       joinedAt: Date.now(),
-      lastMessageAt: 0
+      lastMessageAt: 0,
+      hp: 100,
+      maxHp: 100,
+      downed: false,
+      guardUntil: 0,
+      evadeUntil: 0,
+      lastMoveAt: 0
     };
     server.serializeAttachment(player);
     server.send(JSON.stringify({ type: "welcome", player, players: this.getPlayers().filter(item => item.playerId !== playerId), world }));
@@ -132,6 +138,7 @@ export class WorldRoom {
       // The client sends intent only. The room owns position, speed, sprint limits,
       // and world bounds; submitted coordinates are deliberately ignored.
       const speed = sprint ? 0.127 : 0.0876;
+      if (player.downed) { socket.serializeAttachment(player); return; }
       player.x = Math.max(0.01, Math.min(0.99, player.x + dx * speed * elapsed));
       player.y = Math.max(0.04, Math.min(0.99, player.y + dy * speed * 1.6 * elapsed));
       player.lastMoveAt = now;
@@ -153,7 +160,9 @@ export class WorldRoom {
         return;
       }
       if (world.mission.id !== missionId || world.mission.completed) {
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, updatedAt: now };
+        player.hp = 100; player.maxHp = 100; player.downed = false; player.guardUntil = 0; player.evadeUntil = 0;
+        socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
@@ -178,6 +187,28 @@ export class WorldRoom {
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       await this.state.storage.put("shared-world", world);
       this.broadcast({ type: "shared_world_state", world });
+      return;
+    }
+
+    if (message.type === "guard" || message.type === "dodge") {
+      if (player.downed || !worldCombatActive(await this.getWorldState())) return;
+      if (message.type === "guard") player.guardUntil = now + 1150;
+      else player.evadeUntil = now + 520;
+      socket.serializeAttachment(player);
+      socket.send(JSON.stringify({type:"combat_stance",stance:message.type,until:message.type==="guard"?player.guardUntil:player.evadeUntil}));
+      return;
+    }
+
+    if (message.type === "revive") {
+      if (player.downed) return;
+      const targetId = String(message.playerId || "");
+      const targetSocket = this.state.getWebSockets().find(candidate => candidate.deserializeAttachment()?.playerId === targetId);
+      if (!targetSocket) return;
+      const target = targetSocket.deserializeAttachment();
+      if (!target?.downed || Math.hypot(player.x-target.x,player.y-target.y) > .065) return;
+      target.downed = false; target.hp = Math.max(30, Math.round(target.maxHp*.35)); target.recoveredAt = now;
+      targetSocket.serializeAttachment(target);
+      this.broadcast({type:"player_recovered",playerId:targetId,hp:target.hp,maxHp:target.maxHp,by:player.playerId});
       return;
     }
 
@@ -219,20 +250,28 @@ export class WorldRoom {
         }
       } else if (mission.stage === 2 && event === "defeat" && !!world.boss?.defeated && world.boss.missionId === mission.id && world.enemies.every(enemy=>enemy.defeated)) { mission.stage = 3; accepted = true; }
       else if (mission.stage === 3 && event === "cache" && near(targets.cache,.09)) { mission.stage = 4; accepted = true; }
-      else if (mission.stage === 4 && event === "report" && near(targets.scout,.09)) { mission.stage = 5; mission.completed = true; accepted = true; }
+      else if (mission.stage === 4 && event === "report" && near(targets.scout,.09)) {
+        mission.stage = 5; mission.completed = true; accepted = true;
+        const rewardTable = {"aether-01":{xp:80,wood:2,stone:3,essence:1},"aether-02":{xp:90,wood:3,stone:2,essence:1},"aether-03":{xp:120,wood:2,stone:4,essence:3},"verdant-01":{xp:100,wood:3,stone:1,essence:2},"verdant-02":{xp:110,wood:2,stone:2,essence:3},"verdant-03":{xp:140,wood:4,stone:2,essence:4},"pyra-01":{xp:110,wood:2,stone:3,essence:2},"pyra-02":{xp:125,wood:3,stone:3,essence:3},"pyra-03":{xp:160,wood:4,stone:3,essence:5},"tide-01":{xp:95,wood:2,stone:2,essence:2},"tide-02":{xp:115,wood:2,stone:3,essence:3},"tide-03":{xp:150,wood:3,stone:4,essence:4},"sky-01":{xp:100,wood:3,stone:2,essence:2},"sky-02":{xp:120,wood:3,stone:3,essence:3},"sky-03":{xp:155,wood:4,stone:3,essence:4},"umbra-01":{xp:110,wood:2,stone:3,essence:3},"umbra-02":{xp:130,wood:2,stone:4,essence:4},"umbra-03":{xp:165,wood:3,stone:4,essence:5},"frost-01":{xp:105,wood:3,stone:2,essence:2},"frost-02":{xp:135,wood:3,stone:4,essence:4},"frost-03":{xp:175,wood:4,stone:4,essence:5}};
+        const reward = rewardTable[mission.id] || {xp:80,wood:1,stone:1,essence:1};
+        mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),rewardPerCommander:{...reward},claimState:"pending"};
+        await this.state.storage.deleteAlarm();
+      }
       if (!accepted) return;
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
+      if (mission.stage === 2 && !mission.completed) await this.state.storage.setAlarm(now + 350);
       mission.updatedAt = now;
       world.updatedAt = now;
       await this.state.storage.put("shared-world", world);
       this.broadcast({ type: "shared_mission_state", mission, world });
+      if (mission.completed && mission.partyRewards) this.broadcast({type:"party_rewards_ready",rewards:mission.partyRewards});
       return;
     }
 
     if (message.type === "enemy_strike") {
       if (now - Number(player.lastEnemyStrikeAt || 0) < 420) return;
       const world = await this.getWorldState();
-      if (!world.mission?.id || world.mission.stage < 2 || world.mission.completed) return;
+      if (!world.mission?.id || world.mission.stage < 2 || world.mission.completed || player.downed) return;
       const enemy = world.enemies.find(item=>item.id===String(message.enemyId||""));
       if (!enemy || enemy.defeated) return;
       if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075) return;
@@ -253,7 +292,7 @@ export class WorldRoom {
       if (now - Number(player.lastBossStrikeAt || 0) < 500) return;
       const world = await this.getWorldState();
       const boss = world.boss;
-      if (!world.mission?.id || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated) return;
+      if (!world.mission?.id || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated || player.downed) return;
       const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
       if (distance > 0.07) {
         socket.send(JSON.stringify({ type: "boss_strike_rejected", reason: "Move closer to the shared guardian before striking." }));
@@ -307,6 +346,53 @@ export class WorldRoom {
     };
     world.updatedAt = Date.now();
     await this.state.storage.put("shared-world", world);
+  }
+
+  async alarm() {
+    const world = await this.getWorldState();
+    const mission = world.mission;
+    if (!mission?.id || mission.completed || mission.stage < 2) return;
+    const now = Date.now(), sockets = this.state.getWebSockets();
+    const live = sockets.map(socket=>({socket,player:socket.deserializeAttachment()})).filter(entry=>entry.player?.playerId);
+    if (!live.length) { await this.state.storage.setAlarm(now + 1200); return; }
+    const boss = world.boss;
+    if (!boss || boss.defeated || boss.missionId !== mission.id) { await this.state.storage.setAlarm(now + 650); return; }
+    const realm = mission.id.split('-')[0];
+    const profile = {aether:{damage:13,radius:.105,windup:1050,cooldown:2600},verdant:{damage:15,radius:.095,windup:1250,cooldown:2900},pyra:{damage:19,radius:.12,windup:850,cooldown:2200},tide:{damage:14,radius:.11,windup:1200,cooldown:2800},sky:{damage:16,radius:.085,windup:700,cooldown:2100},umbra:{damage:18,radius:.09,windup:900,cooldown:2350},frost:{damage:21,radius:.13,windup:1350,cooldown:3200}}[realm]||{damage:14,radius:.1,windup:1000,cooldown:2600};
+    let changed=false;
+    if (boss.telegraph && now >= Number(boss.telegraph.impactAt||0)) {
+      const strike=boss.telegraph;
+      for (const entry of live) {
+        const p=entry.player;if(p.downed)continue;
+        const distance=Math.hypot(p.x-strike.x,p.y-strike.y);
+        if(distance>strike.radius)continue;
+        if(now<Number(p.evadeUntil||0))continue;
+        const guarded=now<Number(p.guardUntil||0),damage=Math.max(1,Math.round(strike.damage*(guarded?.45:1)));
+        p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;
+        if(p.downed)p.downedAt=now;
+        entry.socket.serializeAttachment(p);changed=true;
+        this.broadcast({type:"player_combat_state",playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"guardian"});
+      }
+      boss.telegraph=null;boss.nextAttackAt=now+profile.cooldown;changed=true;
+    } else if (!boss.telegraph && now>=Number(boss.nextAttackAt||0)) {
+      const target=live.filter(entry=>!entry.player.downed).sort((a,b)=>Math.hypot(a.player.x-boss.x,a.player.y-boss.y)-Math.hypot(b.player.x-boss.x,b.player.y-boss.y))[0];
+      if(target){const moves=["radial-pulse","targeted-crush","sweeping-arc"];const move=moves[Number(boss.moveIndex||0)%moves.length];boss.moveIndex=(Number(boss.moveIndex||0)+1)%moves.length;const radius=move==="radial-pulse"?profile.radius*1.3:move==="sweeping-arc"?profile.radius:profile.radius*.82;boss.telegraph={id:mission.id+"-"+move,x:target.player.x,y:target.player.y,radius,damage:profile.damage+(boss.enraged?Math.round(profile.damage*.35):0),impactAt:now+profile.windup,move};this.broadcast({type:"boss_telegraph",bossId:boss.id,attack:move,x:target.player.x,y:target.player.y,radius,impactAt:boss.telegraph.impactAt,warning:"The guardian is preparing "+move.replace(/-/g," ")+". Move clear or brace."});changed=true;}
+    }
+    // Patrols pressure the nearest commander, but only the room may apply their damage.
+    for (const enemy of world.enemies) {
+      if(enemy.defeated)continue;
+      const target=live.filter(entry=>!entry.player.downed).sort((a,b)=>Math.hypot(a.player.x-enemy.x,a.player.y-enemy.y)-Math.hypot(b.player.x-enemy.x,b.player.y-enemy.y))[0];
+      if(!target)continue;
+      const d=Math.hypot(target.player.x-enemy.x,target.player.y-enemy.y);
+      if(d>.055){const step=Math.min(.0028,(d-.055)*.045);enemy.x+=(target.player.x-enemy.x)/d*step;enemy.y+=(target.player.y-enemy.y)/d*step;changed=true;}
+      else if(now>=Number(enemy.nextAttackAt||0)){
+        enemy.nextAttackAt=now+1850;const p=target.player;
+        if(now>=Number(p.evadeUntil||0)){const guarded=now<Number(p.guardUntil||0),damage=guarded?4:9;p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;target.socket.serializeAttachment(p);this.broadcast({type:"player_combat_state",playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol"});}
+        changed=true;
+      }
+    }
+    if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});}
+    await this.state.storage.setAlarm(now+350);
   }
 
   async webSocketClose(socket, code, reason) {
