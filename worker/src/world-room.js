@@ -35,6 +35,9 @@ export class WorldRoom {
     const server = pair[1];
     this.state.acceptWebSocket(server);
     const savedPosition = world.playerPositions?.[playerId];
+    const savedCombat = world.playerStates?.[playerId] || {};
+    const activeCombat = !!world.mission?.id && !world.mission.completed && Number(world.mission.stage)>=2;
+    const expiredDowned = activeCombat && !!savedCombat.downed && Date.now()-Number(savedCombat.downedAt||Date.now())>=30000;
     const player = {
       playerId,
       username: String(username).slice(0, 24),
@@ -43,17 +46,21 @@ export class WorldRoom {
       branch,
       joinedAt: Date.now(),
       lastMessageAt: 0,
-      hp: 100,
+      hp: activeCombat && Number.isFinite(Number(savedCombat.hp)) ? Math.max(0,Math.min(100,Number(savedCombat.hp))) : 100,
       maxHp: 100,
-      downed: false,
-      guardUntil: 0,
-      guardCooldownUntil: 0,
-      evadeUntil: 0,
-      evadeCooldownUntil: 0,
-      lastReviveAt: 0,
+      downed: activeCombat && !expiredDowned && !!savedCombat.downed,
+      downedAt: activeCombat && !expiredDowned ? Number(savedCombat.downedAt)||0 : 0,
+      recoveredAt: expiredDowned ? Date.now() : Number(savedCombat.recoveredAt)||0,
+      guardUntil: activeCombat ? Number(savedCombat.guardUntil)||0 : 0,
+      guardCooldownUntil: activeCombat ? Number(savedCombat.guardCooldownUntil)||0 : 0,
+      evadeUntil: activeCombat ? Number(savedCombat.evadeUntil)||0 : 0,
+      evadeCooldownUntil: activeCombat ? Number(savedCombat.evadeCooldownUntil)||0 : 0,
+      lastReviveAt: activeCombat ? Number(savedCombat.lastReviveAt)||0 : 0,
       lastMoveAt: 0
     };
+    if(expiredDowned){player.hp=30;player.downed=false;}
     server.serializeAttachment(player);
+    await this.persistPlayerPosition(player);
     server.send(JSON.stringify({ type: "welcome", player, players: this.getPlayers().filter(item => item.playerId !== playerId), world }));
     this.broadcast({ type: "player_joined", player }, server);
     return new Response(null, { status: 101, webSocket: client });
@@ -91,13 +98,14 @@ export class WorldRoom {
   async getWorldState() {
     let world = await this.state.storage.get("shared-world");
     if (!world || typeof world !== "object") {
-      world = { version: 2, mission: { id: null, stage: 0, collectCount: 0, completed: false, participants: [] }, enemies: [], boss: { id: "realm-guardian", missionId: null, x: 0.5, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false }, updatedAt: Date.now() };
+      world = { version: 2, mission: { id: null, stage: 0, collectCount: 0, completed: false, participants: [] }, enemies: [], playerPositions: {}, playerStates: {}, boss: { id: "realm-guardian", missionId: null, x: 0.5, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false }, updatedAt: Date.now() };
       await this.state.storage.put("shared-world", world);
     }
     if (!world.mission) world.mission = { id: null, stage: 0, collectCount: 0, completed: false, participants: [] };
     if (!Array.isArray(world.mission.participants)) world.mission.participants = [];
     if (!Array.isArray(world.enemies)) world.enemies = [];
     if (!world.playerPositions || typeof world.playerPositions !== "object" || Array.isArray(world.playerPositions)) world.playerPositions = {};
+    if (!world.playerStates || typeof world.playerStates !== "object" || Array.isArray(world.playerStates)) world.playerStates = {};
     if (!world.boss) world.boss = { id: "realm-guardian", missionId: null, x: 0.5, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false };
     return world;
   }
@@ -167,6 +175,7 @@ export class WorldRoom {
         world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0;
         socket.serializeAttachment(player);
+        await this.persistPlayerPosition(player);
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
@@ -205,6 +214,7 @@ export class WorldRoom {
         player.evadeUntil = now + 520; player.evadeCooldownUntil = now + 1750;
       }
       socket.serializeAttachment(player);
+      await this.persistPlayerPosition(player);
       socket.send(JSON.stringify({type:"combat_stance",stance:message.type,until:message.type==="guard"?player.guardUntil:player.evadeUntil}));
       return;
     }
@@ -219,6 +229,7 @@ export class WorldRoom {
       target.downed = false; target.hp = Math.max(30, Math.round(target.maxHp*.35)); target.recoveredAt = now;
       player.lastReviveAt = now;
       socket.serializeAttachment(player); targetSocket.serializeAttachment(target);
+      await Promise.all([this.persistPlayerPosition(player),this.persistPlayerPosition(target)]);
       targetSocket.send(JSON.stringify({type:"self_combat_state",playerId:targetId,hp:target.hp,maxHp:target.maxHp||100,downed:false,source:"revive"}));
       this.broadcast({type:"player_recovered",playerId:targetId,hp:target.hp,maxHp:target.maxHp,by:player.playerId});
       return;
@@ -356,6 +367,11 @@ export class WorldRoom {
       y: Math.max(0.04, Math.min(0.99, Number(player.y) || 0.82)),
       savedAt: Date.now()
     };
+    world.playerStates[player.playerId] = {
+      hp:Math.max(0,Math.min(100,Number(player.hp)||0)),maxHp:100,downed:!!player.downed,downedAt:Number(player.downedAt)||0,
+      recoveredAt:Number(player.recoveredAt)||0,guardUntil:Number(player.guardUntil)||0,guardCooldownUntil:Number(player.guardCooldownUntil)||0,
+      evadeUntil:Number(player.evadeUntil)||0,evadeCooldownUntil:Number(player.evadeCooldownUntil)||0,lastReviveAt:Number(player.lastReviveAt)||0,savedAt:Date.now()
+    };
     world.updatedAt = Date.now();
     await this.state.storage.put("shared-world", world);
   }
@@ -366,12 +382,19 @@ export class WorldRoom {
     if (!mission?.id || mission.completed || mission.stage < 2) return;
     const now = Date.now(), sockets = this.state.getWebSockets();
     const live = sockets.map(socket=>({socket,player:socket.deserializeAttachment()})).filter(entry=>entry.player?.playerId);
-    if (!live.length) { await this.state.storage.setAlarm(now + 1200); return; }
+    let changed=false;
+    for(const [playerId,saved] of Object.entries(world.playerStates||{})){
+      if(!saved?.downed||now-Number(saved.downedAt||now)<30000)continue;
+      saved.hp=30;saved.downed=false;saved.downedAt=0;saved.recoveredAt=now;world.playerStates[playerId]=saved;changed=true;
+      const entry=live.find(item=>item.player.playerId===playerId);
+      if(entry){entry.player.hp=30;entry.player.downed=false;entry.player.downedAt=0;entry.player.recoveredAt=now;entry.socket.serializeAttachment(entry.player);entry.socket.send(JSON.stringify({type:"self_combat_state",playerId,hp:30,maxHp:100,downed:false,source:"field-recovery"}));}
+      this.broadcast({type:"player_recovered",playerId,hp:30,maxHp:100,by:"field-recovery"});
+    }
+    if (!live.length) { if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);} await this.state.storage.setAlarm(now + 1200); return; }
     const boss = world.boss;
-    if (!boss || boss.defeated || boss.missionId !== mission.id) { await this.state.storage.setAlarm(now + 650); return; }
+    if (!boss || boss.defeated || boss.missionId !== mission.id) { if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});} await this.state.storage.setAlarm(now + 650); return; }
     const realm = mission.id.split('-')[0];
     const profile = {aether:{damage:13,radius:.105,windup:1050,cooldown:2600},verdant:{damage:15,radius:.095,windup:1250,cooldown:2900},pyra:{damage:19,radius:.12,windup:850,cooldown:2200},tide:{damage:14,radius:.11,windup:1200,cooldown:2800},sky:{damage:16,radius:.085,windup:700,cooldown:2100},umbra:{damage:18,radius:.09,windup:900,cooldown:2350},frost:{damage:21,radius:.13,windup:1350,cooldown:3200}}[realm]||{damage:14,radius:.1,windup:1000,cooldown:2600};
-    let changed=false;
     if (boss.telegraph && now >= Number(boss.telegraph.impactAt||0)) {
       const strike=boss.telegraph;
       for (const entry of live) {
@@ -421,7 +444,10 @@ export class WorldRoom {
         changed=true;
       }
     }
-    if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});}
+    if(changed){
+      for(const entry of live){const p=entry.player;world.playerStates[p.playerId]={hp:Math.max(0,Math.min(100,Number(p.hp)||0)),maxHp:100,downed:!!p.downed,downedAt:Number(p.downedAt)||0,recoveredAt:Number(p.recoveredAt)||0,guardUntil:Number(p.guardUntil)||0,guardCooldownUntil:Number(p.guardCooldownUntil)||0,evadeUntil:Number(p.evadeUntil)||0,evadeCooldownUntil:Number(p.evadeCooldownUntil)||0,lastReviveAt:Number(p.lastReviveAt)||0,savedAt:now};}
+      world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});
+    }
     await this.state.storage.setAlarm(now+350);
   }
 
