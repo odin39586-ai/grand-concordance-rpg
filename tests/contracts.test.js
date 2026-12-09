@@ -26,6 +26,7 @@ test('field missions expose distinct puzzle and relay mechanics', async () => {
 
 test('all 21 missions have individually tuned encounter pressure and field recovery rules', async () => {
   const field = await read('world2d.js');
+  const room = await read('worker/src/world-room.js');
   const block = field.slice(field.indexOf('const MISSION_FIELD_RULES'), field.indexOf('function missionFieldRules'));
   const ids = [...block.matchAll(/'((?:aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3])':/g)].map(match => match[1]);
   assert.equal(ids.length, 21);
@@ -34,6 +35,9 @@ test('all 21 missions have individually tuned encounter pressure and field recov
   assert.match(field, /state\.fieldRules\.vitality/);
   assert.match(field, /state\.fieldRules\?\.cacheHeal/);
   assert.match(field, /state\.fieldRules\?\.traceReach/);
+  assert.match(room, /missionFieldRules\(missionId\)/);
+  assert.match(room, /while \(missionIndex !== 2 && enemyPoints\.length < fieldRules\.patrols\)/);
+  assert.match(room, /targets\.enemies\.slice\(\)/);
 });
 
 test('co-op room validates movement and shared guardian strike distance', async () => {
