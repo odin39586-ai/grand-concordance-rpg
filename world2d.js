@@ -101,7 +101,107 @@
     }[state.missionId];
     return authored?{...archetype,name:authored[0],hint:authored[1]}:archetype;
   }
-  // Mission-specific field pressure profiles make each assignment play differently
+  // Twenty-one authored field scripts. Each assignment has its own puzzle grammar,
+  // ordered beats, interaction rules and named guardian attack vocabulary.
+  const MISSION_SCRIPTS={
+    'aether-01':{name:'Harmonic Archive Cipher',kind:'sequence',prompt:'Read the treaty seals from oldest to newest: Bronze, Silver, Gold, then activate them in that order.',nodes:['Bronze Seal','Silver Seal','Gold Seal'],order:[0,1,2],boss:'The Oathbound Scribe',moves:[['edict-wave','A line of oathfire sweeps the archive',.9,1.4,52,1],['ink-bind','A binding sigil erupts beneath you',.7,1.2,40,1.1],['verdict-pulse','A circular verdict pulse expands',1.1,1.7,88,1.2]]},
+    'aether-02':{name:'Crownwatch Courier Signal',kind:'timing',prompt:'The courier signal only holds when the beacon flame is bright. Activate each beacon during its gold pulse.',nodes:['North Crownwatch Beacon','South Road Beacon'],order:[0,1],rate:2.4,window:.48,boss:'The Oathbound Standard-Bearer',moves:[['banner-charge','The standard-bearer charges in a straight line',.7,1.2,74,1.1],['rally-ring','A rally shockwave bursts outward',1,1.6,82,1],['standard-slam','The war standard crashes down',.85,1.5,54,1.3]]},
+    'aether-03':{name:'Seven-Emblem Tribunal',kind:'rotate',prompt:'Turn the tribunal emblems until each shows the judge’s mark. The required faces are shown beside each plinth.',nodes:['Mercy Emblem','Memory Emblem','Unity Emblem'],targets:[2,0,3],boss:'The Ashen Chancellor',moves:[['censure-cone','A fan of burning censure sweeps forward',.8,1.45,70,1.15],['edict-wave','A line of oathfire sweeps the chamber',.65,1.3,92,1],['verdict-pulse','A full-circle verdict pulse detonates',1.1,1.8,104,1.25]]},
+    'verdant-01':{name:'Whisperleaf Tracking',kind:'trail',prompt:'Follow the living trail. Only the leaf that glows after the previous one is safe to touch.',nodes:['Dewdrop Leaf','Moonlit Leaf','Heartroot Leaf','Whisperleaf Crown'],order:[2,0,3,1],boss:'The Rootbound Trailkeeper',moves:[['root-snare','Roots burst from the earth beneath you',.8,1.3,46,1],['thorn-fan','A fan of thorns sweeps the clearing',.75,1.35,72,1.05],['briar-ring','A briar ring closes around the guardian',1.05,1.65,86,1.2]]},
+    'verdant-02':{name:'Watchtower Memory Lens',kind:'pairs',prompt:'The lens remembers in pairs. Find the two matching battle sigils, then the two matching village sigils.',nodes:['Battle Sigil A','Village Sigil A','Battle Sigil B','Village Sigil B'],pairs:[0,1,0,1],boss:'The Memory Echo Warden',moves:[['echo-double','A memory double strikes from the opposite side',.65,1.2,56,1],['lens-flare','The lens releases a blinding ring',.95,1.5,84,1.15],['false-charge','A false image charges before the true strike',.75,1.35,68,1.1]]},
+    'verdant-03':{name:'Heartwood Pulse Trial',kind:'hold',prompt:'Stand within each heartwood circle until its pulse stabilizes. Leaving the circle resets its growth.',nodes:['Root Heart','Bough Heart','Crown Heart'],hold:2.2,boss:'The Thornwake Guardian',moves:[['root-snare','Roots erupt beneath your feet',.75,1.25,48,1],['canopy-crush','A falling canopy crashes into the grove',1.1,1.65,76,1.2],['heartwood-pulse','A heartwood shockwave radiates outward',.9,1.5,96,1.1]]},
+    'pyra-01':{name:'Emberglass Vent Survey',kind:'vent',prompt:'Bleed pressure from the vents in descending heat order. A vent flashes white just before it becomes safe.',nodes:['Cinder Vent','Glass Vent','Caldera Vent'],order:[1,2,0],rate:3.1,window:.42,boss:'The Cinderbound Overseer',moves:[['ash-burst','A cone of ash bursts from the forge floor',.65,1.25,66,1.05],['slag-line','A molten line cuts across the pass',.85,1.4,92,1.15],['furnace-pulse','A furnace pulse expands from the overseer',1.05,1.7,100,1.3]]},
+    'pyra-02':{name:'Master Forge Balance',kind:'balance',prompt:'Balance the three forge wheels. Each turn raises one furnace and lowers the next; stop when all three marks align.',nodes:['Air Wheel','Coal Wheel','Iron Wheel'],targets:[1,3,2],boss:'The Furnace Pattern Sentinel',moves:[['slag-line','A line of slag sweeps the forge',.7,1.3,96,1.1],['hammer-fall','A colossal hammer crashes down',1.1,1.6,58,1.35],['forge-ring','The furnace releases a burning ring',.9,1.5,104,1.2]]},
+    'pyra-03':{name:'Living-Fire Covenant',kind:'survive',prompt:'Keep the covenant brazier contained through three surges. Stay inside the ward circle while the flame tests your resolve.',nodes:['Covenant Brazier'],hold:6.5,boss:'The Molten Covenant',moves:[['magma-lunge','The covenant lunges in a molten line',.6,1.2,84,1.1],['eruption-cross','Four eruptions cross the caldera',.85,1.5,100,1.25],['living-inferno','A wide inferno pulse engulfs the arena',1.15,1.8,116,1.4]]},
+    'tide-01':{name:'Tideward Calibration',kind:'tide',prompt:'Calibrate each wardstone at low tide. The waterline recedes in a repeating rhythm; act only at the trough.',nodes:['Harbour Wardstone','Outer Reef Wardstone','Sea-Gate Wardstone'],order:[0,2,1],rate:1.8,window:.38,boss:'The Abyssal Wardbreaker',moves:[['undertow-pull','An undertow drags you toward the guardian',.8,1.3,80,1],['reef-spear','A reef spear thrusts in a straight line',.65,1.2,94,1.1],['surge-wall','A wall of water crashes across the shore',1,1.6,110,1.25]]},
+    'tide-02':{name:'Reliquary Tide Script',kind:'decode',prompt:'Translate the drowned tablets from shore-language to deep-script. Follow the tide glyphs in the order the current carries them.',nodes:['Shore Glyph','Current Glyph','Abyss Glyph','Return Glyph'],order:[2,1,3,0],boss:'The Reliquary Deep-Speaker',moves:[['sonic-lance','A focused song-lance pierces the hall',.7,1.25,96,1.05],['undertow-pull','A current pulls you off your footing',.9,1.4,78,1],['drowned-choir','A circular chorus shockwave erupts',1.1,1.7,108,1.25]]},
+    'tide-03':{name:'Leviathan False Beacon',kind:'disable',prompt:'The false beacon drifts between channels. Catch it while it pauses, then disable its two echo anchors.',nodes:['False Beacon','East Echo Anchor','West Echo Anchor'],boss:'The Choir of the Deep',moves:[['sonic-lance','A narrow sonic lance tracks your position',.6,1.2,104,1.1],['undertow-pull','The trench current pulls inward',.8,1.35,88,1],['leviathan-chorus','A huge circular chorus wave expands',1.15,1.8,120,1.3]]},
+    'sky-01':{name:'Thunderstep Conductor Chain',kind:'chain',prompt:'Connect the storm conductors without breaking the chain. Reach each conductor before the charge fades.',nodes:['Ridge Conductor','Spires Conductor','Cloudrest Conductor','Monastery Conductor'],order:[0,2,1,3],limit:18,boss:'The Stormwing Conductor',moves:[['dive-line','A high-speed dive cuts across the ridge',.55,1.15,104,1.05],['gust-ring','A ring of compressed wind bursts outward',.8,1.4,88,1.1],['lightning-lane','A lightning lane flashes across the arena',.95,1.55,112,1.2]]},
+    'sky-02':{name:'Aurelion Raider Flag Capture',kind:'capture',prompt:'Capture each lift-platform flag. Remain in its circle until the raider signal is fully replaced.',nodes:['Lower Lift Flag','East Platform Flag','Upper Lift Flag'],hold:1.7,boss:'The Stormwing Captain',moves:[['dive-line','The captain dives through your position',.5,1.1,92,1],['gust-ring','A compressed wind ring expands',.75,1.35,100,1.1],['wing-scissor','A double wing-sweep crosses the platform',.9,1.5,116,1.25]]},
+    'sky-03':{name:'Tempest Bastion Grounding Trial',kind:'dodge',prompt:'Ground the conductors between lightning strikes. The warning flash marks the safe interaction window.',nodes:['West Lightning Rod','Central Lightning Rod','East Lightning Rod'],order:[1,0,2],rate:2.7,window:.4,boss:'The Thunder Regent',moves:[['dive-line','The Regent dives along a marked lane',.48,1.05,112,1.05],['lightning-lane','A lightning lane splits the arena',.72,1.3,124,1.2],['tempest-storm','A storm burst strikes the entire platform',1,1.65,132,1.35]]},
+    'umbra-01':{name:'Lanternless Shadow Pursuit',kind:'shadow',prompt:'Only one shadow is real at a time. Touch the lantern mark that carries a living flame; false shadows vanish.',nodes:['North Shadow','West Shadow','East Shadow','South Shadow'],order:[3,0,2,1],rate:1.6,boss:'The Coldflame Shade',moves:[['shade-step','The shade blinks before striking',.6,1.2,70,1],['false-self','A false self attacks from behind',.75,1.35,88,1.1],['blackout-ring','A darkness ring closes inward',1,1.6,104,1.25]]},
+    'umbra-02':{name:'Hollow Observatory Mirror Alignment',kind:'mirror',prompt:'Rotate the mirrors until each beam points toward the starless chart. Each mirror turns one quarter per interaction.',nodes:['Lower Mirror','Zenith Mirror','Dusk Mirror'],targets:[1,3,0],boss:'The Observatory Sentinel',moves:[['prism-ray','A reflected ray sweeps across the floor',.65,1.25,96,1.05],['mirror-split','Two reflected images strike in sequence',.8,1.4,80,1.1],['starless-burst','A starless burst erupts from the chart',1.05,1.7,112,1.3]]},
+    'umbra-03':{name:'Mirror Archivist Counter-Seal',kind:'counter',prompt:'The Archivist repeats your last movement. Counter each reflection by interacting during the brief violet flash.',nodes:['First Reflection','Second Reflection','True Reflection'],order:[2,0,1],rate:2.2,window:.32,boss:'The Mirror Archivist',moves:[['mirror-copy','A copied strike mirrors your last direction',.58,1.15,84,1],['prism-ray','A reflected ray sweeps the chamber',.78,1.4,104,1.15],['memory-shatter','The archive shatters into a radial burst',1.05,1.7,118,1.3]]},
+    'frost-01':{name:'Glacier Watchfire Relay',kind:'watchfire',prompt:'Relight the watchfires in the order of the old patrol route: valley, ridge, gate. Each flame must remain lit.',nodes:['Valley Watchfire','Ridge Watchfire','Gate Watchfire'],order:[1,0,2],boss:'The Frostbound Trailbreaker',moves:[['ice-charge','The colossus charges through the snow',.9,1.4,94,1.15],['shard-fan','A fan of ice shards sweeps outward',.75,1.3,106,1.1],['whiteout-pulse','A whiteout shockwave fills the field',1.1,1.7,120,1.3]]},
+    'frost-02':{name:'Shiverdeep Crystal Lattice',kind:'lattice',prompt:'Tune the three crystals to the same resonance. Each crystal has a different starting phase and rotates one step at a time.',nodes:['Deep Crystal','Glacier Crystal','Vault Crystal'],targets:[2,1,3],boss:'The Glacial Lattice Keeper',moves:[['ice-quake','A ground quake fractures the cavern floor',.9,1.45,82,1.1],['shard-fan','A fan of ice shards cuts across the chamber',.7,1.25,112,1.15],['crystal-storm','A storm of crystal fragments bursts outward',1.15,1.8,124,1.35]]},
+    'frost-03':{name:'Titanwake Unity Trial',kind:'unity',prompt:'Stand at each of the three gate marks, then return to the central seal. The vault opens only when every mark has felt your presence.',nodes:['Memory Gate','Courage Gate','Unity Gate','Central Seal'],order:[0,2,1,3],boss:'The Titanwake Warden',moves:[['titan-stomp','A titan stomp shakes the vault',1,1.5,96,1.2],['glacier-sweep','A glacier-wide sweep crosses the hall',.9,1.45,122,1.25],['last-gate-crush','The Warden crushes the central seal',1.2,1.9,138,1.45]]}
+  };
+  const missionScript=()=>MISSION_SCRIPTS[state.missionId]||MISSION_SCRIPTS['verdant-01'];
+  function createMissionTrial(){
+    const script=missionScript(),layout=missionLayout();
+    const spots=[[.22,.28],[.76,.3],[.5,.55],[.24,.7]];
+    return {kind:script.kind,progress:0,solved:false,elapsed:0,started:state.time,selected:[],nodes:script.nodes.map((label,i)=>({label,x:state.width*spots[i%spots.length][0],y:state.height*spots[i%spots.length][1],rotation:0,hold:0,active:false,lit:false,pair:script.pairs?.[i]??-1}))};
+  }
+  function trialPulseOpen(){const script=missionScript(),rate=script.rate||2,phase=(Math.sin(state.time*rate)+1)/2;return phase>(1-(script.window||.4))&&phase<.98;}
+  function solveTrial(){state.trial.solved=true;state.message=missionScript().name+' complete. The field traces are now accessible.';updateHud();}
+  function interactTrial(){
+    const trial=state.trial,script=missionScript(),p=state.player;
+    if(!trial||trial.solved||state.missionStep!==1)return false;
+    const index=trial.nodes.findIndex(node=>distance(p,node)<66);
+    if(index<0)return false;
+    const node=trial.nodes[index],kind=script.kind;
+    if(['sequence','trail','vent','decode','chain','watchfire','unity'].includes(kind)){
+      const expected=script.order[trial.progress];
+      if(index!==expected){trial.progress=0;trial.selected=[];state.message='Wrong mark. The field script resets; study the clues and try again.';}
+      else {trial.selected.push(index);trial.progress++;state.message=node.label+' attuned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+    }else if(['timing','tide','dodge','counter'].includes(kind)){
+      if(!trialPulseOpen()){state.message='The pulse is unstable. Wait for the correct signal window.';}
+      else if(index!==(script.order[trial.progress]??0)){trial.progress=0;state.message='The signal sequence broke. Begin again.';}
+      else {trial.progress++;state.message='Perfect timing ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+    }else if(['rotate','balance','mirror','lattice'].includes(kind)){
+      node.rotation=(node.rotation+1)%4;
+      const target=script.targets[index];
+      state.message=node.label+' rotated to '+node.rotation+'/3.';
+      if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
+    }else if(kind==='pairs'){
+      trial.selected.push(index);
+      if(trial.selected.length===2){
+        const [a,b]=trial.selected; if(script.pairs[a]===script.pairs[b]&&a!==b){trial.progress++;state.message='Memory pair recovered ('+trial.progress+'/2).';}
+        else {trial.progress=0;state.message='Those memories do not belong together.';}
+        trial.selected=[];if(trial.progress>=2)solveTrial();
+      }else state.message='First memory held. Find its matching echo.';
+    }else if(['hold','capture','survive'].includes(kind)){
+      node.active=true;state.message='Hold position inside '+node.label+'.';
+    }else if(kind==='disable'){
+      if(index===0&&Math.sin(state.time*2)>-.15){node.active=true;state.message='False beacon caught. Disable its echo anchors.';trial.progress=1;}
+      else if(index>0&&trial.progress>=1){node.active=true;trial.progress++;state.message=node.label+' disabled.';if(trial.progress>=3)solveTrial();}
+      else state.message='The beacon is moving too quickly. Catch it during its pause.';
+    }else if(kind==='shadow'){
+      const active=Math.floor(state.time*(script.rate||1.6))%trial.nodes.length;
+      if(index===active){trial.progress++;state.message='True shadow captured ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+      else {trial.progress=0;state.message='False shadow. The sequence has reset.';}
+    }
+    updateHud();return true;
+  }
+  function updateMissionTrial(dt){
+    const trial=state.trial,script=missionScript();if(!trial||trial.solved||state.missionStep!==1)return;
+    trial.elapsed+=dt;
+    if(['hold','capture','survive'].includes(script.kind)){
+      const target=trial.nodes.find(node=>node.active&&!node.done);
+      if(target&&distance(state.player,target)<54){target.hold+=dt;const required=script.hold||2;if(target.hold>=required){target.done=true;target.active=false;trial.progress++;state.message=target.label+' secured ('+trial.progress+'/'+trial.nodes.length+').';if(trial.progress>=trial.nodes.length)solveTrial();}}
+      else if(target&&target.hold>0){target.hold=0;state.message='Leave the ward circle and its progress fades.';}
+    }
+    if(script.kind==='chain'&&trial.elapsed>(script.limit||18)&&!trial.solved){trial.elapsed=0;trial.progress=0;trial.selected=[];state.message='The conductor charge faded. Reconnect the chain.';}
+    if(script.kind==='disable'&&trial.nodes[0]&&!trial.nodes[0].active)trial.nodes[0].x=state.width*(.5+Math.sin(state.time*1.1)*.22);
+    if(script.kind==='shadow')trial.nodes.forEach((node,i)=>{node.lit=i===Math.floor(state.time*(script.rate||1.6))%trial.nodes.length;});
+  }
+  function drawMissionTrial(){
+    const trial=state.trial,script=missionScript();if(!trial||trial.solved||state.missionStep!==1)return;
+    trial.nodes.forEach((node,i)=>{
+      const selected=trial.selected.includes(i),active=node.lit||node.active||node.done,pulse=1+Math.sin(state.time*4+i)*.1;
+      ctx.save();ctx.translate(node.x,node.y);ctx.scale(pulse,pulse);
+      ctx.fillStyle=node.done?'#83d69a':active?'#f5e6a5':selected?'#c6a7ee':palette().rock;ctx.globalAlpha=.9;
+      ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=palette().accent;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,25,-Math.PI/2,Math.PI*1.5);ctx.stroke();
+      ctx.globalAlpha=1;ctx.fillStyle='#18212b';ctx.font='bold 11px Inter';ctx.textAlign='center';ctx.fillText(String(i+1),0,4);
+      ctx.fillStyle='#fff';ctx.font='10px Inter';ctx.fillText(node.label,0,-33);
+      if(['rotate','balance','mirror','lattice'].includes(script.kind)){ctx.fillStyle='#fff';ctx.fillText('Face '+node.rotation,0,39);}
+      if(['hold','capture','survive'].includes(script.kind)){ctx.fillStyle='#fff';ctx.fillText(Math.floor(node.hold/(script.hold||2)*100)+'%',0,39);}
+      ctx.restore();
+    });
+    ctx.save();ctx.fillStyle='#111b28cc';ctx.fillRect(state.player.x-110,state.player.y+35,220,25);ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText(script.name+' · '+trial.progress+'/'+(script.order?.length||trial.nodes.length),state.player.x,state.player.y+52);ctx.restore();
+  }
+    // Mission-specific field pressure profiles make each assignment play differently
   // even when it shares a core interaction archetype with another mission.
   const MISSION_FIELD_RULES={
      'aether-01':{patrols:2,vitality:1.08,cacheHeal:18,traceReach:30,hazardDamage:.9,hazardRadius:.92,hazardCooldown:1.2,patrolSpeed:0.92,patrolDamage:0.9,patrolWindup:1.08,patrolCooldown:1.12},'aether-02':{patrols:3,vitality:.94,cacheHeal:22,traceReach:34,hazardDamage:1.05,hazardRadius:1.08,hazardCooldown:1.0,patrolSpeed:1.08,patrolDamage:1.02,patrolWindup:0.94,patrolCooldown:0.96},'aether-03':{patrols:1,vitality:1.12,cacheHeal:20,traceReach:32,hazardDamage:1.2,hazardRadius:1.1,hazardCooldown:.92,patrolSpeed:1.16,patrolDamage:1.12,patrolWindup:0.82,patrolCooldown:0.86},
