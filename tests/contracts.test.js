@@ -279,7 +279,7 @@ test('completed but unclaimed mission rewards can be recovered safely after reco
   const progression = await read('version2.js');
   assert.match(worker, /api\/v2\/world\/mission\/recover/);
   assert.match(worker, /LEFT JOIN v2_mission_claims c ON c\.user_id=a\.user_id AND c\.mission_id=a\.mission_id/);
-  assert.match(worker, /a\\.stage IN \\(5,6\\) AND a\\.completed_at IS NOT NULL AND c\\.mission_id IS NULL/);
+  assert.ok(worker.includes('a.stage IN (5,6) AND a.completed_at IS NOT NULL AND c.mission_id IS NULL'));
   assert.match(progression, /gcV2RecoverPendingMissionReward=async function/);
   assert.match(progression, /gcV2RecoverPendingMissionReward\(\)\.then\(\(\)=>\{pendingRewardRecoveryChecked=true\}\)/);
   assert.match(progression, /gcV2LastWorldRoomId/);
