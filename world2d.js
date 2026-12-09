@@ -102,13 +102,13 @@
     return {kind:script.kind,progress:0,solved:false,elapsed:0,started:state.time,selected:[],nodes:script.nodes.map((label,i)=>({label,x:state.width*spots[i%spots.length][0],y:state.height*spots[i%spots.length][1],rotation:0,hold:0,active:false,lit:false,pair:script.pairs?.[i]??-1}))};
   }
   function trialPulseOpen(){const script=missionScript(),rate=script.rate||2,phase=(Math.sin(state.time*rate)+1)/2;return phase>(1-(script.window||.4))&&phase<.98;}
-  function solveTrial(){state.trial.solved=true;state.message=missionScript().name+' complete. The field traces are now accessible.';updateHud();}
+  function solveTrial(){state.trial.solved=true;sendCoopMission('mission_objective','trial',{nodeIndex:Number(state.trial.lastNodeIndex)||0});state.message=missionScript().name+' complete. The field traces are now accessible.';updateHud();}
   function interactTrial(){
     const trial=state.trial,script=missionScript(),p=state.player;
     if(!trial||trial.solved||state.missionStep!==1)return false;
     const index=trial.nodes.findIndex(node=>distance(p,node)<66);
     if(index<0)return false;
-    const node=trial.nodes[index],kind=script.kind;
+    const node=trial.nodes[index],kind=script.kind;trial.lastNodeIndex=index;
     if(['sequence','trail','vent','decode','chain','watchfire','unity'].includes(kind)){
       const expected=script.order[trial.progress];
       if(index!==expected){trial.progress=0;trial.selected=[];state.message='Wrong mark. The field script resets; study the clues and try again.';}
@@ -292,7 +292,7 @@
     $('gc2d-health-value').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
     $('gc2d-sigil-count').textContent=found+' / 3';
     const mechanic=missionMechanic();
-    $('gc2d-objective').textContent=objectives[Math.min(state.missionStep,objectives.length-1)]||'Report to command';
+    $('gc2d-objective').textContent=state.missionStep===1&&!state.trial?.solved?mechanic.name+': '+mechanic.hint:(objectives[Math.min(state.missionStep,objectives.length-1)]||'Report to command');
     $('gc2d-objective').title=mechanic.hint;
     $('gc2d-mission-act').textContent=mission.act||'FIELD OPERATION';
     $('gc2d-step-label').textContent=missionMechanic().name+' · Objective '+Math.min(state.missionStep+1,4)+' of 4';
@@ -592,7 +592,7 @@
     }
     if(distance(p,state.scout)<reach){
       const briefing=state.missionStep===0;
-      if(briefing){state.missionStep=1;queueServerObjective('contact');state.message='Mission contact secured. '+(activeMission().objectives?.[1]||'Continue the expedition.');updateHud();}
+      if(briefing){state.missionStep=1;queueServerObjective('contact');state.message='Mission contact secured. '+missionMechanic().hint;updateHud();}
       else if(state.missionStep===4){completeMission();return;}
       state.dialogue=true;$('gc2d-dialogue-title').textContent=missionContactName();
       const mechanic=missionMechanic();
@@ -611,7 +611,7 @@
     const sigil=state.sigils.find(s=>!s.found&&distance(p,s)<Math.max(24,Number(state.fieldRules?.traceReach||32)));
     if(sigil){
       if(state.missionStep!==1){state.message='The mission has not called for these traces yet.';updateHud();return;}
-      if(!state.trial?.solved){state.message='Complete the mission-specific field script before collecting the realm traces.';updateHud();return;}
+      if(!state.trial?.solved||((window.gcV2GetWorldRoomSocket?.()?.readyState===1)&&!state.coopMission?.trialSolved)){state.message='Complete the mission-specific field script before collecting the realm traces.';updateHud();return;}
       if(state.missionId.endsWith('-02')&&!state.beacons.every(item=>item.active)){state.message='Restore both signal beacons before collecting the realm traces.';updateHud();return;}
       if(missionMechanic().id==='resonance-sequence'&&sigil.order!==state.nextSigilIndex+1){state.message='The resonance is out of sequence. Follow the numbered seal order.';updateHud();return;}
       sigil.found=true;state.nextSigilIndex++;queueServerObjective('collect');
@@ -754,6 +754,7 @@
     state.complete=mission.completed===true;
     if(state.complete){$('gc2d-completion-text').textContent=activeMission().reveal||'Your findings have been recorded for the Concordance.';$('gc2d-completion').hidden=false;}
     if(Array.isArray(mission.relays))state.beacons.forEach((beacon,index)=>{beacon.active=!!mission.relays[index]});
+    if(mission.trialSolved&&state.trial)state.trial.solved=true;
     if(Array.isArray(world?.enemies)){
       for(const sharedEnemy of world.enemies){
         const localEnemy=state.enemies.find(enemy=>enemy.id===sharedEnemy.id);
