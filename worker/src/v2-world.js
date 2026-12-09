@@ -26,7 +26,14 @@ export const V2_WORLD_MISSIONS = Object.freeze({
 export const V2_CRAFT_RECIPES = Object.freeze({
   'fieldblade-ii':{name:'Concordant Fieldblade II',slot:'weapon',wood:2,stone:2,essence:1,power:18},
   'warden-mantle':{name:'Warden’s Reinforced Mantle',slot:'armour',wood:3,stone:1,essence:2,power:16},
-  'arcane-focus':{name:'Sevenfold Arcane Focus',slot:'relic',wood:1,stone:2,essence:3,power:24}
+  'arcane-focus':{name:'Sevenfold Arcane Focus',slot:'relic',wood:1,stone:2,essence:3,power:24},
+  'thornwake-bow':{name:'Thornwake Ranger Bow',slot:'weapon',wood:4,stone:3,essence:2,power:26},
+  'cinderplate':{name:'Cinderforged Plate',slot:'armour',wood:3,stone:5,essence:3,power:30},
+  'tideglass-trident':{name:'Tideglass Trident',slot:'weapon',wood:2,stone:4,essence:4,power:32},
+  'stormwing-longbow':{name:'Stormwing Longbow',slot:'weapon',wood:4,stone:3,essence:4,power:36},
+  'umbral-lantern':{name:'Umbral Wayfinder Lantern',slot:'relic',wood:2,stone:3,essence:6,power:40},
+  'frostbound-aegis':{name:'Frostbound Aegis',slot:'armour',wood:4,stone:6,essence:5,power:44},
+  'crown-of-aether':{name:'Aetherion Crown Relic',slot:'relic',wood:3,stone:4,essence:8,power:48}
 });
 
 export const V2_CONSUMABLE_RECIPES = Object.freeze({
