@@ -505,14 +505,14 @@ test('all 21 assignments have bespoke executable mission scripts and unique puzz
     assert.ok(match, 'Missing authored puzzle script for '+id);
     names.add(match[1]); kinds.add(match[2]);
     assert.match(block.slice(block.indexOf("'"+id+"':"), block.indexOf("},",block.indexOf("'"+id+"':"))+1), /boss:'[^']+'/);
-    assert.match(block.slice(block.indexOf("'"+id+"':"), block.indexOf("},",block.indexOf("'"+id+"':"))+1), /moves:\\[\\[/);
+    assert.match(block.slice(block.indexOf("'"+id+"':"), block.indexOf("},",block.indexOf("'"+id+"':"))+1), /moves:\[\[/);
   }
   assert.equal(names.size,21,'Each mission needs its own authored field script name');
   assert.equal(kinds.size,21,'Each mission needs a distinct puzzle grammar');
-  assert.match(field,/function interactTrial\\(\\)/);
-  assert.match(field,/function updateMissionTrial\\(dt\\)/);
-  assert.match(field,/function drawMissionTrial\\(\\)/);
-  assert.match(field,/if\\(!state\\.trial\\?\\.solved\\)/);
+  assert.match(field,/function interactTrial\(\)/);
+  assert.match(field,/function updateMissionTrial\(dt\)/);
+  assert.match(field,/function drawMissionTrial\(\)/);
+  assert.match(field,/if\(!state\.trial\?\.solved\)/);
 });
 
 test('all 21 missions spawn their own named guardian with three authored telegraphed attacks', async () => {
@@ -524,15 +524,15 @@ test('all 21 missions spawn their own named guardian with three authored telegra
   for (const realm of realms) for (let n=1;n<=3;n++) {
     const id=realm+'-0'+n, start=block.indexOf("'"+id+"':"), end=block.indexOf("},",start);
     const entry=block.slice(start,end);
-    const moves=[...entry.matchAll(/\\['([^']+)','[^']+',([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+)\\]/g)];
+    const moves=[...entry.matchAll(/\['([^']+)','[^']+',([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+)\]/g)];
     assert.equal(moves.length,3,'Expected three unique attack beats for '+id);
     moveSets.add(moves.map(x=>x[1]).join('|'));
   }
   assert.equal(moveSets.size,21,'Every mission must have a distinct guardian attack set');
-  assert.match(field,/state\\.enemies\\.push\\(\\{id:state\\.missionId\\+'-guardian'/);
+  assert.match(field,/state\.enemies\.push\(\{id:state\.missionId\+'-guardian'/);
   assert.match(field,/attackMove=move/);
-  assert.match(field,/e\\.name\\|\\|activeRealm\\(\\)\\.boss/);
-  assert.match(room,/!!world\\.boss\\?\\.defeated && world\\.boss\\.missionId === mission\\.id/);
-  assert.doesNotMatch(room,/!world\\.mission\\?\\.id\\?\\.endsWith\\("-03"\\)/);
-  assert.doesNotMatch(room,/world\\.mission\\.id\\.endsWith\\("-03"\\) \\? \\!\\!world\\.boss/);
+  assert.match(field,/e\.name\|\|activeRealm\(\)\.boss/);
+  assert.match(room,/!!world\.boss\?\.defeated && world\.boss\.missionId === mission\.id/);
+  assert.doesNotMatch(room,/!world\.mission\?\.id\?\.endsWith\("-03"\)/);
+  assert.doesNotMatch(room,/world\.mission\.id\.endsWith\("-03"\) \? \!\!world\.boss/);
 });
