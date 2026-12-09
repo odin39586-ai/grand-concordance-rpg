@@ -398,11 +398,21 @@ test('all 21 guardian encounters have distinct per-mission combat profiles', asy
 test('solo and co-op guardian strikes use the same mission-specific damage balance', async () => {
   const field = await read('world2d.js');
   const room = await read('worker/src/world-room.js');
-  assert.match(field, /strikeDamage:1\.2/);
   assert.match(field, /missionGuardianRules\(\)\.strikeDamage/);
-  const block = room.slice(room.indexOf('const missionStrikeScale'), room.indexOf('const damage = Math.round', room.indexOf('const missionStrikeScale')));
-  const ids = [...block.matchAll(/"(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]":/g)];
-  assert.equal(ids.length, 21);
+  const guardianBlock = field.slice(field.indexOf('const MISSION_GUARDIAN_RULES'), field.indexOf('function missionGuardianRules'));
+  const serverBlock = room.slice(room.indexOf('const missionStrikeScale'), room.indexOf('const damage = Math.round', room.indexOf('const missionStrikeScale')));
+  const realms = ['aether','verdant','pyra','tide','sky','umbra','frost'];
+  let checked = 0;
+  for (const realm of realms) for (let mission = 1; mission <= 3; mission++) {
+    const id = realm + '-0' + mission;
+    const profile = guardianBlock.match(new RegExp("'" + id + "':\\{([^}]+)\\}"));
+    assert.ok(profile, 'Missing solo guardian profile for ' + id);
+    const scale = profile[1].match(/strikeDamage:([0-9.]+)/)?.[1];
+    assert.ok(scale, 'Missing solo strike damage scale for ' + id);
+    assert.ok(serverBlock.includes('"' + id + '":' + scale), 'Solo/co-op damage differs for ' + id);
+    checked++;
+  }
+  assert.equal(checked, 21);
   assert.match(room, /Math\.round\(\(branchDamage\[player\.branch\] \|\| 20\) \* \(missionStrikeScale\[world\.mission\.id\] \|\| 1\)\)/);
 });
 
