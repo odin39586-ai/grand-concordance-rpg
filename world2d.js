@@ -515,6 +515,12 @@
     ctx.restore();
     ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact  ·  H  Use tonic',16,state.viewportHeight-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.viewportWidth-16,state.viewportHeight-18);
   }
+  function reviveNearbyAlly(){
+    const socket=window.gcV2GetWorldRoomSocket?.();if(socket?.readyState!==1||state.downed)return;
+    const nearby=(window.gcV2GetCoopPlayers?.()||[]).filter(player=>player.downed&&player.playerId).map(player=>({...player,distance:Math.hypot(state.player.x/state.width-Number(player.x),state.player.y/state.height-Number(player.y))})).sort((a,b)=>a.distance-b.distance)[0];
+    if(!nearby||nearby.distance>.065){state.message='Move close to a fallen ally before attempting a field revival.';updateHud();return;}
+    try{socket.send(JSON.stringify({type:'revive',playerId:nearby.playerId}));state.message='Attempting to revive '+String(nearby.username||'your ally')+'…';updateHud()}catch{}
+  }
   function defensiveStance(type){
     if(state.downed||state.dialogue||state.complete)return;
     const socket=window.gcV2GetWorldRoomSocket?.();
@@ -652,7 +658,8 @@
   function update(dt){
     state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);state.hazardCooldown=Math.max(0,state.hazardCooldown-dt);state.wardTimer=Math.max(0,state.wardTimer-dt);state.focusTimer=Math.max(0,state.focusTimer-dt);
     const p=state.player,effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{};
-    const regen=Number(effects.healthRegen||0)+Number(baseEffects.healthRegen||0);if(regen>0&&p.hp>0&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+regen*dt);p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
+    const coopMovement=window.gcV2GetWorldRoomSocket?.()?.readyState===1;
+    const regen=Number(effects.healthRegen||0)+Number(baseEffects.healthRegen||0);if(!coopMovement&&regen>0&&p.hp>0&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+regen*dt);p.attack=Math.max(0,p.attack-dt);p.invuln=Math.max(0,p.invuln-dt);
     let dx=0,dy=0;
     if(state.keys.has('KeyW')||state.keys.has('ArrowUp')||state.touch.has('up'))dy--;
     if(state.keys.has('KeyS')||state.keys.has('ArrowDown')||state.touch.has('down'))dy++;
@@ -662,7 +669,6 @@
     const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
     state.moveX=dx;state.moveY=dy;state.moveSprint=running;
     state.moving=!!(dx||dy);
-    const coopMovement=window.gcV2GetWorldRoomSocket?.()?.readyState===1;
     const moveSpeedX=coopMovement?state.width*.0876:p.speed;
     const moveSpeedY=coopMovement?state.height*.14016:p.speed;
     const minX=coopMovement?state.width*.01:22,maxX=coopMovement?state.width*.99:state.width-22;
@@ -674,7 +680,7 @@
     if(activeHazard&&state.hazardCooldown<=0){
       state.hazardCooldown=Number(state.fieldRules?.hazardCooldown)||1.1;
       if(activeHazard.kind==='lava'||activeHazard.kind==='rift'){
-        const damage=Math.round((activeHazard.kind==='lava'?10:8)*Number(state.fieldRules?.hazardDamage||1));p.hp=Math.max(0,p.hp-damage);p.invuln=Math.max(p.invuln,.45);state.message=activeHazard.label+' burns your vitality. Move clear!';
+        if(!coopMovement){const damage=Math.round((activeHazard.kind==='lava'?10:8)*Number(state.fieldRules?.hazardDamage||1));p.hp=Math.max(0,p.hp-damage);p.invuln=Math.max(p.invuln,.45);}state.message=activeHazard.label+' burns your vitality. Move clear!';
       }else if(activeHazard.kind==='current'){
         p.x=clamp(p.x+(p.x-activeHazard.x)*.18,22,state.width-22);p.y=clamp(p.y+(p.y-activeHazard.y)*.18,55,state.height-22);state.message='The undertow drags you away from the reef.';
       }else if(activeHazard.kind==='gust'){
@@ -686,7 +692,7 @@
       }
       updateHud();
     }
-    for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
+    if(!coopMovement)for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
       if(e.wind>0){
         e.wind-=dt;
@@ -711,7 +717,7 @@
       }
     }
     state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
-    if(p.hp<=0){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
+    if(p.hp<=0&&!coopMovement){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
     markEnemiesDefeated();
   }
   function startServerMission(force=false){
@@ -869,6 +875,7 @@
     if(e.code==='KeyK'&&!e.repeat)consumeArcaneSurge();
     if(e.code==='KeyQ'&&!e.repeat)defensiveStance('guard');
     if(e.code==='KeyR'&&!e.repeat)defensiveStance('dodge');
+    if(e.code==='KeyF'&&!e.repeat)reviveNearbyAlly();
   });
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   window.addEventListener('blur',()=>state.keys.clear());
@@ -883,6 +890,7 @@
   $('gc2d-touch-focus')?.addEventListener('click',consumeArcaneSurge);
   $('gc2d-touch-guard')?.addEventListener('click',()=>defensiveStance('guard'));
   $('gc2d-touch-dodge')?.addEventListener('click',()=>defensiveStance('dodge'));
+  $('gc2d-touch-revive')?.addEventListener('click',reviveNearbyAlly);
   document.querySelectorAll('[data-move]').forEach(button=>{
     const direction=button.dataset.move;
     button.addEventListener('pointerdown',e=>{e.preventDefault();state.touch.add(direction);button.setPointerCapture(e.pointerId);});
