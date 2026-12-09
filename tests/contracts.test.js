@@ -559,8 +559,8 @@ test('every co-op mission requires defeating its named shared guardian as well a
   const field = await read('world2d.js');
   assert.match(room,/trialSolved:false/);
   assert.match(room,/!!world\.boss\?\.defeated && world\.boss\.missionId === mission\.id && world\.enemies\.every/);
-  assert.match(room,/if \(!world\.mission\?\.id \|\| world\.mission\.stage < 2 \|\| world\.mission\.completed\) return/);
-  assert.match(room,/if \(!world\.mission\?\.id \|\| world\.mission\.stage < 2 \|\| boss\.missionId !== world\.mission\.id \|\| boss\.defeated\) return/);
+  assert.match(room,/if \(!world\.mission\?\.id \|\| world\.mission\.stage < 2 \|\| world\.mission\.completed \|\| player\.downed\) return/);
+  assert.match(room,/if \(!world\.mission\?\.id \|\| world\.mission\.stage < 2 \|\| boss\.missionId !== world\.mission\.id \|\| boss\.defeated \|\| player\.downed\) return/);
   assert.match(field,/const guardianHp=Math\.round\(bossStats\.hp\*\(state\.missionId\.endsWith\('-01'\)\?\.72:state\.missionId\.endsWith\('-02'\)\?\.84:1\)\)/);
 });
 
