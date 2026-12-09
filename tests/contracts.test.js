@@ -458,7 +458,7 @@ test('all seven realms render their own sentinel and guardian visual palette', a
 });
 
 
-test('field tonic crafting and consumption use the authenticated server inventory ledger', async () => {
+test('field consumable crafting and effects use the authenticated server inventory ledger', async () => {
   const worker = await read('worker/src/index.js');
   const recipes = await read('worker/src/v2-world.js');
   const schema = await read('worker/schema.sql');
@@ -466,6 +466,9 @@ test('field tonic crafting and consumption use the authenticated server inventor
   const field = await read('world2d.js');
   const html = await read('index.html');
   assert.match(recipes, /'field-tonic':\{name:'Field Vitality Tonic'/);
+  assert.match(recipes, /'ward-draught':\{name:'Warden’s Ward Draught'.*damageReduction:\.35,duration:12/);
+  assert.match(recipes, /'arcane-surge':\{name:'Sevenfold Arcane Surge'.*abilityDamage:\.3,duration:10/);
+  assert.match(worker, /damageReduction:recipe\.damageReduction\|\|0,abilityDamage:recipe\.abilityDamage\|\|0,duration:recipe\.duration\|\|0/);
   assert.match(worker, /CREATE TABLE IF NOT EXISTS v2_inventory_items/);
   assert.match(worker, /\/api\/v2\/world\/items\/craft/);
   assert.match(worker, /\/api\/v2\/world\/items\/use/);
@@ -476,7 +479,15 @@ test('field tonic crafting and consumption use the authenticated server inventor
   assert.match(progression, /gcV2UseConsumable/);
   assert.match(progression, /data-consumable-craft/);
   assert.match(field, /e\.code==='KeyH'&&!e\.repeat\)consumeFieldTonic\(\)/);
+  assert.match(field, /e\.code==='KeyJ'&&!e\.repeat\)consumeWardDraught\(\)/);
+  assert.match(field, /e\.code==='KeyK'&&!e\.repeat\)consumeArcaneSurge\(\)/);
+  assert.match(field, /state\.wardTimer>0\?\.35:0/);
+  assert.match(field, /state\.focusTimer>0\?\.3:0/);
   assert.match(field, /Number\(result\.healing\)\|\|0/);
   assert.match(html, /gc2d-touch-tonic/);
+  assert.match(html, /gc2d-touch-ward/);
+  assert.match(html, /gc2d-touch-focus/);
   assert.match(field, /gc2d-touch-tonic.*consumeFieldTonic/);
+  assert.match(field, /gc2d-touch-ward.*consumeWardDraught/);
+  assert.match(field, /gc2d-touch-focus.*consumeArcaneSurge/);
 });
