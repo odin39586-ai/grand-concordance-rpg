@@ -423,7 +423,7 @@
     if(p.attack>0){ctx.strokeStyle=branchColors()[1];ctx.lineWidth=5;ctx.globalAlpha=p.attack*3;ctx.beginPath();ctx.arc(p.x+p.faceX*28,p.y+p.faceY*28,branchKind()==='aerial'?31:23,-.9,1.7);ctx.stroke();ctx.globalAlpha=1;}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
-    ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact',16,state.viewportHeight-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.viewportWidth-16,state.viewportHeight-18);
+    ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact  ·  H  Use tonic',16,state.viewportHeight-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.viewportWidth-16,state.viewportHeight-18);
   }
   function sendCoopAction(action,value=''){
     const socket=window.gcV2GetWorldRoomSocket?.();
@@ -482,6 +482,17 @@
     markEnemiesDefeated();
     state.message=skill.label+' unleashed.';
     updateHud();
+  }
+  async function consumeFieldTonic(){
+    if(state.dialogue||state.complete)return;
+    if(!window.gcV2UseConsumable){state.message='Field supplies require an authenticated account inventory.';updateHud();return;}
+    try{
+      const result=await window.gcV2UseConsumable('field-tonic');
+      const restored=Math.min(state.player.maxHp-state.player.hp,Number(result.healing)||0);
+      state.player.hp+=restored;
+      state.message=restored>0?'Field Vitality Tonic used. Restored '+restored+' vitality.':'Field Vitality Tonic used, but your vitality is already full.';
+      updateHud();
+    }catch(error){state.message=error.message||'No field tonic is available.';updateHud();}
   }
   function interact(){
     if(state.dialogue)return;
@@ -714,6 +725,7 @@
     state.keys.add(e.code);
     if(e.code==='Space'&&!e.repeat)attack();
     if(e.code==='KeyE'&&!e.repeat)interact();
+    if(e.code==='KeyH'&&!e.repeat)consumeFieldTonic();
   });
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   window.addEventListener('blur',()=>state.keys.clear());
