@@ -90,7 +90,10 @@
     {level:2,name:'Quartermaster Stores',description:'Expanded supply storage and equipment preparation.'},
     {level:3,name:'Forge & Workshop',description:'Specialized crafting, repairs and equipment refinement.'},
     {level:4,name:'Infirmary & Barracks',description:'Recovery facilities, training grounds and companion quarters.'},
-    {level:5,name:'Realm Gate',description:'A fast-travel anchor linking this outpost to the Concordance network.'}
+    {level:5,name:'Realm Gate',description:'A fast-travel anchor linking this outpost to the Concordance network.'},
+    {level:6,name:'Resource Foundry',description:'Generates one wood per hour while this outpost is maintained.'},
+    {level:7,name:'Essence Conservatory',description:'Generates one essence per hour in addition to the foundry supply.'},
+    {level:8,name:'Realm Stoneworks',description:'Generates one stone per hour and completes the outpost complex.'}
   ];
   const MISSION_SEEDS=[
     ['The Missing Couriers','Find the lost messengers along an old trade road.','courier seal'],
@@ -407,10 +410,14 @@
       const serverBase=serverWorldState?.bases?.find(b=>b.tier===tier);
       const realmIndex=serverWorldState? (serverBase?REALM_IDS.indexOf(serverBase.realm_id):null):data.progression.baseByTier[tier];
       const level=serverWorldState?(serverBase?.level||0):(realmIndex===null?0:(data.progression.baseLevels[tier]||1)),required=[1,21,41][i];
+      const costs=[null,{wood:3,stone:2,essence:0},{wood:4,stone:3,essence:0},{wood:5,stone:4,essence:0},{wood:6,stone:5,essence:0},{wood:8,stone:6,essence:1},{wood:10,stone:7,essence:2},{wood:12,stone:9,essence:3}];
+      const cost=costs[Math.max(1,Math.min(7,level))]||costs[1],canUpgrade=realmIndex!==null&&level<8&&Number(materials.wood)>=cost.wood&&Number(materials.stone)>=cost.stone&&Number(materials.essence)>=cost.essence;
       const facilities=BASE_FACILITIES.map(f=>'<div class="gc-v2-facility '+(level>=f.level?'unlocked':'locked')+'"><span>'+(level>=f.level?'✦':'◇')+'</span><div><strong>'+esc(f.name)+'</strong><small>'+esc(f.description)+'</small></div><em>'+(level>=f.level?'Operational':'Level '+f.level)+'</em></div>').join('');
-      return '<article class="gc-v2-panel gc-v2-base-card"><div class="eyebrow">'+tier.toUpperCase()+' OUTPOST</div><strong>Base level '+level+' / 5</strong><p class="muted">One permanent charter is permitted in this difficulty tier. Required world rank: '+required+'.</p><label>Choose realm<select data-base="'+tier+'" '+(serverBase?'disabled':'')+'><option value="">No base established</option>'+REALM_NAMES.map((name,j)=>'<option value="'+j+'" '+(realmIndex===j?'selected':'')+' '+(rank<Math.max(required,gates[j])?'disabled':'')+'>'+esc(name)+'</option>').join('')+'</select></label><div class="gc-v2-facilities">'+(realmIndex===null?'<p class="gc-v2-note">Establish an outpost to begin constructing its facilities.</p>':facilities)+'</div><small>'+(realmIndex===null?'No outpost yet':'Outpost established in '+REALM_NAMES[realmIndex])+'</small><button class="button" data-base-upgrade="'+tier+'" '+(realmIndex===null||level>=5||Number(materials.wood)<3||Number(materials.stone)<2?'disabled':'')+'>Upgrade base · 3 wood + 2 stone</button></article>';
+      const costLabel=cost.wood+' wood · '+cost.stone+' stone'+(cost.essence?' · '+cost.essence+' essence':'');
+      return '<article class="gc-v2-panel gc-v2-base-card"><div class="eyebrow">'+tier.toUpperCase()+' OUTPOST</div><strong>Base level '+level+' / 8</strong><p class="muted">One permanent charter is permitted in this difficulty tier. Required world rank: '+required+'.</p><label>Choose realm<select data-base="'+tier+'" '+(serverBase?'disabled':'')+'><option value="">No base established</option>'+REALM_NAMES.map((name,j)=>'<option value="'+j+'" '+(realmIndex===j?'selected':'')+' '+(rank<Math.max(required,gates[j])?'disabled':'')+'>'+esc(name)+'</option>').join('')+'</select></label><div class="gc-v2-facilities">'+(realmIndex===null?'<p class="gc-v2-note">Establish an outpost to begin constructing its facilities.</p>':facilities)+'</div><small>'+(realmIndex===null?'No outpost yet':'Outpost established in '+REALM_NAMES[realmIndex])+'</small><button class="button" data-base-upgrade="'+tier+'" '+(canUpgrade?'':'disabled')+'>'+(level>=8?'Outpost fully developed':'Upgrade base · '+costLabel)+'</button></article>';
     }).join('');
-    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">Explore the seven territories. Rank requirements control access to increasingly dangerous regions.</p>'+atlas+'<h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+materials.wood+' · Stone: '+materials.stone+' · Essence: '+materials.essence+'</p><div class="gc-v2-grid">'+bases+'</div></div>';
+    const production=serverWorldState?.baseProduction||{wood:0,stone:0,essence:0},capacity=serverWorldState?.storageCapacity||1000;
+    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">Explore the seven territories. Rank requirements control access to increasingly dangerous regions.</p>'+atlas+'<h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+materials.wood+' · Stone: '+materials.stone+' · Essence: '+materials.essence+' · Storage capacity: '+capacity+'</p><p class="gc-v2-note">Production this visit · +'+production.wood+' wood · +'+production.stone+' stone · +'+production.essence+' essence. The Resource Foundry, Essence Conservatory and Realm Stoneworks generate supplies hourly once built.</p><div class="gc-v2-grid">'+bases+'</div></div>';
   }
   function renderEvents(){
     const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
@@ -745,7 +752,7 @@
   window.gcV2GetSpecialtyEffects=function(){return {...(SPECIALTY_EFFECTS[data.character.specialty]||{})}};
   window.gcV2GetBaseBonuses=function(){
     const tiers=['Easy','Medium','Hard'],total=serverWorldState? (serverWorldState.bases||[]).reduce((sum,b)=>sum+(Number(b.level)||1),0):tiers.reduce((sum,t)=>sum+(data.progression.baseByTier[t]===null?0:Number(data.progression.baseLevels[t])||1),0);
-    return {maxHealth:total*4,abilityDamage:total*.015,damageReduction:Math.min(.12,total*.01),healthRegen:total>=4?.35:0,facilityLevels:total};
+    return {maxHealth:total*4,abilityDamage:total*.015,damageReduction:Math.min(.12,total*.01),healthRegen:total>=4?.35:0,facilityLevels:total,storageCapacity:serverWorldState?.storageCapacity||1000,resourceProduction:serverWorldState?.baseProduction||{wood:0,stone:0,essence:0}};
   };
   window.gcV2RefreshServerWorldState=refreshServerWorldState;
   window.gcV2GetServerWorldState=async function(){serverWorldState=await v2Request('/api/v2/world/state');return serverWorldState};
