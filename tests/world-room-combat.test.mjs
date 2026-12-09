@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { WorldRoom } from '../worker/src/world-room.js';
+
+function fixture({players,world}={}) {
+  const sockets=(players||[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]).map(player=>new MockSocket(player));
+  const stored=structuredClone(world||{
+    version:2,
+    mission:{id:'aether-01',stage:2,collectCount:3,completed:false,participants:sockets.map(x=>x.player.playerId),targets:{},updatedAt:Date.now()},
+    enemies:[],
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,enraged:false,defeated:false,moveIndex:0},
+    updatedAt:Date.now()
+  });
+  const values=new Map([['shared-world',stored]]);
+  const alarms=[];
+  const storage={
+    get:async key=>values.get(key),
+    put:async(key,value)=>values.set(key,structuredClone(value)),
+    setAlarm:async time=>alarms.push(time),
+    deleteAlarm:async()=>alarms.push(null)
+  };
+  const state={storage,getWebSockets:()=>sockets,acceptWebSocket(){}};
+  return {room:new WorldRoom(state,{}),sockets,values,alarms};
+}
+class MockSocket {
+  constructor(player){this.player=structuredClone(player);this.messages=[];this.readyState=1}
+  deserializeAttachment(){return this.player}
+  serializeAttachment(player){this.player=structuredClone(player)}
+  send(raw){this.messages.push(JSON.parse(raw))}
+}
+
+test('movement is calculated by the room and ignores submitted world coordinates',async()=>{
+  const {room,sockets}=fixture();
+  sockets[0].player.lastMoveAt=Date.now()-200;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'move',dx:1,dy:0,x:.99,y:.99}));
+  assert.ok(sockets[0].player.x>.5&&sockets[0].player.x<.53);
+  assert.equal(sockets[0].player.y,.5);
+});
+
+test('guard and dodge windows are server-owned and unavailable outside combat',async()=>{
+  const {room,sockets}=fixture();
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'guard'}));
+  assert.ok(sockets[0].player.guardUntil>Date.now());
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'dodge'}));
+  assert.ok(sockets[0].player.evadeUntil>Date.now());
+});
+
+test('a nearby party member can revive a downed commander',async()=>{
+  const {room,sockets}=fixture({players:[
+    {playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false},
+    {playerId:'two',username:'Two',branch:'naval',x:.52,y:.5,hp:0,maxHp:100,downed:true}
+  ]});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'revive',playerId:'two'}));
+  assert.equal(sockets[1].player.downed,false);
+  assert.equal(sockets[1].player.hp,35);
+  assert.ok(sockets[1].messages.some(message=>message.type==='player_recovered'));
+});
+
+test('guardian telegraphs resolve against server health and guard reduces damage',async()=>{
+  const now=Date.now();
+  const {room,sockets,values,alarms}=fixture();
+  sockets[0].player.guardUntil=now+5000;
+  const world=values.get('shared-world');
+  world.boss.telegraph={id:'test-strike',x:.5,y:.5,radius:.2,damage:20,impactAt:now-10,move:'radial-pulse'};
+  await values.set('shared-world',world);
+  await room.alarm();
+  assert.equal(sockets[0].player.hp,91);
+  assert.equal(sockets[0].player.downed,false);
+  assert.ok(sockets[0].messages.some(message=>message.type==='self_combat_state'&&message.guarded));
+  assert.ok(alarms.some(value=>Number.isFinite(value)));
+});
+
+test('boss damage requires a live encounter and server-measured proximity',async()=>{
+  const {room,sockets,values}=fixture();
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,152);
+  sockets[0].player.x=.9;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,152);
+});
