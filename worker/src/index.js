@@ -438,6 +438,7 @@ export default {
     const now=Date.now();
     await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
     let bases=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all();
+    const storageCapacity=1000+(bases.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
     const production={wood:0,stone:0,essence:0};
     for(const base of (bases.results||[])){
       const level=Number(base.level)||1,elapsedHours=Math.floor(Math.max(0,now-Number(base.updated_at||now))/3600000);
@@ -445,7 +446,7 @@ export default {
       const wood=elapsedHours,essence=level>=7?elapsedHours:0,stone=level>=8?elapsedHours:0;
       const tick=elapsedHours*3600000;
       const result=await env.DB.batch([
-        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(9999,wood+?),stone=MIN(9999,stone+?),essence=MIN(9999,essence+?),updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND updated_at=? AND level>=6)").bind(wood,stone,essence,now,user.id,user.id,base.tier,base.updated_at),
+        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(?,wood+?),stone=MIN(?,stone+?),essence=MIN(?,essence+?),updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND updated_at=? AND level>=6)").bind(storageCapacity,wood,storageCapacity,stone,storageCapacity,essence,now,user.id,user.id,base.tier,base.updated_at),
         env.DB.prepare("UPDATE v2_base_outposts SET updated_at=updated_at+? WHERE user_id=? AND tier=? AND updated_at=? AND level>=6 AND changes()=1").bind(tick,user.id,base.tier,base.updated_at)
       ]);
       if(result[0]?.meta?.changes){production.wood+=wood;production.stone+=stone;production.essence+=essence;}
@@ -458,7 +459,7 @@ export default {
       env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all(),
       env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all()
     ]);
-    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],baseProduction:production,storageCapacity:1000+(refreshedBases.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0)},200,headers);
+    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],baseProduction:production,storageCapacity},200,headers);
    }
    if (url.pathname === "/api/v2/world/room/ticket" && request.method === "POST") {
     const user=await sessionUser(request,env);
@@ -622,10 +623,12 @@ export default {
       partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
     }
     const reward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
+    const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
+    const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
     const now=Date.now();
     const results=await env.DB.batch([
       env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
-      env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=wood+excluded.wood,stone=stone+excluded.stone,essence=essence+excluded.essence,updated_at=excluded.updated_at").bind(user.id,reward.wood,reward.stone,reward.essence,now),
+      env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,storageCapacity,storageCapacity,storageCapacity),
       env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
     ]);
     const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
