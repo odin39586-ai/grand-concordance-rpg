@@ -94,6 +94,19 @@ window.gcV2RestoreLegacyInventory=function(items){
  for(const item of items){const key=[item?.name,item?.type,item?.rarity].join('|');if(!keys.has(key)){current.push(structuredClone(item));keys.add(key)}}
  state.inventory=current;saveState();
 };
+window.gcV2ConsumeLegacyItem=function(name){
+ const index=(state.inventory||[]).findIndex(item=>item&&item.name===name&&String(item.type||'').toLowerCase()==='consumable');
+ if(index<0)return {ok:false,reason:'That legacy consumable is no longer in your inventory.'};
+ const item=state.inventory[index],description=String(item.desc||item.description||'').toLowerCase(),label=String(item.name||'').toLowerCase();
+ const amount=Math.max(10,Math.min(50,Number(item.heal||item.value)||25));
+ if(/mana|focus|arcane|ether/.test(label+' '+description))state.mana=Math.min(100,Number(state.mana||0)+amount);
+ else if(/vital|health|healing|life|tonic|potion/.test(label+' '+description))state.health=Math.min(100,Number(state.health||0)+amount);
+ else {state.health=Math.min(100,Number(state.health||0)+Math.round(amount*.6));state.mana=Math.min(100,Number(state.mana||0)+Math.round(amount*.4));}
+ const quantity=Math.max(1,Number(item.quantity)||1);
+ if(quantity>1)item.quantity=quantity-1;else state.inventory.splice(index,1);
+ saveState();renderAll();
+ return {ok:true,remaining:quantity-1};
+};
 window.gcV2GetCommander=function(){return state.character.commander};
 window.gcV2Save=function(version2){state.version2=version2;if(version2?.character){state.character.version2Identity={name:version2.character.name,branch:state.character.branch,kind:version2.character.kind,variant:version2.character.variant,specialty:version2.character.specialty,banner:version2.character.banner};if(version2.corps?.officialPassed&&state.character.branch==='Concordant Vanguard Corps'){state.character.branchId='vanguard';state.character.branchChosen=true}}saveState()};
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
