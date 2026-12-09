@@ -744,20 +744,24 @@
     if(p.hp<=0&&!coopMovement){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
     markEnemiesDefeated();
   }
-  function startServerMission(force=false){
+  function startServerMission(force=false,syncRoom=true){
     if(!window.gcV2IsAuthenticated?.()||!window.gcV2StartAuthoredMission)return null;
-    if(!force&&(state.serverAttemptId||state.serverStartPromise))return state.serverStartPromise;
-    state.serverAttemptId=null;state.serverSyncError='';state.serverQueue=Promise.resolve();
+    const missionId=activeMission().id;
+    if(!force&&state.serverAttemptId&&state.serverAttemptMissionId===missionId)return Promise.resolve(state.serverAttemptId);
+    if(!force&&state.serverStartPromise&&state.serverAttemptMissionId===missionId)return state.serverStartPromise;
+    state.serverAttemptId=null;state.serverAttemptMissionId=missionId;state.serverSyncError='';state.serverQueue=Promise.resolve();
     const generation=++state.serverAttemptGeneration;
-    state.serverStartPromise=window.gcV2StartAuthoredMission(activeMission().id).then(payload=>{
+    state.serverStartPromise=window.gcV2StartAuthoredMission(missionId).then(payload=>{
       if(generation!==state.serverAttemptGeneration)return null;
       state.serverAttemptId=payload?.attempt?.id||null;
-      if(state.serverAttemptId)sendCoopMission('mission_start',activeMission().id);
+      if(state.serverAttemptId&&syncRoom)sendCoopMission('mission_start',missionId);
       updateHud();
       return state.serverAttemptId;
     }).catch(error=>{state.serverSyncError=error.message||'Mission start failed';updateHud();return null});
     return state.serverStartPromise;
   }
+  window.gcV2Start2DServerMission=startServerMission;
+  window.gcV2Get2DServerAttempt=()=>({missionId:state.serverAttemptMissionId||'',attemptId:state.serverAttemptId||''});
   function queueServerObjective(event){
     if(!state.serverStartPromise)startServerMission();
     if(!state.serverStartPromise)return Promise.resolve(null);
@@ -887,7 +891,7 @@
     populateMissions();
     reset();
     state.message='Entering '+realm.name+'. Recover the three sigils and protect the frontier.';
-    updateHud();
+    updateHud();if(window.gcV2IsAuthenticated?.())startServerMission(true);
   }
   window.addEventListener('keydown',e=>{
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
@@ -905,7 +909,7 @@
   window.addEventListener('blur',()=>state.keys.clear());
   document.querySelectorAll('[data-view="field2d"]').forEach(button=>button.addEventListener('click',()=>startServerMission()));
   $('gc2d-realm-select').addEventListener('change',e=>setRealm(e.target.value));
-  $('gc2d-mission-select').addEventListener('change',e=>{state.missionId=e.target.value;reset();state.message='Mission briefing: '+activeMission().brief;updateHud();});
+  $('gc2d-mission-select').addEventListener('change',e=>{state.missionId=e.target.value;reset();state.message='Mission briefing: '+activeMission().brief;updateHud();startServerMission(true);});
   $('gc2d-dialogue-close').addEventListener('click',()=>{$('gc2d-dialogue').hidden=true;state.dialogue=false;});
   $('gc2d-restart').addEventListener('click',reset);
   $('gc2d-touch-attack').addEventListener('click',attack);
@@ -929,7 +933,7 @@
     if(!missionsForRealm().some(mission=>mission.id===id))return false;
     state.missionId=id;populateMissions();reset();
     state.message='Monthly event briefing: '+activeMission().title+'. '+activeMission().brief;
-    updateHud();return true;
+    updateHud();if(window.gcV2IsAuthenticated?.())startServerMission(true,false);return true;
   };
   window.gcV2Refresh2DPlayer=()=>updateHud();
   window.gcV2Restart2DFieldMission=()=>{reset();state.message='Co-op joined. The field assignment has been restarted so the party can share one objective sequence.';updateHud()};
