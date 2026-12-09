@@ -175,7 +175,6 @@ export class WorldRoom {
         world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0;
         socket.serializeAttachment(player);
-        await this.persistPlayerPosition(player);
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
@@ -199,6 +198,7 @@ export class WorldRoom {
       }
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       await this.state.storage.put("shared-world", world);
+      await this.persistPlayerPosition(player);
       this.broadcast({ type: "shared_world_state", world });
       return;
     }
