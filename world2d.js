@@ -104,37 +104,37 @@
   // Mission-specific field pressure profiles make each assignment play differently
   // even when it shares a core interaction archetype with another mission.
   const MISSION_FIELD_RULES={
-     'aether-01':{patrols:2,vitality:1.08,cacheHeal:18,traceReach:30,hazardDamage:.9,hazardRadius:.92,hazardCooldown:1.2,strikeDamage:0.96,patrolSpeed:0.92,patrolDamage:0.9,patrolWindup:1.08,patrolCooldown:1.12},'aether-02':{patrols:3,vitality:.94,cacheHeal:22,traceReach:34,hazardDamage:1.05,hazardRadius:1.08,hazardCooldown:1.0,strikeDamage:1.02,patrolSpeed:1.08,patrolDamage:1.02,patrolWindup:0.94,patrolCooldown:0.96},'aether-03':{patrols:1,vitality:1.12,cacheHeal:20,traceReach:32,hazardDamage:1.2,hazardRadius:1.1,hazardCooldown:.92,strikeDamage:1.08,patrolSpeed:1.16,patrolDamage:1.12,patrolWindup:0.82,patrolCooldown:0.86},
-    'verdant-01':{patrols:3,vitality:.92,cacheHeal:24,traceReach:36,hazardDamage:.82,hazardRadius:.9,hazardCooldown:1.28,strikeDamage:0.92,patrolSpeed:0.88,patrolDamage:0.86,patrolWindup:1.16,patrolCooldown:1.18},'verdant-02':{patrols:2,vitality:1.16,cacheHeal:19,traceReach:28,hazardDamage:1.1,hazardRadius:1.12,hazardCooldown:.98,strikeDamage:1.04,patrolSpeed:1.06,patrolDamage:1.02,patrolWindup:0.96,patrolCooldown:0.98},'verdant-03':{patrols:1,vitality:1.2,cacheHeal:25,traceReach:34,hazardDamage:1.18,hazardRadius:1.04,hazardCooldown:.9,strikeDamage:1.1,patrolSpeed:1.14,patrolDamage:1.1,patrolWindup:0.84,patrolCooldown:0.88},
-    'pyra-01':{patrols:3,vitality:1.14,cacheHeal:18,traceReach:29,hazardDamage:1.25,hazardRadius:1.1,hazardCooldown:.88,strikeDamage:1.08,patrolSpeed:1.08,patrolDamage:1.18,patrolWindup:1.04,patrolCooldown:1.06},'pyra-02':{patrols:2,vitality:1.22,cacheHeal:23,traceReach:32,hazardDamage:1.32,hazardRadius:1.14,hazardCooldown:.84,strikeDamage:1.12,patrolSpeed:1.14,patrolDamage:1.22,patrolWindup:0.94,patrolCooldown:0.96},'pyra-03':{patrols:1,vitality:1.28,cacheHeal:20,traceReach:30,hazardDamage:1.38,hazardRadius:1.16,hazardCooldown:.82,strikeDamage:1.16,patrolSpeed:1.22,patrolDamage:1.3,patrolWindup:0.82,patrolCooldown:0.84},
-    'tide-01':{patrols:2,vitality:.98,cacheHeal:27,traceReach:38,hazardDamage:.78,hazardRadius:.9,hazardCooldown:1.25,strikeDamage:0.94,patrolSpeed:1.02,patrolDamage:0.88,patrolWindup:0.94,patrolCooldown:1.1},'tide-02':{patrols:3,vitality:1.06,cacheHeal:21,traceReach:31,hazardDamage:1.02,hazardRadius:1.08,hazardCooldown:1.02,strikeDamage:1,patrolSpeed:1.08,patrolDamage:1.02,patrolWindup:0.96,patrolCooldown:1.02},'tide-03':{patrols:1,vitality:1.18,cacheHeal:24,traceReach:35,hazardDamage:1.16,hazardRadius:1.12,hazardCooldown:.92,strikeDamage:1.08,patrolSpeed:1.18,patrolDamage:1.12,patrolWindup:0.84,patrolCooldown:0.88},
-    'sky-01':{patrols:3,vitality:.9,cacheHeal:19,traceReach:28,hazardDamage:.86,hazardRadius:1.08,hazardCooldown:1.1,strikeDamage:0.92,patrolSpeed:1.24,patrolDamage:0.88,patrolWindup:0.82,patrolCooldown:0.82},'sky-02':{patrols:2,vitality:1.1,cacheHeal:26,traceReach:37,hazardDamage:1.04,hazardRadius:1.14,hazardCooldown:.98,strikeDamage:1.02,patrolSpeed:1.16,patrolDamage:1.02,patrolWindup:0.9,patrolCooldown:0.92},'sky-03':{patrols:1,vitality:1.24,cacheHeal:22,traceReach:33,hazardDamage:1.22,hazardRadius:1.18,hazardCooldown:.86,strikeDamage:1.12,patrolSpeed:1.32,patrolDamage:1.14,patrolWindup:0.74,patrolCooldown:0.78},
-    'umbra-01':{patrols:2,vitality:1.12,cacheHeal:17,traceReach:27,hazardDamage:1.12,hazardRadius:1.06,hazardCooldown:.98,strikeDamage:1.04,patrolSpeed:1.02,patrolDamage:1.06,patrolWindup:0.98,patrolCooldown:0.96},'umbra-02':{patrols:3,vitality:1.18,cacheHeal:20,traceReach:30,hazardDamage:1.24,hazardRadius:1.14,hazardCooldown:.88,strikeDamage:1.1,patrolSpeed:1.14,patrolDamage:1.14,patrolWindup:0.86,patrolCooldown:0.88},'umbra-03':{patrols:1,vitality:1.3,cacheHeal:18,traceReach:29,hazardDamage:1.34,hazardRadius:1.2,hazardCooldown:.8,strikeDamage:1.16,patrolSpeed:1.24,patrolDamage:1.22,patrolWindup:0.76,patrolCooldown:0.8},
-    'frost-01':{patrols:3,vitality:1.04,cacheHeal:28,traceReach:39,hazardDamage:.8,hazardRadius:1.08,hazardCooldown:1.2,strikeDamage:1.08,patrolSpeed:0.78,patrolDamage:1.14,patrolWindup:1.24,patrolCooldown:1.2},'frost-02':{patrols:2,vitality:1.2,cacheHeal:25,traceReach:34,hazardDamage:1.08,hazardRadius:1.16,hazardCooldown:.96,strikeDamage:1.14,patrolSpeed:0.86,patrolDamage:1.22,patrolWindup:1.12,patrolCooldown:1.1},'frost-03':{patrols:1,vitality:1.34,cacheHeal:23,traceReach:31,hazardDamage:1.28,hazardRadius:1.22,hazardCooldown:.84,strikeDamage:1.2,patrolSpeed:0.98,patrolDamage:1.32,patrolWindup:1.02,patrolCooldown:1.04}
+     'aether-01':{patrols:2,vitality:1.08,cacheHeal:18,traceReach:30,hazardDamage:.9,hazardRadius:.92,hazardCooldown:1.2,patrolSpeed:0.92,patrolDamage:0.9,patrolWindup:1.08,patrolCooldown:1.12},'aether-02':{patrols:3,vitality:.94,cacheHeal:22,traceReach:34,hazardDamage:1.05,hazardRadius:1.08,hazardCooldown:1.0,patrolSpeed:1.08,patrolDamage:1.02,patrolWindup:0.94,patrolCooldown:0.96},'aether-03':{patrols:1,vitality:1.12,cacheHeal:20,traceReach:32,hazardDamage:1.2,hazardRadius:1.1,hazardCooldown:.92,patrolSpeed:1.16,patrolDamage:1.12,patrolWindup:0.82,patrolCooldown:0.86},
+    'verdant-01':{patrols:3,vitality:.92,cacheHeal:24,traceReach:36,hazardDamage:.82,hazardRadius:.9,hazardCooldown:1.28,patrolSpeed:0.88,patrolDamage:0.86,patrolWindup:1.16,patrolCooldown:1.18},'verdant-02':{patrols:2,vitality:1.16,cacheHeal:19,traceReach:28,hazardDamage:1.1,hazardRadius:1.12,hazardCooldown:.98,patrolSpeed:1.06,patrolDamage:1.02,patrolWindup:0.96,patrolCooldown:0.98},'verdant-03':{patrols:1,vitality:1.2,cacheHeal:25,traceReach:34,hazardDamage:1.18,hazardRadius:1.04,hazardCooldown:.9,patrolSpeed:1.14,patrolDamage:1.1,patrolWindup:0.84,patrolCooldown:0.88},
+    'pyra-01':{patrols:3,vitality:1.14,cacheHeal:18,traceReach:29,hazardDamage:1.25,hazardRadius:1.1,hazardCooldown:.88,patrolSpeed:1.08,patrolDamage:1.18,patrolWindup:1.04,patrolCooldown:1.06},'pyra-02':{patrols:2,vitality:1.22,cacheHeal:23,traceReach:32,hazardDamage:1.32,hazardRadius:1.14,hazardCooldown:.84,patrolSpeed:1.14,patrolDamage:1.22,patrolWindup:0.94,patrolCooldown:0.96},'pyra-03':{patrols:1,vitality:1.28,cacheHeal:20,traceReach:30,hazardDamage:1.38,hazardRadius:1.16,hazardCooldown:.82,patrolSpeed:1.22,patrolDamage:1.3,patrolWindup:0.82,patrolCooldown:0.84},
+    'tide-01':{patrols:2,vitality:.98,cacheHeal:27,traceReach:38,hazardDamage:.78,hazardRadius:.9,hazardCooldown:1.25,patrolSpeed:1.02,patrolDamage:0.88,patrolWindup:0.94,patrolCooldown:1.1},'tide-02':{patrols:3,vitality:1.06,cacheHeal:21,traceReach:31,hazardDamage:1.02,hazardRadius:1.08,hazardCooldown:1.02,patrolSpeed:1.08,patrolDamage:1.02,patrolWindup:0.96,patrolCooldown:1.02},'tide-03':{patrols:1,vitality:1.18,cacheHeal:24,traceReach:35,hazardDamage:1.16,hazardRadius:1.12,hazardCooldown:.92,patrolSpeed:1.18,patrolDamage:1.12,patrolWindup:0.84,patrolCooldown:0.88},
+    'sky-01':{patrols:3,vitality:.9,cacheHeal:19,traceReach:28,hazardDamage:.86,hazardRadius:1.08,hazardCooldown:1.1,patrolSpeed:1.24,patrolDamage:0.88,patrolWindup:0.82,patrolCooldown:0.82},'sky-02':{patrols:2,vitality:1.1,cacheHeal:26,traceReach:37,hazardDamage:1.04,hazardRadius:1.14,hazardCooldown:.98,patrolSpeed:1.16,patrolDamage:1.02,patrolWindup:0.9,patrolCooldown:0.92},'sky-03':{patrols:1,vitality:1.24,cacheHeal:22,traceReach:33,hazardDamage:1.22,hazardRadius:1.18,hazardCooldown:.86,patrolSpeed:1.32,patrolDamage:1.14,patrolWindup:0.74,patrolCooldown:0.78},
+    'umbra-01':{patrols:2,vitality:1.12,cacheHeal:17,traceReach:27,hazardDamage:1.12,hazardRadius:1.06,hazardCooldown:.98,patrolSpeed:1.02,patrolDamage:1.06,patrolWindup:0.98,patrolCooldown:0.96},'umbra-02':{patrols:3,vitality:1.18,cacheHeal:20,traceReach:30,hazardDamage:1.24,hazardRadius:1.14,hazardCooldown:.88,patrolSpeed:1.14,patrolDamage:1.14,patrolWindup:0.86,patrolCooldown:0.88},'umbra-03':{patrols:1,vitality:1.3,cacheHeal:18,traceReach:29,hazardDamage:1.34,hazardRadius:1.2,hazardCooldown:.8,patrolSpeed:1.24,patrolDamage:1.22,patrolWindup:0.76,patrolCooldown:0.8},
+    'frost-01':{patrols:3,vitality:1.04,cacheHeal:28,traceReach:39,hazardDamage:.8,hazardRadius:1.08,hazardCooldown:1.2,patrolSpeed:0.78,patrolDamage:1.14,patrolWindup:1.24,patrolCooldown:1.2},'frost-02':{patrols:2,vitality:1.2,cacheHeal:25,traceReach:34,hazardDamage:1.08,hazardRadius:1.16,hazardCooldown:.96,patrolSpeed:0.86,patrolDamage:1.22,patrolWindup:1.12,patrolCooldown:1.1},'frost-03':{patrols:1,vitality:1.34,cacheHeal:23,traceReach:31,hazardDamage:1.28,hazardRadius:1.22,hazardCooldown:.84,patrolSpeed:0.98,patrolDamage:1.32,patrolWindup:1.02,patrolCooldown:1.04}
   };
   function missionFieldRules(){return MISSION_FIELD_RULES[state.missionId]||{patrols:2,vitality:1,cacheHeal:25,traceReach:32};}
   const MISSION_GUARDIAN_RULES={
-    'aether-01':{speed:1.04,damage:1.02,windup:1.12,cooldown:1.08,strikeRange:58},
-    'aether-02':{speed:1.12,damage:.94,windup:.92,cooldown:.9,strikeRange:52},
-    'aether-03':{speed:1.18,damage:1.14,windup:.78,cooldown:.82,strikeRange:62},
-    'verdant-01':{speed:.92,damage:.92,windup:1.18,cooldown:1.14,strikeRange:54},
-    'verdant-02':{speed:1.08,damage:1.04,windup:.96,cooldown:.98,strikeRange:60},
-    'verdant-03':{speed:1.16,damage:1.12,windup:.84,cooldown:.86,strikeRange:64},
-    'pyra-01':{speed:.96,damage:1.16,windup:1.06,cooldown:1.08,strikeRange:62},
-    'pyra-02':{speed:1.06,damage:1.2,windup:.94,cooldown:.96,strikeRange:66},
-    'pyra-03':{speed:1.22,damage:1.28,windup:.78,cooldown:.8,strikeRange:70},
-    'tide-01':{speed:1.14,damage:.9,windup:.88,cooldown:.92,strikeRange:72},
-    'tide-02':{speed:1.06,damage:1.02,windup:1.02,cooldown:1.02,strikeRange:68},
-    'tide-03':{speed:1.2,damage:1.14,windup:.82,cooldown:.84,strikeRange:76},
-    'sky-01':{speed:1.28,damage:.9,windup:.82,cooldown:.82,strikeRange:56},
-    'sky-02':{speed:1.18,damage:1.04,windup:.9,cooldown:.9,strikeRange:62},
-    'sky-03':{speed:1.34,damage:1.18,windup:.72,cooldown:.76,strikeRange:68},
-    'umbra-01':{speed:1.02,damage:1.08,windup:.98,cooldown:.96,strikeRange:60},
-    'umbra-02':{speed:1.16,damage:1.16,windup:.86,cooldown:.84,strikeRange:70},
-    'umbra-03':{speed:1.26,damage:1.24,windup:.74,cooldown:.78,strikeRange:74},
-    'frost-01':{speed:.82,damage:1.16,windup:1.28,cooldown:1.22,strikeRange:70},
-    'frost-02':{speed:.9,damage:1.24,windup:1.16,cooldown:1.12,strikeRange:76},
-    'frost-03':{speed:1.04,damage:1.34,windup:1.02,cooldown:1.02,strikeRange:82}
+    'aether-01':{speed:1.04,damage:1.02,windup:1.12,cooldown:1.08,strikeRange:58,strikeDamage:0.96},
+    'aether-02':{speed:1.12,damage:.94,windup:.92,cooldown:.9,strikeRange:52,strikeDamage:1.02},
+    'aether-03':{speed:1.18,damage:1.14,windup:.78,cooldown:.82,strikeRange:62,strikeDamage:1.08},
+    'verdant-01':{speed:.92,damage:.92,windup:1.18,cooldown:1.14,strikeRange:54,strikeDamage:0.92},
+    'verdant-02':{speed:1.08,damage:1.04,windup:.96,cooldown:.98,strikeRange:60,strikeDamage:1.04},
+    'verdant-03':{speed:1.16,damage:1.12,windup:.84,cooldown:.86,strikeRange:64,strikeDamage:1.1},
+    'pyra-01':{speed:.96,damage:1.16,windup:1.06,cooldown:1.08,strikeRange:62,strikeDamage:1.08},
+    'pyra-02':{speed:1.06,damage:1.2,windup:.94,cooldown:.96,strikeRange:66,strikeDamage:1.12},
+    'pyra-03':{speed:1.22,damage:1.28,windup:.78,cooldown:.8,strikeRange:70,strikeDamage:1.16},
+    'tide-01':{speed:1.14,damage:.9,windup:.88,cooldown:.92,strikeRange:72,strikeDamage:0.94},
+    'tide-02':{speed:1.06,damage:1.02,windup:1.02,cooldown:1.02,strikeRange:68,strikeDamage:1},
+    'tide-03':{speed:1.2,damage:1.14,windup:.82,cooldown:.84,strikeRange:76,strikeDamage:1.08},
+    'sky-01':{speed:1.28,damage:.9,windup:.82,cooldown:.82,strikeRange:56,strikeDamage:0.92},
+    'sky-02':{speed:1.18,damage:1.04,windup:.9,cooldown:.9,strikeRange:62,strikeDamage:1.02},
+    'sky-03':{speed:1.34,damage:1.18,windup:.72,cooldown:.76,strikeRange:68,strikeDamage:1.12},
+    'umbra-01':{speed:1.02,damage:1.08,windup:.98,cooldown:.96,strikeRange:60,strikeDamage:1.04},
+    'umbra-02':{speed:1.16,damage:1.16,windup:.86,cooldown:.84,strikeRange:70,strikeDamage:1.1},
+    'umbra-03':{speed:1.26,damage:1.24,windup:.74,cooldown:.78,strikeRange:74,strikeDamage:1.16},
+    'frost-01':{speed:.82,damage:1.16,windup:1.28,cooldown:1.22,strikeRange:70,strikeDamage:1.08},
+    'frost-02':{speed:.9,damage:1.24,windup:1.16,cooldown:1.12,strikeRange:76,strikeDamage:1.14},
+    'frost-03':{speed:1.04,damage:1.34,windup:1.02,cooldown:1.02,strikeRange:82,strikeDamage:1.2}
   };
   function missionGuardianRules(){return MISSION_GUARDIAN_RULES[state.missionId]||{speed:1,damage:1,windup:1,cooldown:1,strikeRange:55};}
   function realmBossStats(){
