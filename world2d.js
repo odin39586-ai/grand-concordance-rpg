@@ -113,6 +113,30 @@
     'frost-01':{patrols:3,vitality:1.04,cacheHeal:28,traceReach:39,hazardDamage:.8,hazardRadius:1.08,hazardCooldown:1.2},'frost-02':{patrols:2,vitality:1.2,cacheHeal:25,traceReach:34,hazardDamage:1.08,hazardRadius:1.16,hazardCooldown:.96},'frost-03':{patrols:1,vitality:1.34,cacheHeal:23,traceReach:31,hazardDamage:1.28,hazardRadius:1.22,hazardCooldown:.84}
   };
   function missionFieldRules(){return MISSION_FIELD_RULES[state.missionId]||{patrols:2,vitality:1,cacheHeal:25,traceReach:32};}
+  const MISSION_GUARDIAN_RULES={
+    'aether-01':{speed:1.04,damage:1.02,windup:1.12,cooldown:1.08,strikeRange:58},
+    'aether-02':{speed:1.12,damage:.94,windup:.92,cooldown:.9,strikeRange:52},
+    'aether-03':{speed:1.18,damage:1.14,windup:.78,cooldown:.82,strikeRange:62},
+    'verdant-01':{speed:.92,damage:.92,windup:1.18,cooldown:1.14,strikeRange:54},
+    'verdant-02':{speed:1.08,damage:1.04,windup:.96,cooldown:.98,strikeRange:60},
+    'verdant-03':{speed:1.16,damage:1.12,windup:.84,cooldown:.86,strikeRange:64},
+    'pyra-01':{speed:.96,damage:1.16,windup:1.06,cooldown:1.08,strikeRange:62},
+    'pyra-02':{speed:1.06,damage:1.2,windup:.94,cooldown:.96,strikeRange:66},
+    'pyra-03':{speed:1.22,damage:1.28,windup:.78,cooldown:.8,strikeRange:70},
+    'tide-01':{speed:1.14,damage:.9,windup:.88,cooldown:.92,strikeRange:72},
+    'tide-02':{speed:1.06,damage:1.02,windup:1.02,cooldown:1.02,strikeRange:68},
+    'tide-03':{speed:1.2,damage:1.14,windup:.82,cooldown:.84,strikeRange:76},
+    'sky-01':{speed:1.28,damage:.9,windup:.82,cooldown:.82,strikeRange:56},
+    'sky-02':{speed:1.18,damage:1.04,windup:.9,cooldown:.9,strikeRange:62},
+    'sky-03':{speed:1.34,damage:1.18,windup:.72,cooldown:.76,strikeRange:68},
+    'umbra-01':{speed:1.02,damage:1.08,windup:.98,cooldown:.96,strikeRange:60},
+    'umbra-02':{speed:1.16,damage:1.16,windup:.86,cooldown:.84,strikeRange:70},
+    'umbra-03':{speed:1.26,damage:1.24,windup:.74,cooldown:.78,strikeRange:74},
+    'frost-01':{speed:.82,damage:1.16,windup:1.28,cooldown:1.22,strikeRange:70},
+    'frost-02':{speed:.9,damage:1.24,windup:1.16,cooldown:1.12,strikeRange:76},
+    'frost-03':{speed:1.04,damage:1.34,windup:1.02,cooldown:1.02,strikeRange:82}
+  };
+  function missionGuardianRules(){return MISSION_GUARDIAN_RULES[state.missionId]||{speed:1,damage:1,windup:1,cooldown:1,strikeRange:55};}
   function realmBossStats(){
     const profiles={
       aether:{hp:190,speed:62,enragedSpeed:82,damage:18,enragedDamage:23,windup:.85,enragedWindup:.55,cooldown:1.8,enragedCooldown:1.35},
@@ -123,7 +147,8 @@
       umbra:{hp:235,speed:70,enragedSpeed:92,damage:20,enragedDamage:27,windup:.78,enragedWindup:.48,cooldown:1.7,enragedCooldown:1.2},
       frost:{hp:270,speed:42,enragedSpeed:58,damage:26,enragedDamage:34,windup:1.05,enragedWindup:.72,cooldown:2.2,enragedCooldown:1.65}
     };
-    return profiles[state.realm]||profiles.aether;
+    const base=profiles[state.realm]||profiles.aether,mission=missionGuardianRules();
+    return {hp:base.hp,speed:base.speed*mission.speed,enragedSpeed:base.enragedSpeed*mission.speed,damage:base.damage*mission.damage,enragedDamage:base.enragedDamage*mission.damage,windup:base.windup*mission.windup,enragedWindup:base.enragedWindup*mission.windup,cooldown:base.cooldown*mission.cooldown,enragedCooldown:base.enragedCooldown*mission.cooldown,strikeRange:mission.strikeRange};
   }
   function realmHazards(){
     const layouts={
@@ -526,7 +551,7 @@
     }
     for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
-      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<55&&p.invuln<=0){const bossStats=e.boss?realmBossStats():null,rawDamage=e.boss?(e.enraged?bossStats.enragedDamage:bossStats.damage):13,damage=rawDamage*(1-Math.min(.45,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
+      if(e.wind>0){e.wind-=dt;if(e.wind<=0&&d<(e.boss?realmBossStats().strikeRange:55)&&p.invuln<=0){const bossStats=e.boss?realmBossStats():null,rawDamage=e.boss?(e.enraged?bossStats.enragedDamage:bossStats.damage):13,damage=rawDamage*(1-Math.min(.45,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.boss?(activeRealm().boss||'The guardian'):'The sentinel')+' struck you. Evade when its warning ring appears.';updateHud();}}
       else if(d>33){const bossStats=e.boss?realmBossStats():null,speed=e.boss?(e.enraged?bossStats.enragedSpeed:bossStats.speed):52;e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
       else if(e.cool<=0){const bossStats=e.boss?realmBossStats():null;e.wind=e.boss?(e.enraged?bossStats.enragedWindup:bossStats.windup):0.65;e.cool=e.boss?(e.enraged?bossStats.enragedCooldown:bossStats.cooldown):2.1;state.message=(e.boss?(activeRealm().boss||'The guardian'):'Sentinel')+' preparing a heavy strike — evade now!';updateHud();}
     }
