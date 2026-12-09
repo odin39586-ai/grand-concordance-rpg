@@ -41,6 +41,10 @@ test('guard and dodge windows are server-owned and unavailable outside combat',a
   const {room,sockets}=fixture();
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'guard'}));
   assert.ok(sockets[0].player.guardUntil>Date.now());
+  const guardUntil=sockets[0].player.guardUntil;
+  sockets[0].player.lastMessageAt=0;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'guard'}));
+  assert.equal(sockets[0].player.guardUntil,guardUntil);
   sockets[0].player.lastMessageAt=0;
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'dodge'}));
   assert.ok(sockets[0].player.evadeUntil>Date.now());
@@ -55,6 +59,7 @@ test('a nearby party member can revive a downed commander',async()=>{
   assert.equal(sockets[1].player.downed,false);
   assert.equal(sockets[1].player.hp,35);
   assert.ok(sockets[1].messages.some(message=>message.type==='player_recovered'));
+  assert.ok(sockets[1].messages.some(message=>message.type==='self_combat_state'&&!message.downed));
 });
 
 test('guardian telegraphs resolve against server health and guard reduces damage',async()=>{
