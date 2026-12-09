@@ -454,3 +454,24 @@ test('all seven realms render their own sentinel and guardian visual palette', a
   assert.match(field, /ENEMY_PALETTES\[state\.realm\]/);
   assert.match(field, /style\.alternate/);
 });
+
+
+test('field tonic crafting and consumption use the authenticated server inventory ledger', async () => {
+  const worker = await read('worker/src/index.js');
+  const recipes = await read('worker/src/v2-world.js');
+  const schema = await read('worker/schema.sql');
+  const progression = await read('version2.js');
+  const field = await read('world2d.js');
+  assert.match(recipes, /'field-tonic':\{name:'Field Vitality Tonic'/);
+  assert.match(worker, /CREATE TABLE IF NOT EXISTS v2_inventory_items/);
+  assert.match(worker, /\/api\/v2\/world\/items\/craft/);
+  assert.match(worker, /\/api\/v2\/world\/items\/use/);
+  assert.match(worker, /quantity=quantity-1[^;]+quantity>0/);
+  assert.match(worker, /items:items\.results\|\|\[\]/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS v2_inventory_items/);
+  assert.match(progression, /gcV2CraftConsumable/);
+  assert.match(progression, /gcV2UseConsumable/);
+  assert.match(progression, /data-consumable-craft/);
+  assert.match(field, /e\.code==='KeyH'&&!e\.repeat\)consumeFieldTonic\(\)/);
+  assert.match(field, /Number\(result\.healing\)\|\|0/);
+});
