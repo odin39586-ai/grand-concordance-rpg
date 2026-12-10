@@ -195,4 +195,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, ROLE_GROUPS, ROLE_LABELS };
+export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, branchOf, rank };
