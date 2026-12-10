@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(new URL("../worker/migrations/0002_expand_base_levels.sql", import.meta.url), "utf8");
+const staffMigration = readFileSync(new URL("../worker/migrations/0003_staff_command_room.sql", import.meta.url), "utf8");
+
+test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec(`CREATE TABLE v2_base_outposts (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')),
+      realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')),
+      level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 5),
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(user_id,tier)
+    );`);
+    db.exec("INSERT INTO users(id) VALUES ('existing-player');");
+    db.exec("INSERT INTO v2_base_outposts VALUES ('existing-player','Easy','verdant',5,100,100);");
+    db.exec(migration);
+    const preserved = db.prepare("SELECT user_id,tier,realm_id,level,created_at,updated_at FROM v2_base_outposts").get();
+    assert.equal(preserved.user_id,"existing-player");
+    assert.equal(preserved.tier,"Easy");
+    assert.equal(preserved.realm_id,"verdant");
+    assert.equal(preserved.level,5);
+    assert.equal(preserved.created_at,100);
+    assert.equal(preserved.updated_at,100);
+    db.prepare("UPDATE v2_base_outposts SET level=8 WHERE user_id=?").run("existing-player");
+    assert.equal(db.prepare("SELECT level FROM v2_base_outposts").get().level,8);
+    assert.throws(() => db.prepare("UPDATE v2_base_outposts SET level=9 WHERE user_id=?").run("existing-player"));
+  } finally {
+    db.close();
+  }
+});
+
+test("staff migration creates the required staff tables and can be reapplied safely", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec(staffMigration);
+    db.exec(staffMigration);
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
+    for (const table of ["staff_positions","staff_access_attempts","staff_audit_logs","staff_watch","staff_suspensions","staff_chat","staff_appeals"]) {
+      assert.ok(tables.includes(table), `Missing ${table}`);
+    }
+  } finally {
+    db.close();
+  }
+});
