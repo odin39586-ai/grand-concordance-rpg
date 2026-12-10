@@ -86,9 +86,9 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TRIGGER IF NOT EXISTS world_event_room_capacity BEFORE INSERT ON world_event_members BEGIN SELECT CASE WHEN (SELECT COUNT(*) FROM world_event_members WHERE room_id=NEW.room_id)>=10 THEN RAISE(ABORT,'Event server is full') END; END").run();
 }
 async function accountRole(user, env) {
-  if ((user.email || "").toLowerCase() === (env.ADMIN_EMAIL || "").toLowerCase() && env.ADMIN_EMAIL) return "admin";
+  if (isFounderIdentity(user,env.ADMIN_EMAIL)) return "admin";
   const row = await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(user.id).first();
-  return row?.role || "player";
+  return row?.role === "moderator" ? "moderator" : "player";
 }
 async function staffUser(request, env) {
   const user = await sessionUser(request, env);
