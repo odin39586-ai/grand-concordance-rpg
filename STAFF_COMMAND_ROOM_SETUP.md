@@ -15,7 +15,7 @@ The access code is a second gate, not a substitute for the Founder/staff role. A
 
 1. Add `ADMIN_EMAIL` as a Worker secret containing the email address used by the Founder account. Do not add it to `wrangler.toml` or GitHub source control.
 2. Set `STAFF_ROOM_ACCESS_CODE` as a high-entropy Worker secret. Because the earlier code was disclosed in chat, generate a fresh replacement privately before release.
-3. Deploy the Worker and apply migrations `0002_expand_base_levels.sql`, `0003_staff_command_room.sql` and `0004_seasonal_shop.sql` and `0005_staff_personnel_cases.sql` through the release workflow.
+3. Deploy the Worker and apply migrations `0002_expand_base_levels.sql`, `0003_staff_command_room.sql` and `0004_seasonal_shop.sql` and `0005_staff_personnel_cases.sql` and `0006_base_decorations.sql` through the release workflow.
 4. Sign in using the Founder account and open Staff Command Room.
 5. Assign staff positions from the Personnel panel. Founder is intentionally excluded from the assignable role list.
 
