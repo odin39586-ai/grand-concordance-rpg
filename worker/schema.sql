@@ -184,3 +184,13 @@ CREATE TABLE IF NOT EXISTS staff_player_reports (
 );
 CREATE INDEX IF NOT EXISTS staff_player_reports_status_idx ON staff_player_reports(status,created_at DESC);
 CREATE INDEX IF NOT EXISTS staff_player_reports_target_idx ON staff_player_reports(reported_user_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS v2_base_decorations (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')),
+  decoration_id TEXT NOT NULL,
+  placed_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id,tier,decoration_id)
+);
+CREATE INDEX IF NOT EXISTS v2_base_decorations_tier_idx
+  ON v2_base_decorations(user_id,tier,placed_at);
