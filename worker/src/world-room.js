@@ -1,4 +1,5 @@
 import { MISSION_COMBAT } from './mission-combat.js';
+import { validateV2TrialProof } from './v2-trials.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -264,7 +265,7 @@ export class WorldRoom {
       const targets = mission.targets || this.missionTargets(mission.id);
       const near = (point, radius=.07) => !!point && Math.hypot(player.x-point[0],player.y-point[1]) <= radius;
       if (mission.stage === 0 && event === "contact" && near(targets.scout,.09)) { mission.stage = 1; accepted = true; }
-      else if (mission.stage === 1 && event === "trial" && !mission.trialSolved) { const index=Number(message.nodeIndex); if(Number.isInteger(index)&&index>=0&&index<targets.trialNodes.length&&near(targets.trialNodes[index],.075)){mission.trialSolved=true;accepted=true;} }
+      else if (mission.stage === 1 && event === "trial" && !mission.trialSolved && validateV2TrialProof(mission.id,message.proof)) { mission.trialSolved=true; mission.trialProofAcceptedAt=now; accepted=true; }
       else if (mission.stage === 1 && event === "collect" && mission.trialSolved && mission.collectCount < 3) {
         const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[mission.id.split("-")[0]] ?? 0;
         const expectedSigil = [realmIndex%3,(realmIndex+1)%3,(realmIndex+2)%3][mission.collectCount];
