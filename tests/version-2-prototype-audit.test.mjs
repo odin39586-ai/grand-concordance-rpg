@@ -30,7 +30,6 @@ assert.ok(source2d.includes('function realmHazards') && ['ward','grove','lava','
 assert.ok(source2d.includes('function drawRealmLandmark') && source2d.includes('activeRealm().boss'), 'Realm-specific map landmarks or boss identity are missing');
 assert.ok(source2d.includes('const stride=moving?') && source2d.includes('state.moving=!!(dx||dy)'), 'Animated player movement is missing');
 assert.ok(source2d.includes("pose==='run'") && source2d.includes("pose==='attack'") && source2d.includes("pose==='dodge'") && source2d.includes("pose==='hit'"), 'Player idle/run/attack/dodge/hit animation states are missing');
-assert.ok(v2.includes('21</strong><span>Authored field missions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must expose all 21 authored playable field missions');
 assert.ok(source2d.includes("state.missionId.endsWith('-03')") && source2d.includes('e.enraged'), 'Third-mission boss phase system is missing');
 assert.ok(source2d.includes('function drawBiomeProp') && ['pyra','tide','sky','umbra','frost','aether'].every(id => source2d.includes("state.realm==='"+id+"'")), 'Distinct realm environmental silhouettes are missing');
 assert.ok(styles.includes('.gc2d-stage') && styles.includes('.gc2d-mobile-controls'), '2D field and mobile control styles are missing');
@@ -51,6 +50,7 @@ assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D
 console.log('Version 2 prototype static audit passed.');
 
 const v2 = readFileSync('version2.js', 'utf8');
+assert.ok(v2.includes('21</strong><span>Authored field missions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must expose all 21 authored playable field missions');
 assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.includes('Realm Gate'), 'Military base facility progression is missing');
 assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
 assert.ok(v2.includes('SERVER_RECIPES') && v2.includes('gcV2CraftAuthoredItem'), 'Server-owned equipment crafting UI is missing');
