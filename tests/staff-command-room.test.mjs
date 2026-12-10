@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity } from "../worker/src/staff-system.js";
+import { ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase } from "../worker/src/staff-system.js";
 
 test("all requested staff ranks are present and uniquely labelled", () => {
   assert.equal(ROLE_GROUPS.moderation.length, 7);
@@ -105,4 +105,25 @@ test("only the configured Founder email receives the protected Founder identity"
   assert.equal(isFounderIdentity({email:"other@example.test"},"Founder@example.test"),false);
   assert.equal(isFounderIdentity({email:"founder@example.test"},""),false);
   assert.equal(isFounderIdentity({},"founder@example.test"),false);
+});
+
+test("termination requests are limited to lower-ranked staff in the same operational branch", () => {
+  assert.equal(canRequestTermination("moderation_supervisor","moderator"),true);
+  assert.equal(canRequestTermination("moderation_supervisor","trainee_moderator"),true);
+  assert.equal(canRequestTermination("moderation_supervisor","moderation_head"),false);
+  assert.equal(canRequestTermination("moderation_supervisor","administrator"),false);
+  assert.equal(canRequestTermination("moderator","trainee_moderator"),false);
+  assert.equal(canRequestTermination("chief_executive_moderator","moderation_head"),false);
+});
+
+test("personnel termination decisions follow executive branch boundaries", () => {
+  assert.equal(canDecidePersonnelCase("chief_executive_moderator","moderation"),true);
+  assert.equal(canDecidePersonnelCase("chief_executive_moderator","administration"),false);
+  assert.equal(canDecidePersonnelCase("chief_executive_administrator","administration"),true);
+  assert.equal(canDecidePersonnelCase("chief_executive_administrator","moderation"),false);
+  for (const role of ["chief_executive_of_staff","head_of_game_direction","founder"]) {
+    assert.equal(canDecidePersonnelCase(role,"moderation"),true);
+    assert.equal(canDecidePersonnelCase(role,"administration"),true);
+  }
+  assert.equal(canDecidePersonnelCase("moderation_head","moderation"),false);
 });
