@@ -139,7 +139,7 @@ test('co-op room gates mission progress on proximity and server-confirmed relays
 test('mission reward claim retries return committed state without paying twice', async () => {
   const worker = await read('worker/src/index.js');
   assert.match(worker, /alreadyClaimed:true,missionId,resources,progress/);
-  assert.match(worker, /alreadyClaimed:false,missionId,reward,partyBonus,resources,progress/);
+  assert.match(worker, /alreadyClaimed:false,missionId,reward,partyBonus,seasonal,resources,progress/);
 });
 
 
@@ -643,4 +643,18 @@ test('outpost decorations are purchased from server resources and returned in ac
     assert.ok(catalogue.includes(id),'Missing server decoration '+id);
     assert.ok(progression.includes(id),'Missing visible decoration '+id);
   }
+});
+
+test('mission start and reward claim use the same server-derived seasonal encounter profile',async()=>{
+  const worker=await read('worker/src/index.js');
+  const room=await read('worker/src/world-room.js');
+  const field=await read('world2d.js');
+  assert.ok(worker.includes('seasonal:getV2SeasonalModifier(new Date(now))'));
+  assert.ok(worker.includes('SELECT stage,completed_at,started_at FROM v2_mission_attempts'));
+  assert.ok(worker.includes('applyV2SeasonalBonus(baseReward,seasonal)'));
+  assert.ok(room.includes('seasonal.guardianHealth'));
+  assert.ok(room.includes('fieldRules.vitality*seasonal.enemyHealth'));
+  assert.ok(room.includes('mission.seasonal?.guardianDamage'));
+  assert.ok(field.includes('state.seasonalModifier?.enemySpeed'));
+  assert.ok(field.includes('state.seasonalModifier?.enemyDamage'));
 });

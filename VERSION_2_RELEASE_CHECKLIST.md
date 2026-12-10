@@ -36,7 +36,8 @@ This checklist separates implemented code from work that has been tested, merged
 
 - [ ] Finish full character, creature and enemy sprite sheets, animation states, environment details, effects and final audio mastering.
 - [ ] Add active signature-ability mechanics for each job, individual companion progression and gear, and fuller companion management. The current job move names and combat profiles are an initial implemented layer, not complete movesets.
-- [ ] Finish seasonal encounter modifiers, holiday/event rewards and recurring event operations.
+- [x] Four season-specific server-owned encounter profiles, co-op guardian scaling and start-season resource reward bonuses.
+- [ ] Complete holiday/event reward breadth and recurring event operations.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.

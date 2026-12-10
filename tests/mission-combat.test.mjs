@@ -1,6 +1,7 @@
 import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
 import { V2_CHARACTER_JOBS, normalizeV2CharacterJob, v2JobProfile } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
+import { getV2SeasonalModifier, applyV2SeasonalBonus } from '../worker/src/v2-seasonal.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
@@ -58,4 +59,19 @@ test("outpost decoration catalogue has unique, bounded server-owned recipes",()=
     assert.equal(getV2BaseDecoration(item.id),item);
   }
   assert.equal(getV2BaseDecoration("not-a-decoration"),null);
+});
+
+test("seasonal encounter modifiers use stable UTC seasons and grant the matching resource bonus",()=>{
+  const winter=getV2SeasonalModifier(new Date("2026-01-15T12:00:00Z"));
+  const spring=getV2SeasonalModifier(new Date("2026-04-15T12:00:00Z"));
+  const summer=getV2SeasonalModifier(new Date("2026-07-15T12:00:00Z"));
+  const autumn=getV2SeasonalModifier(new Date("2026-10-15T12:00:00Z"));
+  assert.equal(winter.season,"winter");assert.equal(winter.seasonKey,"2026-winter");assert.equal(winter.seasonStart,Date.UTC(2025,11,1));
+  assert.equal(spring.season,"spring");assert.equal(spring.seasonStart,Date.UTC(2026,2,1));
+  assert.equal(summer.season,"summer");assert.equal(summer.seasonStart,Date.UTC(2026,5,1));
+  assert.equal(autumn.season,"autumn");assert.equal(autumn.seasonStart,Date.UTC(2026,8,1));
+  assert.notEqual(spring.enemySpeed,summer.enemySpeed);
+  assert.notEqual(autumn.guardianHealth,winter.guardianHealth);
+  assert.deepEqual(applyV2SeasonalBonus({xp:50,wood:2,stone:1,essence:0},spring),{xp:50,wood:3,stone:1,essence:0});
+  assert.deepEqual(applyV2SeasonalBonus({xp:50,wood:2,stone:1,essence:0},winter),{xp:50,wood:2,stone:1,essence:1});
 });

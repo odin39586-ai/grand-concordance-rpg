@@ -1,3 +1,4 @@
+import { getV2SeasonalModifier } from '../worker/src/v2-seasonal.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldRoom } from '../worker/src/world-room.js';
@@ -159,4 +160,15 @@ test('Pathfinder reach is applied by the server when validating long-range strik
   ]});
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
   assert.equal(values.get('shared-world').boss.hp,155);
+});
+
+test('co-op mission start stores and applies the active seasonal encounter profile',async()=>{
+  const {room,sockets,values}=fixture({players:[
+    {playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}
+  ],world:{version:2,mission:{id:'',stage:0,collectCount:0,completed:false,participants:[],targets:{}},enemies:[],boss:{id:'',missionId:'',x:.5,y:.5,hp:190,maxHp:190,enraged:false,defeated:false,moveIndex:0}}});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01'}));
+  const world=values.get('shared-world'),season=getV2SeasonalModifier(new Date());
+  assert.equal(world.mission.seasonal.seasonKey,season.seasonKey);
+  assert.equal(world.boss.maxHp,Math.round(190*.72*season.guardianHealth));
+  assert.equal(world.enemies[0].maxHp,Math.round(65*1.08*season.enemyHealth));
 });

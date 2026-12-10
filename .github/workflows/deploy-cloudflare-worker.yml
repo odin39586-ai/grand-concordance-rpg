@@ -61,6 +61,7 @@ jobs:
           node --check worker/src/v2-trials.js
           node --check worker/src/v2-character-jobs.js
           node --check worker/src/v2-base-decorations.js
+          node --check worker/src/v2-seasonal.js
 
       - name: Run static, combat, staff and database migration tests
         run: |

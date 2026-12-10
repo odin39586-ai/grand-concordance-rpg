@@ -48,7 +48,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0,hitUntil:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0
+    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, seasonalApplied:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -283,7 +283,7 @@
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
   }
   function reset(){
-    state.missionStep=0;state.wardTimer=0;state.focusTimer=0;state.downed=false;state.guardUntil=0;state.evadeUntil=0;state.bossTelegraph=null;
+    state.missionStep=0;state.wardTimer=0;state.focusTimer=0;state.seasonalModifier=null;state.seasonalApplied=false;state.downed=false;state.guardUntil=0;state.evadeUntil=0;state.bossTelegraph=null;
     const missionSelect=$('gc2d-mission-select');
     if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
     const baseEffects=window.gcV2GetBaseBonuses?.()||{};
@@ -338,7 +338,7 @@
     $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
     $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
     const party=state.coopMission?.id===mission.id?' · Party objective '+(state.coopMission.completed?'complete':Math.min(5,Number(state.coopMission.stage||0))+'/5'):'';
-    $('gc2d-status').textContent=state.message+party;
+    $('gc2d-status').textContent=state.message+party+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
   }
   function roundedRect(x,y,w,h,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
@@ -788,10 +788,10 @@
             const line=/line|charge|lance|dive|lane|ray/.test(kind);
             const cone=/cone|fan|sweep|scissor|wave|slash/.test(kind);
             const hit=radial?d<range:line?(along>0&&along<range&&side<22):cone?(d<range&&(along>0||d<34)):d<range*.72;
-            if(hit&&p.invuln<=0){const bossStats=realmBossStats(),rawDamage=(e.enraged?bossStats.enragedDamage:bossStats.damage)*(Number(move[5])||1),damage=rawDamage*(1-Math.min(.65,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)+(state.wardTimer>0?.35:0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.name||'Guardian')+' used '+kind.replace(/-/g,' ')+'. Evade its next telegraph.';updateHud();}
-          }else if(d<55&&p.invuln<=0){const damage=13*Number(state.fieldRules?.patrolDamage||1)*(1-Math.min(.65,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)+(state.wardTimer>0?.35:0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message='The sentinel struck you. Evade when its warning ring appears.';updateHud();}
+            if(hit&&p.invuln<=0){const bossStats=realmBossStats(),rawDamage=(e.enraged?bossStats.enragedDamage:bossStats.damage)*(Number(move[5])||1)*Number(state.seasonalModifier?.guardianDamage||1),damage=rawDamage*(1-Math.min(.65,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)+(state.wardTimer>0?.35:0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message=(e.name||'Guardian')+' used '+kind.replace(/-/g,' ')+'. Evade its next telegraph.';updateHud();}
+          }else if(d<55&&p.invuln<=0){const damage=13*Number(state.fieldRules?.patrolDamage||1)*Number(state.seasonalModifier?.enemyDamage||1)*(1-Math.min(.65,Number(effects.damageReduction||0)+Number(baseEffects.damageReduction||0)+(state.wardTimer>0?.35:0)));p.hp=Math.max(0,p.hp-damage);p.invuln=.8;state.message='The sentinel struck you. Evade when its warning ring appears.';updateHud();}
         }
-      }else if(d>33){const bossStats=e.boss?realmBossStats():null,speed=e.boss?(e.enraged?bossStats.enragedSpeed:bossStats.speed):52*Number(state.fieldRules?.patrolSpeed||1);e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
+      }else if(d>33){const bossStats=e.boss?realmBossStats():null,speed=e.boss?(e.enraged?bossStats.enragedSpeed:bossStats.speed):52*Number(state.fieldRules?.patrolSpeed||1)*Number(state.seasonalModifier?.enemySpeed||1);e.x+=(p.x-e.x)/Math.max(d,1)*speed*dt;e.y+=(p.y-e.y)/Math.max(d,1)*speed*dt;}
       else if(e.cool<=0){
         if(e.boss){
           const moves=missionScript().moves,move=moves[e.moveIndex%moves.length];e.moveIndex++;e.attackMove=move;e.wind=Number(move[2])*(e.enraged?.78:1);e.cool=Number(move[3])*(e.enraged?.82:1);
@@ -804,6 +804,16 @@
     if(p.hp<=0&&!coopMovement){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
     markEnemiesDefeated();
   }
+  function applySeasonalFieldModifiers(){
+    const modifier=state.seasonalModifier;
+    if(!modifier||state.seasonalApplied||window.gcV2GetWorldRoomSocket?.()?.readyState===1)return;
+    for(const enemy of state.enemies){
+      if(enemy.hp<=0)continue;
+      const scale=enemy.boss?Number(modifier.guardianHealth||1):Number(modifier.enemyHealth||1);
+      enemy.hp=Math.max(1,Math.round(enemy.hp*scale));enemy.maxHp=enemy.hp;
+    }
+    state.seasonalApplied=true;
+  }
   function startServerMission(force=false,syncRoom=true){
     if(!window.gcV2IsAuthenticated?.()||!window.gcV2StartAuthoredMission)return null;
     const missionId=activeMission().id;
@@ -814,6 +824,7 @@
     state.serverStartPromise=window.gcV2StartAuthoredMission(missionId).then(payload=>{
       if(generation!==state.serverAttemptGeneration)return null;
       state.serverAttemptId=payload?.attempt?.id||null;
+      state.seasonalModifier=payload?.seasonal||null;state.seasonalApplied=false;applySeasonalFieldModifiers();
       if(state.serverAttemptId&&syncRoom)sendCoopMission('mission_start',missionId);
       updateHud();
       return state.serverAttemptId;

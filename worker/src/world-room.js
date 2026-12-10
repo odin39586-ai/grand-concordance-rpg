@@ -1,6 +1,7 @@
 import { MISSION_COMBAT } from './mission-combat.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob, v2JobProfile } from './v2-character-jobs.js';
+import { getV2SeasonalModifier } from './v2-seasonal.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -176,7 +177,8 @@ export class WorldRoom {
         return;
       }
       if (world.mission.id !== missionId || world.mission.completed) {
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, updatedAt: now };
+        const seasonal=getV2SeasonalModifier(new Date(now));
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
@@ -191,11 +193,11 @@ export class WorldRoom {
           const n = enemyPoints.length, point = targets.enemies[n % targets.enemies.length] || [0.5,0.5];
           enemyPoints.push([Math.max(.12,Math.min(.88,point[0]+(n%2?.08:-.08))),Math.max(.12,Math.min(.88,point[1]+(n%2?-.07:.07)))]);
         }
-        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality);return {id:missionId+"-sentinel-"+(index+1),x,y,hp,maxHp:hp,defeated:false};});
+        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth);return {id:missionId+"-sentinel-"+(index+1),x,y,hp,maxHp:hp,defeated:false};});
         const bossProfiles={
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
-      const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1));
+      const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth);
       world.boss = { id: missionId + "-guardian", missionId, name: missionId+"-guardian", x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, moveIndex:0 };
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
@@ -430,7 +432,7 @@ export class WorldRoom {
         const dx=target.player.x-boss.x,dy=target.player.y-boss.y,length=Math.hypot(dx,dy)||1;
         const radius=profile.radius*Number(move.range||1)*(move.shape==="radial-pulse"?1.3:move.shape==="sweeping-arc"?1.8:.82);
         const telegraphX=move.shape==="radial-pulse"?boss.x:target.player.x,telegraphY=move.shape==="radial-pulse"?boss.y:target.player.y;
-        const damage=Number(move.damage||profile.damage)+(boss.enraged?Math.round(Number(move.damage||profile.damage)*.35):0);
+        const damage=Math.round((Number(move.damage||profile.damage)+(boss.enraged?Math.round(Number(move.damage||profile.damage)*.35):0))*Number(mission.seasonal?.guardianDamage||1));
         boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,Number(move.windupMs)||profile.windup),move:move.shape,moveId:move.id};
         boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Number(move.cooldownMs)||profile.cooldown);
         this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:encounter.boss,attack:move.shape,attackId:move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:move.name+". Move clear or brace."});
