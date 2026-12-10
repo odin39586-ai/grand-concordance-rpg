@@ -128,6 +128,30 @@ async function routeStaff(request,env,url){
     await env.DB.prepare("INSERT INTO staff_chat(id,channel,user_id,message,created_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),channel,user.id,message,Date.now()).run();
     return json({ok:true});
   }
+  if(url.pathname==="/api/staff/punish"&&method==="POST"){
+    const ownBranch=branchOf(role),watch=await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first();
+    if(ownBranch!=="moderation"||["trainee_moderator"].includes(role)||watch&&!watch.paused&&watch.remaining_ms-(Date.now()-watch.started_at)>0)return json({error:"Your rank or current Surveillance Watch status does not permit player moderation actions."},403);
+    const target=await env.DB.prepare("SELECT id,username,email FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
+    if(!target)return json({error:"Player account not found."},404);
+    if(target.id===user.id||await roleFor(target,env))return json({error:"Staff accounts cannot be moderated through player punishment tools."},403);
+    const action=String(body.action||""),reason=String(body.reason||"").trim().slice(0,500),now=Date.now();
+    if(!["warn","kick","timeout","timeban","ban"].includes(action)||!reason)return json({error:"Choose a valid action and provide a reason."},400);
+    if(action==="timeout"||action==="timeban"){
+      const duration=Number(action==="timeout"?body.minutes:body.days),max=action==="timeout"?1440:365;
+      if(!Number.isInteger(duration)||duration<1||duration>max)return json({error:"Invalid punishment duration."},400);
+      const expires=now+duration*(action==="timeout"?60000:86400000);
+      await env.DB.prepare("INSERT INTO account_restrictions(user_id,restriction_type,reason,expires_at,created_by,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET restriction_type=excluded.restriction_type,reason=excluded.reason,expires_at=excluded.expires_at,created_by=excluded.created_by,created_at=excluded.created_at").bind(target.id,action,reason,expires,user.id,now).run();
+      await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+    }else if(action==="ban"){
+      await env.DB.prepare("INSERT INTO account_bans(user_id,reason,banned_by,created_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET reason=excluded.reason,banned_by=excluded.banned_by,created_at=excluded.created_at").bind(target.id,reason,user.id,now).run();
+      await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+    }else if(action==="kick"){
+      await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+      await env.DB.prepare("DELETE FROM player_presence WHERE user_id=?").bind(target.id).run();
+    }
+    await audit(env.DB,user,target,action,ownBranch,reason,body.evidence||"");
+    return json({ok:true,action,username:target.username,evidenceMissing:!String(body.evidence||"").trim()});
+  }
   if(url.pathname==="/api/staff/logs"&&method==="GET"){
     if(!canSeeLogs(role))return json({error:"Supervisor rank or higher is required to view punishment logs."},403);
     const rows=await env.DB.prepare("SELECT l.id,l.action,l.branch,l.reason,l.evidence,l.created_at,a.username AS actor,t.username AS target FROM staff_audit_logs l JOIN users a ON a.id=l.actor_id LEFT JOIN users t ON t.id=l.target_id WHERE l.action NOT LIKE 'staff_access_%' ORDER BY l.created_at DESC LIMIT 200").all();
