@@ -61,6 +61,7 @@ export class WorldRoom {
       evadeUntil: activeCombat ? Number(savedCombat.evadeUntil)||0 : 0,
       evadeCooldownUntil: activeCombat ? Number(savedCombat.evadeCooldownUntil)||0 : 0,
       lastReviveAt: activeCombat ? Number(savedCombat.lastReviveAt)||0 : 0,
+      abilityCooldownUntil: activeCombat ? Number(savedCombat.abilityCooldownUntil)||0 : 0,
       lastMoveAt: 0
     };
     if(expiredDowned){player.hp=30;player.downed=false;}
@@ -179,7 +180,7 @@ export class WorldRoom {
       if (world.mission.id !== missionId || world.mission.completed) {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
-        player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0;
+        player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
@@ -416,7 +417,7 @@ export class WorldRoom {
     world.playerStates[player.playerId] = {
       hp:Math.max(0,Math.min(100,Number(player.hp)||0)),maxHp:100,downed:!!player.downed,downedAt:Number(player.downedAt)||0,
       recoveredAt:Number(player.recoveredAt)||0,guardUntil:Number(player.guardUntil)||0,guardCooldownUntil:Number(player.guardCooldownUntil)||0,
-      evadeUntil:Number(player.evadeUntil)||0,evadeCooldownUntil:Number(player.evadeCooldownUntil)||0,lastReviveAt:Number(player.lastReviveAt)||0,savedAt:Date.now()
+      evadeUntil:Number(player.evadeUntil)||0,evadeCooldownUntil:Number(player.evadeCooldownUntil)||0,lastReviveAt:Number(player.lastReviveAt)||0,abilityCooldownUntil:Number(player.abilityCooldownUntil)||0,savedAt:Date.now()
     };
     world.updatedAt = Date.now();
     await this.state.storage.put("shared-world", world);
