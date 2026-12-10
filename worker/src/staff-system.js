@@ -57,7 +57,9 @@ function isFounderIdentity(user,adminEmail){
   return Boolean(adminEmail&&user?.email&&String(user.email).trim().toLowerCase()===String(adminEmail).trim().toLowerCase());
 }
 async function roleFor(user,env){
-  const leave=await env.DB.prepare("SELECT id FROM staff_member_leaves WHERE target_user_id=? AND ends_at>? AND status='active' LIMIT 1").bind(user.id,Date.now()).first();
+  const now=Date.now();
+  await env.DB.prepare("UPDATE staff_member_leaves SET status='expired' WHERE target_user_id=? AND status='active' AND ends_at<=?").bind(user.id,now).run();
+  const leave=await env.DB.prepare("SELECT id FROM staff_member_leaves WHERE target_user_id=? AND ends_at>? AND status='active' LIMIT 1").bind(user.id,now).first();
   if(leave)return null;
   if(isFounderIdentity(user,env.ADMIN_EMAIL)) return "founder";
   const row=await env.DB.prepare("SELECT role FROM staff_positions WHERE user_id=?").bind(user.id).first();
@@ -183,6 +185,7 @@ async function routeStaff(request,env,url){
     if(isFounderIdentity({email:e.email},env.ADMIN_EMAIL))return json({error:"The Founder account cannot be placed on leave through an evidence case."},403);
     const summary=String(b.summary||"").trim(),days=Number(b.leaveDays);
     if(action==="accept"&&(!summary||summary.length<30||summary.length>3000||![1,7,30].includes(days)))return json({error:"An investigation summary of 30–3000 characters and a leave duration of 1, 7 or 30 days are required."},400);
+    await env.DB.prepare("UPDATE staff_member_leaves SET status='expired' WHERE target_user_id=? AND status='active' AND ends_at<=?").bind(e.target_user_id,Date.now()).run();
     const existing=await env.DB.prepare("SELECT id FROM staff_member_leaves WHERE target_user_id=? AND status='active' AND ends_at>?").bind(e.target_user_id,Date.now()).first();
     if(action==="accept"&&existing)return json({error:"This staff member is already on an active leave."},409);
     try{await supabaseRemove(env,e.object_path)}catch(error){return json({error:error.message||"The evidence file could not be deleted; no decision was recorded."},502)}
