@@ -626,6 +626,11 @@
       try{await window.gcV2UpgradeBase(tier);await refreshServerWorldState()}
       catch(error){alert(error.message||'The outpost could not be upgraded.')}
     }));
+    root.querySelectorAll('[data-base-decorate]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await v2Request('/api/v2/world/base/decorate',{tier:button.dataset.baseTier,decorationId:button.dataset.baseDecorate});await refreshServerWorldState()}
+      catch(error){alert(error.message||'The decoration could not be placed.');button.disabled=false}
+    }));
     root.querySelectorAll('[data-base]').forEach(select=>select.addEventListener('change',async()=>{
       const tier=select.dataset.base,realmIndex=Number(select.value);
       if(!select.value||!Number.isInteger(realmIndex)||!REALM_IDS[realmIndex]){select.value='';return}
