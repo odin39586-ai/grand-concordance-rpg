@@ -552,8 +552,14 @@ export default {
     const realmRanks={aether:1,verdant:6,pyra:21,tide:26,sky:31,umbra:36,frost:41};
     if (!Object.hasOwn(tierRanks,tier)||!Object.hasOwn(realmRanks,realmId)) return json({error:"Choose a valid outpost tier and realm."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
-    let rank=1;
-    try { const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1; } catch {}
+    let rank=1,activeCompanionSlot=0;
+    try {
+      const save=JSON.parse(saveRow?.save_json||"{}");
+      const progression=save?.version2?.progression||{};
+      rank=Number(progression.worldRank||save?.character?.rank)||1;
+      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
+      if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
+    } catch {}
     if (rank<Math.max(tierRanks[tier],realmRanks[realmId])) return json({error:"Your world rank is not high enough to establish this outpost."},403,headers);
     const existing=await env.DB.prepare("SELECT tier,realm_id,level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
     if(existing)return json({error:"You already established an outpost in this tier."},409,headers);
@@ -688,17 +694,23 @@ export default {
     const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
     const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
     const now=Date.now();
-    const results=await env.DB.batch([
+    const claimStatements=[
       env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
       env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,storageCapacity,storageCapacity,storageCapacity),
       env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
-    ]);
+    ];
+    if(activeCompanionSlot){
+      claimStatements.push(env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,updated_at) SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,slot) DO UPDATE SET xp=v2_companion_progress.xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,activeCompanionSlot,reward.xp,now));
+    }
+    const results=await env.DB.batch(claimStatements);
     const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
     const progress=await env.DB.prepare("SELECT xp,completed_count FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
+    const companionRow=activeCompanionSlot?await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():null;
+    const companionProgress=companionRow?normalizeV2CompanionProgress(companionRow):null;
     // A retry after a lost response must report the committed claim instead of
     // turning a successful reward into a permanent client-side error.
-    if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,resources,progress},200,headers);
-    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,seasonal,resources,progress},200,headers);
+    if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,resources,progress,companionProgress},200,headers);
+    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,seasonal,resources,progress,companionProgress},200,headers);
    }
    if (url.pathname === "/api/v2/world/season" && ["GET","POST"].includes(request.method)) {
     const user = await sessionUser(request,env);
