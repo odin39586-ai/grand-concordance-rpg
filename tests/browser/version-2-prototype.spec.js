@@ -230,7 +230,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect.poll(() => page.evaluate(() => window.gcV2GetServerWorldState().then(s=>s.equipment.length))).toBe(1);
   await expect(page.locator('.gc-v2-server-crafting')).toContainText('Concordant Fieldblade II');
   await page.locator('[data-v2-tab="events"]').click();
-  await expect(page.locator('.gc-v2-event')).toContainText('Festival Shop');
+  await expect(page.locator('.gc-v2-event').filter({hasText:'Festival Shop'})).toContainText('Festival Shop');
   await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeEnabled();
   await page.locator('[data-season-buy="winter-froststar-banner"]').click();
   await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeDisabled();
