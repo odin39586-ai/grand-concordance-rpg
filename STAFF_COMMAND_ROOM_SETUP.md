@@ -7,15 +7,15 @@ The Staff Command Room is a server-authoritative feature. The visible staff badg
 Set these under **Cloudflare Dashboard → Workers & Pages → gc-rpg → Settings → Variables and Secrets**:
 
 - `STAFF_ROOM_ACCESS_CODE`: a randomly generated high-entropy access code. Keep it in the Worker secret store; never place it in source control or a client-side file.
-- `ADMIN_EMAIL`: the Founder account email. The existing Worker already uses this value to identify the protected administrator account; the staff API treats that same account as the sole Founder.
+- `ADMIN_EMAIL`: the Founder account email, configured as a Cloudflare Worker **secret** (not a checked-in `[vars]` value). The Worker uses it to identify the sole protected Founder account.
 
 The access code is a second gate, not a substitute for the Founder/staff role. A normal player cannot enter the room even if they learn the code. The code is held only in page memory after entry and is not written to localStorage.
 
 ## First-time Founder setup
 
-1. Confirm that `ADMIN_EMAIL` is set to the email address on the Founder account.
-2. Set `STAFF_ROOM_ACCESS_CODE` to the code supplied separately to the Founder.
-3. Deploy the Worker and apply migration `0003_staff_command_room.sql` (the staff API also creates these tables idempotently on first use).
+1. Add `ADMIN_EMAIL` as a Worker secret containing the email address used by the Founder account. Do not add it to `wrangler.toml` or GitHub source control.
+2. Set `STAFF_ROOM_ACCESS_CODE` as a high-entropy Worker secret. Because the earlier code was disclosed in chat, generate a fresh replacement privately before release.
+3. Deploy the Worker and apply migrations `0002_expand_base_levels.sql`, `0003_staff_command_room.sql` and `0004_seasonal_shop.sql` through the release workflow.
 4. Sign in using the Founder account and open Staff Command Room.
 5. Assign staff positions from the Personnel panel. Founder is intentionally excluded from the assignable role list.
 
@@ -31,7 +31,7 @@ The access code is a second gate, not a substitute for the Founder/staff role. A
 - Missing evidence is visible in the logs as requiring executive review.
 - The executive channel is visible only to executive ranks; the other three channels are available to all staff.
 
-The initial interface provides staff chat, rank assignment/removal, watch controls, player moderation, supervisor discipline requests, HR-level time-limited staff suspension, punishment logs, executive approvals and player/staff appeals. Worker/game restart controls are deliberately not exposed: this Worker has no safe restart-management API, and a UI button without a real, permission-checked operational action would be misleading. Full case-management/termination execution, evidence-file uploads with controlled retention, live chat delivery, report triage, and independent device/load testing remain release work.
+The initial interface provides staff chat with periodic refresh, rank assignment/removal, watch controls, player moderation, supervisor discipline requests, HR-level time-limited staff suspension, punishment logs, executive approvals and player/staff appeals. Worker/game restart controls are deliberately not exposed: this Worker has no safe restart-management API, and a UI button without a real, permission-checked operational action would be misleading. Full case-management/termination execution, evidence-file uploads with controlled retention, report triage, and independent device/load testing remain release work.
 
 ## Release gates
 
