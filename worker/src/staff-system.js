@@ -29,7 +29,7 @@ async function ensureStaffTables(DB){
     "CREATE INDEX IF NOT EXISTS staff_player_reports_target_idx ON staff_player_reports(reported_user_id,created_at DESC)",
     "CREATE TABLE IF NOT EXISTS staff_personnel_cases (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, requested_by TEXT NOT NULL REFERENCES users(id), branch TEXT NOT NULL CHECK(branch IN ('moderation','administration')), reason TEXT NOT NULL, evidence_ref TEXT, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), decided_by TEXT REFERENCES users(id), decision_note TEXT, created_at INTEGER NOT NULL, decided_at INTEGER)",
     "CREATE INDEX IF NOT EXISTS staff_personnel_cases_status_idx ON staff_personnel_cases(status,created_at)",
-    "CREATE UNIQUE INDEX IF NOT EXISTS staff_personnel_cases_one_pending_idx ON staff_personnel_cases(target_user_id) WHERE status='pending'"
+    "CREATE UNIQUE INDEX IF NOT EXISTS staff_personnel_cases_one_pending_idx ON staff_personnel_cases(target_user_id) WHERE status='pending'",
     "CREATE TABLE IF NOT EXISTS staff_case_evidence (id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES staff_personnel_cases(id) ON DELETE CASCADE, object_path TEXT NOT NULL UNIQUE, file_name TEXT NOT NULL, content_type TEXT NOT NULL, byte_size INTEGER NOT NULL, uploaded_by TEXT NOT NULL REFERENCES users(id), status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), reviewed_by TEXT REFERENCES users(id), reviewed_at INTEGER, deleted_at INTEGER, created_at INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS staff_case_evidence_case_idx ON staff_case_evidence(case_id,created_at)"
   ];
