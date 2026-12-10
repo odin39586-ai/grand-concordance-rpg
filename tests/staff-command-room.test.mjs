@@ -98,3 +98,11 @@ test("player report permissions remain within Moderation and executive oversight
   assert.equal(canUpdatePlayerReport("moderator","resolved"), false);
   assert.equal(canUpdatePlayerReport("moderation_supervisor","resolved"), true);
 });
+
+
+test("only the configured Founder email receives the protected Founder identity", () => {
+  assert.equal(isFounderIdentity({email:"founder@example.test"},"Founder@example.test"),true);
+  assert.equal(isFounderIdentity({email:"other@example.test"},"Founder@example.test"),false);
+  assert.equal(isFounderIdentity({email:"founder@example.test"},""),false);
+  assert.equal(isFounderIdentity({},"founder@example.test"),false);
+});
