@@ -1,6 +1,6 @@
 import { MISSION_COMBAT } from './mission-combat.js';
 import { validateV2TrialProof } from './v2-trials.js';
-import { normalizeV2CharacterJob, v2JobProfile } from './v2-character-jobs.js';
+import { normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from './v2-character-jobs.js';
 import { getV2SeasonalModifier } from './v2-seasonal.js';
 export class WorldRoom {
   constructor(state, env) {
@@ -349,6 +349,44 @@ export class WorldRoom {
       socket.serializeAttachment(player);
       await this.state.storage.put("shared-world", world);
       this.broadcast({ type: "shared_world_state", world, by: player.playerId, damage });
+      return;
+    }
+
+    if (message.type === "ability") {
+      const world = await this.getWorldState();
+      const mission = world.mission;
+      if (!mission?.id || mission.stage < 2 || mission.completed || player.downed) return;
+      const ability = v2JobAbility(player.job);
+      if (now < Number(player.abilityCooldownUntil || 0)) {
+        socket.send(JSON.stringify({type:"ability_rejected",reason:"Your signature ability is still recharging.",readyAt:player.abilityCooldownUntil}));
+        return;
+      }
+      const targetId = String(message.targetId || "");
+      const boss = world.boss;
+      const isBoss = !!boss && targetId === String(boss.id || "");
+      const enemy = isBoss ? null : world.enemies.find(item => item.id === targetId);
+      if ((!isBoss && (!enemy || enemy.defeated)) || (isBoss && (boss.defeated || boss.missionId !== mission.id))) return;
+      const target = isBoss ? boss : enemy;
+      const distance = Math.hypot(player.x - Number(target.x), player.y - Number(target.y));
+      if (distance > .12 * ability.rangeScale * v2JobProfile(player.job).range) {
+        socket.send(JSON.stringify({type:"ability_rejected",reason:"Move closer to a valid target before using your signature ability."}));
+        return;
+      }
+      const branchDamage = isBoss
+        ? ({terrafort:38,naval:27,aerial:25,vanguard:32}[player.branch] || 20)
+        : ({terrafort:43,naval:32,aerial:30,vanguard:37}[player.branch] || 32);
+      const seasonalScale = isBoss ? Number(mission.seasonal?.guardianDamage || 1) : Number(mission.seasonal?.enemyDamage || 1);
+      const damage = Math.max(1,Math.round(branchDamage * v2JobProfile(player.job).damage * ability.damageScale * seasonalScale));
+      target.hp = Math.max(0,Number(target.hp || 0)-damage);
+      target.defeated = target.hp === 0;
+      if (isBoss) boss.enraged = boss.hp > 0 && boss.hp <= boss.maxHp * .5;
+      if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
+      player.abilityCooldownUntil = now + ability.cooldownMs;
+      socket.serializeAttachment(player);
+      world.updatedAt = now;
+      await this.state.storage.put("shared-world",world);
+      this.broadcast({type:"shared_world_state",world,by:player.playerId,ability:ability.id,damage});
+      socket.send(JSON.stringify({type:"ability_used",abilityId:ability.id,name:ability.name,damage,readyAt:player.abilityCooldownUntil,targetId}));
       return;
     }
 
