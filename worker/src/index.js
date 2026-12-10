@@ -6,7 +6,7 @@ import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
 import { getV2SeasonalModifier, applyV2SeasonalBonus } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
-import { routeStaff, isFounderIdentity } from './staff-system.js';
+import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
@@ -171,7 +171,9 @@ export default {
    }
    if (url.pathname === "/api/me" && request.method === "GET") {
     const user = await sessionUser(request,env);
-    return user ? json({user:{...user,role:await accountRole(user,env)}},200,headers) : json({error:"Your session has expired or the account is restricted. Please sign in again."},401,headers);
+    if(!user)return json({error:"Your session has expired or the account is restricted. Please sign in again."},401,headers);
+    const staffBadge=await staffBadgeStatus(user,env);
+    return json({user:{...user,role:await accountRole(user,env),staffRole:staffBadge.role,staffOnLeave:staffBadge.onLeave,staffLeaveEndsAt:staffBadge.leaveEndsAt}},200,headers);
    }
    if (url.pathname === "/api/profile" && request.method === "GET") {
     const user = await sessionUser(request,env);
@@ -185,7 +187,7 @@ export default {
     const stats = save.stats || {};
     const achievements = Array.isArray(save.achievements) ? save.achievements.length : 0;
     return json({
-      user:{username:user.username,email:user.email,createdAt:user.created_at,role:await accountRole(user,env)},
+      user:{username:user.username,email:user.email,createdAt:user.created_at,role:await accountRole(user,env),staffRole:(await staffBadgeStatus(user,env)).role,staffOnLeave:(await staffBadgeStatus(user,env)).onLeave},
       profile:{
         characterName:character.name || user.username,
         rank:Number(character.rank)||null,
