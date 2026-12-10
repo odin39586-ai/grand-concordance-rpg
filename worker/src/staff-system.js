@@ -164,7 +164,7 @@ async function routeStaff(request,env,url){
     const caseId=String(url.searchParams.get("caseId")||""),c=await env.DB.prepare("SELECT id,branch,requested_by,status FROM staff_personnel_cases WHERE id=?").bind(caseId).first();
     if(!c||!canAccessEvidenceCase(role,user.id,c))return json({error:"Personnel case not found or access denied."},404);
     const rows=await env.DB.prepare("SELECT e.id,e.object_path,e.file_name,e.content_type,e.byte_size,e.status,e.created_at,e.deleted_at,u.username AS uploaded_by FROM staff_case_evidence e JOIN users u ON u.id=e.uploaded_by WHERE e.case_id=? ORDER BY e.created_at ASC").bind(caseId).all();
-    const evidence=[];for(const item of rows.results||[]){let signedUrl=null;if(!item.deleted_at&&item.status==="pending"){try{signedUrl=await supabaseSignedUrl(env,item.object_path)}catch{}}evidence.push({...item,signedUrl,object_path:undefined})}return json({evidence});
+    const evidence=[];for(const item of rows.results||[]){let signedUrl=null;if(!item.deleted_at&&["pending","rejected"].includes(item.status)){try{signedUrl=await supabaseSignedUrl(env,item.object_path)}catch{}}evidence.push({...item,signedUrl,object_path:undefined})}return json({evidence});
   }
   if(url.pathname==="/api/staff/evidence/decision"&&request.method==="POST"){
     if(!canApproveEvidence(role))return json({error:"Only the Chief Executive of Staff, Head of Game Direction, or Founder may review evidence."},403);
