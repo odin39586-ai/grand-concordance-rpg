@@ -28,10 +28,10 @@ async function ensureStaffTables(DB){
   for(const statement of sql) await DB.prepare(statement).run();
 }
 async function currentUser(request,env){
-  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
   if(!token)return null;
   const bytes=new TextEncoder().encode(token),digest=await crypto.subtle.digest("SHA-256",bytes);
-  const hash=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  const hash=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   return await env.DB.prepare("SELECT users.id,users.username,users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_bans b WHERE b.user_id=users.id)").bind(hash,Date.now()).first();
 }
 async function roleFor(user,env){
