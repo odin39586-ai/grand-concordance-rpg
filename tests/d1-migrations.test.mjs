@@ -22,7 +22,12 @@ test("outpost migration preserves existing rows and expands the level constraint
     db.exec("INSERT INTO v2_base_outposts VALUES ('existing-player','Easy','verdant',5,100,100);");
     db.exec(migration);
     const preserved = db.prepare("SELECT user_id,tier,realm_id,level,created_at,updated_at FROM v2_base_outposts").get();
-    assert.deepEqual(preserved, {user_id:"existing-player",tier:"Easy",realm_id:"verdant",level:5,created_at:100,updated_at:100});
+    assert.equal(preserved.user_id,"existing-player");
+    assert.equal(preserved.tier,"Easy");
+    assert.equal(preserved.realm_id,"verdant");
+    assert.equal(preserved.level,5);
+    assert.equal(preserved.created_at,100);
+    assert.equal(preserved.updated_at,100);
     db.prepare("UPDATE v2_base_outposts SET level=8 WHERE user_id=?").run("existing-player");
     assert.equal(db.prepare("SELECT level FROM v2_base_outposts").get().level,8);
     assert.throws(() => db.prepare("UPDATE v2_base_outposts SET level=9 WHERE user_id=?").run("existing-player"));
