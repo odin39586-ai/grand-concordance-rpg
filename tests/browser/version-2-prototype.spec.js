@@ -6,6 +6,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let cloudSave = {inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]};
   let activeExamType = null;
   let baseOutposts = [];
+  let baseDecorations = [];
   let ownedEquipment = [];
   let baseResources = {wood:12,stone:12,essence:12};
   let seasonShopItems = [
@@ -49,10 +50,25 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     else if (url.pathname === '/api/v2/world/mission/start') data = {ok:true,attempt:{id:'mock-authored-attempt-000000000000000000000000000000000000',stage:0,collect_count:0}};
     else if (url.pathname === '/api/v2/world/mission/objective') data = {ok:true,attempt:{id:body.attemptId,stage:1,collect_count:1}};
     else if (url.pathname === '/api/v2/world/mission/complete') data = {ok:true,missionId:body.missionId,reward:{xp:100,wood:2,stone:1,essence:1}};
-    else if (url.pathname === '/api/v2/world/state') data = {ok:true,progress:{xp:0,completed_count:0},resources:baseResources,claims:[],equipment:ownedEquipment,bases:baseOutposts};
+    else if (url.pathname === '/api/v2/world/state') data = {ok:true,progress:{xp:0,completed_count:0},resources:baseResources,claims:[],equipment:ownedEquipment,bases:baseOutposts,decorations:baseDecorations};
     else if (url.pathname === '/api/v2/world/base/claim') {
       const base={tier:body.tier,realm_id:body.realmId,level:1,created_at:Date.now(),updated_at:Date.now()};
       baseOutposts.push(base);data={ok:true,base};
+    }
+    else if (url.pathname === '/api/v2/world/base/decorate') {
+      const catalogue={
+        'concordance-standard':{level:2,wood:4,stone:3,essence:1},
+        'training-dummies':{level:2,wood:5,stone:3,essence:0},
+        'signal-brazier':{level:2,wood:2,stone:3,essence:2},
+        'herb-garden':{level:2,wood:6,stone:1,essence:1}
+      };
+      const item=catalogue[body.decorationId],base=baseOutposts.find(entry=>entry.tier===body.tier);
+      if(!item||!base||base.level<item.level||baseDecorations.some(entry=>entry.tier===body.tier&&entry.decoration_id===body.decorationId)||Object.entries(item).some(([key,value])=>key!=='level'&&baseResources[key]<value))data={ok:false,error:'Decoration unavailable.'};
+      else{
+        baseResources.wood-=item.wood;baseResources.stone-=item.stone;baseResources.essence-=item.essence;
+        baseDecorations.push({tier:body.tier,decoration_id:body.decorationId,placed_at:Date.now()});
+        data={ok:true,decoration:baseDecorations[baseDecorations.length-1],resources:baseResources};
+      }
     }
     else if (url.pathname === '/api/v2/world/base/upgrade') {
       const base=baseOutposts.find(x=>x.tier===body.tier);
@@ -225,6 +241,11 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect.poll(() => page.evaluate(() => window.gcV2GetServerBaseState()?.bases?.[0]?.level)).toBe(2);
   await expect(page.locator('.gc-v2-base-card').first()).toContainText('Quartermaster Stores');
   expect(await page.evaluate(() => window.gcV2GetBaseBonuses().facilityLevels)).toBe(2);
+  await expect(page.locator('[data-base-decorate="concordance-standard"]')).toBeEnabled();
+  await page.locator('[data-base-decorate="concordance-standard"]').click();
+  await expect.poll(() => page.evaluate(() => window.gcV2GetServerWorldState().then(s=>s.decorations.length))).toBe(1);
+  await expect(page.locator('.gc-v2-base-card').first()).toContainText('Concordance Standard');
+  await expect(page.locator('[data-base-decorate="concordance-standard"]')).toBeDisabled();
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-server-crafting')).toBeVisible();
   await page.locator('[data-server-craft="fieldblade-ii"]').click();

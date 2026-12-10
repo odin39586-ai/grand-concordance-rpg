@@ -1,5 +1,6 @@
 import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
 import { V2_CHARACTER_JOBS, normalizeV2CharacterJob, v2JobProfile } from '../worker/src/v2-character-jobs.js';
+import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
@@ -43,4 +44,18 @@ test("companion jobs have bounded server-owned combat and movement profiles",()=
   for(const profile of Object.values(V2_CHARACTER_JOBS)){
     for(const value of Object.values(profile))assert.ok(Number.isFinite(value)&&value>=.8&&value<=1.25);
   }
+});
+
+test("outpost decoration catalogue has unique, bounded server-owned recipes",()=>{
+  assert.equal(V2_BASE_DECORATIONS.length,12);
+  const ids=new Set();
+  for(const item of V2_BASE_DECORATIONS){
+    assert.ok(!ids.has(item.id),item.id+" must be unique");
+    ids.add(item.id);
+    assert.ok(item.level>=2&&item.level<=5,item.id);
+    for(const resource of ["wood","stone","essence"])assert.ok(Number.isInteger(item[resource])&&item[resource]>=0&&item[resource]<=6,item.id+" "+resource);
+    assert.ok(item.name&&item.description,item.id);
+    assert.equal(getV2BaseDecoration(item.id),item);
+  }
+  assert.equal(getV2BaseDecoration("not-a-decoration"),null);
 });

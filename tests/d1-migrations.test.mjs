@@ -7,6 +7,7 @@ const migration = readFileSync(new URL("../worker/migrations/0002_expand_base_le
 const staffMigration = readFileSync(new URL("../worker/migrations/0003_staff_command_room.sql", import.meta.url), "utf8");
 const seasonalShopMigration = readFileSync(new URL("../worker/migrations/0004_seasonal_shop.sql", import.meta.url), "utf8");
 const personnelCasesMigration = readFileSync(new URL("../worker/migrations/0005_staff_personnel_cases.sql", import.meta.url), "utf8");
+const baseDecorationsMigration = readFileSync(new URL("../worker/migrations/0006_base_decorations.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -92,4 +93,66 @@ test("staff personnel case migration is idempotent and enforces one pending case
   } finally {
     db.close();
   }
+});
+
+test("base decoration migration is idempotent, tier-scoped and cascades with player deletion", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("INSERT INTO users(id) VALUES ('player-a'),('player-b');");
+    db.exec(baseDecorationsMigration);
+    db.exec(baseDecorationsMigration);
+    db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) VALUES(?,?,?,?)")
+      .run("player-a","Easy","concordance-standard",100);
+    db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) VALUES(?,?,?,?)")
+      .run("player-a","Hard","concordance-standard",101);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_base_decorations WHERE user_id='player-a'").get().count,2);
+    assert.throws(() => db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) VALUES(?,?,?,?)")
+      .run("player-a","Easy","concordance-standard",102));
+    assert.throws(() => db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) VALUES(?,?,?,?)")
+      .run("player-a","Invalid","realm-fountain",103));
+    db.prepare("DELETE FROM users WHERE id='player-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_base_decorations WHERE user_id='player-a'").get().count,0);
+  } finally {
+    db.close();
+  }
+});
+
+test("outpost decoration purchases deduct materials once and never charge for duplicate or gated items",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("CREATE TABLE v2_world_resources(user_id TEXT PRIMARY KEY REFERENCES users(id),wood INTEGER NOT NULL,stone INTEGER NOT NULL,essence INTEGER NOT NULL,updated_at INTEGER NOT NULL);");
+    db.exec("CREATE TABLE v2_base_outposts(user_id TEXT NOT NULL REFERENCES users(id),tier TEXT NOT NULL,level INTEGER NOT NULL,PRIMARY KEY(user_id,tier));");
+    db.exec("INSERT INTO users(id) VALUES('player-a');");
+    db.exec("INSERT INTO v2_world_resources VALUES('player-a',10,10,10,1);");
+    db.exec("INSERT INTO v2_base_outposts VALUES('player-a','Easy',2);");
+    db.exec(baseDecorationsMigration);
+    const update=db.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND level>=?) AND NOT EXISTS (SELECT 1 FROM v2_base_decorations WHERE user_id=? AND tier=? AND decoration_id=?)");
+    const insert=db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) SELECT ?,?,?,? WHERE changes()=1");
+    db.exec("BEGIN");
+    const first=update.run(4,3,1,2,"player-a",4,3,1,"player-a","Easy",2,"player-a","Easy","concordance-standard");
+    const inserted=insert.run("player-a","Easy","concordance-standard",2);
+    db.exec("COMMIT");
+    assert.equal(first.changes,1);
+    assert.equal(inserted.changes,1);
+    const afterFirst=db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get();
+    assert.equal(afterFirst.wood,6);assert.equal(afterFirst.stone,7);assert.equal(afterFirst.essence,9);
+    db.exec("BEGIN");
+    const duplicate=update.run(4,3,1,3,"player-a",4,3,1,"player-a","Easy",2,"player-a","Easy","concordance-standard");
+    const duplicateInsert=insert.run("player-a","Easy","concordance-standard",3);
+    db.exec("COMMIT");
+    assert.equal(duplicate.changes,0);
+    assert.equal(duplicateInsert.changes,0);
+    const afterDuplicate=db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get();
+    assert.equal(afterDuplicate.wood,6);assert.equal(afterDuplicate.stone,7);assert.equal(afterDuplicate.essence,9);
+    db.exec("UPDATE v2_base_outposts SET level=1 WHERE user_id='player-a' AND tier='Easy';");
+    db.exec("BEGIN");
+    const gated=update.run(2,3,1,4,"player-a",2,3,1,"player-a","Easy",2,"player-a","Easy","signal-brazier");
+    const gatedInsert=insert.run("player-a","Easy","signal-brazier",4);
+    db.exec("COMMIT");
+    assert.equal(gated.changes,0);
+    assert.equal(gatedInsert.changes,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_base_decorations").get().count,1);
+  }finally{db.close();}
 });
