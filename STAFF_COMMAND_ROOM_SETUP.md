@@ -7,7 +7,9 @@ The Staff Command Room is a server-authoritative feature. The visible staff badg
 Set these under **Cloudflare Dashboard → Workers & Pages → gc-rpg → Settings → Variables and Secrets**:
 
 - `STAFF_ROOM_ACCESS_CODE`: a randomly generated high-entropy access code. Keep it in the Worker secret store; never place it in source control or a client-side file.
-- `ADMIN_EMAIL`: the Founder account email, configured as a Cloudflare Worker **secret** (not a checked-in `[vars]` value).\n- `SUPABASE_URL`: the Supabase project URL.\n- `SUPABASE_SERVICE_ROLE_KEY`: the Supabase service-role key. This is server-only and must never be placed in browser code, GitHub files, or chat. The private bucket must be named `staff-evidence`. The Worker uses it to identify the sole protected Founder account. Non-Founder staff actions are routed through the role-aware Staff Command Room API; legacy moderation endpoints are Founder-only.
+- `ADMIN_EMAIL`: the Founder account email, configured as a Cloudflare Worker **secret** (not a checked-in `[vars]` value).
+- `SUPABASE_URL`: the Supabase project URL, such as `https://your-project-ref.supabase.co`.
+- `SUPABASE_SERVICE_ROLE_KEY`: the Supabase service-role key. This is server-only and must never be placed in browser code, GitHub files, or chat. The private bucket must be named `staff-evidence`.
 
 The access code is a second gate, not a substitute for the Founder/staff role. A normal player cannot enter the room even if they learn the code. The code is held only in page memory after entry and is not written to localStorage.
 
@@ -15,7 +17,7 @@ The access code is a second gate, not a substitute for the Founder/staff role. A
 
 1. Add `ADMIN_EMAIL` as a Worker secret containing the email address used by the Founder account. Do not add it to `wrangler.toml` or GitHub source control.
 2. Set `STAFF_ROOM_ACCESS_CODE` as a high-entropy Worker secret. Because the earlier code was disclosed in chat, generate a fresh replacement privately before release.
-3. Deploy the Worker and apply migrations `0002_expand_base_levels.sql`, `0003_staff_command_room.sql` and `0004_seasonal_shop.sql` and `0005_staff_personnel_cases.sql` `0006_base_decorations.sql` and `0007_staff_case_evidence.sql` through the release workflow.
+3. Deploy the Worker and apply migrations `0002_expand_base_levels.sql`, `0003_staff_command_room.sql` and `0004_seasonal_shop.sql`, `0005_staff_personnel_cases.sql`, `0006_base_decorations.sql` and `0007_staff_case_evidence.sql` through the release workflow.
 4. Sign in using the Founder account and open Staff Command Room.
 5. Assign staff positions from the Personnel panel. Founder is intentionally excluded from the assignable role list.
 
