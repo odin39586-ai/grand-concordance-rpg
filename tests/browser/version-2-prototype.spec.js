@@ -268,7 +268,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-server-crafting')).toBeVisible();
   await expect(page.locator('.gc-v2-upgrade-action button').first()).toBeDisabled();
-  await page.locator('#mainNav [data-view="profile"]').click();
+  await page.locator('#resetButton').click();
   await expect(page.locator('#gc-player-report')).toBeVisible();
   await page.locator('#gc-player-report-target').fill('OtherPlayer');
   await page.locator('#gc-player-report-details').fill('This player repeatedly used abusive language during a public mission.');
