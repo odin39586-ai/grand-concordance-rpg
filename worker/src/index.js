@@ -90,7 +90,10 @@ async function staffUser(request, env) {
   const user = await sessionUser(request, env);
   if (!user) return null;
   const role = await accountRole(user, env);
-  return role === "admin" || role === "moderator" ? {...user, role} : null;
+  if (role === "admin") return {...user, role};
+  const position = await env.DB.prepare("SELECT role FROM staff_positions WHERE user_id=?").bind(user.id).first().catch(()=>null);
+  if (position) return null; // New staff ranks must use permission-checked routes that enforce Surveillance Watch.
+  return role === "moderator" ? {...user, role} : null;
 }
 async function sessionUser(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
