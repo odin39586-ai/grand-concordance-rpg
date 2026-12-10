@@ -598,7 +598,7 @@ export default {
     const attemptId=String(body?.attemptId||"");
     const event=String(body?.event||"");
     const expectedStage={contact:0,trial:1,collect:2,defeat:3,cache:4,report:5};
-    const minimumDelay={contact:5000,trial:8000,collect:400,defeat:5000,cache:5000,report:3000};
+    const minimumDelay={contact:5000,trial:1000,collect:400,defeat:5000,cache:5000,report:3000};
     if(!attemptId||!Object.hasOwn(expectedStage,event))return json({error:"Invalid mission objective event."},400,headers);
     const attempt=await env.DB.prepare("SELECT id,mission_id,stage,collect_count,updated_at,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=?").bind(attemptId,user.id).first();
     if(!attempt||attempt.completed_at)return json({error:"This mission attempt is not active."},404,headers);
