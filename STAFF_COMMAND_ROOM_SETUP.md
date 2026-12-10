@@ -31,7 +31,7 @@ The access code is a second gate, not a substitute for the Founder/staff role. A
 - Missing evidence is visible in the logs as requiring executive review.
 - The executive channel is visible only to executive ranks; the other three channels are available to all staff.
 
-The initial interface provides staff chat with periodic refresh, rank assignment/removal, watch controls, player moderation, supervisor discipline requests, HR-level time-limited staff suspension, punishment logs, executive approvals and player/staff appeals. Worker/game restart controls are deliberately not exposed: this Worker has no safe restart-management API, and a UI button without a real, permission-checked operational action would be misleading. Full case-management/termination execution, evidence-file uploads with controlled retention, report triage, and independent device/load testing remain release work.
+The initial interface provides staff chat with periodic refresh, rank assignment/removal, watch controls, player moderation, a rate-limited player report submission form and Moderation report queue, supervisor discipline requests, HR-level time-limited staff suspension, punishment logs, executive approvals and player/staff appeals. Worker/game restart controls are deliberately not exposed: this Worker has no safe restart-management API, and a UI button without a real, permission-checked operational action would be misleading. Full case-management/termination execution, evidence-file uploads with controlled retention, report triage, and independent device/load testing remain release work.
 
 ## Release gates
 
