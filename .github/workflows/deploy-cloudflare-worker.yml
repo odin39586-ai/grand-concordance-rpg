@@ -98,10 +98,14 @@ jobs:
 
       - name: Apply pending production D1 migrations
         run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '\r\n')"
           npx --yes wrangler@4 d1 migrations apply gc-rpg-db --remote --config worker/wrangler.toml
 
       - name: Verify migrated production schema
         run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '\r\n')"
           npx --yes wrangler@4 d1 execute gc-rpg-db --remote --config worker/wrangler.toml --command "SELECT CASE WHEN sql LIKE '%BETWEEN 1 AND 8%' THEN 'READY' ELSE 'MISSING' END AS outpost_level_check FROM sqlite_master WHERE type='table' AND name='v2_base_outposts';" > /tmp/gc-rpg-outpost-check.txt
           cat /tmp/gc-rpg-outpost-check.txt
           grep -q READY /tmp/gc-rpg-outpost-check.txt
@@ -110,7 +114,10 @@ jobs:
           grep -q READY /tmp/gc-rpg-feature-tables.txt
 
       - name: Deploy Worker
-        run: npx --yes wrangler@4 deploy --config worker/wrangler.toml
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '\r\n')"
+          npx --yes wrangler@4 deploy --config worker/wrangler.toml
 
       - name: Verify live account-service health
         run: |
