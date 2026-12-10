@@ -1,6 +1,7 @@
 name = "gc-rpg"
 main = "src/index.js"
 compatibility_date = "2026-12-06"
+keep_vars = true
 
 [[d1_databases]]
 binding = "DB"
@@ -10,7 +11,6 @@ migrations_dir = "migrations"
 
 [vars]
 ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev,https://odin39586-ai.github.io,https://gc-rpg.grandconcordance.com"
-ADMIN_EMAIL = "odin39586@gmail.com"
 
 [assets]
 directory = "../"
