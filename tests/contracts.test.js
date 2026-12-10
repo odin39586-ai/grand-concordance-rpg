@@ -552,13 +552,13 @@ test('all 21 missions spawn their own named guardian with three authored telegra
 test('co-op parties must solve the mission-specific field trial before collecting realm traces', async () => {
   const field = await read('world2d.js');
   const room = await read('worker/src/world-room.js');
-  assert.ok(field.includes("queueServerObjective('trial')"));
+  assert.match(field,/queueServerObjective\('trial',\{proof:state\.trial\.proof\.slice\(\)\}\)/);
   assert.match(field,/state\.coopMission\?\.trialSolved/);
   assert.match(field,/if\(mission\.trialSolved&&state\.trial\)state\.trial\.solved=true/);
   assert.match(room,/trialNodes:\[\[\.22,\.28\],\[\.76,\.3\],\[\.5,\.55\],\[\.24,\.7\]\]/);
-  assert.match(room,/event === "trial" && !mission\.trialSolved/);
+  assert.match(room,/event === "trial" && !mission\.trialSolved && validateV2TrialProof\(mission\.id,message\.proof\)/);
   assert.match(room,/event === "collect" && mission\.trialSolved/);
-  assert.match(room,/near\(targets\.trialNodes\[index\],\.075\)/);
+  assert.match(room,/import \{ validateV2TrialProof \} from '\.\/v2-trials\.js'/);
 });
 
 test('every co-op mission requires defeating its named shared guardian as well as its patrols', async () => {
@@ -604,8 +604,9 @@ test('solo mission rewards require the new server-verified bespoke trial stage',
   assert.match(worker,/expectedStage=\{contact:0,trial:1,collect:2,defeat:3,cache:4,report:5\}/);
   assert.match(worker,/minimumDelay=\{contact:5000,trial:1000,collect:400/);
   assert.ok(worker.includes('![5,6].includes(attempt.stage)') && worker.includes('a.stage IN (5,6) AND a.completed_at IS NOT NULL'));
-  assert.match(field,/queueServerObjective\('trial'\)/);
-  assert.match(field,/event==='trial'\?\{nodeIndex:Number\(state\.trial\?\.lastNodeIndex\)\|\|0\}:\{\}/);
+  assert.match(field,/queueServerObjective\('trial',\{proof:state\.trial\.proof\.slice\(\)\}\)/);
+  assert.match(field,/event==='trial'\?\{proof:Array\.isArray\(details\?\.proof\)\?details\.proof:\[\]\}:\{\}/);
+  assert.match(worker,/validateV2TrialProof\(attempt\.mission_id,body\?\.proof\)/);
 });
 
 
