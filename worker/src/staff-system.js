@@ -56,6 +56,14 @@ async function currentUser(request,env){
 function isFounderIdentity(user,adminEmail){
   return Boolean(adminEmail&&user?.email&&String(user.email).trim().toLowerCase()===String(adminEmail).trim().toLowerCase());
 }
+async function staffBadgeStatus(user,env){
+  await ensureStaffTables(env.DB);
+  const now=Date.now();
+  await env.DB.prepare("UPDATE staff_member_leaves SET status='expired' WHERE target_user_id=? AND status='active' AND ends_at<=?").bind(user.id,now).run();
+  const leave=await env.DB.prepare("SELECT ends_at FROM staff_member_leaves WHERE target_user_id=? AND status='active' AND ends_at>? ORDER BY ends_at DESC LIMIT 1").bind(user.id,now).first();
+  const role=leave?null:await roleFor(user,env);
+  return {role,onLeave:Boolean(leave),leaveEndsAt:leave?.ends_at||null};
+}
 async function roleFor(user,env){
   const now=Date.now();
   await env.DB.prepare("UPDATE staff_member_leaves SET status='expired' WHERE target_user_id=? AND status='active' AND ends_at<=?").bind(user.id,now).run();
@@ -423,4 +431,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase, canResolveFlaggedEvidence };
+export { routeStaff, canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase, canResolveFlaggedEvidence, staffBadgeStatus };
