@@ -383,20 +383,19 @@
   function renderMissions(){
     const rank=data.progression.worldRank;
     const tier=realmTier(rank);
+    const realms=window.GC_V2_WORLDS?.realms||[];
     let html='<div class="gc-v2-panel"><div class="eyebrow">THE SEVEN REALMS · 60 WORLD RANKS</div><h3>Mission board</h3>';
-    const fieldDone=data.progression.completedMissions.includes('field-trial-verdant-frontier');
-    html+='<div class="gc-v2-playable-mission"><div><strong>The Verdant Frontier Field Trial</strong><p>Explore the 2D frontier, solve the realm field challenge, secure the supply cache, and defeat the sentinel.</p><small>Playable prototype · Progress and starter resources sync to your account</small></div><span>'+(fieldDone?'Completed':'Available')+'</span></div>';
-    html+='<div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Missions completed</span></div><div><strong>140</strong><span>Mission concepts planned</span></div></div>';
-    html+='<p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. The Verdant Frontier Field Trial is the current playable 2D mission prototype. Other entries are story and reward concepts; they cannot grant progress or rewards until their explorable missions are built.</p>';
-    const realmPrefixes=['Crownwatch','Verdant','Emberfall','Frostbound','Starfall','Umbral','Tideward'];
-    const realmRanks=[1,6,21,26,31,41,51];
+    html+='<div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Missions completed</span></div><div><strong>21</strong><span>Authored field missions</span></div></div>';
+    html+='<p class="gc-v2-note">All 21 field missions have individual puzzle mechanics, objective sequences, guardian identities and server-owned reward definitions. Select an unlocked mission in the 2D Adventure field selector to play it. Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60.</p>';
     for(let ri=0;ri<REALM_NAMES.length;ri++){
-      const realm=REALM_NAMES[ri],realmRank=realmRanks[ri],unlocked=rank>=realmRank;
-      html+='<details class="gc-v2-realm" '+(ri===0?'open':'')+'><summary><strong>'+esc(realm)+'</strong><span>'+(unlocked?'Available':'Unlocks at rank '+realmRank)+'</span></summary><div class="gc-v2-mission-list">';
-      for(let i=0;i<MISSION_SEEDS.length;i++){
-        const m=MISSION_SEEDS[i],required=Math.min(60,realmRank+Math.floor(i/4)*2);
-        const missionTitle=realmPrefixes[ri]+' · '+m[0];
-        html+='<div class="gc-v2-mission"><div><strong>'+esc(missionTitle)+'</strong><p>'+esc(m[1])+' The route and local hazards are planned for '+esc(realm)+'.</p><small>Rank '+required+' · Planned 10–30 min mission · Reward concept: '+esc(m[2])+' · Drop rates not yet active</small></div><span class="gc-v2-note">In development</span></div>';
+      const realmId=REALM_IDS[ri],realm=realms.find(item=>item.id===realmId),realmName=REALM_NAMES[ri],required=REALM_RANKS[ri],unlocked=rank>=required;
+      const missions=Array.isArray(realm?.missions)?realm.missions:[];
+      html+='<details class="gc-v2-realm" '+(ri===0?'open':'')+'><summary><strong>'+esc(realmName)+'</strong><span>'+(unlocked?'Available':'Unlocks at rank '+required)+'</span></summary><div class="gc-v2-mission-list">';
+      for(let mi=0;mi<missions.length;mi++){
+        const mission=missions[mi],completed=data.progression.completedMissions.includes(mission.id);
+        const objectiveList=(mission.objectives||[]).map(item=>'<li>'+esc(item)+'</li>').join('');
+        const reward=mission.reward||{};
+        html+='<article class="gc-v2-mission"><div><strong>'+esc(mission.title)+'</strong><p>'+esc(mission.brief)+'</p><small>Rank '+required+' · '+esc(mission.act||'Realm campaign')+' · '+(mi===2?'Guardian: '+esc(realm?.boss||'Realm guardian'):'Field encounter and authored trial')+'</small><ul>'+objectiveList+'</ul><small>Reward: '+Number(reward.wood||0)+' wood · '+Number(reward.stone||0)+' stone · '+Number(reward.essence||0)+' essence</small></div><span class="gc-v2-note">'+(completed?'Completed':unlocked?'Playable':'Locked')+'</span></article>';
       }
       html+='</div></details>';
     }
