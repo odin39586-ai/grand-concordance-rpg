@@ -59,6 +59,19 @@ async function routeStaff(request,env,url){
   await ensureStaffTables(env.DB);
   const user=await currentUser(request,env);
   if(!user)return json({error:"Sign in is required."},401);
+  if(url.pathname==="/api/staff/my-punishments"&&request.method==="GET"){
+    const rows=await env.DB.prepare("SELECT id,action,reason,created_at,branch FROM staff_audit_logs WHERE target_id=? AND action IN ('warn','kick','timeout','timeban','ban','staff_suspension') ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+    return json({punishments:rows.results||[]});
+  }
+  if(url.pathname==="/api/staff/appeal"&&request.method==="POST"){
+    const body=await request.json().catch(()=>({})),logId=String(body.logId||""),statement=String(body.statement||"").trim();
+    const log=await env.DB.prepare("SELECT id,target_id FROM staff_audit_logs WHERE id=?").bind(logId).first();
+    if(!log||log.target_id!==user.id||!statement||statement.length>2000)return json({error:"Only the player or staff member directly affected by this action may appeal it."},403);
+    const existing=await env.DB.prepare("SELECT id FROM staff_appeals WHERE log_id=? AND appellant_id=?").bind(logId,user.id).first();
+    if(existing)return json({error:"An appeal for this action has already been submitted."},409);
+    await env.DB.prepare("INSERT INTO staff_appeals(id,log_id,appellant_id,statement,created_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),logId,user.id,statement,Date.now()).run();
+    return json({ok:true});
+  }
   const role=await roleFor(user,env);
   if(!role)return json({error:"Staff credentials are not assigned to this account."},403);
   const suspension=await env.DB.prepare("SELECT expires_at FROM staff_suspensions WHERE user_id=? AND expires_at>?").bind(user.id,Date.now()).first();
