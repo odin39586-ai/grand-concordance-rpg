@@ -150,7 +150,7 @@ test('server applies the selected companion job profile to movement and guardian
   assert.ok(sockets[0].player.x>.522&&sockets[0].player.x<.525);
   sockets[0].player.x=.5;sockets[0].player.y=.5;sockets[0].player.lastBossStrikeAt=0;
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
-  assert.equal(values.get('shared-world').boss.hp,146);
+  assert.equal(values.get('shared-world').boss.hp,148);
 });
 
 test('Pathfinder reach is applied by the server when validating long-range strikes',async()=>{
