@@ -628,3 +628,17 @@ test('unlocked companion jobs expose distinct signature moves and server-owned c
   assert.ok(worker.includes('v2JobProfile(player.job).move'));
   assert.ok(index.includes('X-Player-Job'));
 });
+
+test('outpost decorations are purchased from server resources and returned in account world state', async () => {
+  const worker = await read('worker/src/index.js');
+  const progression = await read('version2.js');
+  const catalogue = await read('worker/src/v2-base-decorations.js');
+  assert.ok(worker.includes('/api/v2/world/base/decorate'));
+  assert.ok(worker.includes('getV2BaseDecoration(decorationId)'));
+  assert.ok(worker.includes('INSERT INTO v2_base_decorations'));
+  assert.ok(worker.includes('decorations:decorations.results||[]'));
+  assert.ok(progression.includes('data-base-decorate'));
+  assert.ok(progression.includes("v2Request('/api/v2/world/base/decorate'"));
+  assert.ok(catalogue.includes('concordance-standard'));
+  assert.ok(catalogue.includes('masterwork-anvil'));
+});
