@@ -1,3 +1,5 @@
+import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
+import { V2_CHARACTER_JOBS, normalizeV2CharacterJob, v2JobProfile } from '../worker/src/v2-character-jobs.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
@@ -14,5 +16,31 @@ test('all 21 authored missions have three distinct server-side guardian attacks'
       assert.ok(move.damage>=7&&move.damage<=25,missionId+' damage must be bounded');
       assert.ok(['radial-pulse','targeted-crush','sweeping-arc'].includes(move.shape),missionId+' needs a server hit shape');
     }
+  }
+});
+
+test("all 21 authored trial solution fingerprints are distinct, complete and ordered", () => {
+  assert.equal(Object.keys(V2_TRIAL_PROOFS).length,21);
+  for (const [missionId,proof] of Object.entries(V2_TRIAL_PROOFS)) {
+    assert.ok(proof.length>=1,missionId);
+    assert.ok(proof.every(Number.isInteger),missionId);
+    assert.equal(validateV2TrialProof(missionId,proof),true,missionId);
+    assert.equal(validateV2TrialProof(missionId,proof.slice(0,-1)),false,missionId+" truncated");
+    const changed=proof.slice();changed[0]=(changed[0]+1)%4;
+    assert.equal(validateV2TrialProof(missionId,changed),false,missionId+" altered");
+  }
+  assert.equal(validateV2TrialProof("unknown-01",[0,1,2]),false);
+  assert.equal(validateV2TrialProof("aether-01","0,1,2"),false);
+});
+
+test("companion jobs have bounded server-owned combat and movement profiles",()=>{
+  assert.deepEqual(Object.keys(V2_CHARACTER_JOBS).sort(),["commander","pathfinder","spellkeeper","vanguard"]);
+  assert.equal(normalizeV2CharacterJob("Pathfinder"),"pathfinder");
+  assert.equal(normalizeV2CharacterJob("unrecognized-job"),"commander");
+  assert.equal(v2JobProfile("vanguard").damage,1.16);
+  assert.equal(v2JobProfile("pathfinder").move,1.14);
+  assert.equal(v2JobProfile("spellkeeper").range,1.08);
+  for(const profile of Object.values(V2_CHARACTER_JOBS)){
+    for(const value of Object.values(profile))assert.ok(Number.isFinite(value)&&value>=.8&&value<=1.25);
   }
 });

@@ -125,3 +125,38 @@ test('downed commanders cannot advance shared mission objectives',async()=>{
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'contact'}));
   assert.equal(values.get('shared-world').mission.stage,0);
 });
+
+test('co-op trial progression requires the exact server-owned mission solution',async()=>{
+  const world={
+    version:2,
+    mission:{id:'aether-01',stage:1,collectCount:0,trialSolved:false,completed:false,participants:['one'],targets:{scout:[.5,.5],sigils:[[.2,.2],[.7,.2],[.5,.7]],cache:[.8,.8],relays:[[.2,.3],[.8,.3]],trialNodes:[[.22,.28],[.76,.3],[.5,.55],[.24,.7]]}},
+    enemies:[],
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  };
+  const {room,sockets,values}=fixture({players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}],world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'trial',nodeIndex:0}));
+  assert.equal(values.get('shared-world').mission.trialSolved,false);
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'trial',proof:[0,1,2]}));
+  assert.equal(values.get('shared-world').mission.trialSolved,true);
+  assert.equal(values.get('shared-world').mission.stage,1);
+});
+
+test('server applies the selected companion job profile to movement and guardian damage',async()=>{
+  const {room,sockets,values}=fixture({players:[
+    {playerId:'one',username:'One',branch:'terrafort',job:'vanguard',x:.5,y:.5,hp:100,maxHp:100,downed:false}
+  ]});
+  sockets[0].player.lastMoveAt=Date.now()-200;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'move',dx:1,dy:0,sprint:true}));
+  assert.ok(sockets[0].player.x>.522&&sockets[0].player.x<.525);
+  sockets[0].player.x=.5;sockets[0].player.y=.5;sockets[0].player.lastBossStrikeAt=0;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,148);
+});
+
+test('Pathfinder reach is applied by the server when validating long-range strikes',async()=>{
+  const {room,sockets,values}=fixture({players:[
+    {playerId:'scout',username:'Scout',branch:'terrafort',job:'pathfinder',x:.58,y:.5,hp:100,maxHp:100,downed:false}
+  ]});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,155);
+});

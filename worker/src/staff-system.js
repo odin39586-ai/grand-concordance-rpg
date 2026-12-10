@@ -152,14 +152,21 @@ async function routeStaff(request,env,url){
     const targetRole=target?await roleFor(target,env):null;
     if(!target||branchOf(targetRole)!==personnelCase.branch)return json({error:"The target's staff position changed; this case must be reviewed again."},409);
     const now=Date.now();
-    const update=await env.DB.prepare("UPDATE staff_personnel_cases SET status=?,decided_by=?,decision_note=?,decided_at=? WHERE id=? AND status='pending'").bind(decision,user.id,note,now,caseId).run();
-    if(!update.meta?.changes)return json({error:"This case was already decided by another executive."},409);
+    const decisionUpdate=env.DB.prepare("UPDATE staff_personnel_cases SET status=?,decided_by=?,decision_note=?,decided_at=? WHERE id=? AND status='pending'").bind(decision,user.id,note,now,caseId);
+    let decisionResults;
     if(decision==="approved"){
-      await env.DB.prepare("DELETE FROM staff_positions WHERE user_id=?").bind(target.id).run();
-      await env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(target.id).run();
-      await env.DB.prepare("DELETE FROM staff_suspensions WHERE user_id=?").bind(target.id).run();
-      await env.DB.prepare("DELETE FROM staff_watch WHERE user_id=?").bind(target.id).run();
+      const stillApproved="EXISTS (SELECT 1 FROM staff_personnel_cases WHERE id=? AND status='approved' AND decided_by=?)";
+      decisionResults=await env.DB.batch([
+        decisionUpdate,
+        env.DB.prepare("DELETE FROM staff_positions WHERE user_id=? AND "+stillApproved).bind(target.id,caseId,user.id),
+        env.DB.prepare("DELETE FROM user_roles WHERE user_id=? AND "+stillApproved).bind(target.id,caseId,user.id),
+        env.DB.prepare("DELETE FROM staff_suspensions WHERE user_id=? AND "+stillApproved).bind(target.id,caseId,user.id),
+        env.DB.prepare("DELETE FROM staff_watch WHERE user_id=? AND "+stillApproved).bind(target.id,caseId,user.id)
+      ]);
+    }else{
+      decisionResults=[await decisionUpdate.run()];
     }
+    if(!decisionResults[0]?.meta?.changes)return json({error:"This case was already decided by another executive."},409);
     await audit(env.DB,user,target,decision==="approved"?"staff_termination":"staff_termination_rejected",personnelCase.branch,note||("Personnel case "+caseId+" "+decision),personnelCase.evidence_ref||"");
     return json({ok:true,caseId,status:decision,username:target.username,staffPositionRemoved:decision==="approved"});
   }

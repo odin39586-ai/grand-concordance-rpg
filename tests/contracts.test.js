@@ -45,7 +45,7 @@ test('co-op room validates movement and shared guardian strike distance', async 
   const room = await read('worker/src/world-room.js');
   const field = await read('world2d.js');
   assert.match(room, /message\.dx/);
-  assert.match(room, /const speed = sprint \? 0\.127 : 0\.0876/);
+  assert.match(room, /const speed = \(sprint \? 0\.127 : 0\.0876\) \* v2JobProfile\(player\.job\)\.move/);
   assert.match(room, /movement_authority/);
   assert.match(room, /Math\.max\(0\.01, Math\.min\(0\.99/);
   assert.match(room, /X-Player-Branch/);
@@ -192,7 +192,7 @@ test('co-op local movement prediction matches server-normalized speed on small a
   const room = await read('worker/src/world-room.js');
   assert.match(field, /state\.width\*\.0876/);
   assert.match(field, /state\.height\*\.14016/);
-  assert.match(room, /const speed = sprint \? 0\.127 : 0\.0876/);
+  assert.match(room, /const speed = \(sprint \? 0\.127 : 0\.0876\) \* v2JobProfile\(player\.job\)\.move/);
   assert.match(room, /dy \* speed \* 1\.6/);
   assert.match(room, /near\(targets\.scout,.09\)/);
   assert.match(room, /targets\.relays\[index\]\[0\].* > \.09/);
@@ -213,9 +213,9 @@ test('validated co-op combat and mission events bypass generic message throttlin
 test('co-op client hit selection respects the server normalized strike radius on every viewport', async () => {
   const field = await read('world2d.js');
   const room = await read('worker/src/world-room.js');
-  assert.match(field, /Math\.hypot\(dx\/state\.width,dy\/state\.height\)>\(e\.boss \? 0\.07 : 0\.075\)/);
-  assert.match(room, /Math\.hypot\(player\.x-enemy\.x,player\.y-enemy\.y\) > 0\.075/);
-  assert.match(room, /if \(distance > 0\.07\)/);
+  assert.match(field, /Math\.hypot\(dx\/state\.width,dy\/state\.height\)>\(e\.boss \? 0\.07 : 0\.075\)\*jobProfile\.range/);
+  assert.match(room, /Math\.hypot\(player\.x-enemy\.x,player\.y-enemy\.y\) > 0\.075 \* v2JobProfile\(player\.job\)\.range/);
+  assert.match(room, /if \(distance > 0\.07 \* v2JobProfile\(player\.job\)\.range\)/);
 });
 
 
@@ -427,7 +427,7 @@ test('solo and co-op guardian strikes use the same mission-specific damage balan
     checked++;
   }
   assert.equal(checked, 21);
-  assert.match(room, /Math\.round\(\(branchDamage\[player\.branch\] \|\| 20\) \* \(missionStrikeScale\[world\.mission\.id\] \|\| 1\)\)/);
+  assert.match(room, /Math\.round\(\(branchDamage\[player\.branch\] \|\| 20\) \* v2JobProfile\(player\.job\)\.damage \* \(missionStrikeScale\[world\.mission\.id\] \|\| 1\)\)/);
 });
 
 
@@ -552,13 +552,13 @@ test('all 21 missions spawn their own named guardian with three authored telegra
 test('co-op parties must solve the mission-specific field trial before collecting realm traces', async () => {
   const field = await read('world2d.js');
   const room = await read('worker/src/world-room.js');
-  assert.ok(field.includes("queueServerObjective('trial')"));
+  assert.match(field,/queueServerObjective\('trial',\{proof:state\.trial\.proof\.slice\(\)\}\)/);
   assert.match(field,/state\.coopMission\?\.trialSolved/);
   assert.match(field,/if\(mission\.trialSolved&&state\.trial\)state\.trial\.solved=true/);
   assert.match(room,/trialNodes:\[\[\.22,\.28\],\[\.76,\.3\],\[\.5,\.55\],\[\.24,\.7\]\]/);
-  assert.match(room,/event === "trial" && !mission\.trialSolved/);
+  assert.match(room,/event === "trial" && !mission\.trialSolved && validateV2TrialProof\(mission\.id,message\.proof\)/);
   assert.match(room,/event === "collect" && mission\.trialSolved/);
-  assert.match(room,/near\(targets\.trialNodes\[index\],\.075\)/);
+  assert.match(room,/import \{ validateV2TrialProof \} from '\.\/v2-trials\.js'/);
 });
 
 test('every co-op mission requires defeating its named shared guardian as well as its patrols', async () => {
@@ -604,8 +604,9 @@ test('solo mission rewards require the new server-verified bespoke trial stage',
   assert.match(worker,/expectedStage=\{contact:0,trial:1,collect:2,defeat:3,cache:4,report:5\}/);
   assert.match(worker,/minimumDelay=\{contact:5000,trial:1000,collect:400/);
   assert.ok(worker.includes('![5,6].includes(attempt.stage)') && worker.includes('a.stage IN (5,6) AND a.completed_at IS NOT NULL'));
-  assert.match(field,/queueServerObjective\('trial'\)/);
-  assert.match(field,/event==='trial'\?\{nodeIndex:Number\(state\.trial\?\.lastNodeIndex\)\|\|0\}:\{\}/);
+  assert.match(field,/queueServerObjective\('trial',\{proof:state\.trial\.proof\.slice\(\)\}\)/);
+  assert.match(field,/event==='trial'\?\{proof:Array\.isArray\(details\?\.proof\)\?details\.proof:\[\]\}:\{\}/);
+  assert.match(worker,/validateV2TrialProof\(attempt\.mission_id,body\?\.proof\)/);
 });
 
 
@@ -615,4 +616,15 @@ test('mission guardians retain their authored vitality while patrol counts follo
   assert.match(field,/while\(patrols\.length<state\.fieldRules\.patrols\)/);
   assert.match(field,/guardianHp=Math\.round\(bossStats\.hp/);
   assert.match(field,/state\.enemies\.push\(\{id:state\.missionId\+'-guardian'/);
+});
+
+test('unlocked companion jobs expose distinct signature moves and server-owned combat profiles', async () => {
+  const progression = await read('version2.js');
+  const worker = await read('worker/src/world-room.js');
+  const index = await read('worker/src/index.js');
+  for (const move of ['Seismic Cleave','Bulwark Guard','Ironheart Rally','Farshot Volley','Fleetstep Dodge','Marked Target','Arcane Lance','Aether Ward','Sevenfold Nova']) assert.ok(progression.includes(move),move);
+  assert.ok(progression.includes('gcV2GetActiveCharacter'));
+  assert.ok(worker.includes('v2JobProfile(player.job).damage'));
+  assert.ok(worker.includes('v2JobProfile(player.job).move'));
+  assert.ok(index.includes('X-Player-Job'));
 });

@@ -8,11 +8,13 @@ This checklist separates implemented code from work that has been tested, merged
 
 - [x] 2D world renderer and seven realm environments.
 - [x] 21 individually authored field missions with distinct puzzle/objective flows, guardian identities and server-owned reward definitions.
+- [x] Server-owned ordered solution fingerprints for all 21 authored field trials, checked by solo mission progression and co-op room state.
 - [x] Mission board showing realm rank gates, objectives, rewards and direct entry into playable field missions.
 - [x] Seven realm-specific guardian illustrations and seven realm-specific field-creature illustrations.
 - [x] Four branch commander illustrations and animated player idle/run/attack/dodge/hit presentation states.
 - [x] Server-owned co-op movement, guardian/patrol combat resolution, guard/dodge windows, bounded damage, party participation checks, revives and idempotent reward recovery.
 - [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
+- [x] Vanguard, Pathfinder and Spellkeeper companion jobs have named signature-move sets and distinct bounded server-side movement, reach and damage profiles.
 - [x] Twelve monthly seasonal scenarios and a rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
 - [x] Eight-level server-backed outposts and sixteen server-validated equipment recipes.
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
@@ -33,14 +35,16 @@ This checklist separates implemented code from work that has been tested, merged
 ## Still required before Version 2 can be called complete
 
 - [ ] Finish full character, creature and enemy sprite sheets, animation states, environment details, effects and final audio mastering.
-- [ ] Complete unique playable-character job movesets, individual progression, gear and companion management.
+- [ ] Add active signature-ability mechanics for each job, individual companion progression and gear, and fuller companion management. The current job move names and combat profiles are an initial implemented layer, not complete movesets.
 - [ ] Finish seasonal encounter modifiers, holiday/event rewards and recurring event operations.
 - [ ] Expand base decorations, crafting tiers, companion facilities and economy balancing.
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
 - [ ] Complete security review, performance profiling, accessibility audit and desktop/mobile physical-device tests.
 - [ ] Apply and verify production D1 migrations 0002, 0003, 0004 and 0005.
-- [x] Merge the Staff Command Room integration into the Version 2 development branch (PR #23).\n- [ ] Review the Version 2 release PR and merge into main only after all real-account and deployment gates pass.
+- [x] Merge the Staff Command Room integration into the Version 2 development branch (PR #23).
+- [x] Merge executive-reviewed personnel termination case management into the Version 2 development branch (PR #24).
+- [ ] Review the Version 2 release PR and merge into main only after all real-account and deployment gates pass.
 - [ ] Deploy the production Worker, verify its live health endpoint and separately verify the GitHub Pages backup.
 
 ## Production and deployment status

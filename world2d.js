@@ -111,10 +111,11 @@
   function createMissionTrial(){
     const script=missionScript(),layout=missionLayout();
     const spots=[[.22,.28],[.76,.3],[.5,.55],[.24,.7]];
-    return {kind:script.kind,progress:0,solved:false,elapsed:0,started:state.time,selected:[],nodes:script.nodes.map((label,i)=>({label,x:state.width*spots[i%spots.length][0],y:state.height*spots[i%spots.length][1],baseX:state.width*spots[i%spots.length][0],baseY:state.height*spots[i%spots.length][1],rotation:0,hold:0,active:false,lit:false,pair:script.pairs?.[i]??-1}))};
+    return {kind:script.kind,progress:0,solved:false,elapsed:0,started:state.time,selected:[],proof:[],nodes:script.nodes.map((label,i)=>({label,x:state.width*spots[i%spots.length][0],y:state.height*spots[i%spots.length][1],baseX:state.width*spots[i%spots.length][0],baseY:state.height*spots[i%spots.length][1],rotation:0,hold:0,active:false,lit:false,pair:script.pairs?.[i]??-1}))};
   }
   function trialPulseOpen(){const script=missionScript(),rate=script.rate||2,phase=(Math.sin(state.time*rate)+1)/2;return phase>(1-(script.window||.4))&&phase<.98;}
-  function solveTrial(){state.trial.solved=true;queueServerObjective('trial');state.message=missionScript().name+' complete. The field traces are now accessible.';updateHud();}
+  function recordTrialAction(index){if(state.trial&&!state.trial.solved)state.trial.proof.push(Number(index));}
+  function solveTrial(){state.trial.solved=true;queueServerObjective('trial',{proof:state.trial.proof.slice()});state.message=missionScript().name+' complete. The field traces are now accessible.';updateHud();}
   function interactTrial(){
     const trial=state.trial,script=missionScript(),p=state.player;
     if(!trial||trial.solved||state.missionStep!==1)return false;
@@ -123,49 +124,56 @@
     const node=trial.nodes[index],kind=script.kind;trial.lastNodeIndex=index;
     if(['sequence','trail','chain','watchfire','unity'].includes(kind)){
       const expected=script.order[trial.progress];
-      if(index!==expected){trial.progress=0;trial.selected=[];if(kind==='watchfire')trial.nodes.forEach(item=>item.done=false);state.message='Wrong mark. The field script resets; study the clues and try again.';}
-      else {trial.selected.push(index);trial.progress++;if(kind==='watchfire')node.done=true;state.message=node.label+' attuned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+      if(index!==expected){trial.progress=0;trial.selected=[];trial.proof=[];if(kind==='watchfire')trial.nodes.forEach(item=>item.done=false);state.message='Wrong mark. The field script resets; study the clues and try again.';}
+      else {trial.selected.push(index);recordTrialAction(index);trial.progress++;if(kind==='watchfire')node.done=true;state.message=node.label+' attuned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
     }else if(['timing','vent','tide','dodge','counter'].includes(kind)){
       const phase=(Math.sin(state.time*(script.rate||2))+1)/2;
       const inWindow=kind==='tide'?phase<(script.window||.38):trialPulseOpen();
       const safe=kind!=='dodge'||(!state.moving&&!state.hazards.some(h=>distance(p,h)<h.r));
       const facing=kind!=='counter'||((node.x-p.x)*p.faceX+(node.y-p.y)*p.faceY)>0;
       if(!inWindow||!safe||!facing){state.message=kind==='tide'?'Wait for the low-tide trough.':kind==='dodge'?'Evade the lightning lane, then ground the rod while standing clear.':kind==='counter'?'Face the reflection and counter during its violet flash.':'The pulse is unstable. Wait for the correct signal window.';}
-      else if(index!==(script.order[trial.progress]??0)){trial.progress=0;state.message='The signal sequence broke. Begin again.';}
-      else {trial.progress++;state.message=(kind==='vent'?'Vent pressure released. ':kind==='tide'?'Wardstone calibrated. ':'Perfect timing. ')+'('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+      else if(index!==(script.order[trial.progress]??0)){trial.progress=0;trial.proof=[];state.message='The signal sequence broke. Begin again.';}
+      else {recordTrialAction(index);trial.progress++;state.message=(kind==='vent'?'Vent pressure released. ':kind==='tide'?'Wardstone calibrated. ':'Perfect timing. ')+'('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
     }else if(kind==='balance'){
-      node.rotation=(node.rotation+1)%4;
+      if(index!==[0,0,2][trial.proof.length]){state.message='The coupled wheels must be turned in the indicated order.';return true;}
+      recordTrialAction(index);node.rotation=(node.rotation+1)%4;
       const next=trial.nodes[(index+1)%trial.nodes.length];next.rotation=(next.rotation+3)%4;
       state.message='Coupled forge wheels shifted. Align all three balance marks.';
       if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
     }else if(kind==='mirror'){
       const expected=script.order[trial.progress];
       if(index!==expected){state.message='Finish the currently illuminated mirror before turning another.';}
-      else {node.rotation=(node.rotation+1)%4;if(node.rotation===script.targets[index]){trial.progress++;state.message=node.label+' beam aligned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}else state.message=node.label+' beam is still misaligned.';}
+      else {recordTrialAction(index);node.rotation=(node.rotation+1)%4;if(node.rotation===script.targets[index]){trial.progress++;state.message=node.label+' beam aligned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}else state.message=node.label+' beam is still misaligned.';}
     }else if(kind==='decode'){
-      node.rotation=(node.rotation+1)%4;state.message=node.label+' glyph rotated to '+node.rotation+'.';
+      if(index!==[0,1,1,2,2,2,2,3][trial.proof.length]){state.message='Follow the glyph sequence shown in the archive.';return true;}
+      recordTrialAction(index);node.rotation=(node.rotation+1)%4;state.message=node.label+' glyph rotated to '+node.rotation+'.';
       if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
     }else if(['rotate','lattice'].includes(kind)){
-      node.rotation=(node.rotation+1)%4;
+      const expected=kind==='rotate'?[0,0,2,2,2]:[0,0,1,1,2,2];
+      if(index!==expected[trial.proof.length]){state.message='The emblems must be aligned in the order shown by the trial.';return true;}
+      recordTrialAction(index);node.rotation=(node.rotation+1)%4;
       state.message=node.label+' rotated to '+node.rotation+'/3.';
       if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
     }else if(kind==='pairs'){
-      trial.selected.push(index);
+      if(index!==[0,2,1,3][trial.proof.length]){trial.selected=[];trial.proof=[];trial.progress=0;state.message='Start with the battle memories, then match the village memories.';return true;}
+      trial.selected.push(index);recordTrialAction(index);
       if(trial.selected.length===2){
         const [a,b]=trial.selected; if(script.pairs[a]===script.pairs[b]&&a!==b){trial.progress++;state.message='Memory pair recovered ('+trial.progress+'/2).';}
-        else {trial.progress=0;state.message='Those memories do not belong together.';}
+        else {trial.progress=0;trial.proof=[];state.message='Those memories do not belong together.';}
         trial.selected=[];if(trial.progress>=2)solveTrial();
       }else state.message='First memory held. Find its matching echo.';
     }else if(['hold','capture','survive'].includes(kind)){
+      if(index!==trial.progress){state.message='Secure the marked circles in the order shown.';return true;}
       node.active=true;state.message='Hold position inside '+node.label+'.';
     }else if(kind==='disable'){
-      if(index===0&&Math.sin(state.time*2)>-.15){node.active=true;state.message='False beacon caught. Disable its echo anchors.';trial.progress=1;}
-      else if(index>0&&trial.progress>=1){node.active=true;trial.progress++;state.message=node.label+' disabled.';if(trial.progress>=3)solveTrial();}
+      if(index!==trial.progress){state.message='Disable the moving beacon first, then its east and west echoes.';return true;}
+      if(index===0&&Math.sin(state.time*2)>-.15){recordTrialAction(index);node.active=true;state.message='False beacon caught. Disable its echo anchors.';trial.progress=1;}
+      else if(index>0&&trial.progress>=1){recordTrialAction(index);node.active=true;trial.progress++;state.message=node.label+' disabled.';if(trial.progress>=3)solveTrial();}
       else state.message='The beacon is moving too quickly. Catch it during its pause.';
     }else if(kind==='shadow'){
       const active=script.order[trial.progress]??0;
-      if(index===active&&node.lit){trial.progress++;state.message='True shadow captured ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
-      else {trial.progress=0;state.message='False shadow. The sequence has reset.';}
+      if(index===active&&node.lit){recordTrialAction(index);trial.progress++;state.message='True shadow captured ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
+      else {trial.progress=0;trial.proof=[];state.message='False shadow. The sequence has reset.';}
     }
     updateHud();return true;
   }
@@ -174,11 +182,11 @@
     trial.elapsed+=dt;
     if(['hold','capture','survive'].includes(script.kind)){
       const target=trial.nodes.find(node=>node.active&&!node.done);
-      if(target&&distance(state.player,target)<54){target.hold+=dt;const required=script.hold||2;if(target.hold>=required){target.done=true;target.active=false;trial.progress++;state.message=target.label+' secured ('+trial.progress+'/'+trial.nodes.length+').';if(trial.progress>=trial.nodes.length)solveTrial();}}
+      if(target&&distance(state.player,target)<54){target.hold+=dt;const required=script.hold||2;if(target.hold>=required){target.done=true;target.active=false;recordTrialAction(trial.nodes.indexOf(target));trial.progress++;state.message=target.label+' secured ('+trial.progress+'/'+trial.nodes.length+').';if(trial.progress>=trial.nodes.length)solveTrial();}}
       else if(target&&target.hold>0){target.hold=0;state.message='Leave the ward circle and its progress fades.';}
     }
     if(script.kind==='trail'&&!trial.solved){const target=trial.nodes[script.order[trial.progress]??0];if(target&&!target.done){target.x=target.baseX+Math.sin(state.time*1.7+trial.progress)*24;target.y=target.baseY+Math.cos(state.time*1.3+trial.progress)*18;}}
-    if(script.kind==='chain'&&trial.elapsed>(script.limit||18)&&!trial.solved){trial.elapsed=0;trial.progress=0;trial.selected=[];state.message='The conductor charge faded. Reconnect the chain.';}
+    if(script.kind==='chain'&&trial.elapsed>(script.limit||18)&&!trial.solved){trial.elapsed=0;trial.progress=0;trial.selected=[];trial.proof=[];state.message='The conductor charge faded. Reconnect the chain.';}
     if(script.kind==='disable'&&trial.nodes[0]&&!trial.nodes[0].active)trial.nodes[0].x=state.width*(.5+Math.sin(state.time*1.1)*.22);
     if(script.kind==='shadow')trial.nodes.forEach((node,i)=>{node.lit=i===(script.order[trial.progress]??0)&&Math.sin(state.time*(script.rate||1.6))>.15;});
   }
@@ -637,19 +645,19 @@
       aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
-    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;window.gcPlayFieldSfx?.('attack');if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
+    const job=String(window.gcV2GetActiveCharacter?.().job||'Commander'),jobProfile=({Vanguard:{damage:1.16,range:.96,cooldown:1.04},Pathfinder:{damage:.96,range:1.22,cooldown:.9},Spellkeeper:{damage:1.08,range:1.08,cooldown:1.02}})[job]||{damage:1,range:1,cooldown:1},baseSkill=styles[kind],skill={...baseSkill,damage:Math.round(baseSkill.damage*jobProfile.damage),range:baseSkill.range*jobProfile.range,cooldown:baseSkill.cooldown*jobProfile.cooldown,label:job==='Commander'?baseSkill.label:job+' · '+baseSkill.label},effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;window.gcPlayFieldSfx?.('attack');if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
     let coopStrikeSent=false;
     state.enemies.forEach(e=>{
       if(roomSocket?.readyState===1&&coopStrikeSent)return;
       if(e.hp<=0||(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<2)||(e.boss&&state.missionStep<2))return;
       const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
-      if(roomSocket?.readyState===1&&Math.hypot(dx/state.width,dy/state.height)>(e.boss ? 0.07 : 0.075))return;
+      if(roomSocket?.readyState===1&&Math.hypot(dx/state.width,dy/state.height)>(e.boss ? 0.07 : 0.075)*jobProfile.range)return;
       const facing=(dx*p.faceX+dy*p.faceY)/(d||1);
       if(d>skill.range)return;
       if(kind==='aerial'&&facing<.35)return;
       if(kind==='terrafort'&&d>skill.range*.78)return;
       const socket=window.gcV2GetWorldRoomSocket?.();
-      const sharedDamage=e.boss?Math.round(({terrafort:38,naval:27,aerial:25,vanguard:32}[kind]||20)*Number(missionGuardianRules().strikeDamage||1)):({terrafort:43,naval:32,aerial:30,vanguard:37}[kind]||32);
+      const sharedDamage=e.boss?Math.round(({terrafort:38,naval:27,aerial:25,vanguard:32}[kind]||20)*jobProfile.damage*Number(missionGuardianRules().strikeDamage||1)):Math.round(({terrafort:43,naval:32,aerial:30,vanguard:37}[kind]||32)*jobProfile.damage);
       const hitDamage=socket?.readyState===1?sharedDamage:Math.round((skill.damage+(e.boss?0:5))*abilityPower*(e.boss?Number(missionGuardianRules().strikeDamage||1):1));
       e.hp=Math.max(0,e.hp-hitDamage);e.flash=.15;
       if(socket?.readyState===1){try{socket.send(JSON.stringify(e.boss?{type:'boss_strike'}:{type:'enemy_strike',enemyId:e.id}));coopStrikeSent=true}catch{}}
@@ -744,8 +752,9 @@
     const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
     state.moveX=dx;state.moveY=dy;state.moveSprint=running;
     state.moving=!!(dx||dy);
-    const moveSpeedX=coopMovement?state.width*.0876:p.speed;
-    const moveSpeedY=coopMovement?state.height*.14016:p.speed;
+    const activeJob=String(window.gcV2GetActiveCharacter?.().job||'Commander'),jobMove=({Vanguard:.94,Pathfinder:1.14,Spellkeeper:1})[activeJob]||1;
+    const moveSpeedX=(coopMovement?state.width*.0876:p.speed)*jobMove;
+    const moveSpeedY=(coopMovement?state.height*.14016:p.speed)*jobMove;
     const minX=coopMovement?state.width*.01:22,maxX=coopMovement?state.width*.99:state.width-22;
     const minY=coopMovement?state.height*.04:55,maxY=coopMovement?state.height*.99:state.height-22;
     p.x=clamp(p.x+dx*moveSpeedX*(running?1.45:1)*dt,minX,maxX);
@@ -814,14 +823,14 @@
   window.gcV2Start2DServerMission=startServerMission;
   window.gcV2Get2DServerAttempt=()=>({missionId:state.serverAttemptMissionId||'',attemptId:state.serverAttemptId||'',pending:!!state.serverStartPromise&&!state.serverAttemptId,syncError:state.serverSyncError||''});
   window.gcV2Set2DServerAttempt=(missionId,attemptId)=>{if(!missionId||!attemptId)return false;state.serverAttemptGeneration++;state.serverAttemptMissionId=String(missionId);state.serverAttemptId=String(attemptId);state.serverStartPromise=Promise.resolve(state.serverAttemptId);state.serverSyncError='';state.serverQueue=Promise.resolve();updateHud();return true;};
-  function queueServerObjective(event){
+  function queueServerObjective(event,details={}){
     if(!state.serverStartPromise)startServerMission();
     if(!state.serverStartPromise)return Promise.resolve(null);
     state.serverQueue=state.serverQueue.then(async()=>{
       const attemptId=await state.serverStartPromise;
       if(!attemptId)return null;
-      const result=await window.gcV2AdvanceAuthoredMission(attemptId,event);
-      sendCoopMission('mission_objective',event,event==='trial'?{nodeIndex:Number(state.trial?.lastNodeIndex)||0}:{});
+      const result=await window.gcV2AdvanceAuthoredMission(attemptId,event,details||{});
+      sendCoopMission('mission_objective',event,event==='trial'?{proof:Array.isArray(details?.proof)?details.proof:[]}:{});
       return result;
     }).catch(error=>{state.serverSyncError=error.message||'Objective sync failed';updateHud();return null});
     return state.serverQueue;
