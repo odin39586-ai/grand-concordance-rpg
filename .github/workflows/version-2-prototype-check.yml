@@ -4,7 +4,7 @@ on:
   push:
     branches: [version-2-development, version-2-integration-dec-2026, version-2-2d-development, feature/staff-command-room]
   pull_request:
-    branches: [main]
+    branches: [main, version-2-2d-development]
 
 permissions:
   contents: read
