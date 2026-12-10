@@ -1,10 +1,11 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { WorldRoom } from './world-room.js';
+import { routeStaff, isFounderIdentity } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
-  return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
+  return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization,X-Staff-Access-Code", "Vary":"Origin" };
 };
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const enc = new TextEncoder();
@@ -66,6 +67,9 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_resources (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, wood INTEGER NOT NULL DEFAULT 0, stone INTEGER NOT NULL DEFAULT 0, essence INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_claims (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mission_id TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY(user_id,mission_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_season_shop_purchases (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, season_key TEXT NOT NULL, item_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(user_id,season_key,item_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS staff_player_reports (id TEXT PRIMARY KEY, reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, reported_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, category TEXT NOT NULL, details TEXT NOT NULL, evidence_ref TEXT, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_review','resolved','dismissed')), assigned_to TEXT REFERENCES users(id), resolution TEXT, resolved_by TEXT REFERENCES users(id), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS staff_player_reports_status_idx ON staff_player_reports(status,created_at DESC)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS staff_player_reports_target_idx ON staff_player_reports(reported_user_id,created_at DESC)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_owned_equipment (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, recipe_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_inventory_items (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, item_id TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0), updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,item_id))").run();
@@ -82,15 +86,12 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TRIGGER IF NOT EXISTS world_event_room_capacity BEFORE INSERT ON world_event_members BEGIN SELECT CASE WHEN (SELECT COUNT(*) FROM world_event_members WHERE room_id=NEW.room_id)>=10 THEN RAISE(ABORT,'Event server is full') END; END").run();
 }
 async function accountRole(user, env) {
-  if ((user.email || "").toLowerCase() === (env.ADMIN_EMAIL || "").toLowerCase() && env.ADMIN_EMAIL) return "admin";
-  const row = await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(user.id).first();
-  return row?.role || "player";
+  return isFounderIdentity(user,env.ADMIN_EMAIL) ? "admin" : "player";
 }
 async function staffUser(request, env) {
   const user = await sessionUser(request, env);
   if (!user) return null;
-  const role = await accountRole(user, env);
-  return role === "admin" || role === "moderator" ? {...user, role} : null;
+  return isFounderIdentity(user,env.ADMIN_EMAIL) ? {...user, role:"admin"} : null;
 }
 async function sessionUser(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
@@ -107,6 +108,28 @@ export default {
   const url = new URL(request.url);
   try {
    if (url.pathname.startsWith('/api/')) await ensureExpansionTables(env);
+   const staffResponse=await routeStaff(request,env,url);
+   if(staffResponse){
+    const staffHeaders=new Headers(staffResponse.headers);
+    for(const [key,value] of Object.entries(headers))staffHeaders.set(key,value);
+    return new Response(staffResponse.body,{status:staffResponse.status,headers:staffHeaders});
+   }
+   if(url.pathname==="/api/report"&&request.method==="POST"){
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in before submitting a player report."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const username=String(body.username||"").trim(),category=String(body.category||""),details=String(body.details||"").trim(),evidenceRef=String(body.evidenceRef||"").trim().slice(0,500);
+    if(!["harassment","cheating","exploiting","abuse","other"].includes(category))return json({error:"Choose a valid report category."},400,headers);
+    if(details.length<20||details.length>2000)return json({error:"Report details must be 20–2000 characters."},400,headers);
+    const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if(!target)return json({error:"The reported account could not be found."},404,headers);
+    if(target.id===user.id)return json({error:"You cannot report your own account."},400,headers);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM staff_player_reports WHERE reporter_id=? AND created_at>?").bind(user.id,Date.now()-60*60*1000).first();
+    if(Number(recent?.count||0)>=5)return json({error:"You have reached the report limit. Try again later."},429,headers);
+    const now=Date.now(),id=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO staff_player_reports(id,reporter_id,reported_user_id,category,details,evidence_ref,status,created_at,updated_at) VALUES(?,?,?,?,?,?,'open',?,?)").bind(id,user.id,target.id,category,details,evidenceRef||null,now,now).run();
+    return json({ok:true,reportId:id},201,headers);
+   }
    if (url.pathname === "/api/health" && request.method === "GET") return json({ok:true,service:"Grand Concordance account service"},200,headers);
    if (url.pathname === "/api/register" && request.method === "POST") {
     const body = await request.json();

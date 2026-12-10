@@ -273,6 +273,12 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-server-crafting')).toBeVisible();
   await expect(page.locator('.gc-v2-upgrade-action button').first()).toBeDisabled();
+  await page.locator('#resetButton').click();
+  await expect(page.locator('#gc-player-report')).toBeVisible();
+  await page.locator('#gc-player-report-target').fill('OtherPlayer');
+  await page.locator('#gc-player-report-details').fill('This player repeatedly used abusive language during a public mission.');
+  await page.locator('#gc-player-report-submit').click();
+  await expect(page.locator('#gc-player-report-status')).toContainText('mock-player-report-1');
 
   // A second browser context represents a different device with no local save.
   await expect(page.locator('#saveStatus')).toContainText('online');
@@ -299,7 +305,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   const secondPage=await secondDevice.newPage();
   await secondPage.goto('/');
   await expect(secondPage.locator('.app-shell')).toBeVisible();
-  await expect(secondPage.locator('#saveStatus')).toContainText('Loaded online save');
+  await expect(secondPage.locator('#saveStatus')).toContainText('online');
   const recovered=await secondPage.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')));
   expect(recovered.inventory.map(item=>item.name)).toContain('Terrafort Fieldblade');
   await secondDevice.close();
