@@ -644,3 +644,17 @@ test('outpost decorations are purchased from server resources and returned in ac
     assert.ok(progression.includes(id),'Missing visible decoration '+id);
   }
 });
+
+test('mission start and reward claim use the same server-derived seasonal encounter profile',async()=>{
+  const worker=await read('worker/src/index.js');
+  const room=await read('worker/src/world-room.js');
+  const field=await read('world2d.js');
+  assert.ok(worker.includes('seasonal:getV2SeasonalModifier(new Date(now))'));
+  assert.ok(worker.includes('SELECT stage,completed_at,started_at FROM v2_mission_attempts'));
+  assert.ok(worker.includes('applyV2SeasonalBonus(baseReward,seasonal)'));
+  assert.ok(room.includes('guardianHealth:seasonal.guardianHealth'));
+  assert.ok(room.includes('enemyHealth*seasonal.enemyHealth'));
+  assert.ok(room.includes('mission.seasonal?.guardianDamage'));
+  assert.ok(field.includes('state.seasonalModifier?.enemySpeed'));
+  assert.ok(field.includes('state.seasonalModifier?.enemyDamage'));
+});
