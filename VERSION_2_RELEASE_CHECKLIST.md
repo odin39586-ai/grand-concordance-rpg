@@ -16,7 +16,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Twelve monthly seasonal scenarios and a rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
 - [x] Eight-level server-backed outposts and sixteen server-validated equipment recipes.
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
-- [x] Automated tests for mission/combat logic, staff permissions, D1 migration idempotence, seasonal purchases, player reports, mobile layout and simulated cross-device cloud-save recovery.
+- [x] Automated tests for mission/combat logic, staff permissions, D1 migration idempotence, seasonal shop catalogue/UI, player reports, mobile layout and simulated cross-device cloud-save recovery.
 
 ## Staff Command Room work
 
