@@ -95,6 +95,7 @@ function canUpdatePlayerReport(role,status){
   return status==="in_review"||isSupervisorPlus(role);
 }
 function canApproveEvidence(role){return ["chief_executive_of_staff","head_of_game_direction","founder"].includes(role)}
+function canResolveFlaggedEvidence(role){return ["head_of_game_direction","founder"].includes(role)}
 function canAccessEvidenceCase(role,userId,caseRow){if(!caseRow)return false;if(caseRow.requested_by===userId)return true;if(canDecidePersonnelCase(role,caseRow.branch))return true;return isSupervisorPlus(role)&&branchOf(role)===caseRow.branch}
 function supabaseConfig(env){const base=String(env.SUPABASE_URL||"").replace(/\/$/,"");const key=String(env.SUPABASE_SERVICE_ROLE_KEY||"");return base&&key?{base,key}:null}
 async function supabaseRemove(env,objectPath){const cfg=supabaseConfig(env);if(!cfg)throw new Error("Supabase storage is not configured on this Worker.");const r=await fetch(cfg.base+"/storage/v1/object/staff-evidence",{method:"DELETE",headers:{"Authorization":"Bearer "+cfg.key,"apikey":cfg.key,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[objectPath]})});if(!r.ok)throw new Error("Supabase could not delete the evidence file (HTTP "+r.status+").")}
@@ -168,13 +169,13 @@ async function routeStaff(request,env,url){
     return json({ok:true,evidenceId:id,status:decision,fileDeleted:decision==="approved",flagged:decision==="rejected"});
   }
   if(url.pathname==="/api/staff/evidence/flagged"&&request.method==="GET"){
-    if(!["founder","head_of_game_direction"].includes(role))return json({error:"Only the Founder and Head of Game Direction may review flagged evidence."},403);
-    const rows=await env.DB.prepare("SELECT e.id,e.case_id,e.file_name,e.content_type,e.byte_size,e.created_at,e.reviewed_at,c.target_user_id,t.username AS staff_member,u.username AS uploaded_by FROM staff_case_evidence e JOIN staff_personnel_cases c ON c.id=e.case_id JOIN users t ON t.id=c.target_user_id JOIN users u ON u.id=e.uploaded_by WHERE e.status='rejected' AND e.deleted_at IS NULL ORDER BY e.reviewed_at ASC").all();
-    const flagged=[];for(const item of rows.results||[]){let signedUrl=null;try{signedUrl=await supabaseSignedUrl(env,(await env.DB.prepare("SELECT object_path FROM staff_case_evidence WHERE id=?").bind(item.id).first())?.object_path)}catch{}flagged.push({...item,signedUrl})}
+    if(!canResolveFlaggedEvidence(role))return json({error:"Only the Founder and Head of Game Direction may review flagged evidence."},403);
+    const rows=await env.DB.prepare("SELECT e.id,e.case_id,e.object_path,e.file_name,e.content_type,e.byte_size,e.created_at,e.reviewed_at,c.target_user_id,t.username AS staff_member,u.username AS uploaded_by FROM staff_case_evidence e JOIN staff_personnel_cases c ON c.id=e.case_id JOIN users t ON t.id=c.target_user_id JOIN users u ON u.id=e.uploaded_by WHERE e.status='rejected' AND e.deleted_at IS NULL ORDER BY e.reviewed_at ASC").all();
+    const flagged=[];for(const item of rows.results||[]){let signedUrl=null;try{signedUrl=await supabaseSignedUrl(env,item.object_path)}catch{}const {object_path,...safeItem}=item;flagged.push({...safeItem,signedUrl})}
     return json({flagged});
   }
   if(url.pathname==="/api/staff/evidence/flagged/decision"&&request.method==="POST"){
-    if(!["founder","head_of_game_direction"].includes(role))return json({error:"Only the Founder and Head of Game Direction may resolve flagged evidence."},403);
+    if(!canResolveFlaggedEvidence(role))return json({error:"Only the Founder and Head of Game Direction may resolve flagged evidence."},403);
     const b=await request.json().catch(()=>({})),id=String(b.evidenceId||""),action=String(b.action||"");
     if(!["dismiss","accept"].includes(action))return json({error:"Choose Dismiss or Accept."},400);
     const e=await env.DB.prepare("SELECT e.*,c.target_user_id,t.email,t.username FROM staff_case_evidence e JOIN staff_personnel_cases c ON c.id=e.case_id JOIN users t ON t.id=c.target_user_id WHERE e.id=? AND e.status='rejected' AND e.deleted_at IS NULL").bind(id).first();
@@ -342,7 +343,7 @@ async function routeStaff(request,env,url){
   }
   if(url.pathname==="/api/staff/punish"&&method==="POST"){
     const ownBranch=branchOf(role),watch=await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first();
-    if(ownBranch!=="moderation"&&!["founder","head_of_game_direction"].includes(role)||["trainee_moderator"].includes(role)||watchRemainingMs(watch)>0)return json({error:"Your rank or current Surveillance Watch status does not permit player moderation actions."},403);
+    if(ownBranch!=="moderation"&&!canResolveFlaggedEvidence(role)||["trainee_moderator"].includes(role)||watchRemainingMs(watch)>0)return json({error:"Your rank or current Surveillance Watch status does not permit player moderation actions."},403);
     const target=await env.DB.prepare("SELECT id,username,email FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
     if(!target)return json({error:"Player account not found."},404);
     if(target.id===user.id||await roleFor(target,env))return json({error:"Staff accounts cannot be moderated through player punishment tools."},403);
@@ -419,4 +420,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase };
+export { routeStaff, canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase, canResolveFlaggedEvidence };
