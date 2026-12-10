@@ -1,5 +1,5 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
-import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES } from './v2-world.js';
+import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { WorldRoom } from './world-room.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -65,6 +65,7 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, xp INTEGER NOT NULL DEFAULT 0, completed_count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_resources (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, wood INTEGER NOT NULL DEFAULT 0, stone INTEGER NOT NULL DEFAULT 0, essence INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_claims (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mission_id TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY(user_id,mission_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_season_shop_purchases (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, season_key TEXT NOT NULL, item_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(user_id,season_key,item_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_owned_equipment (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, recipe_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_inventory_items (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, item_id TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0), updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,item_id))").run();
@@ -682,6 +683,37 @@ export default {
     }
     const rewardUnlocked=rewards.some(reward=>reward.id==="banner-flourish");
     return json({ok:true,seasonKey,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/season/shop" && ["GET","POST"].includes(request.method)) {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const nowDate=new Date(),month=nowDate.getUTCMonth(),year=nowDate.getUTCFullYear();
+    let season;
+    if(month===11||month<=1)season="winter";
+    else if(month<=4)season="spring";
+    else if(month<=7)season="summer";
+    else season="autumn";
+    const seasonKey=year+"-"+season,catalog=V2_SEASON_SHOP[season]||[];
+    if(request.method==="POST"){
+      const body=await request.json().catch(()=>({}));
+      if(String(body.seasonKey||"")!==seasonKey)return json({error:"The season changed. Refresh the seasonal shop and try again."},409,headers);
+      const item=catalog.find(entry=>entry.id===String(body.itemId||""));
+      if(!item)return json({error:"That item is not available in the current seasonal shop."},400,headers);
+      const already=await env.DB.prepare("SELECT item_id FROM v2_season_shop_purchases WHERE user_id=? AND season_key=? AND item_id=?").bind(user.id,seasonKey,item.id).first();
+      if(already)return json({error:"You already own this seasonal item."},409,headers);
+      const now=Date.now();
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+      const result=await env.DB.batch([
+        env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(item.wood,item.stone,item.essence,now,user.id,item.wood,item.stone,item.essence),
+        env.DB.prepare("INSERT INTO v2_season_shop_purchases(user_id,season_key,item_id,purchased_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,seasonKey,item.id,now)
+      ]);
+      if(!result[0]?.meta?.changes)return json({error:"Not enough server-recorded materials for this seasonal item."},409,headers);
+      const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
+      return json({ok:true,seasonKey,season,item:{...item,purchased:true},resources},200,headers);
+    }
+    const purchases=await env.DB.prepare("SELECT item_id,purchased_at FROM v2_season_shop_purchases WHERE user_id=? AND season_key=?").bind(user.id,seasonKey).all();
+    const owned=new Map((purchases.results||[]).map(row=>[row.item_id,row.purchased_at]));
+    return json({ok:true,seasonKey,season,items:catalog.map(item=>({...item,purchased:owned.has(item.id),purchasedAt:owned.get(item.id)||null}))},200,headers);
    }
    if (url.pathname === "/api/v2/world/craft" && request.method === "POST") {
     const user = await sessionUser(request,env);
