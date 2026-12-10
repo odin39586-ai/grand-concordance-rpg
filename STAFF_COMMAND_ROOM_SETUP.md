@@ -7,7 +7,7 @@ The Staff Command Room is a server-authoritative feature. The visible staff badg
 Set these under **Cloudflare Dashboard → Workers & Pages → gc-rpg → Settings → Variables and Secrets**:
 
 - `STAFF_ROOM_ACCESS_CODE`: a randomly generated high-entropy access code. Keep it in the Worker secret store; never place it in source control or a client-side file.
-- `ADMIN_EMAIL`: the Founder account email, configured as a Cloudflare Worker **secret** (not a checked-in `[vars]` value). The Worker uses it to identify the sole protected Founder account.
+- `ADMIN_EMAIL`: the Founder account email, configured as a Cloudflare Worker **secret** (not a checked-in `[vars]` value). The Worker uses it to identify the sole protected Founder account. Non-Founder staff actions are routed through the role-aware Staff Command Room API; legacy moderation endpoints are Founder-only.
 
 The access code is a second gate, not a substitute for the Founder/staff role. A normal player cannot enter the room even if they learn the code. The code is held only in page memory after entry and is not written to localStorage.
 
