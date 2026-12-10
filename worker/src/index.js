@@ -1,5 +1,6 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
+import { validateV2TrialProof } from './v2-trials.js';
 import { WorldRoom } from './world-room.js';
 import { routeStaff, isFounderIdentity } from './staff-system.js';
 export { WorldRoom };
@@ -597,11 +598,12 @@ export default {
     const attemptId=String(body?.attemptId||"");
     const event=String(body?.event||"");
     const expectedStage={contact:0,trial:1,collect:2,defeat:3,cache:4,report:5};
-    const minimumDelay={contact:5000,trial:1000,collect:400,defeat:5000,cache:5000,report:3000};
+    const minimumDelay={contact:5000,trial:8000,collect:400,defeat:5000,cache:5000,report:3000};
     if(!attemptId||!Object.hasOwn(expectedStage,event))return json({error:"Invalid mission objective event."},400,headers);
     const attempt=await env.DB.prepare("SELECT id,mission_id,stage,collect_count,updated_at,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=?").bind(attemptId,user.id).first();
     if(!attempt||attempt.completed_at)return json({error:"This mission attempt is not active."},404,headers);
     if(attempt.stage!==expectedStage[event])return json({error:"Mission objectives must be completed in order."},409,headers);
+    if(event==="trial"&&!validateV2TrialProof(attempt.mission_id,body?.proof))return json({error:"The server did not receive the correct ordered solution for this mission trial."},403,headers);
     if(Date.now()-attempt.updated_at<minimumDelay[event])return json({error:"The next objective cannot be recorded yet."},429,headers);
     const now=Date.now(),collectCount=event==="collect"?attempt.collect_count+1:attempt.collect_count;
     const stage=event==="collect"?(collectCount>=3?3:2):attempt.stage+1;
