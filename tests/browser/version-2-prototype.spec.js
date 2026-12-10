@@ -20,7 +20,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     const headers = {
       'access-control-allow-origin': 'http://127.0.0.1:4173',
       'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
-      'access-control-allow-headers': 'authorization,content-type'
+      'access-control-allow-headers': 'authorization,content-type,x-staff-access-code'
     };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     let body = {};
@@ -81,6 +81,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     else if (url.pathname === '/api/leaderboards') data = { ok: true, totalPlayers: 1, players: [], worldLeaders: [], branchLeaders: [] };
     else if (url.pathname === '/api/world-events') data = { ok: true, rooms: [] };
     else if (url.pathname === '/api/profile') data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: null } };
+    else if (url.pathname === '/api/report') data = {ok:true,reportId:'mock-player-report-1'};
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
   });
 
@@ -267,4 +268,10 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-server-crafting')).toBeVisible();
   await expect(page.locator('.gc-v2-upgrade-action button').first()).toBeDisabled();
+  await page.locator('#mainNav [data-view="profile"]').click();
+  await expect(page.locator('#gc-player-report')).toBeVisible();
+  await page.locator('#gc-player-report-target').fill('OtherPlayer');
+  await page.locator('#gc-player-report-details').fill('This player repeatedly used abusive language during a public mission.');
+  await page.locator('#gc-player-report-submit').click();
+  await expect(page.locator('#gc-player-report-status')).toContainText('mock-player-report-1');
 });
