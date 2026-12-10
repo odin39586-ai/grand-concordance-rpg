@@ -303,7 +303,7 @@ export class WorldRoom {
       if (!world.mission?.id || world.mission.stage < 2 || world.mission.completed || player.downed) return;
       const enemy = world.enemies.find(item=>item.id===String(message.enemyId||""));
       if (!enemy || enemy.defeated) return;
-      if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075) return;
+      if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075 * v2JobProfile(player.job).range) return;
       const branchDamage = { terrafort:43, naval:32, aerial:30, vanguard:37 };
       const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage);
       enemy.hp = Math.max(0,enemy.hp-damage);
@@ -323,7 +323,7 @@ export class WorldRoom {
       const boss = world.boss;
       if (!world.mission?.id || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated || player.downed) return;
       const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
-      if (distance > 0.07) {
+      if (distance > 0.07 * v2JobProfile(player.job).range) {
         socket.send(JSON.stringify({ type: "boss_strike_rejected", reason: "Move closer to the shared guardian before striking." }));
         return;
       }
