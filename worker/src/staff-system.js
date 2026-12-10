@@ -75,6 +75,11 @@ function canAssignRole(actor,targetRole){
   return targetRole!=="founder"&&canManageRole(actor,targetRole);
 }
 function canSeeLogs(role){return isSupervisorPlus(role);}
+function canViewPlayerReports(role){return branchOf(role)==="moderation"||isExecutive(role);}
+function canUpdatePlayerReport(role,status){
+  if(!canViewPlayerReports(role)||role==="trainee_moderator")return false;
+  return status==="in_review"||isSupervisorPlus(role);
+}
 async function routeStaff(request,env,url){
   if(!url.pathname.startsWith("/api/staff/"))return null;
   await ensureStaffTables(env.DB);
@@ -109,17 +114,17 @@ async function routeStaff(request,env,url){
   }
   await env.DB.prepare("DELETE FROM staff_access_attempts WHERE user_id=?").bind(user.id).run();
   const method=request.method,body=method==="POST"?await request.json().catch(()=>({})): {};
-  const canViewReports=branchOf(role)==="moderation"||isExecutive(role);
+  const canViewReports=canViewPlayerReports(role);
   if(url.pathname==="/api/staff/reports"&&method==="GET"){
     if(!canViewReports)return json({error:"The player report queue is available to Moderation staff and executives."},403);
     const rows=await env.DB.prepare("SELECT r.id,r.category,r.details,r.evidence_ref,r.status,r.resolution,r.created_at,r.updated_at,reporter.username AS reporter,reported.username AS reported,assigned.username AS assigned_to FROM staff_player_reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users reported ON reported.id=r.reported_user_id LEFT JOIN users assigned ON assigned.id=r.assigned_to ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 100").all();
     return json({reports:rows.results||[]});
   }
   if(url.pathname==="/api/staff/report/update"&&method==="POST"){
-    if(!canViewReports||role==="trainee_moderator")return json({error:"Your staff rank cannot update player reports."},403);
+    if(!canUpdatePlayerReport(role,status))return json({error:"Your staff rank cannot update player reports to that status."},403);
     const reportId=String(body.reportId||""),status=String(body.status||""),resolution=String(body.resolution||"").trim().slice(0,1000);
     if(!["in_review","resolved","dismissed"].includes(status))return json({error:"Choose a valid report status."},400);
-    if(status!=="in_review"&&!isSupervisorPlus(role))return json({error:"Supervisor rank or higher is required to resolve or dismiss a report."},403);
+    
     if(status!=="in_review"&&!resolution)return json({error:"Add a resolution note before closing a report."},400);
     const report=await env.DB.prepare("SELECT id,status FROM staff_player_reports WHERE id=?").bind(reportId).first();
     if(!report)return json({error:"Player report not found."},404);
@@ -284,4 +289,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus };
+export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport };
