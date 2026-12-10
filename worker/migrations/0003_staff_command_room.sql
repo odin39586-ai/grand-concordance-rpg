@@ -62,3 +62,20 @@ CREATE TABLE IF NOT EXISTS staff_appeals (
   decided_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS staff_appeals_status_idx ON staff_appeals(status,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS staff_player_reports (
+  id TEXT PRIMARY KEY,
+  reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reported_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category TEXT NOT NULL,
+  details TEXT NOT NULL,
+  evidence_ref TEXT,
+  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_review','resolved','dismissed')),
+  assigned_to TEXT REFERENCES users(id),
+  resolution TEXT,
+  resolved_by TEXT REFERENCES users(id),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS staff_player_reports_status_idx ON staff_player_reports(status,created_at DESC);
+CREATE INDEX IF NOT EXISTS staff_player_reports_target_idx ON staff_player_reports(reported_user_id,created_at DESC);
