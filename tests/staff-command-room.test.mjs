@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_GROUPS, ROLE_LABELS, canManageRole, branchOf, rank } from "../worker/src/staff-system.js";
+import { ROLE_GROUPS, ROLE_LABELS, canManageRole, branchOf, rank, readBearerToken } from "../worker/src/staff-system.js";
 
 test("all requested staff ranks are present and uniquely labelled", () => {
   assert.equal(ROLE_GROUPS.moderation.length, 7);
@@ -46,4 +46,14 @@ test("branch and rank helpers preserve separate branch ladders", () => {
   assert.equal(branchOf("founder"), "executive");
   assert.ok(rank("moderation_head") > rank("moderator"));
   assert.ok(rank("administration_head") > rank("administrator"));
+});
+
+test("staff authentication correctly extracts bearer tokens", () => {
+  const request = value => new Request("https://example.test/api/staff/me", {
+    headers: value === null ? {} : { Authorization: value }
+  });
+  assert.equal(readBearerToken(request("Bearer abc123")), "abc123");
+  assert.equal(readBearerToken(request("bearer   token-value  ")), "token-value");
+  assert.equal(readBearerToken(request(null)), "");
+  assert.equal(readBearerToken(request("Basic abc123")), "Basic abc123");
 });
