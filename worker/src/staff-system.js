@@ -101,7 +101,7 @@ async function routeStaff(request,env,url){
     const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
     const targetRole=target?await roleFor(target,env):null,ownBranch=branchOf(role),targetBranch=branchOf(targetRole),duration=Number(body.minutes);
     if(!target||!targetRole)return json({error:"Staff account not found."},404);
-    if(!["moderation_supervisor","moderation_hr","moderation_asst_head","moderation_head","administration_supervisor","administration_hr","administration_asst_head","administration_head",...EXEC_ROLES].includes(role)||ownBranch!==targetBranch||rank(targetRole)>=rank(role)||![5,10,30,40].includes(duration))return json({error:"Watch requires a supervisor and a lower-ranked colleague in the same branch; choose 5, 10, 30 or 40 minutes."},403);
+    const globalAuthority=role==="founder"||role==="head_of_game_direction";\n    if(!["moderation_supervisor","moderation_hr","moderation_asst_head","moderation_head","administration_supervisor","administration_hr","administration_asst_head","administration_head",...EXEC_ROLES].includes(role)||(!globalAuthority&&ownBranch!==targetBranch)||rank(targetRole)>=rank(role)||![5,10,30,40].includes(duration))return json({error:"Watch requires a supervisor and a lower-ranked colleague in the same branch; choose 5, 10, 30 or 40 minutes."},403);
     const ms=duration*60000;
     await env.DB.prepare("INSERT INTO staff_watch(user_id,imposed_by,duration_ms,remaining_ms,started_at,paused,reason) VALUES(?,?,?,?,?,0,?) ON CONFLICT(user_id) DO UPDATE SET imposed_by=excluded.imposed_by,duration_ms=excluded.duration_ms,remaining_ms=excluded.remaining_ms,started_at=excluded.started_at,paused=0,reason=excluded.reason").bind(target.id,user.id,ms,ms,Date.now(),String(body.reason||"Supervisory observation").slice(0,500)).run();
     await audit(env.DB,user,target,"surveillance_watch",ownBranch,"Placed on watch for "+duration+" minutes.");
@@ -130,7 +130,7 @@ async function routeStaff(request,env,url){
   }
   if(url.pathname==="/api/staff/punish"&&method==="POST"){
     const ownBranch=branchOf(role),watch=await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first();
-    if(ownBranch!=="moderation"||["trainee_moderator"].includes(role)||watch&&!watch.paused&&watch.remaining_ms-(Date.now()-watch.started_at)>0)return json({error:"Your rank or current Surveillance Watch status does not permit player moderation actions."},403);
+    if(ownBranch!=="moderation"&&!["founder","head_of_game_direction"].includes(role)||["trainee_moderator"].includes(role)||watch&&!watch.paused&&watch.remaining_ms-(Date.now()-watch.started_at)>0)return json({error:"Your rank or current Surveillance Watch status does not permit player moderation actions."},403);
     const target=await env.DB.prepare("SELECT id,username,email FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
     if(!target)return json({error:"Player account not found."},404);
     if(target.id===user.id||await roleFor(target,env))return json({error:"Staff accounts cannot be moderated through player punishment tools."},403);
