@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus } from "../worker/src/staff-system.js";
+import { ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport } from "../worker/src/staff-system.js";
 
 test("all requested staff ranks are present and uniquely labelled", () => {
   assert.equal(ROLE_GROUPS.moderation.length, 7);
@@ -84,4 +84,17 @@ test("punishment logs flag missing evidence for executive review", () => {
   }
   assert.equal(evidenceReviewStatus("staff_role_assigned",""),"pending");
   assert.equal(evidenceReviewStatus("surveillance_watch",""),"pending");
+});
+
+
+test("player report permissions remain within Moderation and executive oversight", () => {
+  assert.equal(canViewPlayerReports("moderator"), true);
+  assert.equal(canViewPlayerReports("moderation_head"), true);
+  assert.equal(canViewPlayerReports("administrator"), false);
+  assert.equal(canViewPlayerReports("chief_executive_moderator"), true);
+  assert.equal(canViewPlayerReports("chief_executive_administrator"), true);
+  assert.equal(canUpdatePlayerReport("trainee_moderator","in_review"), false);
+  assert.equal(canUpdatePlayerReport("moderator","in_review"), true);
+  assert.equal(canUpdatePlayerReport("moderator","resolved"), false);
+  assert.equal(canUpdatePlayerReport("moderation_supervisor","resolved"), true);
 });
