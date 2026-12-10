@@ -128,6 +128,38 @@ async function routeStaff(request,env,url){
     return json({error:"The room access code is incorrect."},401);
   }
   await env.DB.prepare("DELETE FROM staff_access_attempts WHERE user_id=?").bind(user.id).run();
+  if(url.pathname==="/api/staff/evidence/upload"&&request.method==="POST"){
+    if(!env.SUPABASE_URL||!env.SUPABASE_SERVICE_ROLE_KEY)return json({error:"Evidence storage is not connected yet. Configure the Supabase Worker secrets first."},503);
+    const form=await request.formData().catch(()=>null),caseId=String(form?.get("caseId")||""),file=form?.get("file");
+    if(!form||!caseId||!file||typeof file.arrayBuffer!=="function")return json({error:"Choose a case and a file to upload."},400);
+    if(file.size<1||file.size>50*1024*1024)return json({error:"Evidence files must be between 1 byte and 50 MB."},413);
+    const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","video/mp4":"mp4","video/webm":"webm","application/pdf":"pdf","text/plain":"txt","text/csv":"csv","application/msword":"doc","application/vnd.openxmlformats-officedocument.wordprocessingml.document":"docx"};
+    const ext=allowed[file.type];if(!ext)return json({error:"Unsupported evidence type. Use JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, TXT, CSV, DOC or DOCX."},415);
+    const c=await env.DB.prepare("SELECT id,branch,requested_by,status FROM staff_personnel_cases WHERE id=?").bind(caseId).first();
+    if(!c||c.status!=="pending")return json({error:"Evidence can only be added to an open personnel case."},404);
+    if(!canAccessEvidenceCase(role,user.id,c))return json({error:"Your staff rank cannot add evidence to this case."},403);
+    const name=String(file.name||("evidence."+ext)).replace(/[^a-zA-Z0-9._ -]/g,"_").slice(0,160)||("evidence."+ext),id=crypto.randomUUID(),path=caseId+"/"+id+"."+ext,cfg=supabaseConfig(env);
+    const up=await fetch(cfg.base+"/storage/v1/object/staff-evidence/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Authorization":"Bearer "+cfg.key,"apikey":cfg.key,"Content-Type":file.type,"x-upsert":"false"},body:file});
+    if(!up.ok)return json({error:"Supabase upload failed (HTTP "+up.status+"). Check the bucket and service configuration."},502);
+    try{await env.DB.prepare("INSERT INTO staff_case_evidence(id,case_id,object_path,file_name,content_type,byte_size,uploaded_by,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,caseId,path,name,file.type,file.size,user.id,Date.now()).run()}catch(e){try{await supabaseRemove(env,path)}catch{}return json({error:"The upload could not be recorded; storage cleanup was attempted."},500)}
+    await audit(env.DB,user,null,"staff_case_evidence_uploaded","executive","Uploaded evidence "+id+" to personnel case "+caseId);return json({ok:true,evidenceId:id,fileName:name,status:"pending"});
+  }
+  if(url.pathname==="/api/staff/evidence"&&request.method==="GET"){
+    const caseId=String(url.searchParams.get("caseId")||""),c=await env.DB.prepare("SELECT id,branch,requested_by,status FROM staff_personnel_cases WHERE id=?").bind(caseId).first();
+    if(!c||!canAccessEvidenceCase(role,user.id,c))return json({error:"Personnel case not found or access denied."},404);
+    const rows=await env.DB.prepare("SELECT e.id,e.object_path,e.file_name,e.content_type,e.byte_size,e.status,e.created_at,e.deleted_at,u.username AS uploaded_by FROM staff_case_evidence e JOIN users u ON u.id=e.uploaded_by WHERE e.case_id=? ORDER BY e.created_at ASC").bind(caseId).all();
+    const evidence=[];for(const item of rows.results||[]){let signedUrl=null;if(!item.deleted_at&&item.status==="pending"){try{signedUrl=await supabaseSignedUrl(env,item.object_path)}catch{}}evidence.push({...item,signedUrl,object_path:undefined})}return json({evidence});
+  }
+  if(url.pathname==="/api/staff/evidence/decision"&&request.method==="POST"){
+    if(!canApproveEvidence(role))return json({error:"Only the Chief Executive of Staff, Head of Game Direction, or Founder may approve or reject evidence."},403);
+    const b=await request.json().catch(()=>({})),id=String(b.evidenceId||""),decision=String(b.decision||"");if(!["approved","rejected"].includes(decision))return json({error:"Choose approved or rejected."},400);
+    const e=await env.DB.prepare("SELECT e.*,c.status AS case_status FROM staff_case_evidence e JOIN staff_personnel_cases c ON c.id=e.case_id WHERE e.id=?").bind(id).first();
+    if(!e||e.status!=="pending"||e.case_status!=="pending")return json({error:"Pending evidence for an open personnel case was not found."},404);
+    try{await supabaseRemove(env,e.object_path)}catch(error){return json({error:error.message||"The file could not be deleted; evidence was not reviewed."},502)}
+    const now=Date.now(),updated=await env.DB.prepare("UPDATE staff_case_evidence SET status=?,reviewed_by=?,reviewed_at=?,deleted_at=? WHERE id=? AND status='pending'").bind(decision,user.id,now,now,id).run();
+    if(!updated.meta?.changes)return json({error:"Another executive already reviewed this evidence. Refresh the case."},409);
+    await audit(env.DB,user,null,"staff_case_evidence_"+decision,"executive",decision+" evidence "+id+"; binary object deleted from private storage.");return json({ok:true,evidenceId:id,status:decision,fileDeleted:true});
+  }
   const method=request.method,body=method==="POST"?await request.json().catch(()=>({})): {};
   const canViewReports=canViewPlayerReports(role);
   if(url.pathname==="/api/staff/personnel-cases"&&method==="GET"){
