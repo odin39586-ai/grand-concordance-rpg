@@ -16,7 +16,7 @@ async function ensureStaffTables(DB){
   const sql=[
     "CREATE TABLE IF NOT EXISTS staff_positions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL, branch TEXT NOT NULL, assigned_by TEXT NOT NULL, assigned_at INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS staff_access_attempts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, attempts INTEGER NOT NULL DEFAULT 0, window_started INTEGER NOT NULL, locked_until INTEGER NOT NULL DEFAULT 0)",
-    "CREATE TABLE IF NOT EXISTS staff_audit_logs (id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, target_id TEXT, action TEXT NOT NULL, branch TEXT, reason TEXT NOT NULL, evidence TEXT, created_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS staff_audit_logs (id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, target_id TEXT, action TEXT NOT NULL, branch TEXT, reason TEXT NOT NULL, evidence TEXT, review_status TEXT NOT NULL DEFAULT 'pending', reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS staff_audit_logs_created_idx ON staff_audit_logs(created_at DESC)",
     "CREATE TABLE IF NOT EXISTS staff_watch (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, imposed_by TEXT NOT NULL, duration_ms INTEGER NOT NULL, remaining_ms INTEGER NOT NULL, started_at INTEGER NOT NULL, paused INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS staff_chat (id TEXT PRIMARY KEY, channel TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, message TEXT NOT NULL, created_at INTEGER NOT NULL)",
@@ -155,7 +155,9 @@ async function routeStaff(request,env,url){
   }
   if(url.pathname==="/api/staff/logs"&&method==="GET"){
     if(!canSeeLogs(role))return json({error:"Supervisor rank or higher is required to view punishment logs."},403);
-    const rows=await env.DB.prepare("SELECT l.id,l.action,l.branch,l.reason,l.evidence,l.created_at,a.username AS actor,t.username AS target FROM staff_audit_logs l JOIN users a ON a.id=l.actor_id LEFT JOIN users t ON t.id=l.target_id WHERE l.action NOT LIKE 'staff_access_%' ORDER BY l.created_at DESC LIMIT 200").all();
+    const branch=String(url.searchParams.get("branch")||"");
+    if(branch&&!["moderation","administration","executive"].includes(branch))return json({error:"Invalid log section."},400);
+    const rows=await env.DB.prepare("SELECT l.id,l.action,l.branch,l.reason,l.evidence,l.review_status,l.reviewed_at,l.created_at,a.username AS actor,t.username AS target FROM staff_audit_logs l JOIN users a ON a.id=l.actor_id LEFT JOIN users t ON t.id=l.target_id WHERE l.action NOT LIKE 'staff_access_%' AND (?='' OR l.branch=?) ORDER BY l.created_at DESC LIMIT 200").bind(branch,branch).all();
     return json({logs:rows.results||[]});
   }
   if(url.pathname==="/api/staff/log"&&method==="POST"){
@@ -167,6 +169,16 @@ async function routeStaff(request,env,url){
     const id=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO staff_audit_logs(id,actor_id,target_id,action,branch,reason,evidence,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,user.id,target.id,action,branchOf(role),reason.slice(0,500),evidence.slice(0,2000),Date.now()).run();
     return json({ok:true,logId:id,evidenceMissing:!evidence});
+  }
+  if(url.pathname==="/api/staff/log/approve"&&method==="POST"){
+    if(!isExecutive(role))return json({error:"Only executives may approve punishment logs."},403);
+    const log=await env.DB.prepare("SELECT id,branch,review_status FROM staff_audit_logs WHERE id=?").bind(String(body.logId||"")).first();
+    if(!log)return json({error:"Log not found."},404);
+    if(role==="chief_executive_moderator"&&log.branch==="administration"||role==="chief_executive_administrator"&&log.branch==="moderation")return json({error:"You cannot approve a log belonging to the other staff branch."},403);
+    if(log.review_status==="approved")return json({error:"This log has already been approved."},409);
+    await env.DB.prepare("UPDATE staff_audit_logs SET review_status='approved',reviewed_by=?,reviewed_at=? WHERE id=?").bind(user.id,Date.now(),log.id).run();
+    await audit(env.DB,user,null,"punishment_log_approved",branchOf(role),"Approved "+log.id);
+    return json({ok:true});
   }
   if(url.pathname==="/api/staff/appeals"&&method==="GET"){
     if(!isExecutive(role))return json({error:"Only executives may view appeals."},403);
