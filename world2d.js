@@ -186,7 +186,7 @@
       else if(target&&target.hold>0){target.hold=0;state.message='Leave the ward circle and its progress fades.';}
     }
     if(script.kind==='trail'&&!trial.solved){const target=trial.nodes[script.order[trial.progress]??0];if(target&&!target.done){target.x=target.baseX+Math.sin(state.time*1.7+trial.progress)*24;target.y=target.baseY+Math.cos(state.time*1.3+trial.progress)*18;}}
-    if(script.kind==='chain'&&trial.elapsed>(script.limit||18)&&!trial.solved){trial.elapsed=0;trial.progress=0;trial.selected=[];state.message='The conductor charge faded. Reconnect the chain.';}
+    if(script.kind==='chain'&&trial.elapsed>(script.limit||18)&&!trial.solved){trial.elapsed=0;trial.progress=0;trial.selected=[];trial.proof=[];state.message='The conductor charge faded. Reconnect the chain.';}
     if(script.kind==='disable'&&trial.nodes[0]&&!trial.nodes[0].active)trial.nodes[0].x=state.width*(.5+Math.sin(state.time*1.1)*.22);
     if(script.kind==='shadow')trial.nodes.forEach((node,i)=>{node.lit=i===(script.order[trial.progress]??0)&&Math.sin(state.time*(script.rate||1.6))>.15;});
   }
