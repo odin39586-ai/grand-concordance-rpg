@@ -2,6 +2,7 @@ import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
+import { normalizeV2CompanionProgress, v2CompanionLevelForXp } from './v2-companions.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
 import { getV2SeasonalModifier, applyV2SeasonalBonus } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
@@ -68,6 +69,7 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_exam_attempts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, exam_type TEXT NOT NULL CHECK(exam_type IN ('practice','official','academy')), questions_json TEXT NOT NULL, answer_key_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, submitted_at INTEGER, score INTEGER, passed INTEGER)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_exam_attempts_user_idx ON v2_exam_attempts(user_id,exam_type,expires_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, xp INTEGER NOT NULL DEFAULT 0, completed_count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_companion_progress (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, slot INTEGER NOT NULL CHECK(slot BETWEEN 2 AND 3), xp INTEGER NOT NULL DEFAULT 0 CHECK(xp>=0), gear_json TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,slot))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_resources (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, wood INTEGER NOT NULL DEFAULT 0, stone INTEGER NOT NULL DEFAULT 0, essence INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_claims (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mission_id TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY(user_id,mission_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_season_shop_purchases (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, season_key TEXT NOT NULL, item_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(user_id,season_key,item_id))").run();
@@ -479,16 +481,17 @@ export default {
       ]);
       if(result[0]?.meta?.changes){production.wood+=wood;production.stone+=stone;production.essence+=essence;}
     }
-    const [progress,resources,claims,equipment,refreshedBases,items,decorations] = await Promise.all([
+    const [progress,resources,claims,equipment,refreshedBases,items,decorations,companionRows] = await Promise.all([
       env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
       env.DB.prepare("SELECT id,recipe_id,created_at FROM v2_owned_equipment WHERE user_id=? ORDER BY created_at").bind(user.id).all(),
       env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all(),
       env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all(),
-      env.DB.prepare("SELECT tier,decoration_id,placed_at FROM v2_base_decorations WHERE user_id=? ORDER BY tier,placed_at").bind(user.id).all()
+      env.DB.prepare("SELECT tier,decoration_id,placed_at FROM v2_base_decorations WHERE user_id=? ORDER BY tier,placed_at").bind(user.id).all(),
+      env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? ORDER BY slot").bind(user.id).all()
     ]);
-    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],baseProduction:production,storageCapacity},200,headers);
+    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
    }
    if (url.pathname === "/api/v2/world/room/ticket" && request.method === "POST") {
     const user=await sessionUser(request,env);
