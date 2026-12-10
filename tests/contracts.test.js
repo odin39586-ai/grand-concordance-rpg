@@ -202,7 +202,7 @@ test('co-op local movement prediction matches server-normalized speed on small a
 test('validated co-op combat and mission events bypass generic message throttling but retain event cooldowns', async () => {
   const room = await read('worker/src/world-room.js');
   const field = await read('world2d.js');
-  assert.match(room, /validatedFastEvents = \[\"mission_objective\",\"enemy_strike\",\"boss_strike\"\]/);
+  assert.match(room, /validatedFastEvents = \\[\\"mission_objective\\",\\"enemy_strike\\",\\"boss_strike\\",\\"ability\\"\\]/);
   assert.match(room, /lastEnemyStrikeAt \|\| 0\) < 420/);
   assert.match(room, /lastBossStrikeAt \|\| 0\) < 500/);
   assert.match(field, /if\(roomSocket\?\.readyState!==1\)sendCoopAction\('attack'/);
