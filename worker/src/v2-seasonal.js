@@ -10,7 +10,8 @@ export function getV2SeasonalModifier(value=new Date()){
   const month=date.getUTCMonth(),year=date.getUTCFullYear();
   const season=month===11||month<=1?"winter":month<=4?"spring":month<=7?"summer":"autumn";
   const profile=SEASONS[season];
-  return {...profile,seasonKey:year+"-"+season,bonus:{...profile.bonus}};
+  const seasonStart=season==="winter"?(month===11?Date.UTC(year,11,1):Date.UTC(year-1,11,1)):season==="spring"?Date.UTC(year,2,1):season==="summer"?Date.UTC(year,5,1):Date.UTC(year,8,1);
+  return {...profile,seasonKey:year+"-"+season,seasonStart,bonus:{...profile.bonus}};
 }
 export function applyV2SeasonalBonus(reward,modifier){
   const bonus=modifier?.bonus||{};
