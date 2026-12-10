@@ -136,14 +136,16 @@ test("outpost decoration purchases deduct materials once and never charge for du
     db.exec("COMMIT");
     assert.equal(first.changes,1);
     assert.equal(inserted.changes,1);
-    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get(),{wood:6,stone:7,essence:9});
+    const afterFirst=db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get();
+    assert.equal(afterFirst.wood,6);assert.equal(afterFirst.stone,7);assert.equal(afterFirst.essence,9);
     db.exec("BEGIN");
     const duplicate=update.run(4,3,1,3,"player-a",4,3,1,"player-a","Easy",2,"player-a","Easy","concordance-standard");
     const duplicateInsert=insert.run("player-a","Easy","concordance-standard",3);
     db.exec("COMMIT");
     assert.equal(duplicate.changes,0);
     assert.equal(duplicateInsert.changes,0);
-    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get(),{wood:6,stone:7,essence:9});
+    const afterDuplicate=db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get();
+    assert.equal(afterDuplicate.wood,6);assert.equal(afterDuplicate.stone,7);assert.equal(afterDuplicate.essence,9);
     db.exec("UPDATE v2_base_outposts SET level=1 WHERE user_id='player-a' AND tier='Easy';");
     db.exec("BEGIN");
     const gated=update.run(2,3,1,4,"player-a",2,3,1,"player-a","Easy",2,"player-a","Easy","signal-brazier");
