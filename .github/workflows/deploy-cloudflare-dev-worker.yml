@@ -103,7 +103,8 @@ jobs:
 
       - name: Verify evidence and game tables in development database
         run: |
-          npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --command "SELECT CASE WHEN COUNT(*)=1 THEN 'READY' ELSE 'MISSING' END AS evidence_table FROM sqlite_master WHERE type='table' AND name='staff_case_evidence';"
+          npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --command "SELECT CASE WHEN COUNT(*)=1 THEN 'READY' ELSE 'MISSING' END AS evidence_table FROM sqlite_master WHERE type='table' AND name='staff_case_evidence';
+          npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --command "SELECT CASE WHEN COUNT(*)=1 THEN 'READY' ELSE 'MISSING' END AS leave_table FROM sqlite_master WHERE type='table' AND name='staff_member_leaves';""
           npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --command "SELECT CASE WHEN COUNT(*)>=1 THEN 'READY' ELSE 'MISSING' END AS player_tables FROM sqlite_master WHERE type='table' AND name='users';"
 
       - name: Deploy development Worker
