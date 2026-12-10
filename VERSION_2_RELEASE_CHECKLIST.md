@@ -15,6 +15,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Server-owned co-op movement, guardian/patrol combat resolution, guard/dodge windows, bounded damage, party participation checks, revives and idempotent reward recovery.
 - [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
 - [x] Vanguard, Pathfinder and Spellkeeper companion jobs have named signature-move sets and distinct bounded server-side movement, reach and damage profiles.
+- [x] Commander, Vanguard, Pathfinder and Spellkeeper each have a distinct active signature ability with server-validated target range, damage, and cooldown; keyboard and mobile touch controls are wired.
 - [x] Twelve monthly seasonal scenarios and a rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
 - [x] Eight-level server-backed outposts, twelve server-purchased decorations per outpost, and sixteen server-validated equipment recipes.
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
@@ -35,7 +36,7 @@ This checklist separates implemented code from work that has been tested, merged
 ## Still required before Version 2 can be called complete
 
 - [ ] Finish full character, creature and enemy sprite sheets, animation states, environment details, effects and final audio mastering.
-- [ ] Add active signature-ability mechanics for each job, individual companion progression and gear, and fuller companion management. The current job move names and combat profiles are an initial implemented layer, not complete movesets.
+- [ ] Complete individual companion progression and equipment, deeper companion management, and additional job-specific ability effects beyond the first active signature ability.
 - [x] Four season-specific server-owned encounter profiles, co-op guardian scaling and start-season resource reward bonuses.
 - [ ] Complete holiday/event reward breadth and recurring event operations.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
