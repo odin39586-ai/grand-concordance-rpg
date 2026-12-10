@@ -471,10 +471,13 @@
     ctx.save();
     if(kind==='player'){
       const attackPulse=Math.max(0,Number(state.player.attack)||0),dodging=Date.now()<state.evadeUntil,hit=Date.now()<state.player.hitUntil;
+      const pose=hit?'hit':dodging?'dodge':attackPulse>0?'attack':moving?'run':'idle';
       ctx.translate(x,y);
-      if(attackPulse>0){const phase=1-Math.min(1,attackPulse/.32);ctx.rotate((faceX||.2)*Math.sin(phase*Math.PI)*.22);ctx.scale(1+Math.sin(phase*Math.PI)*.08,1-Math.sin(phase*Math.PI)*.035);}
-      else if(dodging){ctx.rotate((faceX||.2)*-.22);ctx.scale(.88,1.06);}
-      if(hit){ctx.globalAlpha=.72+.28*Math.sin(state.time*42);}
+      if(pose==='run'){ctx.rotate(clamp((faceX||0)*-.14,-.18,.18));ctx.scale(1+Math.abs(stride)*.006,1-Math.abs(stride)*.004);}
+      if(pose==='attack'){const phase=1-Math.min(1,attackPulse/.32);ctx.rotate((faceX||.2)*Math.sin(phase*Math.PI)*.28);ctx.scale(1+Math.sin(phase*Math.PI)*.1,1-Math.sin(phase*Math.PI)*.045);}
+      else if(pose==='dodge'){ctx.rotate((faceX||.2)*-.3);ctx.scale(.84,1.08);}
+      else if(pose==='hit'){ctx.rotate(Math.sin(state.time*42)*.08);ctx.globalAlpha=.58+.42*Math.sin(state.time*42);}
+      if(faceX<-.15)ctx.scale(-1,1);
       ctx.translate(-x,-y);
     }
     const spriteBranch=String(branch||(kind==='player'?branchKind():'vanguard')).toLowerCase();
@@ -486,8 +489,13 @@
       ?creatureSprites[creatureRealm]
       :(kind==='player'||kind==='remote'?commanderSprites[spriteBranch]:null);
     if(sprite?.complete&&sprite.naturalWidth){
-      const bob=moving?Math.sin(state.time*13)*1.8:Math.sin(state.time*2+x)*.7;
-      ctx.drawImage(sprite,x-23,y-31+bob,46,62);
+      const creature=kind==='player'&&activeCharacter?.kind==='Magical Creature';
+      const bob=moving?Math.sin(state.time*13)*2.8:Math.sin(state.time*2+x)*.9;
+      const wingBeat=creature?Math.sin(state.time*11)*.045:0;
+      const lean=kind==='player'&&state.player.attack>0?Math.sin((1-Math.min(1,state.player.attack/.32))*Math.PI)*3:0;
+      ctx.shadowColor=creature?'#c9e7f3':accent;ctx.shadowBlur=creature?12:7;
+      ctx.drawImage(sprite,x-23-lean,y-31+bob,46*(1+wingBeat),62*(1-wingBeat*.45));
+      ctx.shadowBlur=0;
       ctx.restore();
       return;
     }
