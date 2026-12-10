@@ -1,0 +1,28 @@
+name = "gc-rpg-dev"
+main = "src/index.js"
+compatibility_date = "2026-12-06"
+keep_vars = true
+
+# This ID is intentionally a placeholder. The development deployment workflow
+# replaces it with the GC_RPG_DEV_D1_DATABASE_ID repository variable.
+[[d1_databases]]
+binding = "DB"
+database_name = "gc-rpg-dev-db"
+database_id = "00000000-0000-4000-8000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGIN = "https://gc-rpg-dev.grandconcordance.workers.dev"
+
+[assets]
+directory = "../"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "WORLD_ROOMS"
+class_name = "WorldRoom"
+
+[[migrations]]
+tag = "v2-world-rooms"
+new_classes = ["WorldRoom"]
