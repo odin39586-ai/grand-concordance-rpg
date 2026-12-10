@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase } from "../worker/src/staff-system.js";
+import { canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase } from "../worker/src/staff-system.js";
 
 test("all requested staff ranks are present and uniquely labelled", () => {
   assert.equal(ROLE_GROUPS.moderation.length, 7);
@@ -126,4 +126,19 @@ test("personnel termination decisions follow executive branch boundaries", () =>
     assert.equal(canDecidePersonnelCase(role,"administration"),true);
   }
   assert.equal(canDecidePersonnelCase("moderation_head","moderation"),false);
+});
+
+
+test("evidence approval is restricted to the three designated senior roles", () => {
+  for (const role of ["chief_executive_of_staff","head_of_game_direction","founder"]) assert.equal(canApproveEvidence(role),true);
+  for (const role of ["chief_executive_administrator","chief_executive_moderator","moderation_head","administration_head","moderator"]) assert.equal(canApproveEvidence(role),false);
+});
+
+test("evidence access is scoped to the requester, the relevant branch executives, or same-branch supervisors", () => {
+  const c={requested_by:"requester",branch:"moderation"};
+  assert.equal(canAccessEvidenceCase("moderator","requester",c),true);
+  assert.equal(canAccessEvidenceCase("chief_executive_moderator","reviewer",c),true);
+  assert.equal(canAccessEvidenceCase("chief_executive_administrator","reviewer",c),false);
+  assert.equal(canAccessEvidenceCase("moderation_supervisor","supervisor",c),true);
+  assert.equal(canAccessEvidenceCase("administration_supervisor","other",c),false);
 });
