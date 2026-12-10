@@ -61,6 +61,8 @@ async function routeStaff(request,env,url){
   if(!user)return json({error:"Sign in is required."},401);
   const role=await roleFor(user,env);
   if(!role)return json({error:"Staff credentials are not assigned to this account."},403);
+  const suspension=await env.DB.prepare("SELECT expires_at FROM staff_suspensions WHERE user_id=? AND expires_at>?").bind(user.id,Date.now()).first();
+  if(suspension&&url.pathname!=="/api/staff/appeal")return json({error:"Your staff privileges are suspended. You may still submit an appeal against the suspension."},403);
   const code=request.headers.get("X-Staff-Access-Code")||"";
   if(!env.STAFF_ROOM_ACCESS_CODE || !safeEqual(code,env.STAFF_ROOM_ACCESS_CODE)){
     const now=Date.now(),row=await env.DB.prepare("SELECT attempts,window_started,locked_until FROM staff_access_attempts WHERE user_id=?").bind(user.id).first();
