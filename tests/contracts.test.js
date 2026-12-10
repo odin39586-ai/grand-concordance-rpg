@@ -139,7 +139,7 @@ test('co-op room gates mission progress on proximity and server-confirmed relays
 test('mission reward claim retries return committed state without paying twice', async () => {
   const worker = await read('worker/src/index.js');
   assert.match(worker, /alreadyClaimed:true,missionId,resources,progress/);
-  assert.match(worker, /alreadyClaimed:false,missionId,reward,partyBonus,resources,progress/);
+  assert.match(worker, /alreadyClaimed:false,missionId,reward,partyBonus,seasonal,resources,progress/);
 });
 
 
