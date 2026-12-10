@@ -88,6 +88,11 @@ function canUpdatePlayerReport(role,status){
   if(!canViewPlayerReports(role)||role==="trainee_moderator")return false;
   return status==="in_review"||isSupervisorPlus(role);
 }
+function canApproveEvidence(role){return ["chief_executive_of_staff","head_of_game_direction","founder"].includes(role)}
+function canAccessEvidenceCase(role,userId,caseRow){if(!caseRow)return false;if(caseRow.requested_by===userId)return true;if(canDecidePersonnelCase(role,caseRow.branch))return true;return isSupervisorPlus(role)&&branchOf(role)===caseRow.branch}
+function supabaseConfig(env){const base=String(env.SUPABASE_URL||"").replace(/\/$/,"");const key=String(env.SUPABASE_SERVICE_ROLE_KEY||"");return base&&key?{base,key}:null}
+async function supabaseRemove(env,objectPath){const cfg=supabaseConfig(env);if(!cfg)throw new Error("Supabase storage is not configured on this Worker.");const r=await fetch(cfg.base+"/storage/v1/object/staff-evidence",{method:"DELETE",headers:{"Authorization":"Bearer "+cfg.key,"apikey":cfg.key,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[objectPath]})});if(!r.ok)throw new Error("Supabase could not delete the evidence file (HTTP "+r.status+").")}
+async function supabaseSignedUrl(env,objectPath){const cfg=supabaseConfig(env);if(!cfg)throw new Error("Supabase storage is not configured on this Worker.");const p=objectPath.split("/").map(encodeURIComponent).join("/");const r=await fetch(cfg.base+"/storage/v1/object/sign/staff-evidence/"+p,{method:"POST",headers:{"Authorization":"Bearer "+cfg.key,"apikey":cfg.key,"Content-Type":"application/json"},body:JSON.stringify({expiresIn:300})});if(!r.ok)throw new Error("Supabase could not create a private evidence link.");const d=await r.json();const u=d.signedURL||d.signedUrl;return u?(u.startsWith("http")?u:cfg.base+"/storage/v1"+u):null}
 async function routeStaff(request,env,url){
   if(!url.pathname.startsWith("/api/staff/"))return null;
   await ensureStaffTables(env.DB);
