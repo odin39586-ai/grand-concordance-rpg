@@ -138,6 +138,7 @@ async function routeStaff(request,env,url){
     const c=await env.DB.prepare("SELECT id,branch,requested_by,status FROM staff_personnel_cases WHERE id=?").bind(caseId).first();
     if(!c||c.status!=="pending")return json({error:"Evidence can only be added to an open personnel case."},404);
     if(!canAccessEvidenceCase(role,user.id,c))return json({error:"Your staff rank cannot add evidence to this case."},403);
+    const storageUsage=await env.DB.prepare("SELECT COALESCE(SUM(byte_size),0) AS bytes FROM staff_case_evidence WHERE deleted_at IS NULL").first();if(Number(storageUsage?.bytes||0)+file.size>900*1024*1024)return json({error:"The active evidence storage allowance is full. Ask an authorized executive to review and clear older evidence first."},507);
     const name=String(file.name||("evidence."+ext)).replace(/[^a-zA-Z0-9._ -]/g,"_").slice(0,160)||("evidence."+ext),id=crypto.randomUUID(),path=caseId+"/"+id+"."+ext,cfg=supabaseConfig(env);
     const up=await fetch(cfg.base+"/storage/v1/object/staff-evidence/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Authorization":"Bearer "+cfg.key,"apikey":cfg.key,"Content-Type":file.type,"x-upsert":"false"},body:file});
     if(!up.ok)return json({error:"Supabase upload failed (HTTP "+up.status+"). Check the bucket and service configuration."},502);
