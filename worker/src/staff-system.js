@@ -31,7 +31,9 @@ async function ensureStaffTables(DB){
     "CREATE INDEX IF NOT EXISTS staff_personnel_cases_status_idx ON staff_personnel_cases(status,created_at)",
     "CREATE UNIQUE INDEX IF NOT EXISTS staff_personnel_cases_one_pending_idx ON staff_personnel_cases(target_user_id) WHERE status='pending'",
     "CREATE TABLE IF NOT EXISTS staff_case_evidence (id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES staff_personnel_cases(id) ON DELETE CASCADE, object_path TEXT NOT NULL UNIQUE, file_name TEXT NOT NULL, content_type TEXT NOT NULL, byte_size INTEGER NOT NULL, uploaded_by TEXT NOT NULL REFERENCES users(id), status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), reviewed_by TEXT REFERENCES users(id), reviewed_at INTEGER, deleted_at INTEGER, created_at INTEGER NOT NULL)",
-    "CREATE INDEX IF NOT EXISTS staff_case_evidence_case_idx ON staff_case_evidence(case_id,created_at)"
+    "CREATE INDEX IF NOT EXISTS staff_case_evidence_case_idx ON staff_case_evidence(case_id,created_at)",
+    "CREATE TABLE IF NOT EXISTS staff_member_leaves (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, evidence_id TEXT NOT NULL REFERENCES staff_case_evidence(id), report_summary TEXT NOT NULL, duration_days INTEGER NOT NULL CHECK(duration_days IN (1,7,30)), starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, imposed_by TEXT NOT NULL REFERENCES users(id), status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','expired')), created_at INTEGER NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS staff_member_leaves_one_active_idx ON staff_member_leaves(target_user_id) WHERE status='active'"
   ];
   for(const statement of sql) await DB.prepare(statement).run();
 }
@@ -55,6 +57,8 @@ function isFounderIdentity(user,adminEmail){
   return Boolean(adminEmail&&user?.email&&String(user.email).trim().toLowerCase()===String(adminEmail).trim().toLowerCase());
 }
 async function roleFor(user,env){
+  const leave=await env.DB.prepare("SELECT id FROM staff_member_leaves WHERE target_user_id=? AND ends_at>? AND status='active' LIMIT 1").bind(user.id,Date.now()).first();
+  if(leave)return null;
   if(isFounderIdentity(user,env.ADMIN_EMAIL)) return "founder";
   const row=await env.DB.prepare("SELECT role FROM staff_positions WHERE user_id=?").bind(user.id).first();
   if(row?.role && ALL_ROLES.includes(row.role))return row.role;
@@ -152,14 +156,44 @@ async function routeStaff(request,env,url){
     const evidence=[];for(const item of rows.results||[]){let signedUrl=null;if(!item.deleted_at&&item.status==="pending"){try{signedUrl=await supabaseSignedUrl(env,item.object_path)}catch{}}evidence.push({...item,signedUrl,object_path:undefined})}return json({evidence});
   }
   if(url.pathname==="/api/staff/evidence/decision"&&request.method==="POST"){
-    if(!canApproveEvidence(role))return json({error:"Only the Chief Executive of Staff, Head of Game Direction, or Founder may approve or reject evidence."},403);
+    if(!canApproveEvidence(role))return json({error:"Only the Chief Executive of Staff, Head of Game Direction, or Founder may review evidence."},403);
     const b=await request.json().catch(()=>({})),id=String(b.evidenceId||""),decision=String(b.decision||"");if(!["approved","rejected"].includes(decision))return json({error:"Choose approved or rejected."},400);
-    const e=await env.DB.prepare("SELECT e.*,c.status AS case_status FROM staff_case_evidence e JOIN staff_personnel_cases c ON c.id=e.case_id WHERE e.id=?").bind(id).first();
+    const e=await env.DB.prepare("SELECT e.* FROM staff_case_evidence e WHERE e.id=?").bind(id).first();
     if(!e||e.status!=="pending")return json({error:"Pending evidence was not found."},404);
-    try{await supabaseRemove(env,e.object_path)}catch(error){return json({error:error.message||"The file could not be deleted; evidence was not reviewed."},502)}
-    const now=Date.now(),updated=await env.DB.prepare("UPDATE staff_case_evidence SET status=?,reviewed_by=?,reviewed_at=?,deleted_at=? WHERE id=? AND status='pending'").bind(decision,user.id,now,now,id).run();
+    const now=Date.now();
+    if(decision==="approved"){try{await supabaseRemove(env,e.object_path)}catch(error){return json({error:error.message||"The file could not be deleted; evidence was not reviewed."},502)}}
+    const updated=await env.DB.prepare("UPDATE staff_case_evidence SET status=?,reviewed_by=?,reviewed_at=?,deleted_at=? WHERE id=? AND status='pending'").bind(decision,user.id,now,decision==="approved"?now:null,id).run();
     if(!updated.meta?.changes)return json({error:"Another executive already reviewed this evidence. Refresh the case."},409);
-    await audit(env.DB,user,null,"staff_case_evidence_"+decision,"executive",decision+" evidence "+id+"; binary object deleted from private storage.");return json({ok:true,evidenceId:id,status:decision,fileDeleted:true});
+    await audit(env.DB,user,null,"staff_case_evidence_"+decision,"executive",decision==="approved"?"Approved evidence "+id+"; binary object deleted.":"Rejected evidence "+id+"; retained for Founder and Head of Game Direction investigation.");
+    return json({ok:true,evidenceId:id,status:decision,fileDeleted:decision==="approved",flagged:decision==="rejected"});
+  }
+  if(url.pathname==="/api/staff/evidence/flagged"&&request.method==="GET"){
+    if(!["founder","head_of_game_direction"].includes(role))return json({error:"Only the Founder and Head of Game Direction may review flagged evidence."},403);
+    const rows=await env.DB.prepare("SELECT e.id,e.case_id,e.file_name,e.content_type,e.byte_size,e.created_at,e.reviewed_at,c.target_user_id,t.username AS staff_member,u.username AS uploaded_by FROM staff_case_evidence e JOIN staff_personnel_cases c ON c.id=e.case_id JOIN users t ON t.id=c.target_user_id JOIN users u ON u.id=e.uploaded_by WHERE e.status='rejected' AND e.deleted_at IS NULL ORDER BY e.reviewed_at ASC").all();
+    const flagged=[];for(const item of rows.results||[]){let signedUrl=null;try{signedUrl=await supabaseSignedUrl(env,(await env.DB.prepare("SELECT object_path FROM staff_case_evidence WHERE id=?").bind(item.id).first())?.object_path)}catch{}flagged.push({...item,signedUrl})}
+    return json({flagged});
+  }
+  if(url.pathname==="/api/staff/evidence/flagged/decision"&&request.method==="POST"){
+    if(!["founder","head_of_game_direction"].includes(role))return json({error:"Only the Founder and Head of Game Direction may resolve flagged evidence."},403);
+    const b=await request.json().catch(()=>({})),id=String(b.evidenceId||""),action=String(b.action||"");
+    if(!["dismiss","accept"].includes(action))return json({error:"Choose Dismiss or Accept."},400);
+    const e=await env.DB.prepare("SELECT e.*,c.target_user_id,t.email,t.username FROM staff_case_evidence e JOIN staff_personnel_cases c ON c.id=e.case_id JOIN users t ON t.id=c.target_user_id WHERE e.id=? AND e.status='rejected' AND e.deleted_at IS NULL").bind(id).first();
+    if(!e)return json({error:"Flagged evidence was not found or has already been resolved."},404);
+    if(isFounderIdentity({email:e.email},env.ADMIN_EMAIL))return json({error:"The Founder account cannot be placed on leave through an evidence case."},403);
+    const summary=String(b.summary||"").trim(),days=Number(b.leaveDays);
+    if(action==="accept"&&(!summary||summary.length<30||summary.length>3000||![1,7,30].includes(days)))return json({error:"An investigation summary of 30–3000 characters and a leave duration of 1, 7 or 30 days are required."},400);
+    const existing=await env.DB.prepare("SELECT id FROM staff_member_leaves WHERE target_user_id=? AND status='active' AND ends_at>?").bind(e.target_user_id,Date.now()).first();
+    if(action==="accept"&&existing)return json({error:"This staff member is already on an active leave."},409);
+    try{await supabaseRemove(env,e.object_path)}catch(error){return json({error:error.message||"The evidence file could not be deleted; no decision was recorded."},502)}
+    const now=Date.now();
+    if(action==="accept"){
+      const leaveId=crypto.randomUUID(),ends=now+days*86400000;
+      await env.DB.prepare("INSERT INTO staff_member_leaves(id,target_user_id,evidence_id,report_summary,duration_days,starts_at,ends_at,imposed_by,status,created_at) VALUES(?,?,?,?,?,?,?,?, 'active',?)").bind(leaveId,e.target_user_id,id,summary,days,now,ends,user.id,now).run();
+    }
+    const updated=await env.DB.prepare("UPDATE staff_case_evidence SET deleted_at=?,reviewed_by=?,reviewed_at=? WHERE id=? AND status='rejected' AND deleted_at IS NULL").bind(now,user.id,now,id).run();
+    if(!updated.meta?.changes)return json({error:"The evidence was already resolved. Refresh the queue."},409);
+    await audit(env.DB,user,{id:e.target_user_id,username:e.username},"staff_flagged_evidence_"+action,"executive",action==="accept"?"Accepted flagged evidence; investigation report submitted and "+days+"-day leave imposed.":"Dismissed flagged evidence; binary file deleted.");
+    return json({ok:true,action,fileDeleted:true,staffMember:e.username,leaveDays:action==="accept"?days:null});
   }
   const method=request.method,body=method==="POST"?await request.json().catch(()=>({})): {};
   const canViewReports=canViewPlayerReports(role);
