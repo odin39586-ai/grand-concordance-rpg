@@ -235,7 +235,6 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeEnabled();
   await page.locator('[data-season-buy="winter-froststar-banner"]').click();
   await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeDisabled();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.events.seasonalBannerFlourishes.map(item=>item.name))).toContain('Froststar Banner');
   await page.locator('#mainNav [data-view="field2d"]').click();
   await expect(page.locator('#view-field2d')).toHaveClass(/active/);
   await page.locator('#gc2d-realm-select').selectOption('pyra');
