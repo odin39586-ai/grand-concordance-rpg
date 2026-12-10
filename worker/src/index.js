@@ -2,7 +2,7 @@ import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
-import { normalizeV2CompanionProgress, v2CompanionLevelForXp } from './v2-companions.js';
+import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
 import { getV2SeasonalModifier, applyV2SeasonalBonus } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
