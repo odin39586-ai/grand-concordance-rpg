@@ -219,7 +219,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,seasonShopState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
   function migrateLegacyEquipment(){
     const mapped=data.equipment.legacyItems||[],known=new Set(mapped.map(item=>item.id));let changed=false;
     (data.legacyItems||[]).forEach((legacy,index)=>{
@@ -268,6 +268,7 @@
       if(!pendingRewardRecoveryChecked&&window.gcV2RecoverPendingMissionReward){try{await window.gcV2RecoverPendingMissionReward();pendingRewardRecoveryChecked=true}catch(error){console.warn('Pending mission reward recovery will retry later:',error.message)}}
       serverWorldState=await v2Request('/api/v2/world/state');
       try{const seasonStatus=await v2Request('/api/v2/world/season');applyServerSeasonStatus(seasonStatus);persist()}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
+      try{applySeasonShopStatus(await v2Request('/api/v2/world/season/shop'))}catch(error){console.warn('Seasonal shop ownership could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
       if(tab==='world'||tab==='equipment'||tab==='events')render();
       return serverWorldState;
@@ -449,7 +450,12 @@
     ];
     const eventSeed=monthKey.split('').reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7),eventIndex=eventSeed%eventNames.length;
     const eventName=eventNames[eventIndex],eventDetail=eventDetails[eventIndex],eventId='concordance_m'+(now.getMonth()+1)+'-'+now.getFullYear();
-    return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3>'+seasonalTrack+'<div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Players per co-op room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. Monthly events now support authenticated room membership and live player presence.</p>'+(eligible?'<div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>'+esc(eventDetail.story)+'</p><p><strong>Field objective:</strong> '+esc(eventDetail.objective)+'</p><p><strong>Event rewards:</strong> Supply cache after report one, Codex sigil after report two, and banner flourish after report three</p><button class="button button-gold" id="v2-event-join" data-event-id="'+eventId+'" data-mission-id="'+eventDetail.mission+'">'+(data.events.joinedEvent===eventId?'Reconnect to co-op room':'Join live co-op event')+'</button><small id="v2-event-status">'+(data.events.joinedEvent===eventId?'You have joined this month’s event.':'Join to find a room and see other commanders in the 2D field.')+'</small><div class="gc-v2-room-status" id="v2-event-room-status">'+(activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room')+'</div></div>':'<p class="gc-v2-note">The monthly world event is hidden until you reach world rank 15.</p>')+(festivalActive?'<div class="gc-v2-event"><div class="eyebrow">LIMITED-TIME SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>During the opening week, the festival features a rotating realm challenge, branch-themed field effects and the seasonal report track. Your selected event mission is hosted in the shared party field.</p></div>':'')+'</div>';
+    const shopItems=seasonShopState?.items||[],shopResources=serverWorldState?.resources||{wood:0,stone:0,essence:0};
+    const seasonalShop='<div class="gc-v2-event"><div class="eyebrow">SEASONAL EXCHANGE</div><h3>'+(seasonShopState?.season||season)+' Festival Shop</h3><p>Trade server-recorded materials for seasonal standards, auras and keepsakes. Each item can be purchased once per season.</p><div class="gc-v2-grid">'+(shopItems.length?shopItems.map(item=>{
+      const owned=!!item.purchased,affordable=shopResources.wood>=item.wood&&shopResources.stone>=item.stone&&shopResources.essence>=item.essence;
+      return '<article class="gc-v2-panel"><strong>'+esc(item.name)+'</strong><p>'+esc(item.description)+'</p><small>'+item.wood+' wood · '+item.stone+' stone · '+item.essence+' essence</small><button class="button" type="button" data-season-buy="'+esc(item.id)+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Purchase':'Insufficient materials')+'</button></article>';
+    }).join(''):'<p class="gc-v2-note">Sign in to load the server-owned seasonal shop and your current materials.</p>')+'</div></div>';
+    return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3>'+seasonalTrack+seasonalShop+'<div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank 15 required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Players per co-op room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. Monthly events now support authenticated room membership and live player presence.</p>'+(eligible?'<div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>'+esc(eventDetail.story)+'</p><p><strong>Field objective:</strong> '+esc(eventDetail.objective)+'</p><p><strong>Event rewards:</strong> Supply cache after report one, Codex sigil after report two, and banner flourish after report three</p><button class="button button-gold" id="v2-event-join" data-event-id="'+eventId+'" data-mission-id="'+eventDetail.mission+'">'+(data.events.joinedEvent===eventId?'Reconnect to co-op room':'Join live co-op event')+'</button><small id="v2-event-status">'+(data.events.joinedEvent===eventId?'You have joined this month’s event.':'Join to find a room and see other commanders in the 2D field.')+'</small><div class="gc-v2-room-status" id="v2-event-room-status">'+(activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room')+'</div></div>':'<p class="gc-v2-note">The monthly world event is hidden until you reach world rank 15.</p>')+(festivalActive?'<div class="gc-v2-event"><div class="eyebrow">LIMITED-TIME SEASONAL FESTIVAL</div><h3>'+season+' Festival</h3><p>During the opening week, the festival features a rotating realm challenge, branch-themed field effects and the seasonal report track. Your selected event mission is hosted in the shared party field.</p></div>':'')+'</div>';
   }
   function renderAchievements(){
     const checks=[
@@ -598,6 +604,11 @@
       if(!select.value||!Number.isInteger(realmIndex)||!REALM_IDS[realmIndex]){select.value='';return}
       try{await window.gcV2ClaimBase(tier,REALM_IDS[realmIndex]);await refreshServerWorldState()}
       catch(error){select.value='';alert(error.message||'The outpost charter could not be created.')}
+    }));
+    root.querySelectorAll('[data-season-buy]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await v2Request('/api/v2/world/season/shop',{itemId:button.dataset.seasonBuy,seasonKey:seasonShopState?.seasonKey||''});await refreshServerWorldState()}
+      catch(error){alert(error.message||'The seasonal purchase could not be completed.');button.disabled=false}
     }));
     $('v2-event-leave')?.addEventListener('click',()=>{window.gcV2LeaveWorldRoom();render()});
     $('v2-event-join')?.addEventListener('click',async buttonEvent=>{
@@ -865,6 +876,22 @@
       if(reward.id==='banner-flourish'){
         data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
         if(!data.events.seasonalBannerFlourishes.some(item=>item.season===status.seasonKey))data.events.seasonalBannerFlourishes.push({season:status.seasonKey,name:status.seasonKey.split('-')[1]+' Banner Flourish',unlockedAt:new Date().toISOString(),source:'server'});
+      }
+    }
+  }
+  function applySeasonShopStatus(status){
+    if(!status?.seasonKey)return;
+    seasonShopState=status;
+    for(const item of status.items||[]){
+      if(!item.purchased)continue;
+      if(item.kind==='banner'){
+        data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
+        const key=status.seasonKey+'-'+item.id;
+        if(!data.events.seasonalBannerFlourishes.some(entry=>entry.key===key))data.events.seasonalBannerFlourishes.push({key,season:status.seasonKey,name:item.name,unlockedAt:new Date(item.purchasedAt||Date.now()).toISOString(),source:'server'});
+      }else{
+        data.collection=data.collection||[];
+        const key=status.seasonKey+'-'+item.id;
+        if(!data.collection.some(entry=>entry.key===key))data.collection.push({key,name:item.name,type:item.kind==='aura'?'Seasonal Cosmetic':'Seasonal Relic',rarity:'Rare',description:item.description,registeredAt:new Date(item.purchasedAt||Date.now()).toISOString()});
       }
     }
   }
