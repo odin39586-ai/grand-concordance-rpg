@@ -1073,8 +1073,8 @@ renderExpansion=function(){
 async function loadStaffPanel(){
  const panel=document.getElementById('gc-staff-panel');if(!panel)return;
  try{
-  const data=await cloudRequest('/api/me'),role=data.user.role||'player';
-  panel.innerHTML='<div class="gc-role-line"><strong>'+escapeHtml(data.user.username)+'</strong><span class="gc-role-badge">'+escapeHtml(role.toUpperCase())+'</span></div><p class="muted">'+(role==='admin'?'Administrator permissions are verified by the account service.':role==='moderator'?'Moderator permissions are limited to kick, ban, timeban, and timeout.':'Standard player account. Staff actions are available only to authorized accounts.')+'</p>';
+  const data=await cloudRequest('/api/me'),role=data.user.role||'player',staffRole=data.user.staffRole||'',badge=data.user.staffOnLeave?'PLAYER':staffRole?staffRole.toUpperCase():role.toUpperCase();
+  panel.innerHTML='<div class="gc-role-line"><strong>'+escapeHtml(data.user.username)+'</strong><span class="gc-role-badge">'+escapeHtml(badge)+'</span></div><p class="muted">'+(data.user.staffOnLeave?'Your staff badge is temporarily hidden while your investigation leave is active.':staffRole?'Staff rank is active and verified by the account service.':role==='admin'?'Administrator permissions are verified by the account service.':role==='moderator'?'Moderator permissions are limited to kick, ban, timeban, and timeout.':'Standard player account. Staff actions are available only to authorized accounts.')+'</p>';
   if(role!=='admin'&&role!=='moderator')return;
   const result=await cloudRequest('/api/admin/users'),rows=result.users||[];
   panel.insertAdjacentHTML('beforeend','<div class="gc-staff-list"><h3>Player directory</h3><p class="muted">Moderator actions are limited to standard player accounts. Temporary restrictions are enforced by the account service.</p><div class="gc-staff-table">'+rows.map(u=>{
