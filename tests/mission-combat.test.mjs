@@ -1,5 +1,5 @@
 import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
-import { V2_CHARACTER_JOBS, normalizeV2CharacterJob, v2JobProfile } from '../worker/src/v2-character-jobs.js';
+import { V2_CHARACTER_JOBS, V2_JOB_ABILITIES, normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
 import { getV2SeasonalModifier, applyV2SeasonalBonus } from '../worker/src/v2-seasonal.js';
 import { test } from 'node:test';
@@ -74,4 +74,17 @@ test("seasonal encounter modifiers use stable UTC seasons and grant the matching
   assert.notEqual(autumn.guardianHealth,winter.guardianHealth);
   assert.deepEqual(applyV2SeasonalBonus({xp:50,wood:2,stone:1,essence:0},spring),{xp:50,wood:3,stone:1,essence:0});
   assert.deepEqual(applyV2SeasonalBonus({xp:50,wood:2,stone:1,essence:0},winter),{xp:50,wood:2,stone:1,essence:1});
+});
+
+test("each companion job has a distinct bounded signature ability",()=>{
+  assert.deepEqual(Object.keys(V2_JOB_ABILITIES).sort(),["commander","pathfinder","spellkeeper","vanguard"]);
+  assert.equal(v2JobAbility("commander").id,"concordant-focus");
+  assert.equal(v2JobAbility("vanguard").id,"seismic-cleave");
+  assert.equal(v2JobAbility("pathfinder").id,"farshot-volley");
+  assert.equal(v2JobAbility("spellkeeper").id,"sevenfold-nova");
+  for(const ability of Object.values(V2_JOB_ABILITIES)){
+    assert.ok(ability.cooldownMs>=8000&&ability.cooldownMs<=12000);
+    assert.ok(ability.damageScale>=1.4&&ability.damageScale<=1.9);
+    assert.ok(ability.rangeScale>=.8&&ability.rangeScale<=1.7);
+  }
 });
