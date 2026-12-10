@@ -35,6 +35,13 @@ CREATE TABLE IF NOT EXISTS staff_watch (
   paused INTEGER NOT NULL DEFAULT 0,
   reason TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS staff_suspensions (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  reason TEXT NOT NULL,
+  suspended_by TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS staff_chat (
   id TEXT PRIMARY KEY,
   channel TEXT NOT NULL,
