@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase } from "../worker/src/staff-system.js";
+import { canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase, canResolveFlaggedEvidence } from "../worker/src/staff-system.js";
 
 test("all requested staff ranks are present and uniquely labelled", () => {
   assert.equal(ROLE_GROUPS.moderation.length, 7);
@@ -99,6 +99,14 @@ test("player report permissions remain within Moderation and executive oversight
   assert.equal(canUpdatePlayerReport("moderation_supervisor","resolved"), true);
 });
 
+
+test("only Founder and Head of Game Direction can resolve flagged evidence", () => {
+  assert.equal(canResolveFlaggedEvidence("founder"),true);
+  assert.equal(canResolveFlaggedEvidence("head_of_game_direction"),true);
+  assert.equal(canResolveFlaggedEvidence("chief_executive_of_staff"),false);
+  assert.equal(canResolveFlaggedEvidence("chief_executive_moderator"),false);
+  assert.equal(canResolveFlaggedEvidence("chief_executive_administrator"),false);
+});
 
 test("only the configured Founder email receives the protected Founder identity", () => {
   assert.equal(isFounderIdentity({email:"founder@example.test"},"Founder@example.test"),true);
