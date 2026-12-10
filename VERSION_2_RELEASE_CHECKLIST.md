@@ -30,8 +30,11 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Player report submission, rate limiting, Moderation report queue and supervisor/executive review.
 - [x] Missing-evidence flags for punishment logs.
 - [x] Personnel termination case queue, branch-restricted executive review, approval/rejection, and staff-privilege removal while preserving player accounts.
-- [x] No-cost staff evidence notes: written evidence is stored in the existing D1 database alongside audit logs, player reports and personnel cases, behind authenticated staff endpoints and role checks. No additional storage plan or bucket is required.
-- [ ] Binary evidence-file attachments are intentionally out of scope for the no-cost release; staff should record a written summary and case reference instead. Do not paste passwords, payment details or other highly sensitive personal data into evidence notes.
+- [x] No-cost written staff evidence notes remain in the existing D1 database behind authenticated staff endpoints.
+- [x] Private Supabase Storage attachments for personnel cases: authenticated staff uploads, five-minute private signed viewing links, a 50 MB per-file limit, MIME allowlist, D1 audit metadata, and deletion of the binary object after approval or rejection.
+- [x] Evidence approval is restricted to Chief Executive of Staff, Head of Game Direction and Founder; Chief Executive Administrator and Chief Executive Moderator are explicitly denied.
+- [ ] Configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets and verify the private `staff-evidence` bucket before enabling uploads. Keep the service-role key server-only; never expose it in browser code, GitHub files or chat.
+- [ ] Real-account upload, private viewing, deletion and denied-role tests.
 - [ ] Physical-device, real-account and load testing.
 
 ## Still required before Version 2 can be called complete
