@@ -245,6 +245,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('[data-base-decorate="concordance-standard"]').click();
   await expect.poll(() => page.evaluate(() => window.gcV2GetServerWorldState().then(s=>s.decorations.length))).toBe(1);
   await expect(page.locator('.gc-v2-base-card').first()).toContainText('Concordance Standard');
+  await expect(page.locator('[data-base-decorate="concordance-standard"]')).toBeDisabled();
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-server-crafting')).toBeVisible();
   await page.locator('[data-server-craft="fieldblade-ii"]').click();
