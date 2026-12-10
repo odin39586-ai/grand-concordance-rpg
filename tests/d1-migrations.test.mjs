@@ -44,7 +44,7 @@ test("staff migration creates the required staff tables and can be reapplied saf
     db.exec(staffMigration);
     db.exec(staffMigration);
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
-    for (const table of ["staff_positions","staff_access_attempts","staff_audit_logs","staff_watch","staff_suspensions","staff_chat","staff_appeals"]) {
+    for (const table of ["staff_positions","staff_access_attempts","staff_audit_logs","staff_watch","staff_suspensions","staff_chat","staff_appeals","staff_player_reports"]) {
       assert.ok(tables.includes(table), `Missing ${table}`);
     }
   } finally {
