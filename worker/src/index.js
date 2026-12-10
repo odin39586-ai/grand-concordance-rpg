@@ -92,7 +92,8 @@ async function staffUser(request, env) {
   const role = await accountRole(user, env);
   if (role === "admin") return {...user, role};
   const position = await env.DB.prepare("SELECT role FROM staff_positions WHERE user_id=?").bind(user.id).first().catch(()=>null);
-  if (position) return null; // New staff ranks must use permission-checked routes that enforce Surveillance Watch.
+  const watch = await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first().catch(()=>null);
+  if (position || watch && !watch.paused && watch.remaining_ms-(Date.now()-watch.started_at)>0) return null; // New ranks use permission-checked routes; watched legacy moderators cannot bypass the watch.
   return role === "moderator" ? {...user, role} : null;
 }
 async function sessionUser(request, env) {
