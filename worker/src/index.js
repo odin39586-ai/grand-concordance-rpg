@@ -3,6 +3,7 @@ import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_S
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
+import { getV2SeasonalModifier, applyV2SeasonalBonus } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
 import { routeStaff, isFounderIdentity } from './staff-system.js';
 export { WorldRoom };
@@ -618,7 +619,7 @@ export default {
     await env.DB.prepare("UPDATE v2_mission_attempts SET completed_at=? WHERE user_id=? AND mission_id=? AND completed_at IS NULL").bind(now,user.id,missionId).run();
     const attemptId=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO v2_mission_attempts (id,user_id,mission_id,stage,collect_count,started_at,updated_at) VALUES (?,?,?,0,0,?,?)").bind(attemptId,user.id,missionId,now,now).run();
-    return json({ok:true,attempt:{id:attemptId,stage:0,collect_count:0,started_at:now,updated_at:now},resumed:false},201,headers);
+    return json({ok:true,attempt:{id:attemptId,stage:0,collect_count:0,started_at:now,updated_at:now},seasonal:getV2SeasonalModifier(new Date(now)),resumed:false},201,headers);
    }
    if (url.pathname === "/api/v2/world/mission/objective" && request.method === "POST") {
     const user=await sessionUser(request,env);
@@ -657,7 +658,7 @@ export default {
     const mission=V2_WORLD_MISSIONS[missionId];
     if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
     if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
-    const attempt=await env.DB.prepare("SELECT stage,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
+    const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
     if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     let rank=1;
@@ -677,7 +678,9 @@ export default {
       if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
       partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
     }
-    const reward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
+    const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
+    const baseReward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
+    const reward=applyV2SeasonalBonus(baseReward,seasonal);
     const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
     const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
     const now=Date.now();
@@ -691,7 +694,7 @@ export default {
     // A retry after a lost response must report the committed claim instead of
     // turning a successful reward into a permanent client-side error.
     if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,resources,progress},200,headers);
-    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,resources,progress},200,headers);
+    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,seasonal,resources,progress},200,headers);
    }
    if (url.pathname === "/api/v2/world/season" && ["GET","POST"].includes(request.method)) {
     const user = await sessionUser(request,env);
