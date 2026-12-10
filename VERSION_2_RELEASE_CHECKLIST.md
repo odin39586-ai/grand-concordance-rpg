@@ -65,7 +65,7 @@ The production deployment workflow is configured to run preflight checks, apply 
 
 1. Set `ADMIN_EMAIL` as a Cloudflare Worker secret for the Founder account. It is intentionally no longer stored in `wrangler.toml`.
 2. Replace the previously disclosed `STAFF_ROOM_ACCESS_CODE` with a newly generated high-entropy Cloudflare Worker secret. Never paste it into chat or commit it.
-3. Ensure the GitHub Actions `CLOUDFLARE_API_TOKEN` has both Workers deployment and D1 migration permissions, and that `CLOUDFLARE_ACCOUNT_ID` is present. Update these through GitHub repository secret settings if needed.
+3. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets for the private `staff-evidence` bucket. Never expose the service-role key to browser code, GitHub files or chat.\n4. Ensure the GitHub Actions `CLOUDFLARE_API_TOKEN` has both Workers deployment and D1 migration permissions, and that `CLOUDFLARE_ACCOUNT_ID` is present. Update these through GitHub repository secret settings if needed.
 
 ## Release rule
 
