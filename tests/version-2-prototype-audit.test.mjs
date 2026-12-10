@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from '../worker/src/v2-exams.js';
-import { V2_SEASON_SHOP } from '../worker/src/v2-world.js';
+import { V2_SEASON_SHOP, V2_CRAFT_RECIPES } from '../worker/src/v2-world.js';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync('index.html', 'utf8');
@@ -56,6 +56,8 @@ assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.in
 assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
 assert.ok(v2.includes('SERVER_RECIPES') && v2.includes('gcV2CraftAuthoredItem'), 'Server-owned equipment crafting UI is missing');
 for (const recipeId of ['verdant-boughguard','pyraxis-heartforge-glaive','tidemarch-pearlward','skyrend-cloudstep-boots','umbral-nightglass-dagger','frostbound-titanplate']) assert.ok(v2.includes(recipeId), 'Missing expanded crafting recipe '+recipeId);
+for (const recipeId of ['verdant-boughguard','pyraxis-heartforge-glaive','tidemarch-pearlward','skyrend-cloudstep-boots','umbral-nightglass-dagger','frostbound-titanplate']) assert.ok(V2_CRAFT_RECIPES[recipeId], 'Server is missing crafting recipe '+recipeId);
+assert.ok(Object.keys(V2_CRAFT_RECIPES).length>=16, 'Server crafting catalog must contain at least sixteen authored recipes');
 assert.ok(v2.includes('Whisperbough Wardenplate') && v2.includes('Titanwake Plate'), 'Expanded realm-forged crafting rewards are missing');
 assert.ok(v2.includes('Tidemarch Expanse') && v2.includes('Skyrend Heights') && v2.includes('Frostbound Marches'), 'The seven realm names do not match the current world bible');
 for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES=', 'ACADEMY_LESSONS=', 'function generateGear', 'function renderMissions', 'function renderWorld', 'function renderEvents', 'function renderAchievements', 'window.gcV2Show']) {
