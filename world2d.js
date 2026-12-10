@@ -645,7 +645,7 @@
       aerial:{range:150,damage:25,cooldown:.5,label:'Aerial sky-lance'},
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
-    const skill=styles[kind],effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;window.gcPlayFieldSfx?.('attack');if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
+    const job=String(window.gcV2GetActiveCharacter?.().job||'Commander'),jobProfile=({Vanguard:{damage:1.16,range:.96,cooldown:1.04},Pathfinder:{damage:.96,range:1.22,cooldown:.9},Spellkeeper:{damage:1.08,range:1.08,cooldown:1.02}})[job]||{damage:1,range:1,cooldown:1},baseSkill=styles[kind],skill={...baseSkill,damage:Math.round(baseSkill.damage*jobProfile.damage),range:baseSkill.range*jobProfile.range,cooldown:baseSkill.cooldown*jobProfile.cooldown,label:job==='Commander'?baseSkill.label:job+' · '+baseSkill.label},effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;window.gcPlayFieldSfx?.('attack');if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
     let coopStrikeSent=false;
     state.enemies.forEach(e=>{
       if(roomSocket?.readyState===1&&coopStrikeSent)return;
