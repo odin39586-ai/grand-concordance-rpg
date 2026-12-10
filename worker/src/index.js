@@ -122,6 +122,23 @@ export default {
     for(const [key,value] of Object.entries(headers))staffHeaders.set(key,value);
     return new Response(staffResponse.body,{status:staffResponse.status,headers:staffHeaders});
    }
+   if(url.pathname==="/api/report"&&request.method==="POST"){
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in before submitting a player report."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const username=String(body.username||"").trim(),category=String(body.category||""),details=String(body.details||"").trim(),evidenceRef=String(body.evidenceRef||"").trim().slice(0,500);
+    if(!["harassment","cheating","exploiting","abuse","other"].includes(category))return json({error:"Choose a valid report category."},400,headers);
+    if(details.length<20||details.length>2000)return json({error:"Report details must be 20–2000 characters."},400,headers);
+    const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if(!target)return json({error:"The reported account could not be found."},404,headers);
+    if(target.id===user.id)return json({error:"You cannot report your own account."},400,headers);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM staff_player_reports WHERE reporter_id=? AND created_at>?").bind(user.id,Date.now()-60*60*1000).first();
+    if(Number(recent?.count||0)>=5)return json({error:"You have reached the report limit. Try again later."},429,headers);
+    const now=Date.now(),id=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO staff_player_reports(id,reporter_id,reported_user_id,category,details,evidence_ref,status,created_at,updated_at) VALUES(?,?,?,?,?,?,'open',?,?)").bind(id,user.id,target.id,category,details,evidenceRef||null,now,now).run();
+    return json({ok:true,reportId:id},201,headers);
+   }
+
    if (url.pathname === "/api/health" && request.method === "GET") return json({ok:true,service:"Grand Concordance account service"},200,headers);
    if (url.pathname === "/api/register" && request.method === "POST") {
     const body = await request.json();
