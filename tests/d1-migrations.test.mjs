@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../worker/migrations/0002_expand_base_levels.sql", import.meta.url), "utf8");
 const staffMigration = readFileSync(new URL("../worker/migrations/0003_staff_command_room.sql", import.meta.url), "utf8");
+const seasonalShopMigration = readFileSync(new URL("../worker/migrations/0004_seasonal_shop.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -46,6 +47,24 @@ test("staff migration creates the required staff tables and can be reapplied saf
     for (const table of ["staff_positions","staff_access_attempts","staff_audit_logs","staff_watch","staff_suspensions","staff_chat","staff_appeals"]) {
       assert.ok(tables.includes(table), `Missing ${table}`);
     }
+  } finally {
+    db.close();
+  }
+});
+
+
+test("seasonal shop migration creates a per-account, per-season purchase ledger", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("INSERT INTO users(id) VALUES ('player-a');");
+    db.exec(seasonalShopMigration);
+    db.exec(seasonalShopMigration);
+    db.exec("INSERT INTO v2_season_shop_purchases VALUES ('player-a','2026-winter','winter-froststar-banner',100);");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_season_shop_purchases WHERE user_id='player-a'").get().count,1);
+    assert.throws(() => db.exec("INSERT INTO v2_season_shop_purchases VALUES ('player-a','2026-winter','winter-froststar-banner',101);"));
+    db.exec("DELETE FROM users WHERE id='player-a';");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_season_shop_purchases").get().count,0);
   } finally {
     db.close();
   }
