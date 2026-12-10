@@ -1,4 +1,5 @@
 import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
+import { V2_CHARACTER_JOBS, normalizeV2CharacterJob, v2JobProfile } from '../worker/src/v2-character-jobs.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
@@ -30,4 +31,16 @@ test("all 21 authored trial solution fingerprints are distinct, complete and ord
   }
   assert.equal(validateV2TrialProof("unknown-01",[0,1,2]),false);
   assert.equal(validateV2TrialProof("aether-01","0,1,2"),false);
+});
+
+test("companion jobs have bounded server-owned combat and movement profiles",()=>{
+  assert.deepEqual(Object.keys(V2_CHARACTER_JOBS).sort(),["commander","pathfinder","spellkeeper","vanguard"]);
+  assert.equal(normalizeV2CharacterJob("Pathfinder"),"pathfinder");
+  assert.equal(normalizeV2CharacterJob("unrecognized-job"),"commander");
+  assert.equal(v2JobProfile("vanguard").damage,1.16);
+  assert.equal(v2JobProfile("pathfinder").move,1.14);
+  assert.equal(v2JobProfile("spellkeeper").range,1.08);
+  for(const profile of Object.values(V2_CHARACTER_JOBS)){
+    for(const value of Object.values(profile))assert.ok(Number.isFinite(value)&&value>=.8&&value<=1.25);
+  }
 });
