@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Version 2 2D adventure screen is reachable after signing in and entering the game', async ({ page }) => {
+test('Version 2 2D adventure screen is reachable after signing in and entering the game', async ({ page, browser }) => {
   const username = 'version2-field-smoke';
   const user = { id: 'test-version2-field-smoke', username, email: username + '@example.test', role: 'player', createdAt: '2026-01-01T00:00:00.000Z' };
   let cloudSave = {inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]};
@@ -273,4 +273,33 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('#gc-player-report-details').fill('This player repeatedly used abusive language during a public mission.');
   await page.locator('#gc-player-report-submit').click();
   await expect(page.locator('#gc-player-report-status')).toContainText('mock-player-report-1');
+
+  // A second browser context represents a different device with no local save.
+  await page.evaluate(() => window.gcV2FlushSave());
+  const secondDevice = await browser.newContext();
+  await secondDevice.addInitScript(() => {
+    localStorage.removeItem('grandConcordanceSave');
+    localStorage.setItem('gcSessionToken','mock-token');
+  });
+  await secondDevice.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
+    const request=route.request(),url=new URL(request.url());
+    if(request.method()==='OPTIONS'){
+      await route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PUT,OPTIONS'}});
+      return;
+    }
+    if(url.pathname==='/api/me')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,user})});
+    if(url.pathname==='/api/save'&&request.method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,save:cloudSave})});
+    if(url.pathname==='/api/save'&&request.method()==='PUT'){
+      cloudSave=request.postDataJSON().save;
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true})});
+    }
+    return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({error:'Not found'})});
+  });
+  const secondPage=await secondDevice.newPage();
+  await secondPage.goto('/');
+  await expect(secondPage.locator('.app-shell')).toBeVisible();
+  await expect(secondPage.locator('#saveStatus')).toContainText('Loaded online save');
+  const recovered=await secondPage.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')));
+  expect(recovered.inventory.map(item=>item.name)).toContain('Terrafort Fieldblade');
+  await secondDevice.close();
 });
