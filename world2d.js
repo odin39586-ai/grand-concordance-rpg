@@ -338,7 +338,7 @@
     $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
     $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
     const party=state.coopMission?.id===mission.id?' · Party objective '+(state.coopMission.completed?'complete':Math.min(5,Number(state.coopMission.stage||0))+'/5'):'';
-    $('gc2d-status').textContent=state.message+party;
+    $('gc2d-status').textContent=state.message+party+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
   }
   function roundedRect(x,y,w,h,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
