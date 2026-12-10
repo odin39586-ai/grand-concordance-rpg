@@ -186,8 +186,9 @@ export default {
     const character = save.character || {};
     const stats = save.stats || {};
     const achievements = Array.isArray(save.achievements) ? save.achievements.length : 0;
+    const staffBadge = await staffBadgeStatus(user,env);
     return json({
-      user:{username:user.username,email:user.email,createdAt:user.created_at,role:await accountRole(user,env),staffRole:(await staffBadgeStatus(user,env)).role,staffOnLeave:(await staffBadgeStatus(user,env)).onLeave},
+      user:{username:user.username,email:user.email,createdAt:user.created_at,role:await accountRole(user,env),staffRole:staffBadge.role,staffOnLeave:staffBadge.onLeave},
       profile:{
         characterName:character.name || user.username,
         rank:Number(character.rank)||null,
