@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS staff_audit_logs (
   branch TEXT,
   reason TEXT NOT NULL,
   evidence TEXT,
+  review_status TEXT NOT NULL DEFAULT 'pending',
+  reviewed_by TEXT,
+  reviewed_at INTEGER,
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS staff_audit_logs_created_idx ON staff_audit_logs(created_at DESC);
