@@ -35,6 +35,7 @@ jobs:
           node --check worker/src/v2-world.js
           node --check worker/src/v2-trials.js
           node --check worker/src/v2-character-jobs.js
+          node --check worker/src/v2-companions.js
           node --check worker/src/v2-base-decorations.js
           node --check worker/src/v2-seasonal.js
           if [ -f worker/src/staff-system.js ]; then node --check worker/src/staff-system.js; fi
