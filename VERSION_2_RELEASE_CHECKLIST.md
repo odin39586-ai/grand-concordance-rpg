@@ -30,7 +30,8 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Player report submission, rate limiting, Moderation report queue and supervisor/executive review.
 - [x] Missing-evidence flags for punishment logs.
 - [x] Personnel termination case queue, branch-restricted executive review, approval/rejection, and staff-privilege removal while preserving player accounts.
-- [ ] Secure evidence-file uploads and retention. Current reports accept an optional text evidence reference only; this requires a private object-storage bucket and retention policy.
+- [x] No-cost staff evidence notes: written evidence is stored in the existing D1 database alongside audit logs, player reports and personnel cases, behind authenticated staff endpoints and role checks. No additional storage plan or bucket is required.
+- [ ] Binary evidence-file attachments are intentionally out of scope for the no-cost release; staff should record a written summary and case reference instead. Do not paste passwords, payment details or other highly sensitive personal data into evidence notes.
 - [ ] Physical-device, real-account and load testing.
 
 ## Still required before Version 2 can be called complete
