@@ -19,6 +19,7 @@ async function ensureStaffTables(DB){
     "CREATE TABLE IF NOT EXISTS staff_audit_logs (id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, target_id TEXT, action TEXT NOT NULL, branch TEXT, reason TEXT NOT NULL, evidence TEXT, review_status TEXT NOT NULL DEFAULT 'pending', reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS staff_audit_logs_created_idx ON staff_audit_logs(created_at DESC)",
     "CREATE TABLE IF NOT EXISTS staff_watch (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, imposed_by TEXT NOT NULL, duration_ms INTEGER NOT NULL, remaining_ms INTEGER NOT NULL, started_at INTEGER NOT NULL, paused INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS staff_suspensions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, suspended_by TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS staff_chat (id TEXT PRIMARY KEY, channel TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, message TEXT NOT NULL, created_at INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS staff_chat_channel_idx ON staff_chat(channel,created_at DESC)",
     "CREATE TABLE IF NOT EXISTS staff_appeals (id TEXT PRIMARY KEY, log_id TEXT NOT NULL REFERENCES staff_audit_logs(id), appellant_id TEXT NOT NULL REFERENCES users(id), statement TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', decided_by TEXT, decision TEXT, created_at INTEGER NOT NULL, decided_at INTEGER)",
@@ -96,6 +97,25 @@ async function routeStaff(request,env,url){
     await env.DB.prepare("DELETE FROM staff_positions WHERE user_id=?").bind(target.id).run();
     await audit(env.DB,user,target,"staff_role_removed",branchOf(targetRole),"Removed "+ROLE_LABELS[targetRole]);
     return json({ok:true,username:target.username});
+  }
+  if(url.pathname==="/api/staff/personnel-request"&&method==="POST"){
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
+    const targetRole=target?await roleFor(target,env):null,ownBranch=branchOf(role),targetBranch=branchOf(targetRole),kind=String(body.kind||"");
+    if(!target||!targetRole)return json({error:"Staff account not found."},404);
+    if(!isSupervisorPlus(role)||ownBranch!==targetBranch||rank(targetRole)>=rank(role)||!["demotion","suspension","termination"].includes(kind))return json({error:"Only supervisors may request action against lower-ranked staff in their own branch."},403);
+    const reason=String(body.reason||"").trim();
+    if(!reason)return json({error:"Provide a reason for the personnel action."},400);
+    const isHR=["moderation_hr","moderation_asst_head","moderation_head","administration_hr","administration_asst_head","administration_head"].includes(role);
+    if(kind==="suspension"&&isHR){
+      const hours=Number(body.hours||24);
+      if(!Number.isInteger(hours)||hours<1||hours>168)return json({error:"Staff suspension must be between 1 and 168 hours."},400);
+      const expires=Date.now()+hours*3600000;
+      await env.DB.prepare("INSERT INTO staff_suspensions(user_id,reason,suspended_by,expires_at,created_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET reason=excluded.reason,suspended_by=excluded.suspended_by,expires_at=excluded.expires_at,created_at=excluded.created_at").bind(target.id,reason,user.id,expires,Date.now()).run();
+      await audit(env.DB,user,target,"staff_suspension",ownBranch,reason);
+      return json({ok:true,action:"suspended",username:target.username,expiresAt:expires});
+    }
+    await audit(env.DB,user,target,"staff_"+kind+"_request",ownBranch,reason);
+    return json({ok:true,action:"request_recorded",username:target.username,request:kind});
   }
   if(url.pathname==="/api/staff/watch"&&method==="POST"){
     const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
