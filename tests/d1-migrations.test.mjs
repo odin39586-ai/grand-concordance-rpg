@@ -117,3 +117,40 @@ test("base decoration migration is idempotent, tier-scoped and cascades with pla
     db.close();
   }
 });
+
+test("outpost decoration purchases deduct materials once and never charge for duplicate or gated items",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("CREATE TABLE v2_world_resources(user_id TEXT PRIMARY KEY REFERENCES users(id),wood INTEGER NOT NULL,stone INTEGER NOT NULL,essence INTEGER NOT NULL,updated_at INTEGER NOT NULL);");
+    db.exec("CREATE TABLE v2_base_outposts(user_id TEXT NOT NULL REFERENCES users(id),tier TEXT NOT NULL,level INTEGER NOT NULL,PRIMARY KEY(user_id,tier));");
+    db.exec("INSERT INTO users(id) VALUES('player-a');");
+    db.exec("INSERT INTO v2_world_resources VALUES('player-a',10,10,10,1);");
+    db.exec("INSERT INTO v2_base_outposts VALUES('player-a','Easy',2);");
+    db.exec(baseDecorationsMigration);
+    const update=db.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND level>=?) AND NOT EXISTS (SELECT 1 FROM v2_base_decorations WHERE user_id=? AND tier=? AND decoration_id=?)");
+    const insert=db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) SELECT ?,?,?,? WHERE changes()=1");
+    db.exec("BEGIN");
+    const first=update.run(4,3,1,2,"player-a",4,3,1,"player-a","Easy",2,"player-a","Easy","concordance-standard");
+    const inserted=insert.run("player-a","Easy","concordance-standard",2);
+    db.exec("COMMIT");
+    assert.equal(first.changes,1);
+    assert.equal(inserted.changes,1);
+    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get(),{wood:6,stone:7,essence:9});
+    db.exec("BEGIN");
+    const duplicate=update.run(4,3,1,3,"player-a",4,3,1,"player-a","Easy",2,"player-a","Easy","concordance-standard");
+    const duplicateInsert=insert.run("player-a","Easy","concordance-standard",3);
+    db.exec("COMMIT");
+    assert.equal(duplicate.changes,0);
+    assert.equal(duplicateInsert.changes,0);
+    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get(),{wood:6,stone:7,essence:9});
+    db.exec("UPDATE v2_base_outposts SET level=1 WHERE user_id='player-a' AND tier='Easy';");
+    db.exec("BEGIN");
+    const gated=update.run(2,3,1,4,"player-a",2,3,1,"player-a","Easy",2,"player-a","Easy","signal-brazier");
+    const gatedInsert=insert.run("player-a","Easy","signal-brazier",4);
+    db.exec("COMMIT");
+    assert.equal(gated.changes,0);
+    assert.equal(gatedInsert.changes,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_base_decorations").get().count,1);
+  }finally{db.close();}
+});
