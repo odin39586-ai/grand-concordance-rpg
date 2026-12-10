@@ -395,7 +395,7 @@
         const mission=missions[mi],completed=data.progression.completedMissions.includes(mission.id);
         const objectiveList=(mission.objectives||[]).map(item=>'<li>'+esc(item)+'</li>').join('');
         const reward=mission.reward||{};
-        html+='<article class="gc-v2-mission"><div><strong>'+esc(mission.title)+'</strong><p>'+esc(mission.brief)+'</p><small>Rank '+required+' · '+esc(mission.act||'Realm campaign')+' · '+(mi===2?'Guardian: '+esc(realm?.boss||'Realm guardian'):'Field encounter and authored trial')+'</small><ul>'+objectiveList+'</ul><small>Reward: '+Number(reward.wood||0)+' wood · '+Number(reward.stone||0)+' stone · '+Number(reward.essence||0)+' essence</small></div><span class="gc-v2-note">'+(completed?'Completed':unlocked?'Playable':'Locked')+'</span></article>';
+        html+='<article class="gc-v2-mission"><div><strong>'+esc(mission.title)+'</strong><p>'+esc(mission.brief)+'</p><small>Rank '+required+' · '+esc(mission.act||'Realm campaign')+' · '+(mi===2?'Guardian: '+esc(realm?.boss||'Realm guardian'):'Field encounter and authored trial')+'</small><ul>'+objectiveList+'</ul><small>Reward: '+Number(reward.wood||0)+' wood · '+Number(reward.stone||0)+' stone · '+Number(reward.essence||0)+' essence</small><button class="button" type="button" data-field-mission="'+esc(mission.id)+'" '+(unlocked?'':'disabled')+'>Enter 2D mission</button></div><span class="gc-v2-note">'+(completed?'Completed':unlocked?'Playable':'Locked')+'</span></article>';
       }
       html+='</div></details>';
     }
@@ -511,6 +511,10 @@
     const root=$('gc-v2-content');
     $('v2-kind')?.addEventListener('change',e=>{const human=$('v2-human'),creature=$('v2-creature');human.disabled=e.target.value!=='Human';creature.disabled=e.target.value!=='Magical Creature'});
     if($('v2-kind')){$('v2-human').disabled=data.character.kind!=='Human';$('v2-creature').disabled=data.character.kind!=='Magical Creature'}
+    root.querySelectorAll('[data-field-mission]').forEach(button=>button.addEventListener('click',()=>{
+      if(!window.gcV2Set2DFieldMission?.(button.dataset.fieldMission)){alert('This authored mission could not be prepared.');return}
+      document.querySelector('[data-view="field2d"]')?.click();
+    }));
     root.querySelectorAll('[data-active-character]').forEach(button=>button.addEventListener('click',()=>activateCharacter(button.dataset.activeCharacter)));
     $('v2-unlock-second')?.addEventListener('click',()=>unlockCompanion(2));
     $('v2-unlock-third')?.addEventListener('click',()=>unlockCompanion(3));
