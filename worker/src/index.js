@@ -1,6 +1,7 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
+import { normalizeV2CharacterJob } from './v2-character-jobs.js';
 import { WorldRoom } from './world-room.js';
 import { routeStaff, isFounderIdentity } from './staff-system.js';
 export { WorldRoom };
@@ -515,11 +516,15 @@ export default {
       env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first(),
       env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(ticketRow.user_id).first()
     ]);
-    let savedBranch="vanguard";
+    let savedBranch="vanguard",savedJob="commander";
     try {
       const save=JSON.parse(saveRow?.save_json||"{}");
       const branch=String(save?.version2?.character?.branch||save?.character?.branch||"").toLowerCase();
       savedBranch=branch.includes("terra")?"terrafort":branch.includes("naval")?"naval":branch.includes("aerial")?"aerial":branch.includes("vanguard")?"vanguard":"vanguard";
+      const progression=save?.version2?.progression||{};
+      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
+      const companion=(progression.companions||[]).find(item=>Number(item.slot)===slot);
+      savedJob=normalizeV2CharacterJob(companion?.job||"commander");
     } catch {}
     const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
     const stub=env.WORLD_ROOMS.get(id);
@@ -527,6 +532,7 @@ export default {
     internalHeaders.set("X-Player-Id",ticketRow.user_id);
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
     internalHeaders.set("X-Player-Branch",savedBranch);
+    internalHeaders.set("X-Player-Job",savedJob);
     const internalRequest=new Request(request,{headers:internalHeaders});
     return await stub.fetch(internalRequest);
    }
