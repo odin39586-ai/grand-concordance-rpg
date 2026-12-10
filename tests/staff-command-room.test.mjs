@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_GROUPS, ROLE_LABELS, canManageRole, branchOf, rank, readBearerToken } from "../worker/src/staff-system.js";
+import { ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs } from "../worker/src/staff-system.js";
 
 test("all requested staff ranks are present and uniquely labelled", () => {
   assert.equal(ROLE_GROUPS.moderation.length, 7);
@@ -55,5 +55,23 @@ test("staff authentication correctly extracts bearer tokens", () => {
   assert.equal(readBearerToken(request("Bearer abc123")), "abc123");
   assert.equal(readBearerToken(request("bearer   token-value  ")), "token-value");
   assert.equal(readBearerToken(request(null)), "");
-  assert.equal(readBearerToken(request("Basic abc123")), "Basic abc123");
+  assert.equal(readBearerToken(request("Basic abc123")), "");
+  assert.equal(readBearerToken(request("Bearer token value")), "");
+  assert.equal(readBearerToken(request("Bearer")), "");
+});
+
+
+test("Founder is reserved for the configured Founder account and cannot be appointed", () => {
+  assert.equal(canManageRole("founder", "founder"), true);
+  assert.equal(canAssignRole("founder", "founder"), false);
+  assert.equal(canAssignRole("head_of_game_direction", "founder"), false);
+  assert.equal(canAssignRole("founder", "head_of_game_direction"), true);
+});
+
+test("Surveillance Watch remains restrictive while off duty and pauses only its timer", () => {
+  const now = 100000;
+  assert.equal(watchRemainingMs(null, now), 0);
+  assert.equal(watchRemainingMs({ remaining_ms: 30000, started_at: 80000, paused: 0 }, now), 10000);
+  assert.equal(watchRemainingMs({ remaining_ms: 30000, started_at: 80000, paused: 1 }, now), 30000);
+  assert.equal(watchRemainingMs({ remaining_ms: 30000, started_at: 80000, paused: 0 }, 120000), 0);
 });
