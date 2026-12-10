@@ -121,11 +121,11 @@ async function routeStaff(request,env,url){
     return json({reports:rows.results||[]});
   }
   if(url.pathname==="/api/staff/report/update"&&method==="POST"){
-    if(!canUpdatePlayerReport(role,status))return json({error:"Your staff rank cannot update player reports to that status."},403);
     const reportId=String(body.reportId||""),status=String(body.status||""),resolution=String(body.resolution||"").trim().slice(0,1000);
     if(!["in_review","resolved","dismissed"].includes(status))return json({error:"Choose a valid report status."},400);
     if(!canUpdatePlayerReport(role,status))return json({error:"Your staff rank cannot update player reports to that status."},403);
-
+    const reportWatch=await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first();
+    if(watchRemainingMs(reportWatch)>0)return json({error:"Surveillance Watch prevents you from handling player reports until the watch ends."},403);
     if(status!=="in_review"&&!resolution)return json({error:"Add a resolution note before closing a report."},400);
     const report=await env.DB.prepare("SELECT id,status FROM staff_player_reports WHERE id=?").bind(reportId).first();
     if(!report)return json({error:"Player report not found."},404);
