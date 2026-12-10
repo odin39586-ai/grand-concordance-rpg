@@ -31,8 +31,12 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Missing-evidence flags for punishment logs.
 - [x] Personnel termination case queue, branch-restricted executive review, approval/rejection, and staff-privilege removal while preserving player accounts.
 - [x] No-cost written staff evidence notes remain in the existing D1 database behind authenticated staff endpoints.
-- [x] Private Supabase Storage attachments for personnel cases: authenticated staff uploads, five-minute private signed viewing links, a 50 MB per-file limit, MIME allowlist, D1 audit metadata, and deletion of the binary object after approval or rejection.
-- [x] Evidence approval is restricted to Chief Executive of Staff, Head of Game Direction and Founder; Chief Executive Administrator and Chief Executive Moderator are explicitly denied.
+- [x] Private Supabase Storage attachments for personnel cases: authenticated staff uploads, five-minute private signed viewing links, a 50 MB per-file limit, MIME allowlist and D1 audit metadata.
+- [x] Evidence review: approval deletes the file; rejection preserves and flags it for Founder / Head of Game Direction investigation.
+- [x] Flagged-evidence queue restricted to Founder and Head of Game Direction, with Dismiss (delete) and Accept (required report plus 1-day, 1-week or 1-month leave).
+- [x] Active investigation leave blocks staff authentication while preserving the underlying assigned role for expiry recovery.
+- [x] Initial evidence review is restricted to Chief Executive of Staff, Head of Game Direction and Founder; Chief Executive Administrator and Chief Executive Moderator are denied.
+- [ ] Verify that leave expiry restores the staff badge and access, and that the badge is hidden during leave.
 - [ ] Configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets and verify the private `staff-evidence` bucket before enabling uploads. Keep the service-role key server-only; never expose it in browser code, GitHub files or chat.
 - [ ] Real-account upload, private viewing, deletion and denied-role tests.
 - [ ] Physical-device, real-account and load testing.
@@ -48,7 +52,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
 - [ ] Complete security review, performance profiling, accessibility audit and desktop/mobile physical-device tests.
-- [ ] Apply and verify production D1 migrations 0002, 0003, 0004, 0005, 0006 and 0007.
+- [ ] Apply and verify production D1 migrations 0002, 0003, 0004, 0005, 0006, 0007 and 0008.
 - [x] Merge the Staff Command Room integration into the Version 2 development branch (PR #23).
 - [x] Merge executive-reviewed personnel termination case management into the Version 2 development branch (PR #24).
 - [ ] Review the Version 2 release PR and merge into main only after all real-account and deployment gates pass.
