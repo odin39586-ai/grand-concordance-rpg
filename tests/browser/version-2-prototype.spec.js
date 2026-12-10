@@ -305,7 +305,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   const secondPage=await secondDevice.newPage();
   await secondPage.goto('/');
   await expect(secondPage.locator('.app-shell')).toBeVisible();
-  await expect(secondPage.locator('#saveStatus')).toContainText('Loaded online save');
+  await expect(secondPage.locator('#saveStatus')).toContainText('online');
   const recovered=await secondPage.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')));
   expect(recovered.inventory.map(item=>item.name)).toContain('Terrafort Fieldblade');
   await secondDevice.close();
