@@ -192,3 +192,10 @@ test('signature abilities reject targets outside server-measured reach',async()=
   assert.equal(values.get('shared-world').boss.hp,190);
   assert.equal(sockets[0].player.abilityCooldownUntil,undefined);
 });
+
+test('signature ability cooldown survives disconnect and reconnect persistence',async()=>{
+  const {room,values}=fixture();
+  const readyAt=Date.now()+7000;
+  await room.persistPlayerPosition({playerId:'one',x:.5,y:.5,hp:100,downed:false,abilityCooldownUntil:readyAt});
+  assert.equal(values.get('shared-world').playerStates.one.abilityCooldownUntil,readyAt);
+});
