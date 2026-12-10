@@ -27,8 +27,11 @@ async function ensureStaffTables(DB){
   ];
   for(const statement of sql) await DB.prepare(statement).run();
 }
+function readBearerToken(request){
+  return (request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();
+}
 async function currentUser(request,env){
-  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+  const token=readBearerToken(request);
   if(!token)return null;
   const bytes=new TextEncoder().encode(token),digest=await crypto.subtle.digest("SHA-256",bytes);
   const hash=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -243,4 +246,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, branchOf, rank };
+export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, branchOf, rank, readBearerToken };
