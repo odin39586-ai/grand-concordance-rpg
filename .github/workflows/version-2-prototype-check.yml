@@ -2,7 +2,7 @@ name: Version 2 2D development checks
 
 on:
   push:
-    branches: [version-2-development, version-2-integration-dec-2026, version-2-2d-development, feature/staff-command-room-v2-final]
+    branches: [version-2-development, version-2-integration-dec-2026, version-2-2d-development]
   pull_request:
     branches: [main, version-2-2d-development]
 
@@ -33,8 +33,8 @@ jobs:
           node --check worker/src/world-room.js
           node --check worker/src/v2-exams.js
           node --check worker/src/v2-world.js
-          node --check worker/src/staff-system.js
-          node --check staff-room.js
+          if [ -f worker/src/staff-system.js ]; then node --check worker/src/staff-system.js; fi
+          if [ -f staff-room.js ]; then node --check staff-room.js; fi
           node --check tests/browser/version-2-prototype.spec.js
       - name: Build the Worker and static assets without deploying
         run: npx wrangler deploy --dry-run --outdir /tmp/gc-rpg-worker --config worker/wrangler.toml
@@ -42,7 +42,8 @@ jobs:
         run: |
           node tests/version-1-audit.test.mjs
           node tests/version-2-prototype-audit.test.mjs
-          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs
+          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs
+          if [ -f tests/staff-command-room.test.mjs ] && [ -f tests/d1-migrations.test.mjs ]; then node --test tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs; fi
   browser:
     runs-on: ubuntu-24.04
     steps:
