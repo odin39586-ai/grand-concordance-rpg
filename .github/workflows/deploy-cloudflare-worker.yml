@@ -58,6 +58,7 @@ jobs:
           node --check worker/src/world-room.js
           node --check worker/src/v2-exams.js
           node --check worker/src/v2-world.js
+          node --check worker/src/v2-trials.js
 
       - name: Run static, combat, staff and database migration tests
         run: |
