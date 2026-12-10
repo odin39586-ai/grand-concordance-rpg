@@ -51,8 +51,14 @@ async function roleFor(user,env){
   return old?.role==="moderator"?"trainee_moderator":null;
 }
 const safeEqual=(a,b)=>{if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0};
+function evidenceReviewStatus(action,evidence){
+  const required=["warn","kick","timeout","timeban","ban","staff_suspension","staff_termination","staff_termination_request"];
+  return required.includes(action)&&!String(evidence||"").trim()?"missing_evidence":"pending";
+}
 async function audit(DB,actor,target,action,branch,reason,evidence=""){
-  await DB.prepare("INSERT INTO staff_audit_logs(id,actor_id,target_id,action,branch,reason,evidence,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),actor.id,target?.id||null,action,branch||null,String(reason||"").slice(0,500),String(evidence||"").slice(0,2000),Date.now()).run();
+  const evidenceText=String(evidence||"").slice(0,2000);
+  const reviewStatus=evidenceReviewStatus(action,evidenceText);
+  await DB.prepare("INSERT INTO staff_audit_logs(id,actor_id,target_id,action,branch,reason,evidence,review_status,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),actor.id,target?.id||null,action,branch||null,String(reason||"").slice(0,500),evidenceText,reviewStatus,Date.now()).run();
 }
 function canManageRole(actor,targetRole){
   if(actor==="founder")return true;
@@ -214,7 +220,7 @@ async function routeStaff(request,env,url){
     const action=String(body.action||"").slice(0,40),reason=String(body.reason||"").trim(),evidence=String(body.evidence||"").trim();
     if(!["warn","kick","timeout","timeban","ban","staff_suspension","staff_termination"].includes(action)||!reason)return json({error:"Choose an action and provide a reason."},400);
     const id=crypto.randomUUID();
-    await env.DB.prepare("INSERT INTO staff_audit_logs(id,actor_id,target_id,action,branch,reason,evidence,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,user.id,target.id,action,branchOf(role),reason.slice(0,500),evidence.slice(0,2000),Date.now()).run();
+    await env.DB.prepare("INSERT INTO staff_audit_logs(id,actor_id,target_id,action,branch,reason,evidence,review_status,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,user.id,target.id,action,branchOf(role),reason.slice(0,500),evidence.slice(0,2000),evidenceReviewStatus(action,evidence),Date.now()).run();
     return json({ok:true,logId:id,evidenceMissing:!evidence});
   }
   if(url.pathname==="/api/staff/log/approve"&&method==="POST"){
@@ -255,4 +261,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs };
+export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus };
