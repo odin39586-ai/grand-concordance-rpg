@@ -28,7 +28,13 @@ async function ensureStaffTables(DB){
   for(const statement of sql) await DB.prepare(statement).run();
 }
 function readBearerToken(request){
-  return (request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();
+  const match=(request.headers.get("Authorization")||"").trim().match(/^Bearer\s+([A-Za-z0-9._~-]+)$/i);
+  return match?match[1]:"";
+}
+function watchRemainingMs(watch,now=Date.now()){
+  if(!watch)return 0;
+  const remaining=Math.max(0,Number(watch.remaining_ms)||0);
+  return watch.paused?remaining:Math.max(0,remaining-(now-Number(watch.started_at||now)));
 }
 async function currentUser(request,env){
   const token=readBearerToken(request);
@@ -55,6 +61,9 @@ function canManageRole(actor,targetRole){
   if(actor==="moderation_head")return ROLE_GROUPS.moderation.includes(targetRole);
   if(actor==="administration_head")return ROLE_GROUPS.administration.includes(targetRole);
   return false;
+}
+function canAssignRole(actor,targetRole){
+  return targetRole!=="founder"&&canManageRole(actor,targetRole);
 }
 function canSeeLogs(role){return isSupervisorPlus(role);}
 async function routeStaff(request,env,url){
@@ -93,12 +102,12 @@ async function routeStaff(request,env,url){
   const method=request.method,body=method==="POST"?await request.json().catch(()=>({})): {};
   if(url.pathname==="/api/staff/me"&&method==="GET"){
     const watch=await env.DB.prepare("SELECT duration_ms,remaining_ms,started_at,paused,reason FROM staff_watch WHERE user_id=?").bind(user.id).first();
-    return json({ok:true,user:{username:user.username,role,roleLabel:ROLE_LABELS[role],branch:branchOf(role)},watch:watch?{...watch,remainingMs:watch.paused?watch.remaining_ms:Math.max(0,watch.remaining_ms-(Date.now()-watch.started_at))}:null,channels:["world","moderation","administration",...(isExecutive(role)?["executive"]:[])]});
+    return json({ok:true,user:{username:user.username,role,roleLabel:ROLE_LABELS[role],branch:branchOf(role)},watch:watch?{...watch,remainingMs:watchRemainingMs(watch)}:null,channels:["world","moderation","administration",...(isExecutive(role)?["executive"]:[])]});
   }
   if(url.pathname==="/api/staff/assign"&&method==="POST"){
     const targetName=String(body.username||"").trim(),newRole=String(body.role||"");
     if(!ALL_ROLES.includes(newRole))return json({error:"Choose a valid staff rank."},400);
-    if(!canManageRole(role,newRole))return json({error:"Your rank cannot appoint or remove this position."},403);
+    if(!canAssignRole(role,newRole))return json({error:"Your rank cannot appoint or remove this position. Founder is reserved for the ADMIN_EMAIL account."},403);
     const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(targetName).first();
     if(!target)return json({error:"Account not found."},404);
     const existing=await roleFor(target,env);
@@ -169,7 +178,7 @@ async function routeStaff(request,env,url){
   }
   if(url.pathname==="/api/staff/punish"&&method==="POST"){
     const ownBranch=branchOf(role),watch=await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first();
-    if(ownBranch!=="moderation"&&!["founder","head_of_game_direction"].includes(role)||["trainee_moderator"].includes(role)||watch&&!watch.paused&&watch.remaining_ms-(Date.now()-watch.started_at)>0)return json({error:"Your rank or current Surveillance Watch status does not permit player moderation actions."},403);
+    if(ownBranch!=="moderation"&&!["founder","head_of_game_direction"].includes(role)||["trainee_moderator"].includes(role)||watchRemainingMs(watch)>0)return json({error:"Your rank or current Surveillance Watch status does not permit player moderation actions."},403);
     const target=await env.DB.prepare("SELECT id,username,email FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
     if(!target)return json({error:"Player account not found."},404);
     if(target.id===user.id||await roleFor(target,env))return json({error:"Staff accounts cannot be moderated through player punishment tools."},403);
@@ -246,4 +255,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, branchOf, rank, readBearerToken };
+export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs };
