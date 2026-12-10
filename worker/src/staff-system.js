@@ -124,7 +124,8 @@ async function routeStaff(request,env,url){
     if(!canUpdatePlayerReport(role,status))return json({error:"Your staff rank cannot update player reports to that status."},403);
     const reportId=String(body.reportId||""),status=String(body.status||""),resolution=String(body.resolution||"").trim().slice(0,1000);
     if(!["in_review","resolved","dismissed"].includes(status))return json({error:"Choose a valid report status."},400);
-    
+    if(!canUpdatePlayerReport(role,status))return json({error:"Your staff rank cannot update player reports to that status."},403);
+
     if(status!=="in_review"&&!resolution)return json({error:"Add a resolution note before closing a report."},400);
     const report=await env.DB.prepare("SELECT id,status FROM staff_player_reports WHERE id=?").bind(reportId).first();
     if(!report)return json({error:"Player report not found."},404);
