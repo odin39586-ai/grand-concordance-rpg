@@ -2,7 +2,7 @@ name: Version 2 2D development checks
 
 on:
   push:
-    branches: [version-2-development, version-2-integration-dec-2026, version-2-2d-development]
+    branches: [version-2-development, version-2-integration-dec-2026, version-2-2d-development, feature/staff-command-room-v2-final]
   pull_request:
     branches: [main, version-2-2d-development]
 
