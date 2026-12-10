@@ -1,0 +1,64 @@
+# Version 2 Release Checklist
+
+Last updated: 2026-12-10
+
+This checklist separates implemented code from work that has been tested, merged, migrated, deployed and verified. A checked code item is not a claim that the live game has been released.
+
+## Implemented in the Version 2 development branch
+
+- [x] 2D world renderer and seven realm environments.
+- [x] 21 individually authored field missions with distinct puzzle/objective flows, guardian identities and server-owned reward definitions.
+- [x] Mission board showing realm rank gates, objectives, rewards and direct entry into playable field missions.
+- [x] Seven realm-specific guardian illustrations and seven realm-specific field-creature illustrations.
+- [x] Four branch commander illustrations and animated player idle/run/attack/dodge/hit presentation states.
+- [x] Server-owned co-op movement, guardian/patrol combat resolution, guard/dodge windows, bounded damage, party participation checks, revives and idempotent reward recovery.
+- [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
+- [x] Twelve monthly seasonal scenarios and a rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
+- [x] Eight-level server-backed outposts and sixteen server-validated equipment recipes.
+- [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
+- [x] Automated tests for mission/combat logic, staff permissions, D1 migration idempotence, seasonal purchases, player reports, mobile layout and simulated cross-device cloud-save recovery.
+
+## Staff Command Room work
+
+- [x] Founder-only role model and requested executive/branch hierarchy implemented in the development PR.
+- [x] Staff access-code gate, lockout/audit, branch-scoped role management, punishment logs and executive appeals.
+- [x] Server-timed Surveillance Watch with off-duty pause and moderation/report-handling restrictions.
+- [x] Periodically refreshed staff chat.
+- [x] Player report submission, rate limiting, Moderation report queue and supervisor/executive review.
+- [x] Missing-evidence flags for punishment logs.
+- [ ] Complete personnel case management and approved staff termination execution.
+- [ ] Secure evidence-file uploads and retention. Current reports accept an optional text evidence reference only; this requires a private object-storage bucket and retention policy.
+- [ ] Physical-device, real-account and load testing.
+
+## Still required before Version 2 can be called complete
+
+- [ ] Finish full character, creature and enemy sprite sheets, animation states, environment details, effects and final audio mastering.
+- [ ] Complete unique playable-character job movesets, individual progression, gear and companion management.
+- [ ] Finish seasonal encounter modifiers, holiday/event rewards and recurring event operations.
+- [ ] Expand base decorations, crafting tiers, companion facilities and economy balancing.
+- [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
+- [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
+- [ ] Complete security review, performance profiling, accessibility audit and desktop/mobile physical-device tests.
+- [ ] Apply and verify production D1 migrations 0002, 0003 and 0004.
+- [ ] Merge the staff integration into the Version 2 branch, then review and merge the Version 2 release PR into main.
+- [ ] Deploy the production Worker, verify its live health endpoint and separately verify the GitHub Pages backup.
+
+## Production and deployment status
+
+- Production GitHub `main`: unchanged by this development work.
+- Production Worker: unchanged; the previously verified live deployment remains in place.
+- GitHub Pages backup: unchanged.
+- Production D1 database `gc-rpg-db`: no migration has been applied by this work.
+- Draft pull requests are not production releases.
+
+The production deployment workflow is configured to run preflight checks, apply pending D1 migrations to `gc-rpg-db`, verify the expanded outpost constraint and feature tables, deploy the Worker, and check the live health endpoint. It will stop before deployment if the D1 migration or schema verification fails.
+
+## Required private configuration before release
+
+1. Set `ADMIN_EMAIL` as a Cloudflare Worker secret for the Founder account. It is intentionally no longer stored in `wrangler.toml`.
+2. Replace the previously disclosed `STAFF_ROOM_ACCESS_CODE` with a newly generated high-entropy Cloudflare Worker secret. Never paste it into chat or commit it.
+3. Ensure the GitHub Actions `CLOUDFLARE_API_TOKEN` has both Workers deployment and D1 migration permissions, and that `CLOUDFLARE_ACCOUNT_ID` is present. Update these through GitHub repository secret settings if needed.
+
+## Release rule
+
+Do not announce Version 2 as released until the required checks pass, migrations are verified, the Worker deployment and health check succeed, and real-account multiplayer/save recovery plus device testing have been completed. Keep the production Worker and GitHub Pages backup statuses separate.
