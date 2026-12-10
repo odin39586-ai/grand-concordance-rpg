@@ -40,7 +40,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
 - [ ] Complete security review, performance profiling, accessibility audit and desktop/mobile physical-device tests.
 - [ ] Apply and verify production D1 migrations 0002, 0003 and 0004.
-- [ ] Merge the staff integration into the Version 2 branch, then review and merge the Version 2 release PR into main.
+- [x] Merge the Staff Command Room integration into the Version 2 development branch (PR #23).\n- [ ] Review the Version 2 release PR and merge into main only after all real-account and deployment gates pass.
 - [ ] Deploy the production Worker, verify its live health endpoint and separately verify the GitHub Pages backup.
 
 ## Production and deployment status
