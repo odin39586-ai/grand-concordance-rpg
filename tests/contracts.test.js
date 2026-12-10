@@ -652,8 +652,8 @@ test('mission start and reward claim use the same server-derived seasonal encoun
   assert.ok(worker.includes('seasonal:getV2SeasonalModifier(new Date(now))'));
   assert.ok(worker.includes('SELECT stage,completed_at,started_at FROM v2_mission_attempts'));
   assert.ok(worker.includes('applyV2SeasonalBonus(baseReward,seasonal)'));
-  assert.ok(room.includes('guardianHealth:seasonal.guardianHealth'));
-  assert.ok(room.includes('enemyHealth*seasonal.enemyHealth'));
+  assert.ok(room.includes('seasonal.guardianHealth'));
+  assert.ok(room.includes('fieldRules.vitality*seasonal.enemyHealth'));
   assert.ok(room.includes('mission.seasonal?.guardianDamage'));
   assert.ok(field.includes('state.seasonalModifier?.enemySpeed'));
   assert.ok(field.includes('state.seasonalModifier?.enemyDamage'));
