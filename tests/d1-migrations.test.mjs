@@ -9,6 +9,7 @@ const seasonalShopMigration = readFileSync(new URL("../worker/migrations/0004_se
 const personnelCasesMigration = readFileSync(new URL("../worker/migrations/0005_staff_personnel_cases.sql", import.meta.url), "utf8");
 const baseDecorationsMigration = readFileSync(new URL("../worker/migrations/0006_base_decorations.sql", import.meta.url), "utf8");
 const staffEvidenceMigration = readFileSync(new URL("../worker/migrations/0007_staff_case_evidence.sql", import.meta.url), "utf8");
+const staffInvestigationMigration = readFileSync(new URL("../worker/migrations/0008_staff_evidence_investigations.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -172,5 +173,22 @@ test("staff evidence migration is idempotent, references personnel cases, and ca
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM staff_case_evidence").get().count,1);
     db.prepare("DELETE FROM staff_personnel_cases WHERE id='case-a'").run();
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM staff_case_evidence").get().count,0);
+  } finally { db.close(); }
+});
+
+
+test("staff investigation migration restricts leave durations and preserves report records", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES ('staff-a'),('executive-a');");
+    db.exec(personnelCasesMigration);
+    db.exec(staffEvidenceMigration);
+    db.exec(staffInvestigationMigration);
+    db.exec(staffInvestigationMigration);
+    db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)").run("case-a","staff-a","executive-a","moderation","Investigation",1);
+    db.prepare("INSERT INTO staff_case_evidence(id,case_id,object_path,file_name,content_type,byte_size,uploaded_by,created_at) VALUES(?,?,?,?,?,?,?,?)").run("evidence-a","case-a","case-a/evidence-a.pdf","evidence.pdf","application/pdf",100,"executive-a",2);
+    db.prepare("INSERT INTO staff_member_leaves(id,target_user_id,evidence_id,report_summary,duration_days,starts_at,ends_at,imposed_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run("leave-a","staff-a","evidence-a","Verified report summary for investigation and leave.",7,10,10+7*86400000,"executive-a",10);
+    assert.equal(db.prepare("SELECT duration_days FROM staff_member_leaves WHERE id='leave-a'").get().duration_days,7);
+    assert.throws(() => db.prepare("INSERT INTO staff_member_leaves(id,target_user_id,evidence_id,report_summary,duration_days,starts_at,ends_at,imposed_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run("leave-b","staff-a","evidence-a","Invalid duration",14,10,20,"executive-a",10));
   } finally { db.close(); }
 });
