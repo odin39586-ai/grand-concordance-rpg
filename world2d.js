@@ -135,6 +135,7 @@
       else if(index!==(script.order[trial.progress]??0)){trial.progress=0;trial.proof=[];state.message='The signal sequence broke. Begin again.';}
       else {recordTrialAction(index);trial.progress++;state.message=(kind==='vent'?'Vent pressure released. ':kind==='tide'?'Wardstone calibrated. ':'Perfect timing. ')+'('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}
     }else if(kind==='balance'){
+      if(index!==[0,0,2][trial.proof.length]){state.message='The coupled wheels must be turned in the indicated order.';return true;}
       recordTrialAction(index);node.rotation=(node.rotation+1)%4;
       const next=trial.nodes[(index+1)%trial.nodes.length];next.rotation=(next.rotation+3)%4;
       state.message='Coupled forge wheels shifted. Align all three balance marks.';
@@ -144,13 +145,17 @@
       if(index!==expected){state.message='Finish the currently illuminated mirror before turning another.';}
       else {recordTrialAction(index);node.rotation=(node.rotation+1)%4;if(node.rotation===script.targets[index]){trial.progress++;state.message=node.label+' beam aligned ('+trial.progress+'/'+script.order.length+').';if(trial.progress>=script.order.length)solveTrial();}else state.message=node.label+' beam is still misaligned.';}
     }else if(kind==='decode'){
+      if(index!==[0,1,1,2,2,2,2,3][trial.proof.length]){state.message='Follow the glyph sequence shown in the archive.';return true;}
       recordTrialAction(index);node.rotation=(node.rotation+1)%4;state.message=node.label+' glyph rotated to '+node.rotation+'.';
       if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
     }else if(['rotate','lattice'].includes(kind)){
+      const expected=kind==='rotate'?[0,0,2,2,2]:[0,0,1,1,2,2];
+      if(index!==expected[trial.proof.length]){state.message='The emblems must be aligned in the order shown by the trial.';return true;}
       recordTrialAction(index);node.rotation=(node.rotation+1)%4;
       state.message=node.label+' rotated to '+node.rotation+'/3.';
       if(trial.nodes.every((item,i)=>item.rotation===script.targets[i]))solveTrial();
     }else if(kind==='pairs'){
+      if(index!==[0,2,1,3][trial.proof.length]){trial.selected=[];trial.proof=[];trial.progress=0;state.message='Start with the battle memories, then match the village memories.';return true;}
       trial.selected.push(index);recordTrialAction(index);
       if(trial.selected.length===2){
         const [a,b]=trial.selected; if(script.pairs[a]===script.pairs[b]&&a!==b){trial.progress++;state.message='Memory pair recovered ('+trial.progress+'/2).';}
@@ -158,8 +163,10 @@
         trial.selected=[];if(trial.progress>=2)solveTrial();
       }else state.message='First memory held. Find its matching echo.';
     }else if(['hold','capture','survive'].includes(kind)){
+      if(index!==trial.progress){state.message='Secure the marked circles in the order shown.';return true;}
       node.active=true;state.message='Hold position inside '+node.label+'.';
     }else if(kind==='disable'){
+      if(index!==trial.progress){state.message='Disable the moving beacon first, then its east and west echoes.';return true;}
       if(index===0&&Math.sin(state.time*2)>-.15){recordTrialAction(index);node.active=true;state.message='False beacon caught. Disable its echo anchors.';trial.progress=1;}
       else if(index>0&&trial.progress>=1){recordTrialAction(index);node.active=true;trial.progress++;state.message=node.label+' disabled.';if(trial.progress>=3)solveTrial();}
       else state.message='The beacon is moving too quickly. Catch it during its pause.';
