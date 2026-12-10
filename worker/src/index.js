@@ -1,7 +1,7 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { WorldRoom } from './world-room.js';
-import { routeStaff, watchRemainingMs, isFounderIdentity } from './staff-system.js';
+import { routeStaff, isFounderIdentity } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
