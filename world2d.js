@@ -752,8 +752,9 @@
     const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
     state.moveX=dx;state.moveY=dy;state.moveSprint=running;
     state.moving=!!(dx||dy);
-    const moveSpeedX=coopMovement?state.width*.0876:p.speed;
-    const moveSpeedY=coopMovement?state.height*.14016:p.speed;
+    const activeJob=String(window.gcV2GetActiveCharacter?.().job||'Commander'),jobMove=({Vanguard:.94,Pathfinder:1.14,Spellkeeper:1})[activeJob]||1;
+    const moveSpeedX=(coopMovement?state.width*.0876:p.speed)*jobMove;
+    const moveSpeedY=(coopMovement?state.height*.14016:p.speed)*jobMove;
     const minX=coopMovement?state.width*.01:22,maxX=coopMovement?state.width*.99:state.width-22;
     const minY=coopMovement?state.height*.04:55,maxY=coopMovement?state.height*.99:state.height-22;
     p.x=clamp(p.x+dx*moveSpeedX*(running?1.45:1)*dt,minX,maxX);
