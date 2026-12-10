@@ -81,10 +81,11 @@
   }
   async function installAppeals(){
     const profile=document.querySelector("#view-profile");
-    if(!profile||profile.querySelector("#gc-player-appeals"))return;
-    const panel=document.createElement("section");panel.className="panel";panel.id="gc-player-appeals";
+    if(!profile)return;
+    let panel=profile.querySelector("#gc-player-appeals");
+    if(!panel){panel=document.createElement("section");panel.className="panel";panel.id="gc-player-appeals";
     panel.innerHTML=`<div class="gc-staff-kicker">PLAYER RIGHTS</div><h3>Appeal a punishment</h3><p class="gc-staff-muted">You may appeal a warning, kick, timeout, timeban, ban or staff suspension recorded against your account. Appeals are reviewed by the appropriate executive.</p><label for="gc-player-appeal-select">Punishment</label><select id="gc-player-appeal-select"><option value="">Loading your punishment history…</option></select><label for="gc-player-appeal-text">Your appeal</label><textarea id="gc-player-appeal-text" maxlength="2000" placeholder="Explain why you believe this action should be reviewed."></textarea><button class="primary" id="gc-player-appeal-submit">Submit appeal</button><p class="gc-staff-status" id="gc-player-appeal-status" role="status"></p>`;
-    profile.appendChild(panel);
+    profile.appendChild(panel);}
     try{
       const d=await api("/api/staff/my-punishments");
       const select=panel.querySelector("#gc-player-appeal-select");
