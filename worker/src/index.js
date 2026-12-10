@@ -660,6 +660,7 @@ export default {
     if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
     const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
     if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
+    const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     let rank=1;
     try { const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1; } catch {}
@@ -675,10 +676,10 @@ export default {
       if(!roomResponse.ok)return json({error:"The shared party mission could not be verified."},503,headers);
       const sharedWorld=await roomResponse.json();
       if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true)return json({error:"The party has not completed this shared mission yet."},403,headers);
+      if(sharedWorld.mission.seasonal?.seasonKey&&sharedWorld.mission.seasonal.seasonKey!==seasonal.seasonKey)return json({error:"The party mission was started in a different seasonal campaign. Its rewards cannot be mixed with this attempt."},409,headers);
       if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
       partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
     }
-    const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
     const baseReward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
     const reward=applyV2SeasonalBonus(baseReward,seasonal);
     const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
