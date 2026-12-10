@@ -33,7 +33,13 @@ export const V2_CRAFT_RECIPES = Object.freeze({
   'stormwing-longbow':{name:'Stormwing Longbow',slot:'weapon',wood:4,stone:3,essence:4,power:36},
   'umbral-lantern':{name:'Umbral Wayfinder Lantern',slot:'relic',wood:2,stone:3,essence:6,power:40},
   'frostbound-aegis':{name:'Frostbound Aegis',slot:'armour',wood:4,stone:6,essence:5,power:44},
-  'crown-of-aether':{name:'Aetherion Crown Relic',slot:'relic',wood:3,stone:4,essence:8,power:48}
+  'crown-of-aether':{name:'Aetherion Crown Relic',slot:'relic',wood:3,stone:4,essence:8,power:48},
+  'verdant-boughguard':{name:'Whisperbough Wardenplate',slot:'armour',wood:6,stone:3,essence:4,power:34},
+  'pyraxis-heartforge-glaive':{name:'Heartforge Glaive',slot:'weapon',wood:3,stone:7,essence:5,power:42},
+  'tidemarch-pearlward':{name:'Pearlward Reliquary',slot:'relic',wood:4,stone:4,essence:7,power:46},
+  'skyrend-cloudstep-boots':{name:'Cloudstep Greaves',slot:'armour',wood:5,stone:4,essence:4,power:38},
+  'umbral-nightglass-dagger':{name:'Nightglass Dagger',slot:'weapon',wood:2,stone:5,essence:8,power:50},
+  'frostbound-titanplate':{name:'Titanwake Plate',slot:'armour',wood:4,stone:8,essence:7,power:56}
 });
 
 export const V2_CONSUMABLE_RECIPES = Object.freeze({
