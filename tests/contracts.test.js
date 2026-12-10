@@ -639,6 +639,8 @@ test('outpost decorations are purchased from server resources and returned in ac
   assert.ok(worker.includes('decorations:decorations.results||[]'));
   assert.ok(progression.includes('data-base-decorate'));
   assert.ok(progression.includes("v2Request('/api/v2/world/base/decorate'"));
-  assert.ok(catalogue.includes('concordance-standard'));
-  assert.ok(catalogue.includes('masterwork-anvil'));
+  for(const id of ['concordance-standard','training-dummies','signal-brazier','herb-garden','lantern-walk','archive-shelves','watchtower-flags','companion-perch','shipwright-dock','moonwell','realm-fountain','masterwork-anvil']){
+    assert.ok(catalogue.includes(id),'Missing server decoration '+id);
+    assert.ok(progression.includes(id),'Missing visible decoration '+id);
+  }
 });
