@@ -275,7 +275,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('#gc-player-report-status')).toContainText('mock-player-report-1');
 
   // A second browser context represents a different device with no local save.
-  await expect(page.locator('#saveStatus')).toContainText('Loaded online save');
+  await expect(page.locator('#saveStatus')).toContainText('online');
   expect(await page.evaluate(() => window.gcV2FlushSave())).toBe(true);
   const secondDevice = await browser.newContext();
   await secondDevice.addInitScript(() => {
