@@ -34,6 +34,7 @@ jobs:
           node --check worker/src/v2-exams.js
           node --check worker/src/v2-world.js
           node --check worker/src/v2-trials.js
+          node --check worker/src/v2-character-jobs.js
           if [ -f worker/src/staff-system.js ]; then node --check worker/src/staff-system.js; fi
           if [ -f staff-room.js ]; then node --check staff-room.js; fi
           node --check tests/browser/version-2-prototype.spec.js
