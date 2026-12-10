@@ -15,7 +15,7 @@ The access code is a second gate, not a substitute for the Founder/staff role. A
 
 1. Add `ADMIN_EMAIL` as a Worker secret containing the email address used by the Founder account. Do not add it to `wrangler.toml` or GitHub source control.
 2. Set `STAFF_ROOM_ACCESS_CODE` as a high-entropy Worker secret. Because the earlier code was disclosed in chat, generate a fresh replacement privately before release.
-3. Deploy the Worker and apply migrations `0002_expand_base_levels.sql`, `0003_staff_command_room.sql` and `0004_seasonal_shop.sql` through the release workflow.
+3. Deploy the Worker and apply migrations `0002_expand_base_levels.sql`, `0003_staff_command_room.sql` and `0004_seasonal_shop.sql` and `0005_staff_personnel_cases.sql` through the release workflow.
 4. Sign in using the Founder account and open Staff Command Room.
 5. Assign staff positions from the Personnel panel. Founder is intentionally excluded from the assignable role list.
 
@@ -31,7 +31,7 @@ The access code is a second gate, not a substitute for the Founder/staff role. A
 - Missing evidence is visible in the logs as requiring executive review.
 - The executive channel is visible only to executive ranks; the other three channels are available to all staff.
 
-The initial interface provides staff chat with periodic refresh, rank assignment/removal, watch controls, player moderation, a rate-limited player report submission form and Moderation report queue, supervisor discipline requests, HR-level time-limited staff suspension, punishment logs, executive approvals and player/staff appeals. Worker/game restart controls are deliberately not exposed: this Worker has no safe restart-management API, and a UI button without a real, permission-checked operational action would be misleading. Full case-management/termination execution, evidence-file uploads with controlled retention, and independent device/load testing remain release work. Player reports currently accept an optional text evidence reference; secure file uploads require a separately configured private object-storage bucket and retention policy.
+The initial interface provides staff chat with periodic refresh, rank assignment/removal, watch controls, player moderation, a rate-limited player report submission form and Moderation report queue, supervisor discipline requests, HR-level time-limited staff suspension, punishment logs, executive approvals and player/staff appeals. Worker/game restart controls are deliberately not exposed: this Worker has no safe restart-management API, and a UI button without a real, permission-checked operational action would be misleading. Executive-reviewed termination case management is implemented: supervisors submit a reason and optional evidence reference; only the appropriate executive branch may decide; approval removes staff privileges while preserving the person's player account. Secure evidence-file uploads with controlled retention and independent device/load testing remain release work. Player reports currently accept an optional text evidence reference; secure file uploads require a separately configured private object-storage bucket and retention policy.
 
 ## Release gates
 

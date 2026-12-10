@@ -26,7 +26,10 @@ async function ensureStaffTables(DB){
     "CREATE INDEX IF NOT EXISTS staff_appeals_status_idx ON staff_appeals(status,created_at DESC)",
     "CREATE TABLE IF NOT EXISTS staff_player_reports (id TEXT PRIMARY KEY, reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, reported_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, category TEXT NOT NULL, details TEXT NOT NULL, evidence_ref TEXT, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_review','resolved','dismissed')), assigned_to TEXT REFERENCES users(id), resolution TEXT, resolved_by TEXT REFERENCES users(id), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS staff_player_reports_status_idx ON staff_player_reports(status,created_at DESC)",
-    "CREATE INDEX IF NOT EXISTS staff_player_reports_target_idx ON staff_player_reports(reported_user_id,created_at DESC)"
+    "CREATE INDEX IF NOT EXISTS staff_player_reports_target_idx ON staff_player_reports(reported_user_id,created_at DESC)",
+    "CREATE TABLE IF NOT EXISTS staff_personnel_cases (id TEXT PRIMARY KEY, target_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, requested_by TEXT NOT NULL REFERENCES users(id), branch TEXT NOT NULL CHECK(branch IN ('moderation','administration')), reason TEXT NOT NULL, evidence_ref TEXT, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), decided_by TEXT REFERENCES users(id), decision_note TEXT, created_at INTEGER NOT NULL, decided_at INTEGER)",
+    "CREATE INDEX IF NOT EXISTS staff_personnel_cases_status_idx ON staff_personnel_cases(status,created_at)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS staff_personnel_cases_one_pending_idx ON staff_personnel_cases(target_user_id) WHERE status='pending'"
   ];
   for(const statement of sql) await DB.prepare(statement).run();
 }
@@ -78,6 +81,8 @@ function canAssignRole(actor,targetRole){
   return targetRole!=="founder"&&canManageRole(actor,targetRole);
 }
 function canSeeLogs(role){return isSupervisorPlus(role);}
+function canRequestTermination(role,targetRole){const branch=branchOf(role);return ["moderation","administration"].includes(branch)&&isSupervisorPlus(role)&&branch===branchOf(targetRole)&&rank(targetRole)>=0&&rank(targetRole)<rank(role);}
+function canDecidePersonnelCase(role,caseBranch){if(!isExecutive(role))return false;if(role==="chief_executive_moderator")return caseBranch==="moderation";if(role==="chief_executive_administrator")return caseBranch==="administration";return ["chief_executive_of_staff","head_of_game_direction","founder"].includes(role);}
 function canViewPlayerReports(role){return branchOf(role)==="moderation"||isExecutive(role);}
 function canUpdatePlayerReport(role,status){
   if(!canViewPlayerReports(role)||role==="trainee_moderator")return false;
@@ -118,6 +123,46 @@ async function routeStaff(request,env,url){
   await env.DB.prepare("DELETE FROM staff_access_attempts WHERE user_id=?").bind(user.id).run();
   const method=request.method,body=method==="POST"?await request.json().catch(()=>({})): {};
   const canViewReports=canViewPlayerReports(role);
+  if(url.pathname==="/api/staff/personnel-cases"&&method==="GET"){
+    if(!isExecutive(role))return json({error:"Only executives may review personnel termination cases."},403);
+    const branchFilter=role==="chief_executive_moderator"?"moderation":role==="chief_executive_administrator"?"administration":"";
+    const rows=await env.DB.prepare("SELECT c.id,c.branch,c.reason,c.evidence_ref,c.status,c.created_at,t.username AS target,requester.username AS requested_by FROM staff_personnel_cases c JOIN users t ON t.id=c.target_user_id JOIN users requester ON requester.id=c.requested_by WHERE c.status='pending' AND (?='' OR c.branch=?) ORDER BY c.created_at ASC LIMIT 100").bind(branchFilter,branchFilter).all();
+    return json({cases:rows.results||[]});
+  }
+  if(url.pathname==="/api/staff/personnel-case"&&method==="POST"){
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
+    const targetRole=target?await roleFor(target,env):null,reason=String(body.reason||"").trim().slice(0,1000),evidence=String(body.evidence||"").trim().slice(0,1000);
+    if(!target||!targetRole)return json({error:"Staff account not found."},404);
+    if(!canRequestTermination(role,targetRole)||target.id===user.id)return json({error:"Only a supervisor or higher may request termination of a lower-ranked colleague in the same branch."},403);
+    if(!reason)return json({error:"A detailed reason is required."},400);
+    const id=crypto.randomUUID(),now=Date.now(),branch=branchOf(role);
+    try{await env.DB.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,evidence_ref,created_at) VALUES(?,?,?,?,?,?,?)").bind(id,target.id,user.id,branch,reason,evidence,now).run();}
+    catch(error){return json({error:"A pending personnel case already exists for this staff member, or the case could not be recorded."},409);}
+    await audit(env.DB,user,target,"staff_termination_request",branch,reason,evidence);
+    return json({ok:true,caseId:id,status:"pending"});
+  }
+  if(url.pathname==="/api/staff/personnel-case/decision"&&method==="POST"){
+    if(!isExecutive(role))return json({error:"Only executives may decide personnel termination cases."},403);
+    const caseId=String(body.caseId||""),decision=String(body.decision||""),note=String(body.note||"").trim().slice(0,1000);
+    if(!["approved","rejected"].includes(decision))return json({error:"Choose approved or rejected."},400);
+    const personnelCase=await env.DB.prepare("SELECT * FROM staff_personnel_cases WHERE id=? AND status='pending'").bind(caseId).first();
+    if(!personnelCase)return json({error:"Pending personnel case not found."},404);
+    if(!canDecidePersonnelCase(role,personnelCase.branch))return json({error:"Your executive branch cannot decide this case."},403);
+    const target=await env.DB.prepare("SELECT id,username,email FROM users WHERE id=?").bind(personnelCase.target_user_id).first();
+    const targetRole=target?await roleFor(target,env):null;
+    if(!target||branchOf(targetRole)!==personnelCase.branch)return json({error:"The target's staff position changed; this case must be reviewed again."},409);
+    const now=Date.now();
+    const update=await env.DB.prepare("UPDATE staff_personnel_cases SET status=?,decided_by=?,decision_note=?,decided_at=? WHERE id=? AND status='pending'").bind(decision,user.id,note,now,caseId).run();
+    if(!update.meta?.changes)return json({error:"This case was already decided by another executive."},409);
+    if(decision==="approved"){
+      await env.DB.prepare("DELETE FROM staff_positions WHERE user_id=?").bind(target.id).run();
+      await env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(target.id).run();
+      await env.DB.prepare("DELETE FROM staff_suspensions WHERE user_id=?").bind(target.id).run();
+      await env.DB.prepare("DELETE FROM staff_watch WHERE user_id=?").bind(target.id).run();
+    }
+    await audit(env.DB,user,target,decision==="approved"?"staff_termination":"staff_termination_rejected",personnelCase.branch,note||("Personnel case "+caseId+" "+decision),personnelCase.evidence_ref||"");
+    return json({ok:true,caseId,status:decision,username:target.username,staffPositionRemoved:decision==="approved"});
+  }
   if(url.pathname==="/api/staff/reports"&&method==="GET"){
     if(!canViewReports)return json({error:"The player report queue is available to Moderation staff and executives."},403);
     const rows=await env.DB.prepare("SELECT r.id,r.category,r.details,r.evidence_ref,r.status,r.resolution,r.created_at,r.updated_at,reporter.username AS reporter,reported.username AS reported,assigned.username AS assigned_to FROM staff_player_reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users reported ON reported.id=r.reported_user_id LEFT JOIN users assigned ON assigned.id=r.assigned_to ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 100").all();
@@ -293,4 +338,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity };
+export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase };
