@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../worker/migrations/0002_expand_base_levels.sql", import.meta.url), "utf8");
 const staffMigration = readFileSync(new URL("../worker/migrations/0003_staff_command_room.sql", import.meta.url), "utf8");
 const seasonalShopMigration = readFileSync(new URL("../worker/migrations/0004_seasonal_shop.sql", import.meta.url), "utf8");
+const personnelCasesMigration = readFileSync(new URL("../worker/migrations/0005_staff_personnel_cases.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -65,6 +66,29 @@ test("seasonal shop migration creates a per-account, per-season purchase ledger"
     assert.throws(() => db.exec("INSERT INTO v2_season_shop_purchases VALUES ('player-a','2026-winter','winter-froststar-banner',101);"));
     db.exec("DELETE FROM users WHERE id='player-a';");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_season_shop_purchases").get().count,0);
+  } finally {
+    db.close();
+  }
+});
+
+test("staff personnel case migration is idempotent and enforces one pending case per target", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("INSERT INTO users(id) VALUES ('staff-a'),('staff-b'),('executive-a');");
+    db.exec(personnelCasesMigration);
+    db.exec(personnelCasesMigration);
+    db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)")
+      .run("case-1","staff-a","executive-a","moderation","Repeated misconduct",100);
+    assert.throws(() => db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)")
+      .run("case-2","staff-a","executive-a","moderation","Duplicate pending case",101));
+    db.prepare("UPDATE staff_personnel_cases SET status='rejected' WHERE id='case-1'").run();
+    db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)")
+      .run("case-3","staff-a","executive-a","moderation","New case after closure",102);
+    assert.throws(() => db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)")
+      .run("case-4","staff-b","executive-a","invalid-branch","Invalid branch",103));
+    db.prepare("DELETE FROM users WHERE id='staff-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM staff_personnel_cases WHERE target_user_id='staff-a'").get().count,0);
   } finally {
     db.close();
   }
