@@ -1,0 +1,54 @@
+-- Staff command room: server-authoritative roles, audit trail, watch, private chat and appeals.
+CREATE TABLE IF NOT EXISTS staff_positions (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  branch TEXT NOT NULL,
+  assigned_by TEXT NOT NULL,
+  assigned_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS staff_access_attempts (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  window_started INTEGER NOT NULL,
+  locked_until INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS staff_audit_logs (
+  id TEXT PRIMARY KEY,
+  actor_id TEXT NOT NULL,
+  target_id TEXT,
+  action TEXT NOT NULL,
+  branch TEXT,
+  reason TEXT NOT NULL,
+  evidence TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS staff_audit_logs_created_idx ON staff_audit_logs(created_at DESC);
+CREATE TABLE IF NOT EXISTS staff_watch (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  imposed_by TEXT NOT NULL,
+  duration_ms INTEGER NOT NULL,
+  remaining_ms INTEGER NOT NULL,
+  started_at INTEGER NOT NULL,
+  paused INTEGER NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS staff_chat (
+  id TEXT PRIMARY KEY,
+  channel TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  message TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS staff_chat_channel_idx ON staff_chat(channel,created_at DESC);
+CREATE TABLE IF NOT EXISTS staff_appeals (
+  id TEXT PRIMARY KEY,
+  log_id TEXT NOT NULL REFERENCES staff_audit_logs(id),
+  appellant_id TEXT NOT NULL REFERENCES users(id),
+  statement TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  decided_by TEXT,
+  decision TEXT,
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS staff_appeals_status_idx ON staff_appeals(status,created_at DESC);
