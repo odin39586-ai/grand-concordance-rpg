@@ -922,7 +922,7 @@
     persist();return {ok:true,localOnly:true};
   };
   window.gcV2StartAuthoredMission=async function(missionId){return await v2Request('/api/v2/world/mission/start',{missionId:String(missionId||'')})};
-  window.gcV2AdvanceAuthoredMission=async function(attemptId,event){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||'')})};
+  window.gcV2AdvanceAuthoredMission=async function(attemptId,event,details={}){return await v2Request('/api/v2/world/mission/objective',{attemptId:String(attemptId||''),event:String(event||''),...(event==='trial'?{proof:Array.isArray(details.proof)?details.proof:[]}:{})})};
   window.gcV2CompleteAuthoredMission=async function(missionId,attemptId,roomId){return await v2Request('/api/v2/world/mission/complete',{missionId:String(missionId||''),attemptId:String(attemptId||''),roomId:String(roomId||'')})};
   window.gcV2RecoverPendingMissionReward=async function(){
     const pending=await v2Request('/api/v2/world/mission/recover');
