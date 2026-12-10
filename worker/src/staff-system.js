@@ -109,6 +109,26 @@ async function routeStaff(request,env,url){
   }
   await env.DB.prepare("DELETE FROM staff_access_attempts WHERE user_id=?").bind(user.id).run();
   const method=request.method,body=method==="POST"?await request.json().catch(()=>({})): {};
+  const canViewReports=branchOf(role)==="moderation"||isExecutive(role);
+  if(url.pathname==="/api/staff/reports"&&method==="GET"){
+    if(!canViewReports)return json({error:"The player report queue is available to Moderation staff and executives."},403);
+    const rows=await env.DB.prepare("SELECT r.id,r.category,r.details,r.evidence_ref,r.status,r.resolution,r.created_at,r.updated_at,reporter.username AS reporter,reported.username AS reported,assigned.username AS assigned_to FROM staff_player_reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users reported ON reported.id=r.reported_user_id LEFT JOIN users assigned ON assigned.id=r.assigned_to ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 100").all();
+    return json({reports:rows.results||[]});
+  }
+  if(url.pathname==="/api/staff/report/update"&&method==="POST"){
+    if(!canViewReports||role==="trainee_moderator")return json({error:"Your staff rank cannot update player reports."},403);
+    const reportId=String(body.reportId||""),status=String(body.status||""),resolution=String(body.resolution||"").trim().slice(0,1000);
+    if(!["in_review","resolved","dismissed"].includes(status))return json({error:"Choose a valid report status."},400);
+    if(status!=="in_review"&&!isSupervisorPlus(role))return json({error:"Supervisor rank or higher is required to resolve or dismiss a report."},403);
+    if(status!=="in_review"&&!resolution)return json({error:"Add a resolution note before closing a report."},400);
+    const report=await env.DB.prepare("SELECT id,status FROM staff_player_reports WHERE id=?").bind(reportId).first();
+    if(!report)return json({error:"Player report not found."},404);
+    const now=Date.now();
+    await env.DB.prepare("UPDATE staff_player_reports SET status=?,assigned_to=?,resolution=?,resolved_by=?,updated_at=? WHERE id=?").bind(status,status==="in_review"?user.id:null,status==="in_review"?null:resolution,status==="in_review"?null:user.id,now,reportId).run();
+    await audit(env.DB,user,null,"player_report_"+status,"moderation","Report "+reportId+" moved to "+status+(resolution?": "+resolution:""));
+    return json({ok:true,reportId,status});
+  }
+
   if(url.pathname==="/api/staff/me"&&method==="GET"){
     const watch=await env.DB.prepare("SELECT duration_ms,remaining_ms,started_at,paused,reason FROM staff_watch WHERE user_id=?").bind(user.id).first();
     return json({ok:true,user:{username:user.username,role,roleLabel:ROLE_LABELS[role],branch:branchOf(role)},watch:watch?{...watch,remainingMs:watchRemainingMs(watch)}:null,channels:["world","moderation","administration",...(isExecutive(role)?["executive"]:[])]});
