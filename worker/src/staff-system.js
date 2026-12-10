@@ -1,0 +1,293 @@
+const ROLE_GROUPS = {
+  moderation: ["trainee_moderator","moderator","senior_moderator","moderation_supervisor","moderation_hr","moderation_asst_head","moderation_head"],
+  administration: ["trainee_administrator","administrator","senior_administrator","administration_supervisor","administration_hr","administration_asst_head","administration_head"],
+  executive: ["chief_executive_moderator","chief_executive_administrator","chief_executive_of_staff","head_of_game_direction","founder"]
+};
+const ROLE_LABELS = Object.fromEntries(Object.entries(ROLE_GROUPS).flatMap(([branch, roles])=>roles.map((role,i)=>[role,({trainee_moderator:"Trainee Moderator",moderator:"Moderator",senior_moderator:"Senior Moderator",moderation_supervisor:"Moderation Supervisor",moderation_hr:"Moderation HR",moderation_asst_head:"Moderation Assistant Head",moderation_head:"Moderation Head",trainee_administrator:"Trainee Administrator",administrator:"Administrator",senior_administrator:"Senior Administrator",administration_supervisor:"Administration Supervisor",administration_hr:"Administration HR",administration_asst_head:"Administration Assistant Head",administration_head:"Administration Head",chief_executive_moderator:"Chief Executive Moderator",chief_executive_administrator:"Chief Executive Administrator",chief_executive_of_staff:"Chief Executive of Staff",head_of_game_direction:"Head of Game Direction",founder:"Founder"})[role]])));
+const ALL_ROLES = Object.values(ROLE_GROUPS).flat();
+const EXEC_ROLES = ROLE_GROUPS.executive;
+const BRANCH_ROLES = {moderation:ROLE_GROUPS.moderation, administration:ROLE_GROUPS.administration};
+const rank = role => ALL_ROLES.indexOf(role);
+const branchOf = role => ROLE_GROUPS.moderation.includes(role)?"moderation":ROLE_GROUPS.administration.includes(role)?"administration":ROLE_GROUPS.executive.includes(role)?"executive":null;
+const isExecutive = role => EXEC_ROLES.includes(role);
+const isSupervisorPlus = role => ["moderation_supervisor","moderation_hr","moderation_asst_head","moderation_head","administration_supervisor","administration_hr","administration_asst_head","administration_head",...EXEC_ROLES].includes(role);
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8"}});
+async function ensureStaffTables(DB){
+  const sql=[
+    "CREATE TABLE IF NOT EXISTS staff_positions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL, branch TEXT NOT NULL, assigned_by TEXT NOT NULL, assigned_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS staff_access_attempts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, attempts INTEGER NOT NULL DEFAULT 0, window_started INTEGER NOT NULL, locked_until INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS staff_audit_logs (id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, target_id TEXT, action TEXT NOT NULL, branch TEXT, reason TEXT NOT NULL, evidence TEXT, review_status TEXT NOT NULL DEFAULT 'pending', reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS staff_audit_logs_created_idx ON staff_audit_logs(created_at DESC)",
+    "CREATE TABLE IF NOT EXISTS staff_watch (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, imposed_by TEXT NOT NULL, duration_ms INTEGER NOT NULL, remaining_ms INTEGER NOT NULL, started_at INTEGER NOT NULL, paused INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS staff_suspensions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, suspended_by TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS staff_chat (id TEXT PRIMARY KEY, channel TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, message TEXT NOT NULL, created_at INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS staff_chat_channel_idx ON staff_chat(channel,created_at DESC)",
+    "CREATE TABLE IF NOT EXISTS staff_appeals (id TEXT PRIMARY KEY, log_id TEXT NOT NULL REFERENCES staff_audit_logs(id), appellant_id TEXT NOT NULL REFERENCES users(id), statement TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', decided_by TEXT, decision TEXT, created_at INTEGER NOT NULL, decided_at INTEGER)",
+    "CREATE INDEX IF NOT EXISTS staff_appeals_status_idx ON staff_appeals(status,created_at DESC)",
+    "CREATE TABLE IF NOT EXISTS staff_player_reports (id TEXT PRIMARY KEY, reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, reported_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, category TEXT NOT NULL, details TEXT NOT NULL, evidence_ref TEXT, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_review','resolved','dismissed')), assigned_to TEXT REFERENCES users(id), resolution TEXT, resolved_by TEXT REFERENCES users(id), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS staff_player_reports_status_idx ON staff_player_reports(status,created_at DESC)",
+    "CREATE INDEX IF NOT EXISTS staff_player_reports_target_idx ON staff_player_reports(reported_user_id,created_at DESC)"
+  ];
+  for(const statement of sql) await DB.prepare(statement).run();
+}
+function readBearerToken(request){
+  const match=(request.headers.get("Authorization")||"").trim().match(/^Bearer\s+([A-Za-z0-9._~-]+)$/i);
+  return match?match[1]:"";
+}
+function watchRemainingMs(watch,now=Date.now()){
+  if(!watch)return 0;
+  const remaining=Math.max(0,Number(watch.remaining_ms)||0);
+  return watch.paused?remaining:Math.max(0,remaining-(now-Number(watch.started_at||now)));
+}
+async function currentUser(request,env){
+  const token=readBearerToken(request);
+  if(!token)return null;
+  const bytes=new TextEncoder().encode(token),digest=await crypto.subtle.digest("SHA-256",bytes);
+  const hash=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return await env.DB.prepare("SELECT users.id,users.username,users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_bans b WHERE b.user_id=users.id)").bind(hash,Date.now()).first();
+}
+async function roleFor(user,env){
+  if(env.ADMIN_EMAIL && String(user.email||"").toLowerCase()===String(env.ADMIN_EMAIL).toLowerCase()) return "founder";
+  const row=await env.DB.prepare("SELECT role FROM staff_positions WHERE user_id=?").bind(user.id).first();
+  if(row?.role && ALL_ROLES.includes(row.role))return row.role;
+  const old=await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(user.id).first();
+  return old?.role==="moderator"?"trainee_moderator":null;
+}
+const safeEqual=(a,b)=>{if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0};
+function evidenceReviewStatus(action,evidence){
+  const required=["warn","kick","timeout","timeban","ban","staff_suspension","staff_termination","staff_termination_request"];
+  return required.includes(action)&&!String(evidence||"").trim()?"missing_evidence":"pending";
+}
+async function audit(DB,actor,target,action,branch,reason,evidence=""){
+  const evidenceText=String(evidence||"").slice(0,2000);
+  const reviewStatus=evidenceReviewStatus(action,evidenceText);
+  await DB.prepare("INSERT INTO staff_audit_logs(id,actor_id,target_id,action,branch,reason,evidence,review_status,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),actor.id,target?.id||null,action,branch||null,String(reason||"").slice(0,500),evidenceText,reviewStatus,Date.now()).run();
+}
+function canManageRole(actor,targetRole){
+  if(actor==="founder")return true;
+  if(actor==="head_of_game_direction")return targetRole!=="founder"&&targetRole!=="head_of_game_direction";
+  if(actor==="chief_executive_of_staff")return ["chief_executive_moderator","chief_executive_administrator"].includes(targetRole);
+  if(actor==="moderation_head")return ROLE_GROUPS.moderation.includes(targetRole);
+  if(actor==="administration_head")return ROLE_GROUPS.administration.includes(targetRole);
+  return false;
+}
+function canAssignRole(actor,targetRole){
+  return targetRole!=="founder"&&canManageRole(actor,targetRole);
+}
+function canSeeLogs(role){return isSupervisorPlus(role);}
+function canViewPlayerReports(role){return branchOf(role)==="moderation"||isExecutive(role);}
+function canUpdatePlayerReport(role,status){
+  if(!canViewPlayerReports(role)||role==="trainee_moderator")return false;
+  return status==="in_review"||isSupervisorPlus(role);
+}
+async function routeStaff(request,env,url){
+  if(!url.pathname.startsWith("/api/staff/"))return null;
+  await ensureStaffTables(env.DB);
+  const user=await currentUser(request,env);
+  if(!user)return json({error:"Sign in is required."},401);
+  if(url.pathname==="/api/staff/my-punishments"&&request.method==="GET"){
+    const rows=await env.DB.prepare("SELECT id,action,reason,created_at,branch FROM staff_audit_logs WHERE target_id=? AND action IN ('warn','kick','timeout','timeban','ban','staff_suspension') ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+    return json({punishments:rows.results||[]});
+  }
+  if(url.pathname==="/api/staff/appeal"&&request.method==="POST"){
+    const body=await request.json().catch(()=>({})),logId=String(body.logId||""),statement=String(body.statement||"").trim();
+    const log=await env.DB.prepare("SELECT id,target_id FROM staff_audit_logs WHERE id=?").bind(logId).first();
+    if(!log||log.target_id!==user.id||!statement||statement.length>2000)return json({error:"Only the player or staff member directly affected by this action may appeal it."},403);
+    const existing=await env.DB.prepare("SELECT id FROM staff_appeals WHERE log_id=? AND appellant_id=?").bind(logId,user.id).first();
+    if(existing)return json({error:"An appeal for this action has already been submitted."},409);
+    await env.DB.prepare("INSERT INTO staff_appeals(id,log_id,appellant_id,statement,created_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),logId,user.id,statement,Date.now()).run();
+    return json({ok:true});
+  }
+  const role=await roleFor(user,env);
+  if(!role)return json({error:"Staff credentials are not assigned to this account."},403);
+  const suspension=await env.DB.prepare("SELECT expires_at FROM staff_suspensions WHERE user_id=? AND expires_at>?").bind(user.id,Date.now()).first();
+  if(suspension&&url.pathname!=="/api/staff/appeal")return json({error:"Your staff privileges are suspended. You may still submit an appeal against the suspension."},403);
+  const code=request.headers.get("X-Staff-Access-Code")||"";
+  if(!env.STAFF_ROOM_ACCESS_CODE || !safeEqual(code,env.STAFF_ROOM_ACCESS_CODE)){
+    const now=Date.now(),row=await env.DB.prepare("SELECT attempts,window_started,locked_until FROM staff_access_attempts WHERE user_id=?").bind(user.id).first();
+    if(row?.locked_until>now)return json({error:"Staff-room access is temporarily locked. Try again later."},429);
+    const attempts=row&&now-row.window_started<15*60*1000?Number(row.attempts)+1:1;
+    const lock=attempts>=5?now+15*60*1000:0;
+    await env.DB.prepare("INSERT INTO staff_access_attempts(user_id,attempts,window_started,locked_until) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET attempts=excluded.attempts,window_started=excluded.window_started,locked_until=excluded.locked_until").bind(user.id,attempts,attempts===1?now:row.window_started,lock).run();
+    await audit(env.DB,user,null,"staff_access_denied",branchOf(role),"Invalid or missing room access code.");
+    return json({error:"The room access code is incorrect."},401);
+  }
+  await env.DB.prepare("DELETE FROM staff_access_attempts WHERE user_id=?").bind(user.id).run();
+  const method=request.method,body=method==="POST"?await request.json().catch(()=>({})): {};
+  const canViewReports=canViewPlayerReports(role);
+  if(url.pathname==="/api/staff/reports"&&method==="GET"){
+    if(!canViewReports)return json({error:"The player report queue is available to Moderation staff and executives."},403);
+    const rows=await env.DB.prepare("SELECT r.id,r.category,r.details,r.evidence_ref,r.status,r.resolution,r.created_at,r.updated_at,reporter.username AS reporter,reported.username AS reported,assigned.username AS assigned_to FROM staff_player_reports r JOIN users reporter ON reporter.id=r.reporter_id JOIN users reported ON reported.id=r.reported_user_id LEFT JOIN users assigned ON assigned.id=r.assigned_to ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 100").all();
+    return json({reports:rows.results||[]});
+  }
+  if(url.pathname==="/api/staff/report/update"&&method==="POST"){
+    const reportId=String(body.reportId||""),status=String(body.status||""),resolution=String(body.resolution||"").trim().slice(0,1000);
+    if(!["in_review","resolved","dismissed"].includes(status))return json({error:"Choose a valid report status."},400);
+    if(!canUpdatePlayerReport(role,status))return json({error:"Your staff rank cannot update player reports to that status."},403);
+    const reportWatch=await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first();
+    if(watchRemainingMs(reportWatch)>0)return json({error:"Surveillance Watch prevents you from handling player reports until the watch ends."},403);
+    if(status!=="in_review"&&!resolution)return json({error:"Add a resolution note before closing a report."},400);
+    const report=await env.DB.prepare("SELECT id,status FROM staff_player_reports WHERE id=?").bind(reportId).first();
+    if(!report)return json({error:"Player report not found."},404);
+    const now=Date.now();
+    await env.DB.prepare("UPDATE staff_player_reports SET status=?,assigned_to=?,resolution=?,resolved_by=?,updated_at=? WHERE id=?").bind(status,status==="in_review"?user.id:null,status==="in_review"?null:resolution,status==="in_review"?null:user.id,now,reportId).run();
+    await audit(env.DB,user,null,"player_report_"+status,"moderation","Report "+reportId+" moved to "+status+(resolution?": "+resolution:""));
+    return json({ok:true,reportId,status});
+  }
+
+  if(url.pathname==="/api/staff/me"&&method==="GET"){
+    const watch=await env.DB.prepare("SELECT duration_ms,remaining_ms,started_at,paused,reason FROM staff_watch WHERE user_id=?").bind(user.id).first();
+    return json({ok:true,user:{username:user.username,role,roleLabel:ROLE_LABELS[role],branch:branchOf(role)},watch:watch?{...watch,remainingMs:watchRemainingMs(watch)}:null,channels:["world","moderation","administration",...(isExecutive(role)?["executive"]:[])]});
+  }
+  if(url.pathname==="/api/staff/assign"&&method==="POST"){
+    const targetName=String(body.username||"").trim(),newRole=String(body.role||"");
+    if(!ALL_ROLES.includes(newRole))return json({error:"Choose a valid staff rank."},400);
+    if(!canAssignRole(role,newRole))return json({error:"Your rank cannot appoint or remove this position. Founder is reserved for the ADMIN_EMAIL account."},403);
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(targetName).first();
+    if(!target)return json({error:"Account not found."},404);
+    const existing=await roleFor(target,env);
+    if(existing==="founder"||existing==="head_of_game_direction"&&role!=="founder")return json({error:"This protected executive position cannot be changed by your rank."},403);
+    await env.DB.prepare("INSERT INTO staff_positions(user_id,role,branch,assigned_by,assigned_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET role=excluded.role,branch=excluded.branch,assigned_by=excluded.assigned_by,assigned_at=excluded.assigned_at").bind(target.id,newRole,branchOf(newRole),user.id,Date.now()).run();
+    await audit(env.DB,user,target,"staff_role_assigned",branchOf(newRole),"Assigned "+ROLE_LABELS[newRole]);
+    return json({ok:true,username:target.username,role:newRole,roleLabel:ROLE_LABELS[newRole]});
+  }
+  if(url.pathname==="/api/staff/remove"&&method==="POST"){
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
+    if(!target)return json({error:"Account not found."},404);
+    const targetRole=await roleFor(target,env);
+    if(!targetRole||!canManageRole(role,targetRole)||targetRole==="founder"||targetRole==="head_of_game_direction"&&role!=="founder")return json({error:"Your rank cannot remove this staff position."},403);
+    await env.DB.prepare("DELETE FROM staff_positions WHERE user_id=?").bind(target.id).run();
+    await audit(env.DB,user,target,"staff_role_removed",branchOf(targetRole),"Removed "+ROLE_LABELS[targetRole]);
+    return json({ok:true,username:target.username});
+  }
+  if(url.pathname==="/api/staff/personnel-request"&&method==="POST"){
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
+    const targetRole=target?await roleFor(target,env):null,ownBranch=branchOf(role),targetBranch=branchOf(targetRole),kind=String(body.kind||"");
+    if(!target||!targetRole)return json({error:"Staff account not found."},404);
+    if(!isSupervisorPlus(role)||ownBranch!==targetBranch||rank(targetRole)>=rank(role)||!["demotion","suspension","termination"].includes(kind))return json({error:"Only supervisors may request action against lower-ranked staff in their own branch."},403);
+    const reason=String(body.reason||"").trim();
+    if(!reason)return json({error:"Provide a reason for the personnel action."},400);
+    const isHR=["moderation_hr","moderation_asst_head","moderation_head","administration_hr","administration_asst_head","administration_head"].includes(role);
+    if(kind==="suspension"&&isHR){
+      const hours=Number(body.hours||24);
+      if(!Number.isInteger(hours)||hours<1||hours>168)return json({error:"Staff suspension must be between 1 and 168 hours."},400);
+      const expires=Date.now()+hours*3600000;
+      await env.DB.prepare("INSERT INTO staff_suspensions(user_id,reason,suspended_by,expires_at,created_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET reason=excluded.reason,suspended_by=excluded.suspended_by,expires_at=excluded.expires_at,created_at=excluded.created_at").bind(target.id,reason,user.id,expires,Date.now()).run();
+      await audit(env.DB,user,target,"staff_suspension",ownBranch,reason);
+      return json({ok:true,action:"suspended",username:target.username,expiresAt:expires});
+    }
+    await audit(env.DB,user,target,"staff_"+kind+"_request",ownBranch,reason);
+    return json({ok:true,action:"request_recorded",username:target.username,request:kind});
+  }
+  if(url.pathname==="/api/staff/watch"&&method==="POST"){
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
+    const targetRole=target?await roleFor(target,env):null,ownBranch=branchOf(role),targetBranch=branchOf(targetRole),duration=Number(body.minutes);
+    if(!target||!targetRole)return json({error:"Staff account not found."},404);
+    const globalAuthority=role==="founder"||role==="head_of_game_direction";
+    if(!["moderation_supervisor","moderation_hr","moderation_asst_head","moderation_head","administration_supervisor","administration_hr","administration_asst_head","administration_head",...EXEC_ROLES].includes(role)||(!globalAuthority&&ownBranch!==targetBranch)||rank(targetRole)>=rank(role)||![5,10,30,40].includes(duration))return json({error:"Watch requires a supervisor and a lower-ranked colleague in the same branch; choose 5, 10, 30 or 40 minutes."},403);
+    const ms=duration*60000;
+    await env.DB.prepare("INSERT INTO staff_watch(user_id,imposed_by,duration_ms,remaining_ms,started_at,paused,reason) VALUES(?,?,?,?,?,0,?) ON CONFLICT(user_id) DO UPDATE SET imposed_by=excluded.imposed_by,duration_ms=excluded.duration_ms,remaining_ms=excluded.remaining_ms,started_at=excluded.started_at,paused=0,reason=excluded.reason").bind(target.id,user.id,ms,ms,Date.now(),String(body.reason||"Supervisory observation").slice(0,500)).run();
+    await audit(env.DB,user,target,"surveillance_watch",ownBranch,"Placed on watch for "+duration+" minutes.");
+    return json({ok:true,username:target.username,durationMinutes:duration});
+  }
+  if(url.pathname==="/api/staff/duty"&&method==="POST"){
+    const row=await env.DB.prepare("SELECT * FROM staff_watch WHERE user_id=?").bind(user.id).first();
+    if(!row)return json({ok:true,watch:null});
+    const off=Boolean(body.offDuty),now=Date.now();
+    if(off&&!row.paused){const remaining=Math.max(0,row.remaining_ms-(now-row.started_at));await env.DB.prepare("UPDATE staff_watch SET remaining_ms=?,paused=1 WHERE user_id=?").bind(remaining,user.id).run();return json({ok:true,paused:true,remainingMs:remaining});}
+    if(!off&&row.paused){await env.DB.prepare("UPDATE staff_watch SET started_at=?,paused=0 WHERE user_id=?").bind(now,user.id).run();return json({ok:true,paused:false,remainingMs:row.remaining_ms});}
+    return json({ok:true,paused:Boolean(row.paused),remainingMs:row.remaining_ms});
+  }
+  if(url.pathname==="/api/staff/chat"&&method==="GET"){
+    const channel=String(url.searchParams.get("channel")||"world");
+    if(!["world","moderation","administration","executive"].includes(channel)||channel==="executive"&&!isExecutive(role))return json({error:"This staff channel is not available to your rank."},403);
+    const rows=await env.DB.prepare("SELECT staff_chat.id,users.username,staff_chat.message,staff_chat.created_at FROM staff_chat JOIN users ON users.id=staff_chat.user_id WHERE channel=? ORDER BY created_at DESC LIMIT 100").bind(channel).all();
+    return json({messages:(rows.results||[]).reverse()});
+  }
+  if(url.pathname==="/api/staff/chat"&&method==="POST"){
+    const channel=String(body.channel||"world"),message=String(body.message||"").trim();
+    if(!["world","moderation","administration","executive"].includes(channel)||channel==="executive"&&!isExecutive(role))return json({error:"This staff channel is not available to your rank."},403);
+    if(!message||message.length>1000)return json({error:"Messages must be 1–1000 characters."},400);
+    await env.DB.prepare("INSERT INTO staff_chat(id,channel,user_id,message,created_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),channel,user.id,message,Date.now()).run();
+    return json({ok:true});
+  }
+  if(url.pathname==="/api/staff/punish"&&method==="POST"){
+    const ownBranch=branchOf(role),watch=await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first();
+    if(ownBranch!=="moderation"&&!["founder","head_of_game_direction"].includes(role)||["trainee_moderator"].includes(role)||watchRemainingMs(watch)>0)return json({error:"Your rank or current Surveillance Watch status does not permit player moderation actions."},403);
+    const target=await env.DB.prepare("SELECT id,username,email FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
+    if(!target)return json({error:"Player account not found."},404);
+    if(target.id===user.id||await roleFor(target,env))return json({error:"Staff accounts cannot be moderated through player punishment tools."},403);
+    const action=String(body.action||""),reason=String(body.reason||"").trim().slice(0,500),now=Date.now();
+    if(!["warn","kick","timeout","timeban","ban"].includes(action)||!reason)return json({error:"Choose a valid action and provide a reason."},400);
+    if(action==="timeout"||action==="timeban"){
+      const duration=Number(action==="timeout"?body.minutes:body.days),max=action==="timeout"?1440:365;
+      if(!Number.isInteger(duration)||duration<1||duration>max)return json({error:"Invalid punishment duration."},400);
+      const expires=now+duration*(action==="timeout"?60000:86400000);
+      await env.DB.prepare("INSERT INTO account_restrictions(user_id,restriction_type,reason,expires_at,created_by,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET restriction_type=excluded.restriction_type,reason=excluded.reason,expires_at=excluded.expires_at,created_by=excluded.created_by,created_at=excluded.created_at").bind(target.id,action,reason,expires,user.id,now).run();
+      await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+    }else if(action==="ban"){
+      await env.DB.prepare("INSERT INTO account_bans(user_id,reason,banned_by,created_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET reason=excluded.reason,banned_by=excluded.banned_by,created_at=excluded.created_at").bind(target.id,reason,user.id,now).run();
+      await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+    }else if(action==="kick"){
+      await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+      await env.DB.prepare("DELETE FROM player_presence WHERE user_id=?").bind(target.id).run();
+    }
+    await audit(env.DB,user,target,action,ownBranch,reason,body.evidence||"");
+    return json({ok:true,action,username:target.username,evidenceMissing:!String(body.evidence||"").trim()});
+  }
+  if(url.pathname==="/api/staff/logs"&&method==="GET"){
+    if(!canSeeLogs(role))return json({error:"Supervisor rank or higher is required to view punishment logs."},403);
+    const branch=String(url.searchParams.get("branch")||"");
+    if(branch&&!["moderation","administration","executive"].includes(branch))return json({error:"Invalid log section."},400);
+    const rows=await env.DB.prepare("SELECT l.id,l.action,l.branch,l.reason,l.evidence,l.review_status,l.reviewed_at,l.created_at,a.username AS actor,t.username AS target FROM staff_audit_logs l JOIN users a ON a.id=l.actor_id LEFT JOIN users t ON t.id=l.target_id WHERE l.action NOT LIKE 'staff_access_%' AND (?='' OR l.branch=?) ORDER BY l.created_at DESC LIMIT 200").bind(branch,branch).all();
+    return json({logs:rows.results||[]});
+  }
+  if(url.pathname==="/api/staff/log"&&method==="POST"){
+    if(!isSupervisorPlus(role))return json({error:"Supervisor rank or higher is required to record a formal punishment log."},403);
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(String(body.username||"").trim()).first();
+    if(!target)return json({error:"Target account not found."},404);
+    const action=String(body.action||"").slice(0,40),reason=String(body.reason||"").trim(),evidence=String(body.evidence||"").trim();
+    if(!["warn","kick","timeout","timeban","ban","staff_suspension","staff_termination"].includes(action)||!reason)return json({error:"Choose an action and provide a reason."},400);
+    const id=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO staff_audit_logs(id,actor_id,target_id,action,branch,reason,evidence,review_status,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,user.id,target.id,action,branchOf(role),reason.slice(0,500),evidence.slice(0,2000),evidenceReviewStatus(action,evidence),Date.now()).run();
+    return json({ok:true,logId:id,evidenceMissing:!evidence});
+  }
+  if(url.pathname==="/api/staff/log/approve"&&method==="POST"){
+    if(!isExecutive(role))return json({error:"Only executives may approve punishment logs."},403);
+    const log=await env.DB.prepare("SELECT id,branch,review_status FROM staff_audit_logs WHERE id=?").bind(String(body.logId||"")).first();
+    if(!log)return json({error:"Log not found."},404);
+    if(role==="chief_executive_moderator"&&log.branch==="administration"||role==="chief_executive_administrator"&&log.branch==="moderation")return json({error:"You cannot approve a log belonging to the other staff branch."},403);
+    if(log.review_status==="approved")return json({error:"This log has already been approved."},409);
+    await env.DB.prepare("UPDATE staff_audit_logs SET review_status='approved',reviewed_by=?,reviewed_at=? WHERE id=?").bind(user.id,Date.now(),log.id).run();
+    await audit(env.DB,user,null,"punishment_log_approved",branchOf(role),"Approved "+log.id);
+    return json({ok:true});
+  }
+  if(url.pathname==="/api/staff/appeals"&&method==="GET"){
+    if(!isExecutive(role))return json({error:"Only executives may view appeals."},403);
+    const rows=await env.DB.prepare("SELECT p.id,p.statement,p.status,p.decision,p.created_at,l.branch,l.action,l.reason,u.username AS appellant FROM staff_appeals p JOIN staff_audit_logs l ON l.id=p.log_id JOIN users u ON u.id=p.appellant_id WHERE p.status='pending' ORDER BY p.created_at ASC LIMIT 100").all();
+    return json({appeals:rows.results||[]});
+  }
+  if(url.pathname==="/api/staff/appeal"&&method==="POST"){
+    const logId=String(body.logId||""),statement=String(body.statement||"").trim();
+    const log=await env.DB.prepare("SELECT id FROM staff_audit_logs WHERE id=?").bind(logId).first();
+    if(!log||!statement||statement.length>2000)return json({error:"Provide a valid punishment log and appeal statement."},400);
+    const existing=await env.DB.prepare("SELECT id FROM staff_appeals WHERE log_id=? AND appellant_id=?").bind(logId,user.id).first();
+    if(existing)return json({error:"An appeal for this action has already been submitted."},409);
+    await env.DB.prepare("INSERT INTO staff_appeals(id,log_id,appellant_id,statement,created_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),logId,user.id,statement,Date.now()).run();
+    return json({ok:true});
+  }
+  if(url.pathname==="/api/staff/appeal/decision"&&method==="POST"){
+    if(!isExecutive(role))return json({error:"Only executives may decide appeals."},403);
+    const appeal=await env.DB.prepare("SELECT p.id,p.status,l.branch FROM staff_appeals p JOIN staff_audit_logs l ON l.id=p.log_id WHERE p.id=?").bind(String(body.appealId||"")).first();
+    if(!appeal||appeal.status!=="pending")return json({error:"Pending appeal not found."},404);
+    const own=branchOf(role),appealBranch=appeal.branch;
+    if(role==="chief_executive_moderator"&&appealBranch==="administration"||role==="chief_executive_administrator"&&appealBranch==="moderation")return json({error:"You cannot decide an appeal concerning the other staff branch."},403);
+    const decision=String(body.decision||"");
+    if(!["upheld","overturned"].includes(decision))return json({error:"Choose upheld or overturned."},400);
+    await env.DB.prepare("UPDATE staff_appeals SET status='decided',decision=?,decided_by=?,decided_at=? WHERE id=?").bind(decision,user.id,Date.now(),appeal.id).run();
+    await audit(env.DB,user,null,"appeal_decided",own,"Appeal "+decision);
+    return json({ok:true});
+  }
+  return json({error:"Unknown staff endpoint."},404);
+}
+export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport };
