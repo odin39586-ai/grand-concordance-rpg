@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from '../worker/src/v2-exams.js';
+import { V2_SEASON_SHOP } from '../worker/src/v2-world.js';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync('index.html', 'utf8');
@@ -85,6 +86,14 @@ assert.ok(worker.includes('tierRanks') && worker.includes('realmRanks') && worke
 assert.ok(schema.includes('level BETWEEN 1 AND 8'), 'Outpost schema must support all eight facility levels');
 const baseMigration=readFileSync('worker/migrations/0002_expand_base_levels.sql','utf8');
 assert.ok(baseMigration.includes('CHECK(level BETWEEN 1 AND 8)') && baseMigration.includes('INSERT INTO v2_base_outposts_new'), 'Existing base records must be preserved by the level-eight D1 migration');
+assert.deepEqual(Object.keys(V2_SEASON_SHOP).sort(), ['autumn','spring','summer','winter'], 'All four seasonal shop rotations must exist');
+for (const [season,items] of Object.entries(V2_SEASON_SHOP)) {
+  assert.equal(items.length,3,season+' shop must have three distinct rewards');
+  assert.equal(new Set(items.map(item=>item.id)).size,3,season+' shop item IDs must be unique');
+  for (const item of items) assert.ok(item.wood>=0&&item.stone>=0&&item.essence>=0&&item.name&&item.description,season+' shop item must have a valid cost and description');
+}
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_season_shop_purchases'), 'Server-owned seasonal shop purchase ledger is missing');
+assert.ok(worker.includes('/api/v2/world/season/shop') && worker.includes('v2_season_shop_purchases'), 'Seasonal shop purchases must be server-authoritative and one-time');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Base persistence schema is missing');
 assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Worker runtime must ensure the base persistence table exists');
 assert.ok(worker.includes('/api/v2/exam/start') && worker.includes('/api/v2/exam/submit') && worker.includes('/api/v2/exam/status'), 'Server-side examination routes are missing');
