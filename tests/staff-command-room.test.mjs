@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs } from "../worker/src/staff-system.js";
+import { ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus } from "../worker/src/staff-system.js";
 
 test("all requested staff ranks are present and uniquely labelled", () => {
   assert.equal(ROLE_GROUPS.moderation.length, 7);
@@ -74,4 +74,14 @@ test("Surveillance Watch remains restrictive while off duty and pauses only its 
   assert.equal(watchRemainingMs({ remaining_ms: 30000, started_at: 80000, paused: 0 }, now), 10000);
   assert.equal(watchRemainingMs({ remaining_ms: 30000, started_at: 80000, paused: 1 }, now), 30000);
   assert.equal(watchRemainingMs({ remaining_ms: 30000, started_at: 80000, paused: 0 }, 120000), 0);
+});
+
+
+test("punishment logs flag missing evidence for executive review", () => {
+  for (const action of ["warn","kick","timeout","timeban","ban","staff_suspension","staff_termination","staff_termination_request"]) {
+    assert.equal(evidenceReviewStatus(action,""),"missing_evidence");
+    assert.equal(evidenceReviewStatus(action,"case-file-123"),"pending");
+  }
+  assert.equal(evidenceReviewStatus("staff_role_assigned",""),"pending");
+  assert.equal(evidenceReviewStatus("surveillance_watch",""),"pending");
 });
