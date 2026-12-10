@@ -2,6 +2,7 @@ import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
+import { getV2BaseDecoration } from './v2-base-decorations.js';
 import { WorldRoom } from './world-room.js';
 import { routeStaff, isFounderIdentity } from './staff-system.js';
 export { WorldRoom };
@@ -477,15 +478,16 @@ export default {
       ]);
       if(result[0]?.meta?.changes){production.wood+=wood;production.stone+=stone;production.essence+=essence;}
     }
-    const [progress,resources,claims,equipment,refreshedBases,items] = await Promise.all([
+    const [progress,resources,claims,equipment,refreshedBases,items,decorations] = await Promise.all([
       env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
       env.DB.prepare("SELECT id,recipe_id,created_at FROM v2_owned_equipment WHERE user_id=? ORDER BY created_at").bind(user.id).all(),
       env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all(),
-      env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all()
+      env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all(),
+      env.DB.prepare("SELECT tier,decoration_id,placed_at FROM v2_base_decorations WHERE user_id=? ORDER BY tier,placed_at").bind(user.id).all()
     ]);
-    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],baseProduction:production,storageCapacity},200,headers);
+    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],baseProduction:production,storageCapacity},200,headers);
    }
    if (url.pathname === "/api/v2/world/room/ticket" && request.method === "POST") {
     const user=await sessionUser(request,env);
@@ -556,6 +558,27 @@ export default {
     if(!created?.meta?.changes)return json({error:"You already established an outpost in this tier."},409,headers);
     const base=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
     return json({ok:true,base},201,headers);
+   }
+   if (url.pathname === "/api/v2/world/base/decorate" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const tier=String(body?.tier||""),decorationId=String(body?.decorationId||"");
+    if(!["Easy","Medium","Hard"].includes(tier))return json({error:"Choose a valid outpost tier."},400,headers);
+    const decoration=getV2BaseDecoration(decorationId);
+    if(!decoration)return json({error:"That outpost decoration is not available."},400,headers);
+    const base=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
+    if(!base)return json({error:"Establish an outpost before placing decorations."},409,headers);
+    if(Number(base.level)<decoration.level)return json({error:"Upgrade this outpost to level "+decoration.level+" before placing that decoration."},403,headers);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+    const result=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND level>=?) AND NOT EXISTS (SELECT 1 FROM v2_base_decorations WHERE user_id=? AND tier=? AND decoration_id=?)").bind(decoration.wood,decoration.stone,decoration.essence,now,user.id,decoration.wood,decoration.stone,decoration.essence,user.id,tier,decoration.level,user.id,tier,decorationId),
+      env.DB.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,tier,decorationId,now)
+    ]);
+    if(!result[0]?.meta?.changes)return json({error:"You need more materials, a higher outpost level, or this decoration is already placed."},409,headers);
+    const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
+    return json({ok:true,decoration:{tier,decorationId,placedAt:now},resources:resources||{wood:0,stone:0,essence:0}},201,headers);
    }
    if (url.pathname === "/api/v2/world/base/upgrade" && request.method === "POST") {
     const user = await sessionUser(request,env);
