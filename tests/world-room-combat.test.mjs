@@ -172,3 +172,23 @@ test('co-op mission start stores and applies the active seasonal encounter profi
   assert.equal(world.boss.maxHp,Math.round(190*.72*season.guardianHealth));
   assert.equal(world.enemies[0].maxHp,Math.round(65*1.08*season.enemyHealth));
 });
+
+test('signature abilities apply server-owned damage and cooldowns',async()=>{
+  const {room,sockets,values}=fixture();
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'ability',targetId:'aether-01-guardian'}));
+  const boss=values.get('shared-world').boss;
+  assert.equal(boss.hp,133);
+  assert.ok(sockets[0].player.abilityCooldownUntil>Date.now());
+  assert.ok(sockets[0].messages.some(message=>message.type==='ability_used'&&message.abilityId==='concordant-focus'));
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'ability',targetId:'aether-01-guardian'}));
+  assert.equal(values.get('shared-world').boss.hp,133);
+  assert.ok(sockets[0].messages.some(message=>message.type==='ability_rejected'));
+});
+
+test('signature abilities reject targets outside server-measured reach',async()=>{
+  const {room,sockets,values}=fixture();
+  sockets[0].player.x=.95;sockets[0].player.y=.95;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'ability',targetId:'aether-01-guardian'}));
+  assert.equal(values.get('shared-world').boss.hp,190);
+  assert.equal(sockets[0].player.abilityCooldownUntil,undefined);
+});
