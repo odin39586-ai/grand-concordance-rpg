@@ -1022,6 +1022,7 @@
   $('gc2d-dialogue-close').addEventListener('click',()=>{$('gc2d-dialogue').hidden=true;state.dialogue=false;});
   $('gc2d-restart').addEventListener('click',reset);
   $('gc2d-touch-attack').addEventListener('click',attack);
+  $('gc2d-touch-ability')?.addEventListener('click',signatureAbility);
   $('gc2d-touch-tonic')?.addEventListener('click',consumeFieldTonic);
   $('gc2d-touch-ward')?.addEventListener('click',consumeWardDraught);
   $('gc2d-touch-focus')?.addEventListener('click',consumeArcaneSurge);
