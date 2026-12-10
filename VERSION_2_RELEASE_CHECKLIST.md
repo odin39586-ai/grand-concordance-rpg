@@ -54,6 +54,16 @@ This checklist separates implemented code from work that has been tested, merged
 - [ ] Review the Version 2 release PR and merge into main only after all real-account and deployment gates pass.
 - [ ] Deploy the production Worker, verify its live health endpoint and separately verify the GitHub Pages backup.
 
+## Isolated development Worker
+
+- [x] Separate Wrangler configuration added for Worker `gc-rpg-dev` and D1 database `gc-rpg-dev-db`.
+- [x] Manual-only development deployment workflow added; it accepts only the `version-2-2d-development` branch and does not run from `main`.
+- [x] Development setup guide documents the isolated database, GitHub Actions variable and server-side Supabase secrets.
+- [ ] Create Cloudflare D1 database `gc-rpg-dev-db` and set GitHub Actions variable `GC_RPG_DEV_D1_DATABASE_ID`.
+- [ ] Confirm GitHub Actions Cloudflare credentials permit deploying the development Worker and migrating its separate D1 database.
+- [ ] Run the development deployment workflow and verify `https://gc-rpg-dev.grandconcordance.workers.dev/api/health`.
+- [ ] Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` only to the `gc-rpg-dev` Worker, then run real evidence lifecycle tests.
+
 ## Production and deployment status
 
 - Production GitHub `main`: unchanged by this development work.
