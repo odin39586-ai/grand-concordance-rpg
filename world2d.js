@@ -670,6 +670,41 @@
     state.message=skill.label+' unleashed.';
     updateHud();
   }
+  function signatureAbility(){
+    if(state.dialogue||state.complete||state.downed||state.missionStep<2)return;
+    const active=window.gcV2GetActiveCharacter?.()||{};
+    const job=String(active.job||'Commander');
+    const definitions={
+      Commander:{name:'Concordant Focus',cooldown:9,scale:1.5,range:1.15},
+      Vanguard:{name:'Seismic Cleave',cooldown:10.5,scale:1.85,range:.9},
+      Pathfinder:{name:'Farshot Volley',cooldown:8.5,scale:1.55,range:1.65},
+      Spellkeeper:{name:'Sevenfold Nova',cooldown:12,scale:1.7,range:1.3}
+    };
+    const ability=definitions[job]||definitions.Commander;
+    const now=Date.now();
+    if(now<Number(state.signatureReadyAt||0)){state.message=ability.name+' is recharging.';updateHud();return;}
+    const p=state.player,roomSocket=window.gcV2GetWorldRoomSocket?.();
+    const targets=state.enemies.filter(enemy=>enemy.hp>0&&(roomSocket?.readyState!==1||Number(state.coopMission?.stage||0)>=2))
+      .map(enemy=>({enemy,distance:Math.hypot(enemy.x-p.x,enemy.y-p.y)}))
+      .filter(item=>roomSocket?.readyState===1?item.distance/Math.max(state.width,state.height)<.12*ability.range:item.distance<150*ability.range)
+      .sort((a,b)=>a.distance-b.distance);
+    const chosen=targets[0];
+    if(!chosen){state.message='No enemy is within reach of '+ability.name+'.';updateHud();return;}
+    state.signatureReadyAt=now+ability.cooldown*1000;
+    if(roomSocket?.readyState===1){
+      try{roomSocket.send(JSON.stringify({type:'ability',targetId:String(chosen.enemy.id)}));}
+      catch{state.signatureReadyAt=0;state.message='The party connection interrupted your ability.';updateHud();return;}
+    }else{
+      const jobScale=({Vanguard:1.16,Pathfinder:.96,Spellkeeper:1.08})[job]||1;
+      const damage=Math.max(1,Math.round((Number(chosen.enemy.maxHp)||100)*.22*ability.scale*jobScale));
+      chosen.enemy.hp=Math.max(0,chosen.enemy.hp-damage);chosen.enemy.flash=.25;
+      for(let i=0;i<18;i++)state.particles.push({x:chosen.enemy.x,y:chosen.enemy.y,life:.75,r:3+Math.random()*5,color:branchColors()[1]});
+      markEnemiesDefeated();
+    }
+    window.gcPlayFieldSfx?.('attack');
+    state.message=ability.name+' unleashed!';
+    updateHud();
+  }
   async function consumeFieldItem(itemId){
     if(state.dialogue||state.complete)return;
     if(!window.gcV2UseConsumable){state.message='Field supplies require an authenticated account inventory.';updateHud();return;}
@@ -970,6 +1005,7 @@
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
     state.keys.add(e.code);
     if(e.code==='Space'&&!e.repeat)attack();
+    if(e.code==='KeyV'&&!e.repeat)signatureAbility();
     if(e.code==='KeyE'&&!e.repeat)interact();
     if(e.code==='KeyH'&&!e.repeat)consumeFieldTonic();
     if(e.code==='KeyJ'&&!e.repeat)consumeWardDraught();
