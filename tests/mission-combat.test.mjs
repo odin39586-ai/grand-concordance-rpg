@@ -2,6 +2,7 @@ import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.j
 import { V2_CHARACTER_JOBS, V2_JOB_ABILITIES, normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
 import { getV2SeasonalModifier, applyV2SeasonalBonus } from '../worker/src/v2-seasonal.js';
+import { v2CompanionLevelForXp, normalizeV2CompanionProgress } from '../worker/src/v2-companions.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
@@ -87,4 +88,22 @@ test("each companion job has a distinct bounded signature ability",()=>{
     assert.ok(ability.damageScale>=1.4&&ability.damageScale<=1.9);
     assert.ok(ability.rangeScale>=.8&&ability.rangeScale<=1.7);
   }
+});
+
+test("companion XP levels are calculated server-side with bounded progression",()=>{
+  assert.equal(v2CompanionLevelForXp(0),1);
+  assert.equal(v2CompanionLevelForXp(99),1);
+  assert.equal(v2CompanionLevelForXp(100),2);
+  assert.equal(v2CompanionLevelForXp(450),5);
+  assert.equal(v2CompanionLevelForXp(999999),100);
+  assert.equal(v2CompanionLevelForXp(-50),1);
+});
+
+test("companion progression normalizes persisted XP, slot and equipment safely",()=>{
+  assert.deepEqual(normalizeV2CompanionProgress({slot:3,xp:450,gear_json:'{"weapon":"relic"}',updated_at:123}),{
+    slot:3,xp:450,level:5,gear:{weapon:"relic"},updatedAt:123
+  });
+  assert.deepEqual(normalizeV2CompanionProgress({slot:1,xp:-4,gear_json:'not-json'}),{
+    slot:2,xp:0,level:1,gear:{},updatedAt:0
+  });
 });
