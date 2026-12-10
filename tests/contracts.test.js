@@ -45,7 +45,7 @@ test('co-op room validates movement and shared guardian strike distance', async 
   const room = await read('worker/src/world-room.js');
   const field = await read('world2d.js');
   assert.match(room, /message\.dx/);
-  assert.match(room, /const speed = sprint \? 0\.127 : 0\.0876/);
+  assert.match(room, /const speed = \(sprint \? 0\.127 : 0\.0876\) \* v2JobProfile\(player\.job\)\.move/);
   assert.match(room, /movement_authority/);
   assert.match(room, /Math\.max\(0\.01, Math\.min\(0\.99/);
   assert.match(room, /X-Player-Branch/);
@@ -213,9 +213,9 @@ test('validated co-op combat and mission events bypass generic message throttlin
 test('co-op client hit selection respects the server normalized strike radius on every viewport', async () => {
   const field = await read('world2d.js');
   const room = await read('worker/src/world-room.js');
-  assert.match(field, /Math\.hypot\(dx\/state\.width,dy\/state\.height\)>\(e\.boss \? 0\.07 : 0\.075\)/);
-  assert.match(room, /Math\.hypot\(player\.x-enemy\.x,player\.y-enemy\.y\) > 0\.075/);
-  assert.match(room, /if \(distance > 0\.07\)/);
+  assert.match(field, /Math\.hypot\(dx\/state\.width,dy\/state\.height\)>\(e\.boss \? 0\.07 : 0\.075\)\*jobProfile\.range/);
+  assert.match(room, /Math\.hypot\(player\.x-enemy\.x,player\.y-enemy\.y\) > 0\.075 \* v2JobProfile\(player\.job\)\.range/);
+  assert.match(room, /if \(distance > 0\.07 \* v2JobProfile\(player\.job\)\.range\)/);
 });
 
 
@@ -427,7 +427,7 @@ test('solo and co-op guardian strikes use the same mission-specific damage balan
     checked++;
   }
   assert.equal(checked, 21);
-  assert.match(room, /Math\.round\(\(branchDamage\[player\.branch\] \|\| 20\) \* \(missionStrikeScale\[world\.mission\.id\] \|\| 1\)\)/);
+  assert.match(room, /Math\.round\(\(branchDamage\[player\.branch\] \|\| 20\) \* v2JobProfile\(player\.job\)\.damage \* \(missionStrikeScale\[world\.mission\.id\] \|\| 1\)\)/);
 });
 
 
