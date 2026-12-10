@@ -49,7 +49,7 @@
     const channels=current.channels;
     overlay.innerHTML=`<div class="gc-staff-shell"><header class="gc-staff-top"><div><div class="gc-staff-kicker">GRAND CONCORDANCE · SECURE PERSONNEL NETWORK</div><h2>Staff Command Room</h2><div class="gc-staff-role">${esc(current.user.roleLabel)} · ${esc(current.user.username)} · ${esc(current.user.branch)}</div></div><div class="gc-staff-actions"><button id="gc-staff-refresh">Refresh</button><button class="gc-staff-close" id="gc-staff-exit">Exit room</button></div></header>
     <p class="gc-staff-muted">All actions are checked by the game server and recorded in the staff audit trail. Staff access is separate from player badges.</p>
-    <div class="gc-staff-tabs" id="gc-staff-channels">${channels.map(c=>`<button data-channel="${c}" aria-pressed="${c===channel}">${c[0].toUpperCase()+c.slice(1)} channel</button>`).join("")}<button data-panel="logs">Punishment logs</button><button data-panel="appeals">Appeals</button><button data-panel="management">Personnel</button></div>
+    <div class="gc-staff-tabs" id="gc-staff-channels">${channels.map(c=>`<button data-channel="${c}" aria-pressed="${c===channel}">${c[0].toUpperCase()+c.slice(1)} channel</button>`).join("")}${current.user.branch==="moderation"||current.user.branch==="executive"?'<button data-panel="reports">Player reports</button>':""}<button data-panel="logs">Punishment logs</button><button data-panel="appeals">Appeals</button><button data-panel="management">Personnel</button></div>
     <div id="gc-staff-content"></div><p class="gc-staff-status" id="gc-staff-status" role="status" aria-live="polite"></p></div>`;
     overlay.querySelector("#gc-staff-exit").onclick=close;
     overlay.querySelector("#gc-staff-refresh").onclick=()=>renderChannel();
@@ -82,6 +82,17 @@
       const loadLogs=async(branch)=>{try{const d=await api("/api/staff/logs?branch="+branch);root.innerHTML=`<section class="gc-staff-panel"><h3>${branch[0].toUpperCase()+branch.slice(1)} punishment logs</h3><div class="gc-staff-tabs"><button data-log-branch="moderation">Moderation</button><button data-log-branch="administration">Administration</button><button data-log-branch="executive">Executive</button></div><div class="gc-staff-feed">${d.logs.map(l=>`<div class="gc-staff-log"><strong>${esc(l.action)}</strong> · ${new Date(l.created_at).toLocaleString()} · ${esc(l.review_status||"pending")}<br>Actor: ${esc(l.actor)} · Target: ${esc(l.target||"—")}<br>${esc(l.reason)}<br>${l.evidence?("Evidence: "+esc(l.evidence)):'<span class="gc-staff-lock">Evidence missing · Executive review required</span>'}${current.user.branch==="executive"||current.user.role==="founder"||current.user.role==="head_of_game_direction"?`<br><button data-approve-log="${l.id}">Approve log</button>`:""}</div>`).join("")||"No logs recorded."}</div></section>`;root.querySelectorAll("[data-log-branch]").forEach(b=>b.onclick=()=>loadLogs(b.dataset.logBranch));root.querySelectorAll("[data-approve-log]").forEach(b=>b.onclick=async()=>{try{await api("/api/staff/log/approve",{logId:b.dataset.approveLog});status("Log approved.");loadLogs(branch)}catch(e){status(e.message)}})}catch(e){root.innerHTML=`<section class="gc-staff-panel">${esc(e.message)}</section>`}};loadLogs("moderation");
     }else if(panel==="appeals"){
       try{const d=await api("/api/staff/appeals");root.innerHTML=`<section class="gc-staff-panel"><h3>Executive appeals queue</h3>${d.appeals.map(a=>`<article class="gc-staff-log"><strong>${esc(a.appellant)}</strong> · ${esc(a.action)} · ${esc(a.branch)}<p>${esc(a.statement)}</p><button data-appeal="${a.id}" data-decision="upheld">Uphold action</button> <button data-appeal="${a.id}" data-decision="overturned">Overturn action</button></article>`).join("")||"No pending appeals."}</section>`;root.querySelectorAll("[data-appeal]").forEach(b=>b.onclick=async()=>{try{await api("/api/staff/appeal/decision",{appealId:b.dataset.appeal,decision:b.dataset.decision});renderPanel("appeals")}catch(e){status(e.message)}})}catch(e){root.innerHTML=`<section class="gc-staff-panel">${esc(e.message)}</section>`}
+    }else if(panel==="reports"){
+      try{
+        const data=await api("/api/staff/reports");
+        root.innerHTML=`<section class="gc-staff-panel"><h3>Player report queue</h3><p class="gc-staff-muted">Review player-submitted reports. Moderation supervisors and executives can resolve or dismiss cases; other eligible Moderation staff can claim a report for review.</p><div class="gc-staff-feed">${data.reports.map(report=>`<article class="gc-staff-log"><strong>${esc(report.category)}</strong> · ${esc(report.status)} · ${new Date(report.created_at).toLocaleString()}<p>Reporter: ${esc(report.reporter)} · Reported player: ${esc(report.reported)} · Assigned: ${esc(report.assigned_to||"Unassigned")}</p><p>${esc(report.details)}</p>${report.evidence_ref?'<p>Evidence reference: '+esc(report.evidence_ref)+'</p>':""}${report.resolution?'<p>Resolution: '+esc(report.resolution)+'</p>':""}<label>Status</label><select data-report-status="${report.id}"><option value="in_review" ${report.status==="in_review"?"selected":""}>In review / assign to me</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select><label>Resolution note</label><textarea data-report-resolution="${report.id}" maxlength="1000" placeholder="Required when resolving or dismissing"></textarea><button data-report-save="${report.id}">Update report</button></article>`).join("")||"No player reports are waiting for review."}</div></section>`;
+        root.querySelectorAll("[data-report-save]").forEach(button=>button.onclick=async()=>{
+          const id=button.dataset.reportSave,status=root.querySelector('[data-report-status="'+id+'"]').value,resolution=root.querySelector('[data-report-resolution="'+id+'"]').value;
+          button.disabled=true;
+          try{await api("/api/staff/report/update",{reportId:id,status,resolution});status("Report updated.");renderPanel("reports")}
+          catch(error){status(error.message);button.disabled=false}
+        });
+      }catch(error){root.innerHTML=`<section class="gc-staff-panel">${esc(error.message)}</section>`}
     }
   }
   async function installAppeals(){
@@ -103,11 +114,32 @@
       };
     }catch(e){panel.querySelector("#gc-player-appeal-status").textContent=e.message}
   }
+  async function installReports(){
+    const profile=document.querySelector("#view-profile");
+    if(!profile)return;
+    let panel=profile.querySelector("#gc-player-report");
+    if(!panel){
+      panel=document.createElement("section");panel.className="panel";panel.id="gc-player-report";
+      panel.innerHTML=`<div class="gc-staff-kicker">COMMUNITY SAFETY</div><h3>Report a player</h3><p class="gc-staff-muted">Send a report to the Moderation team. Include clear details and, if available, a reference to relevant evidence. Do not submit passwords or private account information.</p><label for="gc-player-report-target">Player username</label><input id="gc-player-report-target" maxlength="24"><label for="gc-player-report-category">Report category</label><select id="gc-player-report-category"><option value="harassment">Harassment</option><option value="cheating">Cheating</option><option value="exploiting">Exploiting</option><option value="abuse">Abuse</option><option value="other">Other</option></select><label for="gc-player-report-details">What happened?</label><textarea id="gc-player-report-details" maxlength="2000" placeholder="Describe what happened (20–2000 characters)."></textarea><label for="gc-player-report-evidence">Evidence reference (optional)</label><input id="gc-player-report-evidence" maxlength="500" placeholder="A link or short reference; file uploads are not enabled yet"><button class="primary" id="gc-player-report-submit">Submit player report</button><p class="gc-staff-status" id="gc-player-report-status" role="status"></p>`;
+      profile.appendChild(panel);
+    }
+    panel.querySelector("#gc-player-report-submit").onclick=async()=>{
+      const status=panel.querySelector("#gc-player-report-status"),button=panel.querySelector("#gc-player-report-submit");
+      button.disabled=true;
+      try{
+        const result=await api("/api/report",{username:panel.querySelector("#gc-player-report-target").value,category:panel.querySelector("#gc-player-report-category").value,details:panel.querySelector("#gc-player-report-details").value,evidenceRef:panel.querySelector("#gc-player-report-evidence").value});
+        status.textContent="Report submitted securely. Reference: "+result.reportId;
+        panel.querySelector("#gc-player-report-details").value="";
+      }catch(error){status.textContent=error.message}
+      finally{button.disabled=false}
+    };
+  }
   function install(){
     const nav=document.querySelector("#mainNav");if(!nav||nav.querySelector('[data-staff-room]'))return;
     const b=document.createElement("button");b.className="nav-item";b.type="button";b.dataset.staffRoom="true";b.innerHTML="<span>⌘</span> Staff Command Room";b.addEventListener("click",showCode);nav.appendChild(b);
   }
   install();
   installAppeals();
-  window.addEventListener("gc-authenticated",()=>{install();installAppeals()});
+  installReports();
+  window.addEventListener("gc-authenticated",()=>{install();installAppeals();installReports()});
 })();
