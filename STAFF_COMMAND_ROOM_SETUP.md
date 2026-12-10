@@ -1,0 +1,38 @@
+# Staff Command Room setup and release notes
+
+The Staff Command Room is a server-authoritative feature. The visible staff badge is informational only; every request is checked against the signed-in account, assigned staff position, permissions, and the room access code.
+
+## Required Cloudflare Worker secrets
+
+Set these under **Cloudflare Dashboard → Workers & Pages → gc-rpg → Settings → Variables and Secrets**:
+
+- `STAFF_ROOM_ACCESS_CODE`: a randomly generated high-entropy access code. Keep it in the Worker secret store; never place it in source control or a client-side file.
+- `ADMIN_EMAIL`: the Founder account email. The existing Worker already uses this value to identify the protected administrator account; the staff API treats that same account as the sole Founder.
+
+The access code is a second gate, not a substitute for the Founder/staff role. A normal player cannot enter the room even if they learn the code. The code is held only in page memory after entry and is not written to localStorage.
+
+## First-time Founder setup
+
+1. Confirm that `ADMIN_EMAIL` is set to the email address on the Founder account.
+2. Set `STAFF_ROOM_ACCESS_CODE` to the code supplied separately to the Founder.
+3. Deploy the Worker and apply migration `0003_staff_command_room.sql` (the staff API also creates these tables idempotently on first use).
+4. Sign in using the Founder account and open Staff Command Room.
+5. Assign staff positions from the Personnel panel. Founder is intentionally excluded from the assignable role list.
+
+## Security behavior and current scope
+
+- Five failed access-code attempts in a 15-minute window lock that account out for 15 minutes; failed attempts are audited.
+- Staff ranks and permissions are checked by the Worker, not trusted from the browser.
+- The Founder is derived from the protected `ADMIN_EMAIL` Worker secret and cannot be removed through the staff interface.
+- Chief Executive of Staff can appoint/remove only Chief Executive Moderator and Chief Executive Administrator.
+- Head of Game Direction can manage all lower staff ranks; branch heads manage appointments within their own branch.
+- Surveillance Watch is server-timed and pauses/resumes through the duty endpoint. Legacy moderator routes are blocked while a new staff position exists or an active watch is in effect.
+- Executive-only appeals are branch-restricted for Chief Executive Moderator and Chief Executive Administrator.
+- Missing evidence is visible in the logs as requiring executive review.
+- The executive channel is visible only to executive ranks; the other three channels are available to all staff.
+
+The initial interface provides staff chat, rank assignment/removal, watch controls, player moderation, punishment logs and appeals. Worker/game restart controls are deliberately not exposed: this Worker has no safe restart-management API, and a UI button without a real, permission-checked operational action would be misleading. Staff termination/suspension workflows, evidence-file uploads with controlled retention, live chat delivery, and independent device/load testing remain release work.
+
+## Release gates
+
+Do not merge or deploy this feature until CI passes, the migration is checked against the current D1 schema, the Founder account is confirmed, the access-code secret is configured, and real-account role-boundary tests pass.
