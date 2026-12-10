@@ -808,6 +808,7 @@
     const modifier=state.seasonalModifier;
     if(!modifier||state.seasonalApplied||window.gcV2GetWorldRoomSocket?.()?.readyState===1)return;
     for(const enemy of state.enemies){
+      if(enemy.hp<=0)continue;
       const scale=enemy.boss?Number(modifier.guardianHealth||1):Number(modifier.enemyHealth||1);
       enemy.hp=Math.max(1,Math.round(enemy.hp*scale));enemy.maxHp=enemy.hp;
     }
