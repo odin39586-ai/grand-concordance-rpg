@@ -140,3 +140,15 @@ test('co-op trial progression requires the exact server-owned mission solution',
   assert.equal(values.get('shared-world').mission.trialSolved,true);
   assert.equal(values.get('shared-world').mission.stage,1);
 });
+
+test('server applies the selected companion job profile to movement and guardian damage',async()=>{
+  const {room,sockets,values}=fixture({players:[
+    {playerId:'one',username:'One',branch:'terrafort',job:'vanguard',x:.5,y:.5,hp:100,maxHp:100,downed:false}
+  ]});
+  sockets[0].player.lastMoveAt=Date.now()-200;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'move',dx:1,dy:0,sprint:true}));
+  assert.ok(sockets[0].player.x>.522&&sockets[0].player.x<.525);
+  sockets[0].player.x=.5;sockets[0].player.y=.5;sockets[0].player.lastBossStrikeAt=0;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,146);
+});
