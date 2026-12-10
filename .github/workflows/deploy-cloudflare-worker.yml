@@ -109,7 +109,7 @@ jobs:
           npx --yes wrangler@4 d1 execute gc-rpg-db --remote --config worker/wrangler.toml --command "SELECT CASE WHEN sql LIKE '%BETWEEN 1 AND 8%' THEN 'READY' ELSE 'MISSING' END AS outpost_level_check FROM sqlite_master WHERE type='table' AND name='v2_base_outposts';" > /tmp/gc-rpg-outpost-check.txt
           cat /tmp/gc-rpg-outpost-check.txt
           grep -q READY /tmp/gc-rpg-outpost-check.txt
-          npx --yes wrangler@4 d1 execute gc-rpg-db --remote --config worker/wrangler.toml --command "SELECT CASE WHEN COUNT(*)=2 THEN 'READY' ELSE 'MISSING' END AS feature_tables_check FROM sqlite_master WHERE type='table' AND name IN ('staff_positions','v2_season_shop_purchases');" > /tmp/gc-rpg-feature-tables.txt
+          npx --yes wrangler@4 d1 execute gc-rpg-db --remote --config worker/wrangler.toml --command "SELECT CASE WHEN COUNT(*)=3 THEN 'READY' ELSE 'MISSING' END AS feature_tables_check FROM sqlite_master WHERE type='table' AND name IN ('staff_positions','staff_player_reports','v2_season_shop_purchases');" > /tmp/gc-rpg-feature-tables.txt
           cat /tmp/gc-rpg-feature-tables.txt
           grep -q READY /tmp/gc-rpg-feature-tables.txt
 
