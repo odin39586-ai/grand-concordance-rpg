@@ -7,7 +7,12 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let activeExamType = null;
   let baseOutposts = [];
   let ownedEquipment = [];
-  let baseResources = {wood:5,stone:5,essence:2};
+  let baseResources = {wood:12,stone:12,essence:12};
+  let seasonShopItems = [
+    {id:'winter-froststar-banner',name:'Froststar Banner',kind:'banner',description:'A pale standard edged with crystalline frost.',wood:3,stone:4,essence:4,purchased:false},
+    {id:'winter-snowveil-aura',name:'Snowveil Aura',kind:'aura',description:'A quiet halo of falling winter light.',wood:2,stone:5,essence:4,purchased:false},
+    {id:'winter-everfrost-sigil',name:'Everfrost Sigil',kind:'relic',description:'A blue-white keepsake from the frozen marches.',wood:4,stone:3,essence:5,purchased:false}
+  ];
   const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
   await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
     const request = route.request();
@@ -53,6 +58,16 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       const base=baseOutposts.find(x=>x.tier===body.tier);
       if(base&&baseResources.wood>=3&&baseResources.stone>=2){base.level++;baseResources.wood-=3;baseResources.stone-=2;data={ok:true,base,resources:baseResources};}
       else data={ok:false,error:'Not enough server materials.'};
+    }
+    else if (url.pathname === '/api/v2/world/season/shop') {
+      if(request.method()==='POST'){
+        const item=seasonShopItems.find(entry=>entry.id===body.itemId);
+        if(!item||item.purchased||baseResources.wood<item.wood||baseResources.stone<item.stone||baseResources.essence<item.essence)data={ok:false,error:'Seasonal purchase unavailable.'};
+        else{
+          baseResources.wood-=item.wood;baseResources.stone-=item.stone;baseResources.essence-=item.essence;item.purchased=true;item.purchasedAt=Date.now();
+          data={ok:true,seasonKey:'2026-winter',season:'winter',item,resources:baseResources};
+        }
+      }else data={ok:true,seasonKey:'2026-winter',season:'winter',items:seasonShopItems};
     }
     else if (url.pathname === '/api/v2/world/craft') {
       const costs={'fieldblade-ii':{wood:2,stone:2,essence:1},'warden-mantle':{wood:3,stone:1,essence:2},'arcane-focus':{wood:1,stone:2,essence:3}};
@@ -214,6 +229,12 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('[data-server-craft="fieldblade-ii"]').click();
   await expect.poll(() => page.evaluate(() => window.gcV2GetServerWorldState().then(s=>s.equipment.length))).toBe(1);
   await expect(page.locator('.gc-v2-server-crafting')).toContainText('Concordant Fieldblade II');
+  await page.locator('[data-v2-tab="events"]').click();
+  await expect(page.locator('.gc-v2-event')).toContainText('Festival Shop');
+  await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeEnabled();
+  await page.locator('[data-season-buy="winter-froststar-banner"]').click();
+  await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeDisabled();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.events.seasonalBannerFlourishes.map(item=>item.name))).toContain('Froststar Banner');
   await page.locator('#mainNav [data-view="field2d"]').click();
   await expect(page.locator('#view-field2d')).toHaveClass(/active/);
   await page.locator('#gc2d-realm-select').selectOption('pyra');
