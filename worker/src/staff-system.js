@@ -155,7 +155,7 @@ async function routeStaff(request,env,url){
     if(!canApproveEvidence(role))return json({error:"Only the Chief Executive of Staff, Head of Game Direction, or Founder may approve or reject evidence."},403);
     const b=await request.json().catch(()=>({})),id=String(b.evidenceId||""),decision=String(b.decision||"");if(!["approved","rejected"].includes(decision))return json({error:"Choose approved or rejected."},400);
     const e=await env.DB.prepare("SELECT e.*,c.status AS case_status FROM staff_case_evidence e JOIN staff_personnel_cases c ON c.id=e.case_id WHERE e.id=?").bind(id).first();
-    if(!e||e.status!=="pending"||e.case_status!=="pending")return json({error:"Pending evidence for an open personnel case was not found."},404);
+    if(!e||e.status!=="pending")return json({error:"Pending evidence was not found."},404);
     try{await supabaseRemove(env,e.object_path)}catch(error){return json({error:error.message||"The file could not be deleted; evidence was not reviewed."},502)}
     const now=Date.now(),updated=await env.DB.prepare("UPDATE staff_case_evidence SET status=?,reviewed_by=?,reviewed_at=?,deleted_at=? WHERE id=? AND status='pending'").bind(decision,user.id,now,now,id).run();
     if(!updated.meta?.changes)return json({error:"Another executive already reviewed this evidence. Refresh the case."},409);
