@@ -26,7 +26,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Periodically refreshed staff chat.
 - [x] Player report submission, rate limiting, Moderation report queue and supervisor/executive review.
 - [x] Missing-evidence flags for punishment logs.
-- [ ] Complete personnel case management and approved staff termination execution.
+- [x] Personnel termination case queue, branch-restricted executive review, approval/rejection, and staff-privilege removal while preserving player accounts.
 - [ ] Secure evidence-file uploads and retention. Current reports accept an optional text evidence reference only; this requires a private object-storage bucket and retention policy.
 - [ ] Physical-device, real-account and load testing.
 
@@ -39,7 +39,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
 - [ ] Complete security review, performance profiling, accessibility audit and desktop/mobile physical-device tests.
-- [ ] Apply and verify production D1 migrations 0002, 0003 and 0004.
+- [ ] Apply and verify production D1 migrations 0002, 0003, 0004 and 0005.
 - [x] Merge the Staff Command Room integration into the Version 2 development branch (PR #23).\n- [ ] Review the Version 2 release PR and merge into main only after all real-account and deployment gates pass.
 - [ ] Deploy the production Worker, verify its live health endpoint and separately verify the GitHub Pages backup.
 
