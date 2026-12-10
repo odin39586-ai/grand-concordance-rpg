@@ -1,7 +1,7 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { WorldRoom } from './world-room.js';
-import { routeStaff, watchRemainingMs } from './staff-system.js';
+import { routeStaff, watchRemainingMs, isFounderIdentity } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
@@ -94,7 +94,7 @@ async function staffUser(request, env) {
   const user = await sessionUser(request, env);
   if (!user) return null;
   const role = await accountRole(user, env);
-  if (role === "admin") return {...user, role};
+  if (role === "admin") return isFounderIdentity(user,env.ADMIN_EMAIL) ? {...user, role} : null;
   const position = await env.DB.prepare("SELECT role FROM staff_positions WHERE user_id=?").bind(user.id).first().catch(()=>null);
   const watch = await env.DB.prepare("SELECT remaining_ms,started_at,paused FROM staff_watch WHERE user_id=?").bind(user.id).first().catch(()=>null);
   const suspension = await env.DB.prepare("SELECT expires_at FROM staff_suspensions WHERE user_id=? AND expires_at>?").bind(user.id,Date.now()).first().catch(()=>null);
