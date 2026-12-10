@@ -79,10 +79,29 @@
       try{const d=await api("/api/staff/appeals");root.innerHTML=`<section class="gc-staff-panel"><h3>Executive appeals queue</h3>${d.appeals.map(a=>`<article class="gc-staff-log"><strong>${esc(a.appellant)}</strong> · ${esc(a.action)} · ${esc(a.branch)}<p>${esc(a.statement)}</p><button data-appeal="${a.id}" data-decision="upheld">Uphold action</button> <button data-appeal="${a.id}" data-decision="overturned">Overturn action</button></article>`).join("")||"No pending appeals."}</section>`;root.querySelectorAll("[data-appeal]").forEach(b=>b.onclick=async()=>{try{await api("/api/staff/appeal/decision",{appealId:b.dataset.appeal,decision:b.dataset.decision});renderPanel("appeals")}catch(e){status(e.message)}})}catch(e){root.innerHTML=`<section class="gc-staff-panel">${esc(e.message)}</section>`}
     }
   }
+  async function installAppeals(){
+    const profile=document.querySelector("#view-profile");
+    if(!profile||profile.querySelector("#gc-player-appeals"))return;
+    const panel=document.createElement("section");panel.className="panel";panel.id="gc-player-appeals";
+    panel.innerHTML=`<div class="gc-staff-kicker">PLAYER RIGHTS</div><h3>Appeal a punishment</h3><p class="gc-staff-muted">You may appeal a warning, kick, timeout, timeban, ban or staff suspension recorded against your account. Appeals are reviewed by the appropriate executive.</p><label for="gc-player-appeal-select">Punishment</label><select id="gc-player-appeal-select"><option value="">Loading your punishment history…</option></select><label for="gc-player-appeal-text">Your appeal</label><textarea id="gc-player-appeal-text" maxlength="2000" placeholder="Explain why you believe this action should be reviewed."></textarea><button class="primary" id="gc-player-appeal-submit">Submit appeal</button><p class="gc-staff-status" id="gc-player-appeal-status" role="status"></p>`;
+    profile.appendChild(panel);
+    try{
+      const d=await api("/api/staff/my-punishments");
+      const select=panel.querySelector("#gc-player-appeal-select");
+      select.innerHTML=d.punishments.map(p=>`<option value="${esc(p.id)}">${esc(p.action)} · ${new Date(p.created_at).toLocaleString()} · ${esc(p.reason)}</option>`).join("")||'<option value="">No punishments available to appeal</option>';
+      panel.querySelector("#gc-player-appeal-submit").disabled=!d.punishments.length;
+      panel.querySelector("#gc-player-appeal-submit").onclick=async()=>{
+        const status=panel.querySelector("#gc-player-appeal-status");
+        try{await api("/api/staff/appeal",{logId:select.value,statement:panel.querySelector("#gc-player-appeal-text").value});status.textContent="Your appeal has been submitted for executive review."}
+        catch(e){status.textContent=e.message}
+      };
+    }catch(e){panel.querySelector("#gc-player-appeal-status").textContent=e.message}
+  }
   function install(){
     const nav=document.querySelector("#mainNav");if(!nav||nav.querySelector('[data-staff-room]'))return;
     const b=document.createElement("button");b.className="nav-item";b.type="button";b.dataset.staffRoom="true";b.innerHTML="<span>⌘</span> Staff Command Room";b.addEventListener("click",showCode);nav.appendChild(b);
   }
   install();
-  window.addEventListener("gc-authenticated",install);
+  installAppeals();
+  window.addEventListener("gc-authenticated",()=>{install();installAppeals()});
 })();
