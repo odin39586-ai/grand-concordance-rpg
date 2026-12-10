@@ -8,6 +8,7 @@ const staffMigration = readFileSync(new URL("../worker/migrations/0003_staff_com
 const seasonalShopMigration = readFileSync(new URL("../worker/migrations/0004_seasonal_shop.sql", import.meta.url), "utf8");
 const personnelCasesMigration = readFileSync(new URL("../worker/migrations/0005_staff_personnel_cases.sql", import.meta.url), "utf8");
 const baseDecorationsMigration = readFileSync(new URL("../worker/migrations/0006_base_decorations.sql", import.meta.url), "utf8");
+const staffEvidenceMigration = readFileSync(new URL("../worker/migrations/0007_staff_case_evidence.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -155,4 +156,21 @@ test("outpost decoration purchases deduct materials once and never charge for du
     assert.equal(gatedInsert.changes,0);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_base_decorations").get().count,1);
   }finally{db.close();}
+});
+
+
+test("staff evidence migration is idempotent, references personnel cases, and cascades on case deletion", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("INSERT INTO users(id) VALUES ('staff-a'),('staff-b');");
+    db.exec(personnelCasesMigration);
+    db.exec(staffEvidenceMigration);
+    db.exec(staffEvidenceMigration);
+    db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)").run("case-a","staff-a","staff-b","moderation","Review",10);
+    db.prepare("INSERT INTO staff_case_evidence(id,case_id,object_path,file_name,content_type,byte_size,uploaded_by,created_at) VALUES(?,?,?,?,?,?,?,?)").run("evidence-a","case-a","case-a/evidence-a.pdf","evidence.pdf","application/pdf",100,"staff-b",11);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM staff_case_evidence").get().count,1);
+    db.prepare("DELETE FROM staff_personnel_cases WHERE id='case-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM staff_case_evidence").get().count,0);
+  } finally { db.close(); }
 });
