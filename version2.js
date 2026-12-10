@@ -901,7 +901,6 @@
         if(!data.collection.some(entry=>entry.key===key))data.collection.push({key,name:item.name,type:item.kind==='aura'?'Seasonal Cosmetic':'Seasonal Relic',rarity:'Rare',description:item.description,registeredAt:new Date(item.purchasedAt||Date.now()).toISOString()});
       }
     }
-    persist();
   }
   window.gcV2RecordSeasonalMission=async function(missionId){
     const id=String(missionId||'');
