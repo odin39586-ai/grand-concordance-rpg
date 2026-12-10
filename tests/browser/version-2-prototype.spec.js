@@ -255,6 +255,11 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   expect(touchSize.height).toBeGreaterThanOrEqual(44);
   const fieldBox=await page.locator('#gc2d-canvas').boundingBox();
   expect(fieldBox.width).toBeLessThanOrEqual(390);
+  await page.setViewportSize({width:320,height:640});
+  const compactTouch=await page.locator('#gc2d-touch-guard').boundingBox();
+  expect(compactTouch.width).toBeGreaterThanOrEqual(44);
+  expect(compactTouch.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.emulateMedia({reducedMotion:'reduce'});
   expect(await page.locator('body').evaluate(el=>getComputedStyle(el).scrollBehavior)).not.toBe('smooth');
   await page.locator('.gc-skip-link').focus();
