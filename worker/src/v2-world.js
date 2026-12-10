@@ -41,3 +41,26 @@ export const V2_CONSUMABLE_RECIPES = Object.freeze({
   'ward-draught':{name:'Warden’s Ward Draught',wood:1,stone:2,essence:2,effect:'ward',damageReduction:.35,duration:12},
   'arcane-surge':{name:'Sevenfold Arcane Surge',wood:0,stone:1,essence:3,effect:'focus',abilityDamage:.3,duration:10}
 });
+
+export const V2_SEASON_SHOP = Object.freeze({
+ spring:[
+  {id:"spring-whisperbloom-banner",name:"Whisperbloom Banner",kind:"banner",description:"A living standard woven from moonpetal silk.",wood:4,stone:2,essence:3},
+  {id:"spring-petalwake-aura",name:"Petalwake Aura",kind:"aura",description:"A soft ring of drifting blossom light.",wood:2,stone:2,essence:5},
+  {id:"spring-seed-of-renewal",name:"Seed of Renewal",kind:"relic",description:"A keepsake from the first green dawn.",wood:3,stone:4,essence:2}
+ ],
+ summer:[
+  {id:"summer-sunspire-standard",name:"Sunspire Standard",kind:"banner",description:"A bright standard bearing the summer sun.",wood:4,stone:3,essence:3},
+  {id:"summer-solar-mantle",name:"Solar Mantle",kind:"aura",description:"A warm halo of gold and ember sparks.",wood:3,stone:5,essence:2},
+  {id:"summer-emberglass-sigil",name:"Emberglass Sigil",kind:"relic",description:"A polished fragment of the midsummer forge.",wood:2,stone:3,essence:5}
+ ],
+ autumn:[
+  {id:"autumn-harvestmoon-banner",name:"Harvestmoon Banner",kind:"banner",description:"A copper-gold banner for the turning leaves.",wood:5,stone:4,essence:2},
+  {id:"autumn-amberleaf-aura",name:"Amberleaf Aura",kind:"aura",description:"A slow orbit of glowing amber leaves.",wood:3,stone:2,essence:5},
+  {id:"autumn-ancestor-seal",name:"Ancestor's Seal",kind:"relic",description:"A keepsake carrying old wardens' memories.",wood:4,stone:4,essence:3}
+ ],
+ winter:[
+  {id:"winter-froststar-banner",name:"Froststar Banner",kind:"banner",description:"A pale standard edged with crystalline frost.",wood:3,stone:4,essence:4},
+  {id:"winter-snowveil-aura",name:"Snowveil Aura",kind:"aura",description:"A quiet halo of falling winter light.",wood:2,stone:5,essence:4},
+  {id:"winter-everfrost-sigil",name:"Everfrost Sigil",kind:"relic",description:"A blue-white keepsake from the frozen marches.",wood:4,stone:3,essence:5}
+ ]
+});
