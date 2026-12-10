@@ -125,3 +125,18 @@ test('downed commanders cannot advance shared mission objectives',async()=>{
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'contact'}));
   assert.equal(values.get('shared-world').mission.stage,0);
 });
+
+test('co-op trial progression requires the exact server-owned mission solution',async()=>{
+  const world={
+    version:2,
+    mission:{id:'aether-01',stage:1,collectCount:0,trialSolved:false,completed:false,participants:['one'],targets:{scout:[.5,.5],sigils:[[.2,.2],[.7,.2],[.5,.7]],cache:[.8,.8],relays:[[.2,.3],[.8,.3]],trialNodes:[[.22,.28],[.76,.3],[.5,.55],[.24,.7]]}},
+    enemies:[],
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  };
+  const {room,sockets,values}=fixture({players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}],world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'trial',nodeIndex:0}));
+  assert.equal(values.get('shared-world').mission.trialSolved,false);
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'trial',proof:[0,1,2]}));
+  assert.equal(values.get('shared-world').mission.trialSolved,true);
+  assert.equal(values.get('shared-world').mission.stage,1);
+});
