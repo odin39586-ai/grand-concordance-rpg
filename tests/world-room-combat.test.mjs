@@ -152,3 +152,11 @@ test('server applies the selected companion job profile to movement and guardian
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
   assert.equal(values.get('shared-world').boss.hp,146);
 });
+
+test('Pathfinder reach is applied by the server when validating long-range strikes',async()=>{
+  const {room,sockets,values}=fixture({players:[
+    {playerId:'scout',username:'Scout',branch:'terrafort',job:'pathfinder',x:.58,y:.5,hp:100,maxHp:100,downed:false}
+  ]});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,155);
+});
