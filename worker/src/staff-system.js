@@ -46,8 +46,11 @@ async function currentUser(request,env){
   const hash=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   return await env.DB.prepare("SELECT users.id,users.username,users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_bans b WHERE b.user_id=users.id)").bind(hash,Date.now()).first();
 }
+function isFounderIdentity(user,adminEmail){
+  return Boolean(adminEmail&&user?.email&&String(user.email).trim().toLowerCase()===String(adminEmail).trim().toLowerCase());
+}
 async function roleFor(user,env){
-  if(env.ADMIN_EMAIL && String(user.email||"").toLowerCase()===String(env.ADMIN_EMAIL).toLowerCase()) return "founder";
+  if(isFounderIdentity(user,env.ADMIN_EMAIL)) return "founder";
   const row=await env.DB.prepare("SELECT role FROM staff_positions WHERE user_id=?").bind(user.id).first();
   if(row?.role && ALL_ROLES.includes(row.role))return row.role;
   const old=await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(user.id).first();
@@ -290,4 +293,4 @@ async function routeStaff(request,env,url){
   }
   return json({error:"Unknown staff endpoint."},404);
 }
-export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport };
+export { routeStaff, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity };
