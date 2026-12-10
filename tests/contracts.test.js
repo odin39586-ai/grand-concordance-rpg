@@ -192,7 +192,7 @@ test('co-op local movement prediction matches server-normalized speed on small a
   const room = await read('worker/src/world-room.js');
   assert.match(field, /state\.width\*\.0876/);
   assert.match(field, /state\.height\*\.14016/);
-  assert.match(room, /const speed = sprint \? 0\.127 : 0\.0876/);
+  assert.match(room, /const speed = \(sprint \? 0\.127 : 0\.0876\) \* v2JobProfile\(player\.job\)\.move/);
   assert.match(room, /dy \* speed \* 1\.6/);
   assert.match(room, /near\(targets\.scout,.09\)/);
   assert.match(room, /targets\.relays\[index\]\[0\].* > \.09/);
