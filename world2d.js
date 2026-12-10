@@ -685,8 +685,8 @@
     if(now<Number(state.signatureReadyAt||0)){state.message=ability.name+' is recharging.';updateHud();return;}
     const p=state.player,roomSocket=window.gcV2GetWorldRoomSocket?.();
     const targets=state.enemies.filter(enemy=>enemy.hp>0&&(roomSocket?.readyState!==1||Number(state.coopMission?.stage||0)>=2))
-      .map(enemy=>({enemy,distance:Math.hypot(enemy.x-p.x,enemy.y-p.y)}))
-      .filter(item=>roomSocket?.readyState===1?item.distance/Math.max(state.width,state.height)<.12*ability.range:item.distance<150*ability.range)
+      .map(enemy=>({enemy,distance:Math.hypot(enemy.x-p.x,enemy.y-p.y),normalizedDistance:Math.hypot((enemy.x-p.x)/state.width,(enemy.y-p.y)/state.height)}))
+      .filter(item=>roomSocket?.readyState===1?item.normalizedDistance<.12*ability.range:item.distance<150*ability.range)
       .sort((a,b)=>a.distance-b.distance);
     const chosen=targets[0];
     if(!chosen){state.message='No enemy is within reach of '+ability.name+'.';updateHud();return;}
@@ -954,6 +954,15 @@
     }
     if(message?.type==='boss_telegraph'){window.gcPlayFieldSfx?.('telegraph');state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,bossX:Number(message.bossX)||.5,bossY:Number(message.bossY)||.5,directionX:Number(message.directionX)||0,directionY:Number(message.directionY)||1,move:String(message.attack||'targeted-crush'),attackName:String(message.attackName||message.warning||'Guardian strike'),radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=message.warning||'Guardian attack incoming!';updateHud();}
     if(message?.type==='player_recovered'&&message.playerId){window.gcPlayFieldSfx?.('revive');state.message='A fallen commander has returned to the fight.';updateHud();}
+    if(message?.type==='ability_used'){
+      state.message=String(message.name||'Signature ability')+' struck for '+Number(message.damage||0)+' damage.';
+      window.gcPlayFieldSfx?.('attack');updateHud();
+    }
+    if(message?.type==='ability_rejected'){
+      state.signatureReadyAt=Math.max(0,Number(message.readyAt)||0);
+      state.message=String(message.reason||'Signature ability could not be used.');
+      updateHud();
+    }
     if(message?.type==='mission_start_rejected'){
       state.message='Your party is already on '+String(message.activeMissionId||'another mission')+'. Finish it before starting a different assignment.';
       updateHud();
