@@ -307,4 +307,5 @@ test('companion XP charm bonus is applied to the active companion mission reward
  assert.match(index,/activeCompanionXpBonus|companionXpBonus/);
  assert.match(index,/V2_COMPANION_GEAR\[id\]\?\.bonus\?\.xp/);
  assert.match(index,/Math\.ceil\(reward\.xp\*\(1\+companionXpBonus\)\)/);
+ assert.match(index,/MIN\(9999,v2_companion_progress\.xp\+excluded\.xp\)/);
 });
