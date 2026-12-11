@@ -91,6 +91,7 @@ test("twelve monthly event scenarios have unique identities, UTC windows and bou
     const modifier=getV2SeasonalModifier(new Date(Date.UTC(2026,month,15,12)));
     assert.equal(modifier.eventKey,"2026-"+String(month+1).padStart(2,"0"));
     assert.equal(modifier.event.id,events[month].id);
+    assert.equal(modifier.event.missionId,events[month].missionId);
     assert.equal(modifier.event.startAt,Date.UTC(2026,month,1));
     assert.equal(modifier.event.endAt,Date.UTC(2026,month+1,1));
   }
