@@ -36,6 +36,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Evidence review: approval deletes the file; rejection preserves and flags it for Founder / Head of Game Direction investigation.
 - [x] Flagged-evidence queue restricted to Founder and Head of Game Direction, with Dismiss (delete) and Accept (required report plus 1-day, 1-week or 1-month leave).
 - [x] Active investigation leave blocks staff authentication while preserving the underlying assigned role for expiry recovery.
+- [x] Automated tests cover staff-badge suppression during active leave and restoration of the assigned role after expiry.
 - [x] Initial evidence review is restricted to Chief Executive of Staff, Head of Game Direction and Founder; Chief Executive Administrator and Chief Executive Moderator are denied.
 - [ ] Verify that leave expiry restores the staff badge and access, and that the badge is hidden during leave.
 - [ ] Configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets and verify the private `staff-evidence` bucket before enabling uploads. Keep the service-role key server-only; never expose it in browser code, GitHub files or chat.
