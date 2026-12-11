@@ -260,7 +260,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('.gc-v2-server-crafting')).toContainText('Concordant Fieldblade II');
   await page.locator('[data-v2-tab="events"]').click();
   await expect(page.locator('.gc-v2-event').filter({hasText:'Festival Shop'})).toContainText('Festival Shop');
-  expect(monthlyEventClaimCount).toBe(1);
+  await expect.poll(()=>monthlyEventClaimCount).toBe(1);
   const monthlyKeepsake=await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.find(item=>item.key==='2026-12-starlit-concordance-banner'));
   expect(monthlyKeepsake.name).toBe('Starlit Concordance Banner');
   await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeEnabled();
