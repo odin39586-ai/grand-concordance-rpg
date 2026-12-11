@@ -87,7 +87,7 @@
   const state = {
     realm:'verdant', missionId:'verdant-01', missionStep:0, width:1920, height:1200, viewportWidth:960, viewportHeight:600, cameraX:0, cameraY:0, last:0, running:false,
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0,hitUntil:0},
-    keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
+    keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], abilityBursts:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
     cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, seasonalApplied:false, realmEchoSeen:false
   };
@@ -683,6 +683,14 @@
     roundedRect(e.x-(e.boss?31:19),e.y-(e.boss?e.r+13:29),(e.boss?62:38)*e.hp/e.maxHp,5,3,e.enraged?'#ff744f':'#d56f73');
     ctx.restore();
   }
+  function spawnCompanionAbilityVfx(message){
+    const effect=String(message?.effect||message?.effectLabel||message?.ability||'battle-rally').toLowerCase();
+    const colors=effect.includes('fracture')?['#ff9a7a','#ffd0a8']:effect.includes('mark')?['#a8e5ff','#e9fbff']:effect.includes('slow')?['#bda8ff','#e8ddff']:['#f3d58b','#fff3c9'];
+    const target=state.enemies.find(enemy=>String(enemy.id)===String(message?.targetId||message?.effect?.targetId))||state.enemies.find(enemy=>enemy.boss&&enemy.hp>0)||state.player;
+    const x=Number(target.x)||state.player.x,y=Number(target.y)||state.player.y;
+    state.abilityBursts.push({x,y,life:1,maxLife:1,color:colors[0],label:effect.includes('fracture')?'FRACTURE':effect.includes('mark')?'MARKED':effect.includes('slow')?'ARCANE SLOW':'BATTLE RALLY'});
+    for(let i=0;i<18;i++){const angle=Math.PI*2*i/18,speed=24+(i%4)*9;state.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:.75,color:colors[i%2],r:2+(i%3)});}
+  }
   function draw(){
     ctx.save();ctx.translate(-state.cameraX,-state.cameraY);
     drawWorld();drawRealmAtmosphere();drawRealmEcho();drawHazards();drawBeacons();drawMissionTrial();drawSigils();
@@ -715,6 +723,7 @@
       }
       ctx.fillStyle='#fff4dc';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText(String(t.attackName||'GUARDIAN STRIKE').slice(0,42)+' · '+remaining.toFixed(1)+'s',t.x*state.width,t.y*state.height-radius-12);ctx.restore();if(remaining<=0)state.bossTelegraph=null;
     }
+    for(const burst of state.abilityBursts){const progress=1-burst.life;ctx.save();ctx.globalAlpha=Math.max(0,burst.life);ctx.strokeStyle=burst.color;ctx.lineWidth=4*(1-progress)+1;ctx.beginPath();ctx.arc(burst.x,burst.y,18+progress*72,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=Math.max(0,burst.life)*.9;ctx.fillStyle='#fff5dc';ctx.font='bold 10px Inter';ctx.textAlign='center';ctx.fillText(burst.label,burst.x,burst.y-38-progress*8);ctx.restore();}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
     ctx.fillStyle='#fff';ctx.font='11px Inter';ctx.textAlign='left';ctx.fillText('E  Interact  ·  H  Use tonic',16,state.viewportHeight-18);ctx.textAlign='right';ctx.fillText('SPACE  '+({terrafort:'Seismic cleave',naval:'Tide surge',aerial:'Sky lance',vanguard:'Concordance burst'}[branchKind()]),state.viewportWidth-16,state.viewportHeight-18);
@@ -972,7 +981,7 @@
         }else{const style=Number(e.style)||0,windups=[.62,.78,.9,.52,.7,.84],cooldowns=[2.05,2.35,2.7,1.65,2.1,2.45];e.wind=windups[style]*Number(state.fieldRules?.patrolWindup||1);e.cool=cooldowns[style]*Number(state.fieldRules?.patrolCooldown||1);e.attackStyle=style;state.message=(PATROL_ARCHETYPE_NAMES[e.archetypeIndex]||'Sentinel')+' prepares a '+(['measured strike','heavy breaker','ranged cast','rapid pounce','feinting blow','armoured charge'][style])+'. Evade now!';updateHud();}
       }
     }
-    state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=Math.sin(state.time*9)*12*dt;f.y-=25*dt;return f.life>0;});
+    state.particles=state.particles.filter(f=>{f.life-=dt;f.x+=(Number(f.vx)||Math.sin(state.time*9)*12)*dt;f.y+=(Number(f.vy)||-25)*dt;f.vx=(Number(f.vx)||0)*Math.max(0,1-dt*2);f.vy=(Number(f.vy)||-25)*Math.max(0,1-dt*2);return f.life>0;});state.abilityBursts=state.abilityBursts.filter(burst=>(burst.life-=dt)>0);
     if(p.hp<=0&&!coopMovement){p.hp=p.maxHp;p.x=state.width*.5;p.y=state.height*.72;state.message='You were returned to the expedition camp and restored.';updateHud();}
     markEnemiesDefeated();
   }
@@ -1102,8 +1111,9 @@
     if(message?.type==='player_recovered'&&message.playerId){window.gcPlayFieldSfx?.('revive');state.message='A fallen commander has returned to the fight.';updateHud();}
     if(message?.type==='ability_used'){
       state.message=String(message.name||'Signature ability')+' struck for '+Number(message.damage||0)+' damage.';
-      window.gcPlayFieldSfx?.('attack');updateHud();
+      spawnCompanionAbilityVfx(message);window.gcPlayFieldSfx?.('attack');updateHud();
     }
+    if(message?.type==='shared_world_state'&&message.ability&&message.effect){spawnCompanionAbilityVfx({effect:message.effect.id||message.effect.label,targetId:message.effect.targetId});}
     if(message?.type==='ability_rejected'){
       state.signatureReadyAt=Math.max(0,Number(message.readyAt)||0);
       state.message=String(message.reason||'Signature ability could not be used.');
