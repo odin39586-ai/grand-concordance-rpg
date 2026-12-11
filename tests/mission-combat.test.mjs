@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
 import { V2_CHARACTER_JOBS, V2_JOB_ABILITIES, normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
@@ -176,4 +177,17 @@ test('all 21 missions have distinct bounded server-owned patrol archetypes',()=>
     assert.ok(profile.cooldownMs>=1450&&profile.cooldownMs<=2400,missionId);
   }
   assert.equal(getV2MissionEnemyProfile('unknown-99'),null);
+});
+
+test('21 patrol sprite designs are bundled and connected to animated field rendering',()=>{
+  const atlas=readFileSync(new URL('../assets/sprites/patrol-archetypes.svg',import.meta.url),'utf8');
+  const renderer=readFileSync(new URL('../world2d.js',import.meta.url),'utf8');
+  assert.match(atlas,/width="672" height="288"/);
+  assert.equal((atlas.match(/<g transform=/g)||[]).length,21);
+  assert.match(atlas,/Grand Concordance Patrol Archetypes/);
+  assert.match(renderer,/patrol-archetypes\.svg/);
+  assert.match(renderer,/ctx\.drawImage\(patrolAtlas/);
+  assert.match(renderer,/PATROL_SPRITE_INDEX/);
+  assert.match(renderer,/e\.phase==='final-stand'/);
+  assert.match(renderer,/phaseNames=\['opening','pressure','final-stand'\]/);
 });
