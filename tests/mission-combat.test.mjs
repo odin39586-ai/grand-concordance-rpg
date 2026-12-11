@@ -284,3 +284,18 @@ test('companion signature abilities apply distinct server-owned tactical effects
   assert.match(room,/(exposed\?1\.2:1)/);
   assert.match(room,/(rallied\?1\.1:1)/);
 });
+
+
+test('companion facilities scale training benefits at outpost levels four, six and eight',()=>{
+ const systems=readFileSync(new URL('../worker/src/v2-companion-systems.js',import.meta.url),'utf8');
+ const api=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
+ const ui=readFileSync(new URL('../version2.js',import.meta.url),'utf8');
+ assert.match(systems,/getV2CompanionFacilityProfile/);
+ assert.match(systems,/level>=8[\s\S]*xp:75,cooldownMs:240000/);
+ assert.match(systems,/level>=6[\s\S]*xp:75/);
+ assert.match(api,/getV2CompanionFacilityProfile\(base\?\.level\)/);
+ assert.match(api,/facility\.training\.cooldownMs/);
+ assert.match(api,/xp:facility\.training\.xp/);
+ assert.match(ui,/Concordant Sanctuary/);
+ assert.match(ui,/Veteran Training Yard/);
+});
