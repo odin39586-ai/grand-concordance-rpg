@@ -71,8 +71,9 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Expand the seasonal field-report ladder from three to five server-claimed milestones, including a Seven Realms Reliquary and Concordance Warden Aura.
 - [x] Expand the seasonal exchange to five unique purchases per season (20 seasonal rewards total), retaining per-account, per-season purchase limits.
 - [x] Add four limited-time seasonal story festivals, each active for the first seven UTC days of its season and rewarding a unique keepsake after three distinct missions across two realms.
-- [ ] Complete CI/browser verification of daily and weekly operation claims, festival recovery, and the expanded seasonal exchange; verify reward idempotency against the isolated development D1 database.
-- [ ] Add further one-off holiday story festivals and multi-stage operations beyond the four seasonal festivals.
+- [ ] Complete CI/browser verification of daily and weekly operation claims, annual holiday claims, festival recovery, and the expanded seasonal exchange; verify reward idempotency against the isolated development D1 database.
+- [x] Add three annual one-off holiday story events (Founding of the Concordance, Remembrance of the First Watch and Long Night's Eve), with fixed UTC windows, distinct story objectives, account-owned keepsakes and post-window reward recovery.
+- [x] Expand the weekly Concordance campaign into three sequential server-verified stages: Frontier Scouting (1 mission / 1 realm), Cross-Realm Supply Lines (3 / 2), and Seven Realms Concordance (5 / 3), with stage progress displayed in the Events board.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
