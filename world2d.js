@@ -31,7 +31,8 @@
     sprite.onload = () => { commanderSprites[branch] = sprite; };
     sprite.src = src;
   }
-  const guardianSprites = {}, creatureSprites = {}, environmentSprites = {};\n  const patrolAtlas = new Image();
+  const guardianSprites = {}, creatureSprites = {}, environmentSprites = {};
+  const patrolAtlas = new Image();
   patrolAtlas.decoding = 'async';
   patrolAtlas.src = 'assets/sprites/patrol-archetypes.svg';
   const PATROL_SPRITE_INDEX = Object.freeze({
@@ -341,7 +342,8 @@
     state.beacons=state.missionId.endsWith('-02')?relayPoints.map(([x,y],i)=>({x:state.width*x,y:state.height*y,active:false,label:labels[i]})):[ ];
     const bossStats=realmBossStats();
     const realmIndexForBoss=Math.max(0,worlds.findIndex(r=>r.id===state.realm)),bossShift=(((realmIndexForBoss*3+Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId)))%7)-3)*.012;
-    const patrolIndex=PATROL_SPRITE_INDEX[state.missionId]??0;\n    state.enemies=state.missionId.endsWith('-03')?[]:layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),archetypeIndex:patrolIndex,style:patrolIndex%6,x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
+    const patrolIndex=PATROL_SPRITE_INDEX[state.missionId]??0;
+    state.enemies=state.missionId.endsWith('-03')?[]:layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),archetypeIndex:patrolIndex,style:patrolIndex%6,x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
     const guardianHp=Math.round(bossStats.hp*(state.missionId.endsWith('-01')?.72:state.missionId.endsWith('-02')?.84:1));
     state.enemies.push({id:state.missionId+'-guardian',name:missionScript().boss,x:state.width*(.5+bossShift),y:state.height*.56,hp:guardianHp,maxHp:guardianHp,r:27,wind:0,cool:bossStats.cooldown,flash:0,boss:true,enraged:false,phase:'opening',moveIndex:0,attackMove:null,windX:0,windY:1});
     state.fieldRules=missionFieldRules();
