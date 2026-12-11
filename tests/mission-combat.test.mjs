@@ -85,6 +85,7 @@ test("twelve monthly event scenarios have unique identities, UTC windows and bou
   assert.equal(new Set(events.map(event=>event.reward.id)).size,12);
   for(const event of events){
     assert.ok(event.objective.length>20,event.id);
+    assert.ok(event.story.length>50,event.id);
     assert.ok(event.reward.name&&event.reward.xp>=35&&event.reward.xp<=60,event.id);
     for(const resource of ["wood","stone","essence"])assert.ok(event.reward[resource]>=0&&event.reward[resource]<=2,event.id+" "+resource);
     assert.ok(["aether","verdant","pyra","tide","sky","umbra","frost"].includes(event.realm));
