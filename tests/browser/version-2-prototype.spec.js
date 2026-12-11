@@ -11,6 +11,12 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let baseResources = {wood:12,stone:12,essence:12};
   let monthlyEventClaimCount = 0;
   let monthlyEventClaimed = false;
+  let dailyOperationClaimCount = 0;
+  let weeklyOperationClaimCount = 0;
+  const operationState={
+    daily:{key:'2026-12-11',title:'Frontier Dispatch',objective:'Complete any one server-verified field mission before the UTC day ends.',progress:{missions:1,realms:1},completed:true,claimed:false,reward:{xp:30,wood:1,stone:1,essence:1}},
+    weekly:{key:'2026-W50',title:'Seven Realms Concordance Campaign',objective:'Complete five different field missions across at least three realms during this UTC week.',progress:{missions:5,realms:3},completed:true,claimed:false,reward:{xp:180,wood:5,stone:5,essence:5,keepsake:{id:'weekly-concordance-medallion',name:'Concordance Campaign Medallion'}}}
+  };
   let seasonShopItems = [
     {id:'winter-froststar-banner',name:'Froststar Banner',kind:'banner',description:'A pale standard edged with crystalline frost.',wood:3,stone:4,essence:4,purchased:false},
     {id:'winter-snowveil-aura',name:'Snowveil Aura',kind:'aura',description:'A quiet halo of falling winter light.',wood:2,stone:5,essence:4,purchased:false},
@@ -81,6 +87,14 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       if(request.method==='POST'){monthlyEventClaimCount++;monthlyEventClaimed=true;}
       const event={id:'starlit-concordance',missionId:'aether-02',label:'The Starlit Concordance',realm:'aether',story:'Envoys from all seven realms are gathering in Solspire. Defend the Starlit Concordance and keep the annual accord intact.',objective:'Defend Solspire during the annual gathering of the realms.',requiredRank:1,reward:{id:'starlit-concordance-banner',name:'Starlit Concordance Banner',xp:60,wood:2,stone:1,essence:2}};
       data={ok:true,seasonKey:'2026-winter',seasonLabel:'Everfrost',eventKey:'2026-12',event,monthlyEventReward:{...event.reward,completed:true,claimed:monthlyEventClaimed,claimedAt:monthlyEventClaimed?Date.now():null},missionIds:[],rewards:[]};
+    }
+    else if (url.pathname === '/api/v2/world/operations') {
+      if(request.method==='POST'){
+        const type=body.operation;
+        if(type==='daily'){dailyOperationClaimCount++;operationState.daily.claimed=true;operationState.daily.claimedAt=Date.now();}
+        if(type==='weekly'){weeklyOperationClaimCount++;operationState.weekly.claimed=true;operationState.weekly.claimedAt=Date.now();operationState.weekly.claimedReward=operationState.weekly.reward;}
+        data={ok:true,operation:type,claimedAt:operationState[type]?.claimedAt,reward:operationState[type]?.reward,operations:operationState};
+      }else data={ok:true,operations:operationState};
     }
     else if (url.pathname === '/api/v2/world/season/shop') {
       if(request.method()==='POST'){
@@ -267,6 +281,16 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('.gc-v2-server-crafting')).toContainText('Concordant Fieldblade II');
   await page.locator('[data-v2-tab="events"]').click();
   await expect(page.locator('.gc-v2-event').filter({hasText:'Festival Shop'})).toContainText('Festival Shop');
+  await expect(page.locator('.gc-v2-event').filter({hasText:'Recurring Field Operations'})).toContainText('Frontier Dispatch');
+  await expect(page.locator('[data-operation-claim="daily"]')).toBeEnabled();
+  await page.locator('[data-operation-claim="daily"]').click();
+  await expect(page.locator('[data-operation-claim="daily"]')).toBeDisabled();
+  await expect.poll(()=>dailyOperationClaimCount).toBe(1);
+  await expect(page.locator('[data-operation-claim="weekly"]')).toBeEnabled();
+  await page.locator('[data-operation-claim="weekly"]').click();
+  await expect(page.locator('[data-operation-claim="weekly"]')).toBeDisabled();
+  await expect.poll(()=>weeklyOperationClaimCount).toBe(1);
+  await expect.poll(async()=>await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.some(item=>item.key==='operation-weekly-2026-W50'))).toBe(true);
   await expect.poll(()=>monthlyEventClaimCount).toBe(1);
   await expect.poll(async()=>await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.some(item=>item.key==='2026-12-starlit-concordance-banner'))).toBe(true);
   const monthlyKeepsake=await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.find(item=>item.key==='2026-12-starlit-concordance-banner'));
