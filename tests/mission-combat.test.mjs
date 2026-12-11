@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
 import { V2_CHARACTER_JOBS, V2_JOB_ABILITIES, normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
+import { V2_SEASON_SHOP } from '../worker/src/v2-world.js';
 import { getV2SeasonalModifier, getV2MonthlyEvents, applyV2SeasonalBonus, getV2RecurringOperationPeriods } from '../worker/src/v2-seasonal.js';
 import { v2CompanionLevelForXp, normalizeV2CompanionProgress } from '../worker/src/v2-companions.js';
 import { test } from 'node:test';
@@ -363,4 +364,18 @@ test("recurring operations UI and Worker require server-backed progress and uniq
  assert.match(worker,/weeklyMissions\.length>=5&&weeklyRealms\.length>=3/);
  assert.match(worker,/INSERT OR IGNORE INTO v2_operation_claims/);
  assert.match(worker,/WHERE user_id=\? AND changes\(\)=1/);
+});
+
+
+test("each seasonal exchange now offers five unique account-owned rewards",()=>{
+ for(const season of ["spring","summer","autumn","winter"]){
+  const items=V2_SEASON_SHOP[season];
+  assert.equal(items.length,5,season);
+  assert.equal(new Set(items.map(item=>item.id)).size,5,season);
+  assert.equal(new Set(items.map(item=>item.name)).size,5,season);
+  for(const item of items){
+   assert.ok(item.name&&item.description);
+   for(const resource of ["wood","stone","essence"])assert.ok(Number.isInteger(item[resource])&&item[resource]>=0);
+  }
+ }
 });
