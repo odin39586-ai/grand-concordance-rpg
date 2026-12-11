@@ -326,7 +326,7 @@
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
-  function setTab(next){tab=next;render();if(next==='world'||next==='equipment'||next==='events')refreshServerWorldState()}
+  function setTab(next){tab=next;render();if(next==='world'||next==='equipment'||next==='events'||next==='companions')refreshServerWorldState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function serverSeasonKey(date=new Date()){
     const month=date.getUTCMonth(),year=date.getUTCFullYear(),season=month===11||month<=1?'winter':month<=4?'spring':month<=7?'summer':'autumn';
@@ -431,7 +431,7 @@
       const gearMarkup=slots.map(slot=>{
         const itemId=equipped[slot],item=COMPANION_GEAR.find(entry=>entry.id===itemId);
         const catalogue=COMPANION_GEAR.filter(entry=>entry.slot===slot&&data.progression.worldRank>=entry.minRank);
-        return '<div class="gc-v2-facility"><span>✦</span><div><strong>'+slot.toUpperCase()+' · '+(item?esc(item.name):'Empty')+'</strong><small>'+(item?esc(item.bonus)+' · Power +'+item.power:'Choose an item to equip')+'</small><select data-comp-gear-select="'+companion.slot+'" data-comp-gear-slot="'+slot+'"><option value="">Choose '+slot+'</option>'+catalogue.map(entry=>'<option value="'+entry.id+'" '+(itemId===entry.id?'selected':'')+'>'+esc(entry.name)+' · '+entry.wood+'W '+entry.stone+'S '+entry.essence+'E · '+esc(entry.bonus)+(owned.includes(entry.id)?' · Owned':'')+'</option>').join('')+'</select></div></div>';
+        return '<div class="gc-v2-facility"><span>✦</span><div><strong>'+slot.toUpperCase()+' · '+(item?esc(item.name):'Empty')+'</strong><small>'+(item?esc(item.bonus)+' · Power +'+item.power:'Choose an item to equip')+'</small><select data-comp-gear-select="'+companion.slot+'" data-comp-gear-slot="'+slot+'" '+(facilityLevel<4?'disabled':'')+'><option value="">Choose '+slot+'</option>'+catalogue.map(entry=>'<option value="'+entry.id+'" '+(itemId===entry.id?'selected':'')+'>'+esc(entry.name)+' · '+entry.wood+'W '+entry.stone+'S '+entry.essence+'E · '+esc(entry.bonus)+(owned.includes(entry.id)?' · Owned':'')+'</option>').join('')+'</select></div></div>';
       }).join('');
       const available=COMPANION_GEAR.filter(item=>data.progression.worldRank>=item.minRank);
       const ownedMarkup=available.filter(item=>owned.includes(item.id)).map(item=>'<span class="gc-v2-note">'+esc(item.name)+'</span>').join(' · ')||'No companion gear crafted yet';
