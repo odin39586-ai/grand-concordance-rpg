@@ -15,6 +15,8 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Server-owned co-op movement, guardian/patrol combat resolution, guard/dodge windows, bounded damage, party participation checks, revives and idempotent reward recovery.
 - [x] All 21 guardian encounters transition through three server-owned phases (Opening, Pressure and Final Stand), with phase-specific attack ordering, damage, telegraph and cooldown tuning.
 - [x] All 21 missions have individually authored patrol archetypes with server-owned health, movement, attack range, damage and cooldown profiles.
+- [x] Twenty-one distinct patrol enemy sprite designs are bundled in a dedicated atlas and rendered with idle, movement, wind-up, hit-flash and defeat presentation states.
+- [x] Guardian phase changes have distinct visual auras, on-screen phase labels, attack telegraph labels and transition effects in the 2D renderer.
 - [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
 - [x] Vanguard, Pathfinder and Spellkeeper companion jobs have named signature-move sets and distinct bounded server-side movement, reach and damage profiles.
 - [x] Commander, Vanguard, Pathfinder and Spellkeeper each have a distinct active signature ability with server-validated target range, damage, and cooldown; keyboard and mobile touch controls are wired.
@@ -47,7 +49,8 @@ This checklist separates implemented code from work that has been tested, merged
 
 ## Still required before Version 2 can be called complete
 
-- [ ] Finish enemy-specific sprite sheets and animation states, further environmental detail/effects and final branch audio mastering. Guardian phase logic is implemented; enemy artwork/animation polish and visual phase telegraphs remain. Character and playable-creature artwork/field integration are implemented; physical-device visual review remains a release gate.
+- [x] Complete the 21-archetype patrol sprite atlas, patrol animation presentation, guardian phase visuals and transition effects. Character and playable-creature artwork/field integration are implemented. Physical-device visual review remains a release gate.
+- [ ] Complete further environmental detail/effects and final branch audio mastering.
 - [x] Active companions gain server-owned mission XP and levels, persisted per account and synchronized into the character roster.
 - [ ] Complete companion equipment/loadouts, companion facilities and deeper management, and additional job-specific ability effects beyond the first active signature ability.
 - [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
