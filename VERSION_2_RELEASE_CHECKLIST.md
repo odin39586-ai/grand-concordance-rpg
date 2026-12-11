@@ -62,7 +62,10 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Load account-owned companion gear into authenticated co-op rooms and apply bounded passive damage, ability damage, damage reduction, cooldown, range, movement and mission XP bonuses.
 - [x] Add tiered companion facility benefits at outpost levels 4, 6 and 8, including improved training XP and shorter recovery at the highest tier.
 - [ ] Complete CI/browser verification of companion gear, training, facility upgrades and co-op combat integration.
-- [ ] Integrate passive companion gear bonuses into combat calculations, expand companion facility upgrades beyond the Infirmary & Barracks gate, polish additional character/creature animation, and complete physical-device visual review.
+- [x] Integrate bounded passive companion gear bonuses into server-authoritative combat and mission XP calculations.
+- [x] Expand companion facilities with level 4 Infirmary & Barracks, level 6 Veteran Training Yard and level 8 Concordant Sanctuary.
+- [x] Add distinct animated tactical burst visuals for Commander Battle Rally, Vanguard Fracture, Pathfinder Mark and Spellkeeper Arcane Slow; retain the 35-design character/creature atlas and idle/run/attack/dodge/hit animation states.
+- [ ] Complete physical-device visual review during the consolidated Section 9 device-testing pass.
 - [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
 - [ ] Complete holiday/event reward breadth beyond the twelve monthly mission rewards and recurring event operations.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
