@@ -67,7 +67,10 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Add distinct animated tactical burst visuals for Commander Battle Rally, Vanguard Fracture, Pathfinder Mark and Spellkeeper Arcane Slow; retain the 35-design character/creature atlas and idle/run/attack/dodge/hit animation states.
 - [ ] Complete physical-device visual review during the consolidated Section 9 device-testing pass.
 - [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
-- [ ] Complete holiday/event reward breadth beyond the twelve monthly mission rewards and recurring event operations.
+- [x] Add server-verified UTC daily orders (one completed mission) and weekly multi-realm campaigns (five unique missions across three realms), with idempotent account-owned reward claims and a weekly Codex medallion.
+- [x] Expand the seasonal field-report ladder from three to five server-claimed milestones, including a Seven Realms Reliquary and Concordance Warden Aura.
+- [x] Expand the seasonal exchange to five unique purchases per season (20 seasonal rewards total), retaining per-account, per-season purchase limits.
+- [ ] Add further holiday-specific limited-time story festivals and recurring multi-stage operations beyond the daily/weekly board.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
