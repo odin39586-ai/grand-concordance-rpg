@@ -956,7 +956,7 @@
   window.gcV2RecordSeasonalMission=async function(missionId){
     const id=String(missionId||'');
     if(!/^(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]$/.test(id))return false;
-    const now=new Date(),seasonKey=data.events.activeSeasonKey||serverSeasonKey(now);
+    const now=new Date(),seasonKey=serverSeasonKey(now);
     if(localStorage.getItem('gcSessionToken')){
       try{
         const status=await v2Request('/api/v2/world/season',{missionId:id,seasonKey});
@@ -982,7 +982,7 @@
     let result;
     try{result=await window.gcV2CompleteAuthoredMission(attempt.missionId,attempt.id,roomId)}
     catch(error){if(!roomId)throw error;result=await window.gcV2CompleteAuthoredMission(attempt.missionId,attempt.id,'')}
-    try{const now=new Date(),seasonKey=data.events.activeSeasonKey||serverSeasonKey(now);const status=await v2Request('/api/v2/world/season',{missionId:attempt.missionId,seasonKey});applyServerSeasonStatus(status);persist()}catch(error){console.warn('Recovered mission reward; seasonal status will synchronize later:',error.message)}
+    try{const now=new Date(),seasonKey=serverSeasonKey(now);const status=await v2Request('/api/v2/world/season',{missionId:attempt.missionId,seasonKey});applyServerSeasonStatus(status);persist()}catch(error){console.warn('Recovered mission reward; seasonal status will synchronize later:',error.message)}
     return {...result,recovered:true,recoveredMissionId:attempt.missionId};
   };
   if(localStorage.getItem('gcSessionToken'))window.gcV2RecoverPendingMissionReward().then(()=>{pendingRewardRecoveryChecked=true}).catch(error=>console.warn('Pending mission reward recovery will retry after account synchronization:',error.message));
