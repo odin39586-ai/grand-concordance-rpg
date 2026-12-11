@@ -22,3 +22,11 @@ export function normalizeCompanionGear(value){
   for(const slot of ["weapon","armor","charm"]){const id=String(equipped[slot]||"");safe[slot]=owned.includes(id)&&V2_COMPANION_GEAR[id]?.slot===slot?id:null;}
   return {owned,equipped:safe,lastTrainingAt:Math.max(0,Number(gear.lastTrainingAt)||0)};
 }
+
+export function getV2CompanionFacilityProfile(value){
+  const level=Math.max(0,Math.min(8,Math.floor(Number(value)||0)));
+  if(level<4)return {level,name:"Locked",unlocked:false,training:{xp:0,cooldownMs:V2_COMPANION_TRAINING.cooldownMs}};
+  if(level>=8)return {level,name:"Concordant Sanctuary",unlocked:true,training:{xp:75,cooldownMs:240000},perks:["Advanced training","Four-minute recovery"]};
+  if(level>=6)return {level,name:"Veteran Training Yard",unlocked:true,training:{xp:75,cooldownMs:V2_COMPANION_TRAINING.cooldownMs},perks:["Advanced training"]};
+  return {level,name:"Infirmary & Barracks",unlocked:true,training:{xp:V2_COMPANION_TRAINING.xp,cooldownMs:V2_COMPANION_TRAINING.cooldownMs},perks:["Companion equipment","Standard training"]};
+}
