@@ -605,7 +605,7 @@
       ctx.shadowBlur=e.boss?(e.enraged?28:16):9;ctx.shadowColor=e.enraged?'#ff744f':style.accent;
       ctx.drawImage(realmSprite,e.x-size/2,e.y-size*.72+bob,size,size);
       ctx.filter='none';ctx.shadowBlur=0;
-      if(e.boss){ctx.fillStyle=p.accent;ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(e.name||activeRealm().boss||'Realm Guardian',e.x,e.y-e.r-24);ctx.fillStyle=e.phase==='final-stand'?'#ff8b72':e.phase==='pressure'?'#f3d27c':'#d8e7ef';ctx.font='bold 9px Inter';ctx.fillText((e.phase||'opening').replace('-',' ').toUpperCase(),e.x,e.y-e.r-12);}
+      if(e.boss){ctx.fillStyle=p.accent;ctx.font='10px Inter';ctx.textAlign='center';ctx.fillText(e.name||activeRealm().boss||'Realm Guardian',e.x,e.y-e.r-24);ctx.fillStyle=e.phase==='final-stand'?'#ff8b72':e.phase==='pressure'?'#f3d27c':'#d8e7ef';ctx.font='bold 9px Inter';ctx.fillText((e.phase||'opening').replace('-',' ').toUpperCase(),e.x,e.y-e.r-12);ctx.save();ctx.globalAlpha=.24+.08*Math.sin(state.time*4);ctx.strokeStyle=e.phase==='final-stand'?'#ff765e':e.phase==='pressure'?'#f0ce79':style.accent;ctx.lineWidth=e.phase==='final-stand'?4:2;ctx.setLineDash(e.phase==='opening'?[8,8]:[3,5]);ctx.beginPath();ctx.arc(e.x,e.y,e.r+13+Math.sin(state.time*2)*3,0,Math.PI*2);ctx.stroke();ctx.restore();}
     }else if(e.boss){
       ctx.shadowBlur=e.enraged?24:12;ctx.shadowColor=e.enraged?'#ff744f':style.accent;
       drawCharacter(e.x,e.y,e.enraged?'#672e37':style.boss,e.enraged?'#ff8a54':style.accent,0,1,'enemy');
@@ -615,9 +615,14 @@
       const bob=Math.sin(state.time*6+spriteIndex)*2.8;
       if(patrolAtlas.complete&&patrolAtlas.naturalWidth){
         const col=spriteIndex%7,row=Math.floor(spriteIndex/7);
+        const archetypeStyle=Number(e.style)||0;
+        const lean=e.wind>0?(archetypeStyle===2?-.18:.16):Math.sin(state.time*3+spriteIndex)*.035;
+        const stride=e.wind>0?1.08:1+Math.sin(state.time*10+spriteIndex)*.035;
+        ctx.save();ctx.translate(e.x,e.y+bob);ctx.rotate(lean);ctx.scale(1/stride,stride);
         ctx.shadowBlur=e.wind>0?18:8;ctx.shadowColor=style.accent;
-        ctx.drawImage(patrolAtlas,col*96,row*96,96,96,e.x-29,e.y-34+bob,58,58);
-        ctx.shadowBlur=0;
+        if(e.flash>0)ctx.filter='brightness(2) saturate(1.5)';
+        ctx.drawImage(patrolAtlas,col*96,row*96,-29,-34,58,58);
+        ctx.filter='none';ctx.restore();ctx.shadowBlur=0;
       }else{
         const variant=Number(String(e.id||'').match(/sentinel-(\\d+)/)?.[1]||1);
         drawCharacter(e.x,e.y,variant%2?style.armor:style.alternate,style.accent,0,1,'enemy');
@@ -731,7 +736,7 @@
       if(kind==='naval'){e.x+=dx/(d||1)*22;e.y+=dy/(d||1)*22;}
       if(kind==='terrafort'){e.x+=dx/(d||1)*10;e.y+=dy/(d||1)*10;}
       for(let i=0;i<9;i++)state.particles.push({x:e.x,y:e.y,life:.5,r:2+Math.random()*4,color:branchColors()[1]});
-      if(e.boss&&e.hp<=e.maxHp*.5&&!e.enraged){e.enraged=true;state.message=(activeRealm().boss||'The guardian')+' enters its second phase!';}
+      if(e.boss){const ratio=e.hp/Math.max(1,e.maxHp),phase=ratio>.66?'opening':ratio>.33?'pressure':'final-stand';if(e.phase!==phase){e.phase=phase;e.enraged=phase!=='opening';for(let i=0;i<30;i++)state.particles.push({x:e.x+(Math.random()-.5)*e.r*2,y:e.y+(Math.random()-.5)*e.r*2,life:.9,r:3+Math.random()*6,color:phase==='final-stand'?'#ff765e':phase==='pressure'?'#f0ce79':'#d8e7ef'});window.gcPlayFieldSfx?.('telegraph');state.message=(activeRealm().boss||'The guardian')+' enters '+phase.replace('-',' ')+' phase!';}}
     });
     markEnemiesDefeated();
     state.message=skill.label+' unleashed.';
@@ -880,6 +885,17 @@
     }
     if(!coopMovement)for(const e of state.enemies){if(e.hp<=0)continue;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);
       const d=distance(e,p);
+      if(e.boss){
+        const ratio=e.hp/Math.max(1,e.maxHp),nextPhase=ratio>.66?'opening':ratio>.33?'pressure':'final-stand';
+        if(e.phase!==nextPhase){
+          e.phase=nextPhase;e.enraged=nextPhase!=='opening';
+          const phaseColor=nextPhase==='final-stand'?'#ff765e':nextPhase==='pressure'?'#f0ce79':'#d8e7ef';
+          for(let i=0;i<30;i++)state.particles.push({x:e.x+(Math.random()-.5)*e.r*2,y:e.y+(Math.random()-.5)*e.r*2,life:.9,r:3+Math.random()*6,color:phaseColor});
+          window.gcPlayFieldSfx?.('telegraph');
+          state.message=(e.name||'Realm Guardian')+' enters '+nextPhase.replace('-',' ')+' phase!';
+          updateHud();
+        }
+      }
       if(e.wind>0){
         e.wind-=dt;
         if(e.wind<=0){
