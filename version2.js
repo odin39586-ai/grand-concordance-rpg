@@ -462,7 +462,7 @@
   function renderEvents(){
     const now=new Date(),season=data.events.activeSeasonLabel||seasonFor(now);
     const seasonal=currentBackdrop();
-    const eligible=data.progression.worldRank>=15,festivalActive=now.getDate()<=7;
+    const monthlyScenario=data.events.monthlyScenario,eligible=data.progression.worldRank>=Math.max(15,Number(monthlyScenario?.requiredRank)||15),festivalActive=now.getDate()<=7;
     const seasonKey=data.events.activeSeasonKey||now.getUTCFullYear()+'-'+season.toLowerCase();
     const seasonMissions=(data.events.seasonMissionIds||[]).filter(id=>id.startsWith(seasonKey+'-'));
     const seasonRewardKey=seasonKey+'-banner-flourish';
@@ -486,7 +486,7 @@
       {mission:'tide-01',story:'The sea has withdrawn from the old wardstones. Calibrate each one at the lowest tide to keep the harbour protected.',objective:'Calibrate three wardstones during the low-tide trough.',reward:'Tidal reckoning banner flourish'},
       {mission:'umbra-02',story:'The Forgotten Crown is hidden in the Hollow Observatory. Align its mirrors in sequence to reveal the lost royal record.',objective:'Align the Zenith, Lower and Dusk mirrors in the required order.',reward:'Forgotten Crown banner flourish'}
     ];
-    const eventIndex=now.getUTCMonth(),eventDetail=eventDetails[eventIndex],monthlyScenario=data.events.monthlyScenario;
+    const eventIndex=now.getUTCMonth(),eventDetail=eventDetails[eventIndex];
     const eventName=monthlyScenario?.label||eventNames[eventIndex],eventObjective=monthlyScenario?.objective||eventDetail.objective,eventMission=monthlyScenario?.missionId||eventDetail.mission,eventId='concordance_m'+(now.getUTCMonth()+1)+'-'+now.getUTCFullYear();
     const shopItems=seasonShopState?.items||[],shopResources=serverWorldState?.resources||{wood:0,stone:0,essence:0};
     const seasonalShop='<div class="gc-v2-event"><div class="eyebrow">SEASONAL EXCHANGE</div><h3>'+(seasonShopState?.season||season)+' Festival Shop</h3><p>Trade server-recorded materials for seasonal standards, auras and keepsakes. Each item can be purchased once per season.</p><div class="gc-v2-grid">'+(shopItems.length?shopItems.map(item=>{
@@ -907,7 +907,6 @@
     if(!status?.seasonKey)return;
     if(status.event)data.events.monthlyScenario=status.event;
     data.events.monthlyEventKey=String(status.eventKey||'');
-    if(status.monthlyEventReward)data.events.monthlyEventReward=status.monthlyEventReward;
     if(status.monthlyEventReward)data.events.monthlyEventReward=status.monthlyEventReward;
     data.events.activeSeasonKey=String(status.seasonKey||'');
     data.events.activeSeasonLabel=String(status.seasonLabel||'');
