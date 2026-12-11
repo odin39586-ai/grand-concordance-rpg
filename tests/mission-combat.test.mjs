@@ -319,6 +319,7 @@ test('signature ability visuals create distinct tactical bursts for each compani
  assert.match(field,/ARCANE SLOW/);
  assert.match(field,/BATTLE RALLY/);
  assert.match(field,/state\.abilityBursts\.push/);
+ assert.match(field,/state\.particles=\[\];state\.abilityBursts=\[\]/);
  assert.match(field,/message\.effect\.id\|\|message\.effect\.label/);
 });
 
