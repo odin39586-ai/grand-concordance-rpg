@@ -1,5 +1,5 @@
 (() => {
-  const API = "https://gc-rpg.grandconcordance.workers.dev";
+  const API = location.hostname.endsWith(".workers.dev") ? location.origin : "https://gc-rpg.grandconcordance.workers.dev";
   const token = () => localStorage.getItem("gcSessionToken") || "";
   let accessCode = "";
   let current = null;
