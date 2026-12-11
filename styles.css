@@ -288,3 +288,11 @@ body.gc-v2-seasonal.gc-v2-season-winter{background:radial-gradient(ellipse at 72
 .gc-v2-legacy-item small{display:block;color:var(--muted,#aab4c3)}
 .gc-v2-legacy-item p{margin:.25rem 0}
 @media(max-width:540px){.gc-v2-legacy-item{align-items:flex-start;flex-direction:column}.gc-v2-roster-card{align-items:flex-start;flex-direction:column}}
+
+/* Version 2 character workshop and original character sprite atlas */
+.gc-character-preview-card{display:flex;align-items:center;gap:18px;margin:18px 0 8px;padding:14px;border:1px solid #344a62;border-radius:12px;background:linear-gradient(135deg,#18283b,#101a2a);min-height:142px}
+.gc-character-preview-art{width:112px;height:112px;flex:0 0 112px;background-image:url('assets/sprites/character-roster.svg');background-repeat:no-repeat;background-size:700% 500%;image-rendering:auto;filter:drop-shadow(0 8px 12px #0008)}
+.gc-character-preview-copy strong{display:block;font:600 17px Cinzel,serif;color:var(--gold2)}
+.gc-character-preview-copy p{margin:7px 0;color:#c2cfdd;line-height:1.5;font-size:12px}
+.gc-character-preview-copy small{color:var(--teal);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+@media(max-width:620px){.gc-character-preview-card{gap:12px;padding:10px}.gc-character-preview-art{width:92px;height:92px;flex-basis:92px}.gc-character-preview-copy strong{font-size:15px}}
