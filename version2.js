@@ -303,7 +303,7 @@
         }
       }
       if(companionProgressChanged)persist();
-      try{const seasonStatus=await v2Request('/api/v2/world/season');applyServerSeasonStatus(seasonStatus);persist()}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
+      try{let seasonStatus=await v2Request('/api/v2/world/season');if(seasonStatus.monthlyEventReward?.completed&&!seasonStatus.monthlyEventReward?.claimed&&seasonStatus.event?.missionId)seasonStatus=await v2Request('/api/v2/world/season',{missionId:seasonStatus.event.missionId,seasonKey:seasonStatus.seasonKey});applyServerSeasonStatus(seasonStatus);persist()}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
       try{applySeasonShopStatus(await v2Request('/api/v2/world/season/shop'))}catch(error){console.warn('Seasonal shop ownership could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
       if(tab==='world'||tab==='equipment'||tab==='events')render();
