@@ -70,7 +70,8 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Add server-verified UTC daily orders (one completed mission) and weekly multi-realm campaigns (five unique missions across three realms), with idempotent account-owned reward claims and a weekly Codex medallion.
 - [x] Expand the seasonal field-report ladder from three to five server-claimed milestones, including a Seven Realms Reliquary and Concordance Warden Aura.
 - [x] Expand the seasonal exchange to five unique purchases per season (20 seasonal rewards total), retaining per-account, per-season purchase limits.
-- [ ] Add further holiday-specific limited-time story festivals and recurring multi-stage operations beyond the daily/weekly board.
+- [x] Add four limited-time seasonal story festivals, each active for the first seven UTC days of its season and rewarding a unique keepsake after three distinct missions across two realms.
+- [ ] Add further one-off holiday story festivals and multi-stage operations beyond the four seasonal festivals.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
