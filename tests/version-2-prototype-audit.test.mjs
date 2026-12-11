@@ -92,8 +92,8 @@ const baseMigration=readFileSync('worker/migrations/0002_expand_base_levels.sql'
 assert.ok(baseMigration.includes('CHECK(level BETWEEN 1 AND 8)') && baseMigration.includes('INSERT INTO v2_base_outposts_new'), 'Existing base records must be preserved by the level-eight D1 migration');
 assert.deepEqual(Object.keys(V2_SEASON_SHOP).sort(), ['autumn','spring','summer','winter'], 'All four seasonal shop rotations must exist');
 for (const [season,items] of Object.entries(V2_SEASON_SHOP)) {
-  assert.equal(items.length,3,season+' shop must have three distinct rewards');
-  assert.equal(new Set(items.map(item=>item.id)).size,3,season+' shop item IDs must be unique');
+  assert.equal(items.length,5,season+' shop must have five distinct rewards');
+  assert.equal(new Set(items.map(item=>item.id)).size,5,season+' shop item IDs must be unique');
   for (const item of items) assert.ok(item.wood>=0&&item.stone>=0&&item.essence>=0&&item.name&&item.description,season+' shop item must have a valid cost and description');
 }
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_season_shop_purchases'), 'Server-owned seasonal shop purchase ledger is missing');
