@@ -172,9 +172,15 @@ async function routeStaff(request,env,url){
     const e=await env.DB.prepare("SELECT e.* FROM staff_case_evidence e WHERE e.id=?").bind(id).first();
     if(!e||e.status!=="pending")return json({error:"Pending evidence was not found."},404);
     const now=Date.now();
-    if(decision==="approved"){try{await supabaseRemove(env,e.object_path)}catch(error){return json({error:error.message||"The file could not be deleted; evidence was not reviewed."},502)}}
     const updated=await env.DB.prepare("UPDATE staff_case_evidence SET status=?,reviewed_by=?,reviewed_at=?,deleted_at=? WHERE id=? AND status='pending'").bind(decision,user.id,now,decision==="approved"?now:null,id).run();
     if(!updated.meta?.changes)return json({error:"Another executive already reviewed this evidence. Refresh the case."},409);
+    if(decision==="approved"){
+      try{await supabaseRemove(env,e.object_path)}
+      catch(error){
+        await env.DB.prepare("UPDATE staff_case_evidence SET status='pending',reviewed_by=NULL,reviewed_at=NULL,deleted_at=NULL WHERE id=? AND status='approved' AND reviewed_by=?").bind(id,user.id).run();
+        return json({error:error.message||"The file could not be deleted; evidence review was rolled back."},502);
+      }
+    }
     await audit(env.DB,user,null,"staff_case_evidence_"+decision,"executive",decision==="approved"?"Approved evidence "+id+"; binary object deleted.":"Rejected evidence "+id+"; retained for Founder and Head of Game Direction investigation.");
     return json({ok:true,evidenceId:id,status:decision,fileDeleted:decision==="approved",flagged:decision==="rejected"});
   }
@@ -196,14 +202,26 @@ async function routeStaff(request,env,url){
     await env.DB.prepare("UPDATE staff_member_leaves SET status='expired' WHERE target_user_id=? AND status='active' AND ends_at<=?").bind(e.target_user_id,Date.now()).run();
     const existing=await env.DB.prepare("SELECT id FROM staff_member_leaves WHERE target_user_id=? AND status='active' AND ends_at>?").bind(e.target_user_id,Date.now()).first();
     if(action==="accept"&&existing)return json({error:"This staff member is already on an active leave."},409);
-    try{await supabaseRemove(env,e.object_path)}catch(error){return json({error:error.message||"The evidence file could not be deleted; no decision was recorded."},502)}
-    const now=Date.now();
+    const now=Date.now(),leaveId=crypto.randomUUID(),ends=now+days*86400000;
+    const statements=[
+      env.DB.prepare("UPDATE staff_case_evidence SET deleted_at=?,reviewed_by=?,reviewed_at=? WHERE id=? AND status='rejected' AND deleted_at IS NULL").bind(now,user.id,now,id)
+    ];
     if(action==="accept"){
-      const leaveId=crypto.randomUUID(),ends=now+days*86400000;
-      await env.DB.prepare("INSERT INTO staff_member_leaves(id,target_user_id,evidence_id,report_summary,duration_days,starts_at,ends_at,imposed_by,status,created_at) VALUES(?,?,?,?,?,?,?,?, 'active',?)").bind(leaveId,e.target_user_id,id,summary,days,now,ends,user.id,now).run();
+      statements.push(env.DB.prepare("INSERT INTO staff_member_leaves(id,target_user_id,evidence_id,report_summary,duration_days,starts_at,ends_at,imposed_by,status,created_at) SELECT ?,?,?,?,?,?,?,?,'active',? WHERE changes()=1").bind(leaveId,e.target_user_id,id,summary,days,now,ends,user.id,now));
     }
-    const updated=await env.DB.prepare("UPDATE staff_case_evidence SET deleted_at=?,reviewed_by=?,reviewed_at=? WHERE id=? AND status='rejected' AND deleted_at IS NULL").bind(now,user.id,now,id).run();
-    if(!updated.meta?.changes)return json({error:"The evidence was already resolved. Refresh the queue."},409);
+    let decisionResults;
+    try{decisionResults=await env.DB.batch(statements)}
+    catch(error){return json({error:"The investigation decision could not be recorded. The evidence file was left in storage."},500)}
+    if(!decisionResults[0]?.meta?.changes)return json({error:"The evidence was already resolved. Refresh the queue."},409);
+    try{await supabaseRemove(env,e.object_path)}
+    catch(error){
+      const rollback=[
+        env.DB.prepare("UPDATE staff_case_evidence SET deleted_at=NULL,reviewed_by=NULL,reviewed_at=NULL WHERE id=? AND status='rejected' AND reviewed_by=?").bind(id,user.id)
+      ];
+      if(action==="accept")rollback.push(env.DB.prepare("DELETE FROM staff_member_leaves WHERE id=? AND evidence_id=? AND imposed_by=?").bind(leaveId,id,user.id));
+      try{await env.DB.batch(rollback)}catch(rollbackError){console.error("Flagged evidence rollback failed",rollbackError)}
+      return json({error:error.message||"The evidence file could not be deleted; the investigation decision was rolled back."},502);
+    }
     await audit(env.DB,user,{id:e.target_user_id,username:e.username},"staff_flagged_evidence_"+action,"executive",action==="accept"?"Accepted flagged evidence; investigation report submitted and "+days+"-day leave imposed.":"Dismissed flagged evidence; binary file deleted.");
     return json({ok:true,action,fileDeleted:true,staffMember:e.username,leaveDays:action==="accept"?days:null});
   }
