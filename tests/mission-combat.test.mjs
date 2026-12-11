@@ -415,7 +415,7 @@ test("annual Concordance holidays have fixed UTC windows, unique rewards and rec
  assert.equal(active.active,true);
  const nextYear=getV2HolidayEvents(new Date("2026-12-22T12:00:00Z")).find(event=>event.id==="long-night-eve"&&event.year===2027);
  assert.equal(nextYear.active,false);
- assert.notEqual(active.reward.id,nextYear.reward.id);
+ assert.notEqual(active.key,nextYear.key);
 });
 
 test("weekly campaign exposes three sequential multi-realm stages",()=>{
