@@ -263,3 +263,8 @@ test('companion workshop is connected to account state and authenticated server 
   assert.match(worker,/Upgrade one of your outposts to level 4/);
   assert.match(worker,/V2_COMPANION_TRAINING\.cooldownMs/);
 });
+
+test('companion management rejects invalid slot identifiers instead of clamping to another companion',()=>{
+  const worker=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
+  assert.match(worker,/if\(!Number\.isInteger\(slot\)\|\|slot<2\|\|slot>3\)return json\(\{error:"Choose a valid companion slot\."\},400,headers\)/);
+});
