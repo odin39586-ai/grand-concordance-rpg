@@ -172,8 +172,9 @@ test("staff badge is hidden during an active investigation leave and restored af
     }
   });
   const user={id:"staff-member",email:"staff@example.test"};
-  const active=await staffBadgeStatus(user,fakeEnv({ends_at:Date.now()+86400000},"moderator"));
-  assert.deepEqual(active,{role:null,onLeave:true,leaveEndsAt:active.leaveEndsAt});
+  const endsAt=Date.now()+86400000;
+  const active=await staffBadgeStatus(user,fakeEnv({ends_at:endsAt},"moderator"));
+  assert.deepEqual(active,{role:null,onLeave:true,leaveEndsAt:endsAt});
   assert.ok(active.leaveEndsAt>Date.now());
   const expired=await staffBadgeStatus(user,fakeEnv(null,"moderator"));
   assert.deepEqual(expired,{role:"moderator",onLeave:false,leaveEndsAt:null});
