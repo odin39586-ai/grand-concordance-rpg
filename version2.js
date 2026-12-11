@@ -290,7 +290,7 @@
   async function refreshServerWorldState(){
     if(!localStorage.getItem('gcSessionToken'))return null;
     try{
-      if(!pendingRewardRecoveryChecked&&window.gcV2RecoverPendingMissionReward){try{await window.gcV2RecoverPendingMissionReward();pendingRewardRecoveryChecked=true}catch(error){console.warn('Pending mission reward recovery will retry later:',error.message)}}
+      if(!pendingRewardRecoveryChecked&&window.gcV2RecoverPendingMissionReward){pendingRewardRecoveryChecked=true;Promise.resolve().then(()=>window.gcV2RecoverPendingMissionReward()).catch(error=>{pendingRewardRecoveryChecked=false;console.warn('Pending mission reward recovery will retry later:',error.message)})}
       serverWorldState=await v2Request('/api/v2/world/state');
       let companionProgressChanged=false;
       for(const savedCompanion of (data.progression.companions||[])){
