@@ -675,9 +675,9 @@ test('co-op room loads only account-owned companion gear and applies bounded pas
 });
 
 
-test('recurring operations are authenticated, server-verified and idempotently claimed',()=>{
- const index=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
- const migration=readFileSync(new URL('../worker/migrations/0009_recurring_operations.sql',import.meta.url),'utf8');
+test('recurring operations are authenticated, server-verified and idempotently claimed',async()=>{
+ const index=await read('worker/src/index.js');
+ const migration=await read('worker/migrations/0009_recurring_operations.sql');
  assert.match(index,/url\.pathname === "\/api\/v2\/world\/operations"/);
  assert.match(index,/Complete one verified mission today/);
  assert.match(index,/five different missions across at least three realms this week/);
