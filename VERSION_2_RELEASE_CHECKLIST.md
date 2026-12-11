@@ -14,6 +14,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Four branch commander illustrations and animated player idle/run/attack/dodge/hit presentation states.
 - [x] Server-owned co-op movement, guardian/patrol combat resolution, guard/dodge windows, bounded damage, party participation checks, revives and idempotent reward recovery.
 - [x] All 21 guardian encounters transition through three server-owned phases (Opening, Pressure and Final Stand), with phase-specific attack ordering, damage, telegraph and cooldown tuning.
+- [x] All 21 missions have individually authored patrol archetypes with server-owned health, movement, attack range, damage and cooldown profiles.
 - [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
 - [x] Vanguard, Pathfinder and Spellkeeper companion jobs have named signature-move sets and distinct bounded server-side movement, reach and damage profiles.
 - [x] Commander, Vanguard, Pathfinder and Spellkeeper each have a distinct active signature ability with server-validated target range, damage, and cooldown; keyboard and mobile touch controls are wired.
