@@ -480,7 +480,7 @@ export class WorldRoom {
         const radius=profile.radius*Number(move.range||1)*(move.shape==="radial-pulse"?1.3:move.shape==="sweeping-arc"?1.8:.82);
         const telegraphX=move.shape==="radial-pulse"?boss.x:target.player.x,telegraphY=move.shape==="radial-pulse"?boss.y:target.player.y;
         const damage=Math.round(Number(move.damage||profile.damage)*phase.damageScale*Number(mission.seasonal?.guardianDamage||1));
-        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,phase:phase.id,phaseLabel:phase.label,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,Math.round((Number(move.windupMs)||profile.windup)*phase.windupScale)),move:move.shape,moveId:move.id,phase:phase.id,phaseLabel:phase.label};
+        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,Math.round((Number(move.windupMs)||profile.windup)*phase.windupScale)),move:move.shape,moveId:move.id,phase:phase.id,phaseLabel:phase.label};
         boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Math.round((Number(move.cooldownMs)||profile.cooldown)*phase.cooldownScale));
         this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:encounter.boss,phase:phase.id,phaseLabel:phase.label,attack:move.shape,attackId:move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:phase.label+" phase: "+move.name+". Move clear or brace."});
         changed=true;
