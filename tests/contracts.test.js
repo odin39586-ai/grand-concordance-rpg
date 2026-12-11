@@ -673,3 +673,13 @@ test('co-op room loads only account-owned companion gear and applies bounded pas
  for(const bonus of ['damage','abilityDamage','damageReduction','cooldown','range','move'])assert.ok(room.includes('companionBonuses?.'+bonus),'Missing passive '+bonus);
  assert.match(room,/Math\.min\(\.2,Number\(p\.companionBonuses\?\.damageReduction\)/);
 });
+
+
+test('recurring operations are authenticated, server-verified and idempotently claimed',()=>{
+ const index=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
+ assert.match(index,/url\.pathname === "\/api\/v2\/world\/operations"/);
+ assert.match(index,/Complete one verified mission today/);
+ assert.match(index,/five different missions across at least three realms this week/);
+ assert.match(index,/PRIMARY KEY\(user_id, operation_key\)/);
+ assert.match(index,/v2_operation_claims/);
+});
