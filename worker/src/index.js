@@ -743,6 +743,18 @@ export default {
     ];
     const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
     const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
+    const monthlyEventAttempt=await env.DB.prepare("SELECT id FROM v2_mission_attempts WHERE user_id=? AND mission_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT 1").bind(user.id,monthlyScenario.event.missionId,monthlyScenario.event.startAt,monthlyScenario.event.endAt).first();
+    const monthlyClaimId="monthly-event:"+monthlyScenario.eventKey+":"+monthlyScenario.event.id;
+    if(request.method==="POST"&&monthlyEventAttempt){
+      const eventReward=monthlyScenario.event.reward,now=Date.now();
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims(user_id,mission_id,claimed_at) VALUES(?,?,?)").bind(user.id,monthlyClaimId,now),
+        env.DB.prepare("INSERT INTO v2_world_resources(user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,eventReward.wood,storageCapacity,eventReward.stone,storageCapacity,eventReward.essence,now,storageCapacity,storageCapacity,storageCapacity),
+        env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,eventReward.xp,now)
+      ]);
+    }
+    const monthlyEventClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,monthlyClaimId).first();
+    const monthlyEventReward={...monthlyScenario.event.reward,completed:Boolean(monthlyEventAttempt),claimed:Boolean(monthlyEventClaim),claimedAt:monthlyEventClaim?.claimed_at||null};
     const rewards=[];
     for(const milestone of milestoneRewards){
       let claimed=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,milestone.claimId).first();
@@ -758,7 +770,7 @@ export default {
       if(claimed)rewards.push({id:milestone.id,name:milestone.name,kind:milestone.kind,threshold:milestone.threshold,unlocked:true});
     }
     const rewardUnlocked=rewards.some(reward=>reward.id==="banner-flourish");
-    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:monthlyScenario.event,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:monthlyScenario.event,monthlyEventReward,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
    }
    if (url.pathname === "/api/v2/world/season/shop" && ["GET","POST"].includes(request.method)) {
     const user=await sessionUser(request,env);
