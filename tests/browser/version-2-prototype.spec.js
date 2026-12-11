@@ -9,6 +9,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let baseDecorations = [];
   let ownedEquipment = [];
   let baseResources = {wood:12,stone:12,essence:12};
+  let monthlyEventClaimCount = 0;
+  let monthlyEventClaimed = false;
   let seasonShopItems = [
     {id:'winter-froststar-banner',name:'Froststar Banner',kind:'banner',description:'A pale standard edged with crystalline frost.',wood:3,stone:4,essence:4,purchased:false},
     {id:'winter-snowveil-aura',name:'Snowveil Aura',kind:'aura',description:'A quiet halo of falling winter light.',wood:2,stone:5,essence:4,purchased:false},
@@ -74,6 +76,11 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       const base=baseOutposts.find(x=>x.tier===body.tier);
       if(base&&baseResources.wood>=3&&baseResources.stone>=2){base.level++;baseResources.wood-=3;baseResources.stone-=2;data={ok:true,base,resources:baseResources};}
       else data={ok:false,error:'Not enough server materials.'};
+    }
+    else if (url.pathname === '/api/v2/world/season') {
+      if(request.method==='POST'){monthlyEventClaimCount++;monthlyEventClaimed=true;}
+      const event={id:'starlit-concordance',missionId:'aether-02',label:'The Starlit Concordance',realm:'aether',story:'Envoys from all seven realms are gathering in Solspire. Defend the Starlit Concordance and keep the annual accord intact.',objective:'Defend Solspire during the annual gathering of the realms.',requiredRank:1,reward:{id:'starlit-concordance-banner',name:'Starlit Concordance Banner',xp:60,wood:2,stone:1,essence:2}};
+      data={ok:true,seasonKey:'2026-winter',seasonLabel:'Everfrost',eventKey:'2026-12',event,monthlyEventReward:{...event.reward,completed:true,claimed:monthlyEventClaimed,claimedAt:monthlyEventClaimed?Date.now():null},missionIds:[],rewards:[]};
     }
     else if (url.pathname === '/api/v2/world/season/shop') {
       if(request.method()==='POST'){
@@ -253,6 +260,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('.gc-v2-server-crafting')).toContainText('Concordant Fieldblade II');
   await page.locator('[data-v2-tab="events"]').click();
   await expect(page.locator('.gc-v2-event').filter({hasText:'Festival Shop'})).toContainText('Festival Shop');
+  expect(monthlyEventClaimCount).toBe(1);
+  const monthlyKeepsake=await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.find(item=>item.key==='2026-12-starlit-concordance-banner'));
+  expect(monthlyKeepsake.name).toBe('Starlit Concordance Banner');
   await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeEnabled();
   await page.locator('[data-season-buy="winter-froststar-banner"]').click();
   await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeDisabled();
