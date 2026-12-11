@@ -3,7 +3,7 @@ import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.j
 import { V2_CHARACTER_JOBS, V2_JOB_ABILITIES, normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
 import { V2_SEASON_SHOP } from '../worker/src/v2-world.js';
-import { getV2SeasonalModifier, getV2MonthlyEvents, applyV2SeasonalBonus, getV2RecurringOperationPeriods } from '../worker/src/v2-seasonal.js';
+import { getV2SeasonalModifier, getV2MonthlyEvents, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival } from '../worker/src/v2-seasonal.js';
 import { v2CompanionLevelForXp, normalizeV2CompanionProgress } from '../worker/src/v2-companions.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -377,5 +377,23 @@ test("each seasonal exchange now offers five unique account-owned rewards",()=>{
    assert.ok(item.name&&item.description);
    for(const resource of ["wood","stone","essence"])assert.ok(Number.isInteger(item[resource])&&item[resource]>=0);
   }
+ }
+});
+
+
+test("four seasonal festivals have seven-day UTC windows and distinct account rewards",()=>{
+ const cases=[
+  ["spring","2027-03-01T00:00:00Z","2027-03-08T00:00:00Z","verdant-awakening"],
+  ["summer","2027-06-01T00:00:00Z","2027-06-08T00:00:00Z","solar-convergence"],
+  ["autumn","2027-09-01T00:00:00Z","2027-09-08T00:00:00Z","harvest-moon-vigil"],
+  ["winter","2026-12-01T00:00:00Z","2026-12-08T00:00:00Z","long-night-lanterns"]
+ ];
+ for(const [season,start,end,id] of cases){
+  const active=getV2SeasonalFestival(new Date(start));
+  assert.equal(active.season,season);assert.equal(active.id,id);assert.equal(active.active,true);
+  assert.equal(active.endAt-active.startAt,7*86400000);
+  assert.equal(getV2SeasonalFestival(new Date(end)).active,false);
+  assert.equal(active.requirements.missions,3);assert.equal(active.requirements.realms,2);
+  assert.ok(active.reward.xp>=100&&active.reward.name);
  }
 });
