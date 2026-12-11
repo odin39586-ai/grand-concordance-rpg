@@ -101,11 +101,23 @@ jobs:
         run: |
           npx --yes wrangler@4 d1 migrations apply gc-rpg-dev-db --remote --config worker/wrangler.dev.toml
 
-      - name: Verify evidence and game tables in development database
+      - name: Verify game, staff and seasonal tables in development database
+        shell: bash
         run: |
-          npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --command "SELECT CASE WHEN COUNT(*)=1 THEN 'READY' ELSE 'MISSING' END AS evidence_table FROM sqlite_master WHERE type='table' AND name='staff_case_evidence';
-          npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --command "SELECT CASE WHEN COUNT(*)=1 THEN 'READY' ELSE 'MISSING' END AS leave_table FROM sqlite_master WHERE type='table' AND name='staff_member_leaves';""
-          npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --command "SELECT CASE WHEN COUNT(*)>=1 THEN 'READY' ELSE 'MISSING' END AS player_tables FROM sqlite_master WHERE type='table' AND name='users';"
+          set -euo pipefail
+          verify_table() {
+            local table="$1"
+            local count
+            count="$(npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --json --command "SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name='$table'" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);const rows=j[0]?.results||j.results||[];process.stdout.write(String(rows[0]?.count||0))})")"
+            if [[ "$count" -lt 1 ]]; then
+              echo "Required development table is missing: $table" >&2
+              exit 1
+            fi
+            echo "Verified development table: $table"
+          }
+          for table in users v2_world_progress v2_world_resources v2_mission_attempts v2_mission_claims v2_operation_claims staff_case_evidence staff_member_leaves; do
+            verify_table "$table"
+          done
 
       - name: Deploy development Worker
         run: npx --yes wrangler@4 deploy --config worker/wrangler.dev.toml
