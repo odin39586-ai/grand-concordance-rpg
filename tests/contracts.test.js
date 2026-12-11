@@ -712,5 +712,5 @@ test('weekly campaign UI displays the server-verified three-stage progression',a
  assert.match(index,/stages:\(periods\.weekly\.stages\|\|\[\]\)\.map/);
  assert.match(ui,/data-operation-claim/);
  assert.match(ui,/item\.stages\|\|\[\]/);
- assert.match(ui,/Frontier Scouting/);
+ assert.match(ui,/esc\(stage\.title\)/);
 });
