@@ -45,7 +45,7 @@ This checklist separates implemented code from work that has been tested, merged
 
 ## Still required before Version 2 can be called complete
 
-- [ ] Finish full character, creature and enemy sprite sheets, animation states, environment details, effects and final audio mastering.
+- [ ] Finish enemy-specific sprite sheets and animation states, further environmental detail/effects and final branch audio mastering. Character and playable-creature artwork/field integration are implemented; physical-device visual review remains a release gate.
 - [x] Active companions gain server-owned mission XP and levels, persisted per account and synchronized into the character roster.
 - [ ] Complete companion equipment/loadouts, companion facilities and deeper management, and additional job-specific ability effects beyond the first active signature ability.
 - [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
