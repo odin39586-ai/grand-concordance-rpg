@@ -1020,6 +1020,11 @@
         const key=status.seasonKey+'-seasonal-codex-sigil';
         if(!data.collection.some(item=>item.key===key))data.collection.push({key,name:reward.name,type:'Seasonal Relic',rarity:'Rare',description:'A keepsake earned from the second seasonal field-report milestone.',registeredAt:new Date().toISOString()});
       }
+      if(reward.id==='realm-reliquary'||reward.id==='concordance-aura'){
+        data.collection=data.collection||[];
+        const key=status.seasonKey+'-'+reward.id;
+        if(!data.collection.some(item=>item.key===key))data.collection.push({key,name:reward.name,type:reward.id==='realm-reliquary'?'Seasonal Reliquary':'Seasonal Cosmetic',rarity:reward.id==='realm-reliquary'?'Epic':'Rare',description:'Earned through the expanded five-report seasonal campaign.',registeredAt:new Date().toISOString()});
+      }
       if(reward.id==='banner-flourish'){
         data.events.seasonalBannerFlourishes=data.events.seasonalBannerFlourishes||[];
         if(!data.events.seasonalBannerFlourishes.some(item=>item.season===status.seasonKey))data.events.seasonalBannerFlourishes.push({season:status.seasonKey,name:status.seasonKey.split('-')[1]+' Banner Flourish',unlockedAt:new Date().toISOString(),source:'server'});
