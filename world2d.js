@@ -32,6 +32,20 @@
     sprite.src = src;
   }
   const guardianSprites = {}, creatureSprites = {}, environmentSprites = {};
+  const characterSpriteAtlas = new Image();
+  characterSpriteAtlas.decoding = 'async';
+  characterSpriteAtlas.src = 'assets/sprites/character-roster.svg';
+  const HUMAN_SPRITE_IDS = ['human-hybrid','human-mage','human-knight','human-ranger','human-scholar'];
+  const CREATURE_SPRITE_IDS = ['dragon','ember-dragon','frost-dragon','verdant-dragon','storm-dragon','phoenix','moon-phoenix','griffon','hippogriff','kitsune','fox','wolf','dire-wolf','moon-stag','crystal-elk','thunder-roc','basilisk','wyvern','drake','serpent-wyrm','leviathan','siren','naga','faerie','dryad','golem','stoneborn-giant','unicorn','pegasus','manticore'];
+  const CREATURE_VARIANT_IDS = {'Aetherwing Dragon':'dragon','Ember Dragon':'ember-dragon','Frost Dragon':'frost-dragon','Verdant Dragon':'verdant-dragon','Storm Dragon':'storm-dragon','Celestial Phoenix':'phoenix','Moon Phoenix':'moon-phoenix','Griffin':'griffon','Hippogriff':'hippogriff','Kitsune':'kitsune','Celestial Fox':'fox','Shadow Wolf':'wolf','Dire Wolf':'dire-wolf','Moon Stag':'moon-stag','Crystal Elk':'crystal-elk','Thunder Roc':'thunder-roc','Basilisk':'basilisk','Wyvern':'wyvern','Drake':'drake','Serpent Wyrm':'serpent-wyrm','Leviathan':'leviathan','Siren':'siren','Naga':'naga','Faerie':'faerie','Dryad':'dryad','Golem':'golem','Stoneborn Giant':'stoneborn-giant','Unicorn':'unicorn','Pegasus':'pegasus','Manticore':'manticore'};
+  function getActiveCharacterSpriteId(character=window.gcV2GetActiveCharacter?.()){
+    const variant=String(character?.variant||'Hybrid');
+    const kind=String(character?.kind||'Human').toLowerCase();
+    if(!kind.includes('creature')&&HUMAN_SPRITE_IDS.includes('human-'+variant.toLowerCase()))return 'human-'+variant.toLowerCase();
+    const species=String(character?.species||'');
+    if(CREATURE_SPRITE_IDS.includes(species))return species;
+    return CREATURE_VARIANT_IDS[variant]||'dragon';
+  }
   const realmSpriteIds = ['aether','verdant','pyra','tide','sky','umbra','frost'];
   for (const realm of realmSpriteIds) {
     const guardian = new Image(), creature = new Image(), environment = new Image();
@@ -491,13 +505,28 @@
     const spriteBranch=String(branch||(kind==='player'?branchKind():'vanguard')).toLowerCase();
     const activeCharacter=kind==='player'?window.gcV2GetActiveCharacter?.():null;
     const species=String(activeCharacter?.variant||'').toLowerCase();
-    const creatureLookups={'aetherwing':'aether','ember dragon':'pyra','frost dragon':'frost','verdant dragon':'verdant','storm dragon':'sky','celestial phoenix':'aether','moon phoenix':'umbra','griffin':'sky','hippogriff':'sky','kitsune':'verdant','celestial fox':'verdant','shadow wolf':'umbra','dire wolf':'frost','moon stag':'umbra','crystal elk':'frost','thunder roc':'sky','basilisk':'pyra','wyvern':'sky','drake':'pyra','serpent wyrm':'tide','leviathan':'tide','siren':'tide','naga':'tide','faerie':'verdant','dryad':'verdant','golem':'aether','stoneborn giant':'frost','unicorn':'aether','pegasus':'sky','manticore':'tide'};
-    const creatureRealm=Object.entries(creatureLookups).find(([key])=>species.includes(key))?.[1]||'verdant';
-    const sprite=kind==='player'&&activeCharacter?.kind==='Magical Creature'
+    const playerSpriteId=kind==='player'?getActiveCharacterSpriteId(activeCharacter):'';
+    const playerIsCreature=kind==='player'&&!playerSpriteId.startsWith('human-');
+    if(kind==='player'&&characterSpriteAtlas.complete&&characterSpriteAtlas.naturalWidth){
+      const spriteIndex=playerSpriteId.startsWith('human-')?HUMAN_SPRITE_IDS.indexOf(playerSpriteId):HUMAN_SPRITE_IDS.length+CREATURE_SPRITE_IDS.indexOf(playerSpriteId);
+      if(spriteIndex>=0){
+        const bob=moving?Math.sin(state.time*13)*2.8:Math.sin(state.time*2+x)*.9;
+        const wingBeat=playerIsCreature?Math.sin(state.time*11)*.055:Math.sin(state.time*7)*.012;
+        const lean=state.player.attack>0?Math.sin((1-Math.min(1,state.player.attack/.32))*Math.PI)*3:0;
+        const col=spriteIndex%7,row=Math.floor(spriteIndex/7);
+        ctx.shadowColor=playerIsCreature?'#c9e7f3':accent;ctx.shadowBlur=playerIsCreature?13:9;
+        ctx.drawImage(characterSpriteAtlas,col*128,row*128,128,128,x-27-lean,y-35+bob,54*(1+wingBeat),70*(1-wingBeat*.45));
+        ctx.shadowBlur=0;
+        ctx.restore();
+        return;
+      }
+    }
+    const creatureRealm='verdant';
+    const sprite=kind==='player'&&playerIsCreature
       ?creatureSprites[creatureRealm]
       :(kind==='player'||kind==='remote'?commanderSprites[spriteBranch]:null);
     if(sprite?.complete&&sprite.naturalWidth){
-      const creature=kind==='player'&&activeCharacter?.kind==='Magical Creature';
+      const creature=kind==='player'&&playerIsCreature;
       const bob=moving?Math.sin(state.time*13)*2.8:Math.sin(state.time*2+x)*.9;
       const wingBeat=creature?Math.sin(state.time*11)*.045:0;
       const lean=kind==='player'&&state.player.attack>0?Math.sin((1-Math.min(1,state.player.attack/.32))*Math.PI)*3:0;
@@ -1056,5 +1085,5 @@
   };
   window.gcV2Refresh2DPlayer=()=>updateHud();
   window.gcV2Restart2DFieldMission=()=>{reset();state.message='Co-op joined. The field assignment has been restarted so the party can share one objective sequence.';updateHud()};
-    window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,missionScript:{name:missionScript().name,kind:missionScript().kind,boss:missionScript().boss,moves:missionScript().moves.map(move=>move[0])},trial:{progress:state.trial?.progress||0,solved:!!state.trial?.solved,nodeCount:state.trial?.nodes?.length||0},branch:branchKind(),baseEffects:window.gcV2GetBaseBonuses?.()||{},worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind),activeConsumables:{wardSeconds:Math.ceil(state.wardTimer),focusSeconds:Math.ceil(state.focusTimer)}});
+    window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,missionScript:{name:missionScript().name,kind:missionScript().kind,boss:missionScript().boss,moves:missionScript().moves.map(move=>move[0])},trial:{progress:state.trial?.progress||0,solved:!!state.trial?.solved,nodeCount:state.trial?.nodes?.length||0},branch:branchKind(),baseEffects:window.gcV2GetBaseBonuses?.()||{},worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},playerAppearance:{spriteId:getActiveCharacterSpriteId(),atlasLoaded:!!(characterSpriteAtlas.complete&&characterSpriteAtlas.naturalWidth)},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind),activeConsumables:{wardSeconds:Math.ceil(state.wardTimer),focusSeconds:Math.ceil(state.focusTimer)}});
 })();
