@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase, canResolveFlaggedEvidence } from "../worker/src/staff-system.js";
+import { canApproveEvidence, canAccessEvidenceCase, ROLE_GROUPS, ROLE_LABELS, canManageRole, canAssignRole, branchOf, rank, readBearerToken, watchRemainingMs, evidenceReviewStatus, canViewPlayerReports, canUpdatePlayerReport, isFounderIdentity, canRequestTermination, canDecidePersonnelCase, canResolveFlaggedEvidence, staffBadgeStatus } from "../worker/src/staff-system.js";
 
 test("all requested staff ranks are present and uniquely labelled", () => {
   assert.equal(ROLE_GROUPS.moderation.length, 7);
@@ -149,4 +149,32 @@ test("evidence access is scoped to the requester, the relevant branch executives
   assert.equal(canAccessEvidenceCase("chief_executive_administrator","reviewer",c),false);
   assert.equal(canAccessEvidenceCase("moderation_supervisor","supervisor",c),true);
   assert.equal(canAccessEvidenceCase("administration_supervisor","other",c),false);
+});
+
+
+test("staff badge is hidden during an active investigation leave and restored after expiry",async()=>{
+  const fakeEnv=(leave,assignedRole)=>({
+    ADMIN_EMAIL:"founder@example.test",
+    DB:{
+      prepare(sql){
+        const result={
+          run:async()=>({meta:{changes:1}}),
+          first:async()=>{
+            if(sql.includes("SELECT ends_at FROM staff_member_leaves"))return leave;
+            if(sql.includes("SELECT id FROM staff_member_leaves"))return null;
+            if(sql.includes("SELECT role FROM staff_positions"))return assignedRole?{role:assignedRole}:null;
+            if(sql.includes("SELECT role FROM user_roles"))return null;
+            return null;
+          }
+        };
+        return {run:result.run,bind(){return result}};
+      }
+    }
+  });
+  const user={id:"staff-member",email:"staff@example.test"};
+  const active=await staffBadgeStatus(user,fakeEnv({ends_at:Date.now()+86400000},"moderator"));
+  assert.deepEqual(active,{role:null,onLeave:true,leaveEndsAt:active.leaveEndsAt});
+  assert.ok(active.leaveEndsAt>Date.now());
+  const expired=await staffBadgeStatus(user,fakeEnv(null,"moderator"));
+  assert.deepEqual(expired,{role:"moderator",onLeave:false,leaveEndsAt:null});
 });
