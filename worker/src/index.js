@@ -880,7 +880,7 @@ export default {
     else if(month<=4)season="spring";
     else if(month<=7)season="summer";
     else season="autumn";
-    const seasonKey=year+"-"+season,catalog=V2_SEASON_SHOP[season]||[];
+    const seasonKey=(month===11?year:month<=1?year-1:year)+"-"+season,catalog=V2_SEASON_SHOP[season]||[];
     if(request.method==="POST"){
       const body=await request.json().catch(()=>({}));
       if(String(body.seasonKey||"")!==seasonKey)return json({error:"The season changed. Refresh the seasonal shop and try again."},409,headers);
