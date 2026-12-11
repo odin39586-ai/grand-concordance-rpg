@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
 import { V2_CHARACTER_JOBS, V2_JOB_ABILITIES, normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
-import { getV2SeasonalModifier, getV2MonthlyEvents, applyV2SeasonalBonus } from '../worker/src/v2-seasonal.js';
+import { getV2SeasonalModifier, getV2MonthlyEvents, applyV2SeasonalBonus, getV2RecurringOperationPeriods } from '../worker/src/v2-seasonal.js';
 import { v2CompanionLevelForXp, normalizeV2CompanionProgress } from '../worker/src/v2-companions.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -335,4 +335,32 @@ test('companion workshop controls are wired to authenticated buy, equip, unequip
  assert.match(ui,/data-comp-unequip/);
  assert.match(api,/body\?\.action===\"unequip\"/);
  assert.match(api,/\[\"weapon\",\"armor\",\"charm\"\]\.includes\(gearSlot\)/);
+});
+
+
+test("recurring operation periods use UTC day boundaries and ISO Monday weeks",()=>{
+ const friday=getV2RecurringOperationPeriods(new Date("2026-12-11T23:59:00Z"));
+ assert.equal(friday.daily.key,"2026-12-11");
+ assert.equal(friday.daily.startAt,Date.UTC(2026,11,11));
+ assert.equal(friday.daily.endAt,Date.UTC(2026,11,12));
+ assert.equal(friday.weekly.key,"2026-W50");
+ assert.equal(friday.weekly.startAt,Date.UTC(2026,11,7));
+ assert.equal(friday.weekly.endAt,Date.UTC(2026,11,14));
+ assert.equal(friday.daily.reward.xp,30);
+ assert.equal(friday.weekly.reward.keepsake.id,"weekly-concordance-medallion");
+ const sunday=getV2RecurringOperationPeriods(new Date("2027-01-03T12:00:00Z"));
+ assert.equal(sunday.weekly.key,"2026-W53");
+ const monday=getV2RecurringOperationPeriods(new Date("2027-01-04T00:00:00Z"));
+ assert.equal(monday.weekly.key,"2027-W01");
+});
+test("recurring operations UI and Worker require server-backed progress and unique claim keys",()=>{
+ const ui=readFileSync(new URL('../version2.js',import.meta.url),'utf8');
+ const worker=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
+ assert.match(ui,/RECURRING FIELD OPERATIONS/);
+ assert.match(ui,/data-operation-claim/);
+ assert.match(ui,//api/v2/world/operations/);
+ assert.match(worker,/SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=\? AND stage IN \(5,6\)/);
+ assert.match(worker,/weeklyMissions\.length>=5&&weeklyRealms\.length>=3/);
+ assert.match(worker,/INSERT OR IGNORE INTO v2_operation_claims/);
+ assert.match(worker,/WHERE user_id=\? AND changes\(\)=1/);
 });
