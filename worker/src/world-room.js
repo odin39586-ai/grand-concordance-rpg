@@ -1,4 +1,5 @@
 import { MISSION_COMBAT } from './mission-combat.js';
+import { getV2GuardianPhase, getV2GuardianMove } from './v2-encounter-director.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from './v2-character-jobs.js';
 import { getV2SeasonalModifier } from './v2-seasonal.js';
@@ -199,7 +200,7 @@ export class WorldRoom {
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
       const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth);
-      world.boss = { id: missionId + "-guardian", missionId, name: missionId+"-guardian", x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, moveIndex:0 };
+      world.boss = { id: missionId + "-guardian", missionId, name: missionId+"-guardian", x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
       }
@@ -342,7 +343,9 @@ export class WorldRoom {
       };
       const damage = Math.round((branchDamage[player.branch] || 20) * v2JobProfile(player.job).damage * (missionStrikeScale[world.mission.id] || 1));
       boss.hp = Math.max(0, boss.hp - damage);
-      boss.enraged = boss.hp > 0 && boss.hp <= boss.maxHp * 0.5;
+      const guardianPhase = getV2GuardianPhase(boss.hp, boss.maxHp);
+      boss.phase = guardianPhase.id;
+      boss.enraged = guardianPhase.index > 0;
       boss.defeated = boss.hp === 0;
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       world.updatedAt = now;
@@ -467,13 +470,16 @@ export class WorldRoom {
       const target=live.filter(entry=>!entry.player.downed).sort((a,b)=>Math.hypot(a.player.x-boss.x,a.player.y-boss.y)-Math.hypot(b.player.x-boss.x,b.player.y-boss.y))[0];
       if(target){
         const encounter=MISSION_COMBAT[mission.id]||{boss:"Realm Guardian",moves:[{id:"radial-pulse",name:"A guardian pulse expands",shape:"radial-pulse",windupMs:1000,cooldownMs:2600,damage:14,range:1}]};
-        const move=encounter.moves[Number(boss.moveIndex||0)%encounter.moves.length];boss.moveIndex=(Number(boss.moveIndex||0)+1)%encounter.moves.length;
+        const phase = getV2GuardianPhase(boss.hp, boss.maxHp);
+        boss.phase = phase.id;
+        boss.enraged = phase.index > 0;
+        const move=getV2GuardianMove(encounter,boss.moveIndex,phase.index);boss.moveIndex=Number(boss.moveIndex||0)+1;
         const dx=target.player.x-boss.x,dy=target.player.y-boss.y,length=Math.hypot(dx,dy)||1;
         const radius=profile.radius*Number(move.range||1)*(move.shape==="radial-pulse"?1.3:move.shape==="sweeping-arc"?1.8:.82);
         const telegraphX=move.shape==="radial-pulse"?boss.x:target.player.x,telegraphY=move.shape==="radial-pulse"?boss.y:target.player.y;
-        const damage=Math.round((Number(move.damage||profile.damage)+(boss.enraged?Math.round(Number(move.damage||profile.damage)*.35):0))*Number(mission.seasonal?.guardianDamage||1));
-        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,Number(move.windupMs)||profile.windup),move:move.shape,moveId:move.id};
-        boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Number(move.cooldownMs)||profile.cooldown);
+        const damage=Math.round(Number(move.damage||profile.damage)*phase.damageScale*Number(mission.seasonal?.guardianDamage||1));
+        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,phase:phase.id,phaseLabel:phase.label,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,Math.round((Number(move.windupMs)||profile.windup)*phase.windupScale)),move:move.shape,moveId:move.id,phase:phase.id,phaseLabel:phase.label};
+        boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Math.round((Number(move.cooldownMs)||profile.cooldown)*phase.cooldownScale));
         this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:encounter.boss,attack:move.shape,attackId:move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:move.name+". Move clear or brace."});
         changed=true;
       }
