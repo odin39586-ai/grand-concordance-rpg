@@ -247,3 +247,19 @@ test('companion gear persistence only accepts known owned items in matching slot
 test('companion barracks training has a bounded server-owned reward and rest interval',()=>{
   assert.deepEqual(V2_COMPANION_TRAINING,{xp:50,wood:2,stone:2,essence:1,cooldownMs:300000});
 });
+
+test('companion workshop is connected to account state and authenticated server endpoints',()=>{
+  const ui=readFileSync(new URL('../version2.js',import.meta.url),'utf8');
+  const worker=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
+  assert.match(ui,/\['companions','Companions'\]/);
+  assert.match(ui,/function renderCompanions\(\)/);
+  assert.match(ui,/data-comp-gear-select/);
+  assert.match(ui,/data-comp-train/);
+  assert.match(ui,/Infirmary & Barracks/);
+  assert.match(worker,/\/api\/v2\/world\/companion\/gear\/buy/);
+  assert.match(worker,/\/api\/v2\/world\/companion\/gear\/equip/);
+  assert.match(worker,/\/api\/v2\/world\/companion\/train/);
+  assert.match(worker,/That companion is not unlocked on this account/);
+  assert.match(worker,/Upgrade one of your outposts to level 4/);
+  assert.match(worker,/V2_COMPANION_TRAINING\.cooldownMs/);
+});
