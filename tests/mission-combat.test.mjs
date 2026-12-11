@@ -70,7 +70,7 @@ test("seasonal encounter modifiers use stable UTC seasons and grant the matching
   const spring=getV2SeasonalModifier(new Date("2026-04-15T12:00:00Z"));
   const summer=getV2SeasonalModifier(new Date("2026-07-15T12:00:00Z"));
   const autumn=getV2SeasonalModifier(new Date("2026-10-15T12:00:00Z"));
-  assert.equal(winter.season,"winter");assert.equal(winter.seasonKey,"2026-winter");assert.equal(winter.seasonStart,Date.UTC(2025,11,1));
+  assert.equal(winter.season,"winter");assert.equal(winter.seasonKey,"2025-winter");assert.equal(winter.seasonStart,Date.UTC(2025,11,1));
   assert.equal(spring.season,"spring");assert.equal(spring.seasonStart,Date.UTC(2026,2,1));
   assert.equal(summer.season,"summer");assert.equal(summer.seasonStart,Date.UTC(2026,5,1));
   assert.equal(autumn.season,"autumn");assert.equal(autumn.seasonStart,Date.UTC(2026,8,1));
