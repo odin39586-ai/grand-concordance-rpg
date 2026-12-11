@@ -309,3 +309,15 @@ test('companion XP charm bonus is applied to the active companion mission reward
  assert.match(index,/Math\.ceil\(reward\.xp\*\(1\+companionXpBonus\)\)/);
  assert.match(index,/MIN\(9999,v2_companion_progress\.xp\+excluded\.xp\)/);
 });
+
+
+test('signature ability visuals create distinct tactical bursts for each companion job',()=>{
+ const field=readFileSync(new URL('../world2d.js',import.meta.url),'utf8');
+ assert.match(field,/function spawnCompanionAbilityVfx\(message\)/);
+ assert.match(field,/FRACTURE/);
+ assert.match(field,/MARKED/);
+ assert.match(field,/ARCANE SLOW/);
+ assert.match(field,/BATTLE RALLY/);
+ assert.match(field,/state\.abilityBursts\.push/);
+ assert.match(field,/message\.effect\.id\|\|message\.effect\.label/);
+});
