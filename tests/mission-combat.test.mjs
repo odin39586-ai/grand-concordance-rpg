@@ -157,3 +157,23 @@ test('all authored guardians transition through three readable server-owned comb
   assert.ok(V2_GUARDIAN_PHASES[2].damageScale>V2_GUARDIAN_PHASES[1].damageScale);
   assert.ok(V2_GUARDIAN_PHASES[2].windupScale<V2_GUARDIAN_PHASES[1].windupScale);
 });
+
+import { V2_MISSION_ENEMY_PROFILES, getV2MissionEnemyProfile } from '../worker/src/v2-enemy-director.js';
+
+test('all 21 missions have distinct bounded server-owned patrol archetypes',()=>{
+  assert.equal(Object.keys(V2_MISSION_ENEMY_PROFILES).length,21);
+  const names=new Set();
+  for(const [missionId,profile] of Object.entries(V2_MISSION_ENEMY_PROFILES)){
+    assert.equal(profile,getV2MissionEnemyProfile(missionId));
+    assert.ok(profile.name&&profile.name.length>5,missionId);
+    assert.ok(!names.has(profile.name),profile.name+' must be mission-distinct');
+    names.add(profile.name);
+    assert.ok(['melee','charge','ranged','skirmish','heavy','feint'].includes(profile.style),missionId);
+    assert.ok(profile.healthScale>=.9&&profile.healthScale<=1.35,missionId);
+    assert.ok(profile.moveSpeed>=.0015&&profile.moveSpeed<=.0042,missionId);
+    assert.ok(profile.attackRange>=.05&&profile.attackRange<=.14,missionId);
+    assert.ok(profile.damage>=8&&profile.damage<=17,missionId);
+    assert.ok(profile.cooldownMs>=1450&&profile.cooldownMs<=2400,missionId);
+  }
+  assert.equal(getV2MissionEnemyProfile('unknown-99'),null);
+});
