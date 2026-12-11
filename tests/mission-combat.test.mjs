@@ -299,3 +299,12 @@ test('companion facilities scale training benefits at outpost levels four, six a
  assert.match(ui,/Concordant Sanctuary/);
  assert.match(ui,/Veteran Training Yard/);
 });
+
+
+test('companion XP charm bonus is applied to the active companion mission reward',async()=>{
+ const index=await readFile(new URL('../worker/src/index.js',import.meta.url),'utf8');
+ assert.match(index,/let rank=1,activeCompanionSlot=0/);
+ assert.match(index,/activeCompanionXpBonus|companionXpBonus/);
+ assert.match(index,/V2_COMPANION_GEAR\[id\]\?\.bonus\?\.xp/);
+ assert.match(index,/Math\.ceil\(reward\.xp\*\(1\+companionXpBonus\)\)/);
+});
