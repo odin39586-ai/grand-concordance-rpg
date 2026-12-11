@@ -621,7 +621,7 @@
         ctx.save();ctx.translate(e.x,e.y+bob);ctx.rotate(lean);ctx.scale(1/stride,stride);
         ctx.shadowBlur=e.wind>0?18:8;ctx.shadowColor=style.accent;
         if(e.flash>0)ctx.filter='brightness(2) saturate(1.5)';
-        ctx.drawImage(patrolAtlas,col*96,row*96,-29,-34,58,58);
+        ctx.drawImage(patrolAtlas,col*96,row*96,96,96,-29,-34,58,58);
         ctx.filter='none';ctx.restore();ctx.shadowBlur=0;
       }else{
         const variant=Number(String(e.id||'').match(/sentinel-(\\d+)/)?.[1]||1);
