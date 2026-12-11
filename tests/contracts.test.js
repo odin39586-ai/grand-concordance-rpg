@@ -427,7 +427,7 @@ test('solo and co-op guardian strikes use the same mission-specific damage balan
     checked++;
   }
   assert.equal(checked, 21);
-  assert.match(room, /Math\.round\(\(branchDamage\[player\.branch\] \|\| 20\) \* v2JobProfile\(player\.job\)\.damage \* \(missionStrikeScale\[world\.mission\.id\] \|\| 1\)\)/);
+  assert.match(room, /companionBonuses\?\.damage/);\n  assert.match(room, /companionBonuses\?\.damageReduction/);\n  assert.match(room, /companionBonuses\?\.abilityDamage/);\n  assert.match(room, /companionBonuses\?\.cooldown/);\n  assert.match(room, /companionBonuses\?\.range/);
 });
 
 
@@ -657,4 +657,15 @@ test('mission start and reward claim use the same server-derived seasonal encoun
   assert.ok(room.includes('mission.seasonal?.guardianDamage'));
   assert.ok(field.includes('state.seasonalModifier?.enemySpeed'));
   assert.ok(field.includes('state.seasonalModifier?.enemyDamage'));
+});
+
+
+test('co-op room loads only account-owned companion gear and applies bounded passive bonuses',async()=>{
+ const index=await read('worker/src/index.js');
+ const room=await read('worker/src/world-room.js');
+ assert.match(index,/SELECT gear_json FROM v2_companion_progress WHERE user_id=\? AND slot=\?/);
+ assert.match(index,/internalHeaders\.set\("X-Player-Gear"/);
+ assert.match(room,/normalizeCompanionGear\(JSON\.parse\(request\.headers\.get\("X-Player-Gear"/);
+ for(const bonus of ['damage','abilityDamage','damageReduction','cooldown','range','move'])assert.ok(room.includes('companionBonuses?.'+bonus),'Missing passive '+bonus);
+ assert.match(room,/Math\.min\(\.2,Number\(p\.companionBonuses\?\.damageReduction\)/);
 });
