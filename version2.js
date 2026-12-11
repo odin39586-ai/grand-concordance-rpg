@@ -110,6 +110,21 @@
     {id:'realm-fountain',name:'Realm Fountain',description:'A fountain celebrating the realm that hosts the outpost.',level:5,wood:3,stone:6,essence:4},
     {id:'masterwork-anvil',name:'Masterwork Anvil',description:'A forge centerpiece for advanced crafting.',level:5,wood:5,stone:6,essence:2}
   ];
+
+  const COMPANION_GEAR=[
+    {id:'warden-claw',name:"Warden's Clawguards",slot:'weapon',minRank:1,power:4,wood:2,stone:1,essence:0,bonus:'4% companion damage'},
+    {id:'thornwake-bow',name:'Thornwake Companion Bow',slot:'weapon',minRank:6,power:8,wood:3,stone:1,essence:1,bonus:'8% ability reach'},
+    {id:'cinderheart-focus',name:'Cinderheart Focus',slot:'weapon',minRank:21,power:12,wood:1,stone:3,essence:2,bonus:'7% ability damage'},
+    {id:'tideglass-trident',name:'Tideglass Trident',slot:'weapon',minRank:26,power:15,wood:1,stone:3,essence:3,bonus:'6% companion damage'},
+    {id:'cloudstep-greaves',name:'Cloudstep Harness',slot:'armor',minRank:31,power:12,wood:3,stone:2,essence:2,bonus:'6% movement'},
+    {id:'nightglass-mantle',name:'Nightglass Mantle',slot:'armor',minRank:36,power:16,wood:2,stone:2,essence:3,bonus:'6% damage reduction'},
+    {id:'titanwake-plate',name:'Titanwake Companion Plate',slot:'armor',minRank:41,power:22,wood:3,stone:5,essence:4,bonus:'10% damage reduction'},
+    {id:'aether-circlet',name:'Aetherion Circlet',slot:'charm',minRank:1,power:5,wood:1,stone:1,essence:2,bonus:'5% companion XP'},
+    {id:'verdant-heart',name:'Verdant Heartstone',slot:'charm',minRank:6,power:8,wood:2,stone:1,essence:2,bonus:'Vitality regeneration'},
+    {id:'stormglass-eye',name:'Stormglass Eye',slot:'charm',minRank:31,power:14,wood:1,stone:2,essence:4,bonus:'10% ability reach'},
+    {id:'umbral-seal',name:'Umbral Seal',slot:'charm',minRank:36,power:18,wood:1,stone:2,essence:5,bonus:'6% cooldown reduction'},
+    {id:'frostbound-star',name:'Frostbound Star',slot:'charm',minRank:41,power:22,wood:2,stone:4,essence:5,bonus:'10% ability damage'}
+  ];
   const BASE_FACILITIES=[
     {level:1,name:'Command Hall',description:'Mission planning, realm intelligence and branch coordination.'},
     {level:2,name:'Quartermaster Stores',description:'Expanded supply storage and equipment preparation.'},
@@ -296,9 +311,10 @@
       for(const savedCompanion of (data.progression.companions||[])){
         const serverCompanion=(serverWorldState.companions||[]).find(item=>Number(item.slot)===Number(savedCompanion.slot));
         if(!serverCompanion)continue;
-        if(Number(savedCompanion.xp||0)!==Number(serverCompanion.xp||0)||Number(savedCompanion.level||1)!==Number(serverCompanion.level||1)){
+        if(Number(savedCompanion.xp||0)!==Number(serverCompanion.xp||0)||Number(savedCompanion.level||1)!==Number(serverCompanion.level||1)||JSON.stringify(savedCompanion.gear||{})!==JSON.stringify(serverCompanion.gear||{})){
           savedCompanion.xp=Number(serverCompanion.xp)||0;
           savedCompanion.level=Number(serverCompanion.level)||1;
+          savedCompanion.gear=serverCompanion.gear||{};
           companionProgressChanged=true;
         }
       }
@@ -306,7 +322,7 @@
       try{let seasonStatus=await v2Request('/api/v2/world/season');if(seasonStatus.monthlyEventReward?.completed&&!seasonStatus.monthlyEventReward?.claimed&&seasonStatus.event?.missionId)seasonStatus=await v2Request('/api/v2/world/season',{missionId:seasonStatus.event.missionId,seasonKey:seasonStatus.seasonKey});applyServerSeasonStatus(seasonStatus);persist()}catch(error){console.warn('Server seasonal campaign status could not be synchronized:',error.message)}
       try{applySeasonShopStatus(await v2Request('/api/v2/world/season/shop'))}catch(error){console.warn('Seasonal shop ownership could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
-      if(tab==='world'||tab==='equipment'||tab==='events')render();
+      if(tab==='world'||tab==='equipment'||tab==='events'||tab==='companions')render();
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
@@ -400,6 +416,29 @@
       return '<article class="gc-v2-legacy-item"><div><strong>'+esc(item?.name||'Legacy item')+'</strong><small>'+esc(type)+' · '+esc(item?.rarity||'Unrated')+(Number(item?.quantity)>1?' · ×'+Number(item.quantity):'')+'</small><p class="muted">'+esc(item?.desc||item?.description||'Preserved from your earlier inventory.')+'</p></div>'+(consumable?'<button class="button" type="button" data-legacy-use="'+index+'">Use supply</button>':'<button class="button" type="button" data-legacy-register="'+index+'" '+(registered?'disabled':'')+'>'+(registered?'In Codex':'Register in Codex')+'</button>')+'</article>';
     }).join('')+'<p class="gc-v2-note">Codex records: '+(data.collection||[]).length+'</p></div>':'';
     return '<div class="gc-v2-stats"><div><strong>'+power.toLocaleString()+'</strong><span>Equipment power</span></div><div><strong>10T</strong><span>Account power ceiling</span></div><div><strong>'+species+'</strong><span>Compatibility type</span></div></div><div class="gc-v2-grid">'+cards+'</div>'+serverCraft+consumables+legacyArchiveMarkup+'<div class="gc-v2-panel"><h3>Legacy equipment catalogue preview</h3><p class="muted">The generated catalogue remains a local preview. Only items shown in the secure account inventory above are currently recorded as server-owned equipment.</p></div>';
+  }
+
+  function renderCompanions(){
+    const roster=data.progression.companions||[],serverRoster=serverWorldState?.companions||[];
+    if(!localStorage.getItem('gcSessionToken'))return '<article class="gc-v2-panel"><h3>Companion workshop</h3><p class="muted">Sign in to manage account-backed companion equipment and training.</p></article>';
+    const ledger=serverWorldState?.resources||{wood:0,stone:0,essence:0};
+    const bases=serverWorldState?.bases||[],facilityLevel=Math.max(0,...bases.map(base=>Number(base.level)||0));
+    const cards=roster.map(companion=>{
+      const server=serverRoster.find(item=>Number(item.slot)===Number(companion.slot))||{};
+      const gear=server.gear||{},owned=Array.isArray(gear.owned)?gear.owned:[],equipped=gear.equipped||{};
+      const xp=Number(server.xp??companion.xp)||0,level=Math.min(100,1+Math.floor(xp/100)),active=Number(data.progression.activeCharacterSlot||1)===Number(companion.slot);
+      const slots=['weapon','armor','charm'];
+      const gearMarkup=slots.map(slot=>{
+        const itemId=equipped[slot],item=COMPANION_GEAR.find(entry=>entry.id===itemId);
+        const catalogue=COMPANION_GEAR.filter(entry=>entry.slot===slot&&data.progression.worldRank>=entry.minRank);
+        return '<div class="gc-v2-facility"><span>✦</span><div><strong>'+slot.toUpperCase()+' · '+(item?esc(item.name):'Empty')+'</strong><small>'+(item?esc(item.bonus)+' · Power +'+item.power:'Choose an item to equip')+'</small><select data-comp-gear-select="'+companion.slot+'" data-comp-gear-slot="'+slot+'"><option value="">Choose '+slot+'</option>'+catalogue.map(entry=>'<option value="'+entry.id+'" '+(itemId===entry.id?'selected':'')+'>'+esc(entry.name)+' · '+entry.wood+'W '+entry.stone+'S '+entry.essence+'E · '+esc(entry.bonus)+(owned.includes(entry.id)?' · Owned':'')+'</option>').join('')+'</select></div></div>';
+      }).join('');
+      const available=COMPANION_GEAR.filter(item=>data.progression.worldRank>=item.minRank);
+      const ownedMarkup=available.filter(item=>owned.includes(item.id)).map(item=>'<span class="gc-v2-note">'+esc(item.name)+'</span>').join(' · ')||'No companion gear crafted yet';
+      return '<article class="gc-v2-panel"><div class="eyebrow">COMPANION SLOT '+companion.slot+(active?' · ACTIVE':'')+'</div><h3>'+esc(companion.name)+'</h3><p class="muted">'+esc(companion.variant)+' · '+esc(companion.job||'Companion')+' · Level '+level+' · '+xp+' XP</p><div class="gc-v2-stats"><div><strong>'+level+'/100</strong><span>Companion level</span></div><div><strong>'+Math.max(0,xp%100)+'/100</strong><span>Next level XP</span></div><div><strong>'+Object.values(equipped).filter(Boolean).length+'/3</strong><span>Gear slots filled</span></div></div><div class="gc-v2-facilities">'+gearMarkup+'</div><p class="muted">Owned gear: '+ownedMarkup+'</p><div class="gc-v2-actions"><button class="button" data-comp-train="'+companion.slot+'" '+(facilityLevel<4||level>=100?'disabled':'')+'>Training session · +50 XP · 2 wood / 2 stone / 1 essence</button><button class="button" data-comp-active="'+companion.slot+'" '+(active?'disabled':'')+'>Set active companion</button></div></article>';
+    }).join('');
+    const gearCatalogue=COMPANION_GEAR.filter(item=>data.progression.worldRank>=item.minRank).map(item=>'<div class="gc-v2-facility"><span>◇</span><div><strong>'+esc(item.name)+'</strong><small>'+item.slot.toUpperCase()+' · '+esc(item.bonus)+' · Power +'+item.power+' · Rank '+item.minRank+'</small><small>Cost: '+item.wood+' wood · '+item.stone+' stone · '+item.essence+' essence</small></div></div>').join('');
+    return '<article class="gc-v2-panel"><div class="eyebrow">COMPANION FACILITY · INFIRMARY & BARRACKS</div><h3>Companion Workshop</h3><p class="muted">Upgrade any outpost to level 4 to unlock companion training and equipment management. All equipment purchases, training costs, experience and gear slots are checked and saved by your account server.</p><p class="gc-v2-note">Account materials · '+ledger.wood+' wood · '+ledger.stone+' stone · '+ledger.essence+' essence · Highest outpost level '+facilityLevel+'/8</p>'+(facilityLevel<4?'<p class="gc-v2-note">Locked: reach outpost level 4 to activate the Infirmary & Barracks.</p>':'<p class="gc-v2-note">Facility operational. Training sessions award 50 XP and have a five-minute rest period per companion.</p>')+'</article><div class="gc-v2-grid">'+(cards||'<article class="gc-v2-panel"><h3>No additional companions unlocked</h3><p class="muted">Unlock additional characters from Character & Banner after meeting the realm and rank requirements.</p></article>')+'</div><article class="gc-v2-panel"><div class="eyebrow">COMPANION EQUIPMENT CATALOGUE</div><h3>Forge companion gear</h3><p class="muted">Select an item in a companion gear slot to craft it once and equip it. Crafted items remain owned by that companion.</p><div class="gc-v2-facilities">'+gearCatalogue+'</div></article>';
   }
   function ensureStarterGear(){
     const species=data.character.variant||'Hybrid';
@@ -550,8 +589,8 @@
     if(sidebar){const color=BANNER_COLORS.find(x=>x[0]===data.character.banner.color)?.[1]||'#3475bd';sidebar.style.setProperty('--banner',color);sidebar.querySelector('strong').textContent=data.character.banner.insignia;sidebar.querySelector('small').textContent=data.character.name||'Create your standard';}
 
     if(data.corps.lockedOut&&tab==='corps')tab='character';
-    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
-    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements}[tab]());
+    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['companions','Companions'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
+    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,companions:renderCompanions,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements}[tab]());
     root.querySelectorAll('[data-v2-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.v2Tab));
     bindTab();
   }
