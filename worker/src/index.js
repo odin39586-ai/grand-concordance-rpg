@@ -946,7 +946,7 @@ export default {
     const weeklyRealms=[...new Set(weeklyMissions.map(id=>V2_WORLD_MISSIONS[id].realm))];
     const operationState={
       daily:{...periods.daily,progress:{missions:Math.min(1,dailyMissions.length),realms:new Set(dailyMissions.map(id=>V2_WORLD_MISSIONS[id].realm)).size},completed:dailyMissions.length>=1},
-      weekly:{...periods.weekly,progress:{missions:weeklyMissions.length,realms:weeklyRealms.length},completed:weeklyMissions.length>=5&&weeklyRealms.length>=3}
+      weekly:{...periods.weekly,progress:{missions:weeklyMissions.length,realms:weeklyRealms.length},stages:(periods.weekly.stages||[]).map(stage=>({...stage,completed:weeklyMissions.length>=stage.missions&&weeklyRealms.length>=stage.realms})),completed:weeklyMissions.length>=5&&weeklyRealms.length>=3}
     };
     const claims=await env.DB.prepare("SELECT operation_key,operation_type,reward_json,claimed_at FROM v2_operation_claims WHERE user_id=? AND operation_key IN (?,?)").bind(user.id,"daily:"+periods.daily.key,"weekly:"+periods.weekly.key).all();
     const claimedByKey=new Map((claims.results||[]).map(row=>[row.operation_key,row]));
