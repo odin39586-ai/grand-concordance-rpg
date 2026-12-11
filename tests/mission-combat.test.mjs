@@ -321,3 +321,17 @@ test('signature ability visuals create distinct tactical bursts for each compani
  assert.match(field,/state\.abilityBursts\.push/);
  assert.match(field,/message\.effect\.id\|\|message\.effect\.label/);
 });
+
+
+test('companion workshop controls are wired to authenticated buy, equip, unequip, train and active-slot actions',()=>{
+ const ui=readFileSync(new URL('../version2.js',import.meta.url),'utf8');
+ const api=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
+ assert.match(ui,/root\.querySelectorAll\('\[data-comp-gear-select\]'\)/);
+ assert.match(ui,/\/api\/v2\/world\/companion\/gear\/buy/);
+ assert.match(ui,/\/api\/v2\/world\/companion\/gear\/equip/);
+ assert.match(ui,/\/api\/v2\/world\/companion\/train/);
+ assert.match(ui,/root\.querySelectorAll\('\[data-comp-active\]'\)/);
+ assert.match(ui,/data-comp-unequip/);
+ assert.match(api,/body\?\.action===\"unequip\"/);
+ assert.match(api,/\[\"weapon\",\"armor\",\"charm\"\]\.includes\(gearSlot\)/);
+});
