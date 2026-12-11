@@ -3,7 +3,7 @@ import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.j
 import { V2_CHARACTER_JOBS, V2_JOB_ABILITIES, normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
 import { V2_SEASON_SHOP } from '../worker/src/v2-world.js';
-import { getV2SeasonalModifier, getV2MonthlyEvents, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival } from '../worker/src/v2-seasonal.js';
+import { getV2SeasonalModifier, getV2MonthlyEvents, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival, getV2HolidayEvents } from '../worker/src/v2-seasonal.js';
 import { v2CompanionLevelForXp, normalizeV2CompanionProgress } from '../worker/src/v2-companions.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -396,4 +396,31 @@ test("four seasonal festivals have seven-day UTC windows and distinct account re
   assert.equal(active.requirements.missions,3);assert.equal(active.requirements.realms,2);
   assert.ok(active.reward.xp>=100&&active.reward.name);
  }
+});
+
+
+test("annual Concordance holidays have fixed UTC windows, unique rewards and recovery windows",()=>{
+ const events=getV2HolidayEvents(new Date("2026-12-11T12:00:00Z"));
+ assert.equal(events.length,6);
+ const current=events.filter(event=>event.year===2026);
+ assert.equal(current.length,3);
+ const remembrance=current.find(event=>event.id==="first-watch-remembrance");
+ assert.equal(remembrance.startAt,Date.UTC(2026,10,11));
+ assert.equal(remembrance.endAt,Date.UTC(2026,10,14));
+ assert.equal(remembrance.requirements.realms,3);
+ const eve=current.find(event=>event.id==="long-night-eve");
+ assert.equal(eve.startAt,Date.UTC(2026,11,21));
+ assert.equal(eve.active,false);
+ const active=getV2HolidayEvents(new Date("2026-12-22T12:00:00Z")).find(event=>event.id==="long-night-eve"&&event.year===2026);
+ assert.equal(active.active,true);
+ const nextYear=getV2HolidayEvents(new Date("2026-12-22T12:00:00Z")).find(event=>event.id==="long-night-eve"&&event.year===2027);
+ assert.equal(nextYear.active,false);
+ assert.notEqual(active.reward.id,nextYear.reward.id);
+});
+
+test("weekly campaign exposes three sequential multi-realm stages",()=>{
+ const periods=getV2RecurringOperationPeriods(new Date("2026-12-11T12:00:00Z"));
+ assert.equal(periods.weekly.stages.length,3);
+ assert.deepEqual(periods.weekly.stages.map(stage=>[stage.missions,stage.realms]),[[1,1],[3,2],[5,3]]);
+ assert.ok(periods.weekly.stages.every(stage=>stage.title&&stage.id));
 });
