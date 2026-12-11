@@ -89,7 +89,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0,hitUntil:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, seasonalApplied:false
+    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, seasonalApplied:false, realmEchoSeen:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -324,7 +324,7 @@
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
   }
   function reset(){
-    state.missionStep=0;state.wardTimer=0;state.focusTimer=0;state.seasonalModifier=null;state.seasonalApplied=false;state.downed=false;state.guardUntil=0;state.evadeUntil=0;state.bossTelegraph=null;
+    state.missionStep=0;state.realmEchoSeen=false;state.wardTimer=0;state.focusTimer=0;state.seasonalModifier=null;state.seasonalApplied=false;state.downed=false;state.guardUntil=0;state.evadeUntil=0;state.bossTelegraph=null;
     const missionSelect=$('gc2d-mission-select');
     if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
     const baseEffects=window.gcV2GetBaseBonuses?.()||{};
@@ -488,6 +488,56 @@
     roundedRect(w*.43,h*.03,w*.14,35,8,'#111a25aa');
     ctx.fillStyle='#f5e8c8';ctx.font='12px Inter, sans-serif';ctx.textAlign='center';ctx.fillText((realmMap.get(state.realm)||fallback).name,w*.5,h*.03+22);
   }
+
+  const REALM_ECHOES = Object.freeze({
+    aether:{name:'Treaty Resonance',title:'The First Accord',lore:'A voice from the Concordant Archive recalls seven guardians swearing to protect one another—not to rule one another.'},
+    verdant:{name:'Elderroot Memory',title:'The Root Remembers',lore:'The oldest roots remember a time when every realm shared its harvest. The forest warns that the roots are being made to forget.'},
+    pyra:{name:'Heartforge Ember',title:'The Ember Oath',lore:'A coal from the first forge carries the names of smiths from all seven realms. Their craft was once shared freely.'},
+    tide:{name:'Drowned Chart',title:'The Sea Keeps Names',lore:'A tide-etched chart reveals that the seventh gatekeeper was not lost at sea—the name was deliberately erased.'},
+    sky:{name:'Stormglass Lens',title:'A Sky Without Borders',lore:'The lens shows old sky-bridges reaching beyond the peaks, linking distant peoples long before the present divisions.'},
+    umbra:{name:'Hollow Mirror',title:'The Memory Beneath',lore:'The mirror reflects seven figures standing together. One has been scratched from every surviving record.'},
+    frost:{name:'Titanwake Heart',title:'The Last Watch',lore:'A frozen voice says the northern seal was made to protect all the others, and must never be broken for power.'}
+  });
+  function realmEchoPosition(){return {x:state.width*.12,y:state.height*.86};}
+  function drawRealmEcho(){
+    const echo=REALM_ECHOES[state.realm];if(!echo)return;
+    const {x,y}=realmEchoPosition(),p=palette(),pulse=1+Math.sin(state.time*2.8)*.12;
+    ctx.save();ctx.translate(x,y);ctx.scale(pulse,pulse);
+    ctx.globalAlpha=state.realmEchoSeen?.48:.88;ctx.shadowBlur=state.realmEchoSeen?8:24;ctx.shadowColor=p.accent;
+    ctx.strokeStyle=p.accent;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18,0,Math.PI*2);ctx.stroke();
+    ctx.rotate(state.time*.22);ctx.fillStyle=p.accent;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(9,0);ctx.lineTo(0,11);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();
+    ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle='#f8efd9';ctx.font='bold 10px Inter';ctx.textAlign='center';
+    ctx.fillText(state.realmEchoSeen?'ECHO HEARD':'REALM ECHO',0,-29);ctx.restore();
+  }
+  function drawRealmAtmosphere(){
+    const w=state.width,h=state.height,t=state.time,p=palette();
+    ctx.save();
+    if(state.realm==='aether'){
+      for(let i=0;i<24;i++){const x=(i*173+Math.sin(t*.22+i)*34+w)%w,y=(i*97+Math.cos(t*.31+i)*18+h)%h;ctx.globalAlpha=.22+.22*(.5+.5*Math.sin(t*1.4+i));ctx.fillStyle=i%3?'#ffe4a1':'#fff7d6';ctx.beginPath();ctx.arc(x,y,1.4+i%3*.55,0,Math.PI*2);ctx.fill();}
+      ctx.globalAlpha=.2;ctx.strokeStyle=p.accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w*.08,h*.22+Math.sin(t*.3)*9);ctx.quadraticCurveTo(w*.5,h*.12+Math.cos(t*.24)*15,w*.92,h*.2+Math.sin(t*.28)*8);ctx.stroke();
+    }else if(state.realm==='verdant'){
+      for(let i=0;i<26;i++){const x=(i*131+t*(8+i%4)*((i%2)?1:-1)+w*2)%w,y=(i*89+Math.sin(t*.7+i)*28+h)%h;ctx.save();ctx.translate(x,y);ctx.rotate(t*.45+i);ctx.globalAlpha=.28+.24*Math.sin(t+i);ctx.fillStyle=i%4?'#b8d88c':'#f0df9a';ctx.beginPath();ctx.ellipse(0,0,3.5,1.8,.4,0,Math.PI*2);ctx.fill();ctx.restore();}
+      for(let i=0;i<12;i++){const x=(i*157+Math.sin(t*.8+i)*22+w)%w,y=(i*113+Math.cos(t*.6+i)*16+h)%h;ctx.globalAlpha=.32+.35*(.5+.5*Math.sin(t*2+i));ctx.fillStyle='#d8f4a7';ctx.shadowBlur=9;ctx.shadowColor='#c7ed91';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();}ctx.shadowBlur=0;
+    }else if(state.realm==='pyra'){
+      for(let i=0;i<30;i++){const x=(i*149+Math.sin(t*.6+i)*18+w)%w,y=(h-((i*71+t*(17+i%5)*5)%h));ctx.globalAlpha=.25+.45*(.5+.5*Math.sin(t*3+i));ctx.fillStyle=i%3?'#ff9b54':'#ffe0a0';ctx.beginPath();ctx.arc(x,y,1.2+i%3,0,Math.PI*2);ctx.fill();}
+      ctx.globalAlpha=.08;ctx.fillStyle='#ff9a5c';ctx.fillRect(0,0,w,h);
+      for(let i=0;i<5;i++){const y=h*(.25+i*.13)+Math.sin(t*.8+i)*5;ctx.globalAlpha=.08;ctx.fillStyle='#ffd19a';ctx.fillRect(0,y,w,3);}
+    }else if(state.realm==='tide'){
+      for(let i=0;i<18;i++){const x=(i*113+t*(9+i%4)*((i%2)?1:-1)+w*2)%w,y=(i*67+Math.sin(t*.8+i)*16+h)%h;ctx.globalAlpha=.16+.14*Math.sin(t+i);ctx.strokeStyle=i%2?'#c2f5ef':'#b6e9f7';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,8+i%4*3,2+i%2,0,0,Math.PI*2);ctx.stroke();}
+      for(let i=0;i<9;i++){const x=(i*191+t*4+w)%w,y=(i*83+Math.sin(t+i)*15+h)%h;ctx.globalAlpha=.28;ctx.fillStyle='#c7f5ef';ctx.beginPath();ctx.arc(x,y,1.5+i%2,0,Math.PI*2);ctx.fill();}
+    }else if(state.realm==='sky'){
+      for(let i=0;i<7;i++){const x=(i*317+t*(12+i%3)*((i%2)?1:-1)+w*2)%w,y=h*(.12+i*.105)+Math.sin(t*.35+i)*15;ctx.globalAlpha=.12;ctx.fillStyle='#eff8ff';ctx.beginPath();ctx.ellipse(x,y,65+i%3*18,10+i%2*4,0,0,Math.PI*2);ctx.fill();}
+      for(let i=0;i<14;i++){const x=(i*149+t*34+w*2)%w,y=(i*91+Math.sin(t*1.2+i)*25+h)%h;ctx.globalAlpha=.16;ctx.strokeStyle='#e0f4ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-15,y+3);ctx.stroke();}
+    }else if(state.realm==='umbra'){
+      for(let i=0;i<18;i++){const x=(i*127+Math.sin(t*.3+i)*34+w)%w,y=(i*101+Math.cos(t*.25+i)*24+h)%h;ctx.globalAlpha=.14+.12*Math.sin(t+i);ctx.strokeStyle=i%2?'#b9a2e9':'#8c9acb';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,5+i%4*3,t*.2+i,t*.2+i+Math.PI*1.35);ctx.stroke();}
+      for(let i=0;i<8;i++){const x=(i*211+Math.sin(t*.45+i)*18+w)%w,y=(i*139+Math.cos(t*.4+i)*16+h)%h;ctx.globalAlpha=.22;ctx.fillStyle='#d4c3ff';ctx.beginPath();ctx.arc(x,y,1.6,0,Math.PI*2);ctx.fill();}
+    }else if(state.realm==='frost'){
+      for(let i=0;i<36;i++){const x=(i*97+Math.sin(t*.45+i)*22+w)%w,y=(i*61+t*(18+i%5)*3+h)%h;ctx.globalAlpha=.28+.35*(.5+.5*Math.sin(t+i));ctx.fillStyle='#f2fbff';ctx.beginPath();ctx.arc(x,y,1+i%3*.45,0,Math.PI*2);ctx.fill();}
+      ctx.globalAlpha=.08;ctx.fillStyle='#e7f7ff';ctx.fillRect(0,0,w,h);
+    }
+    ctx.restore();
+  }
+
   function drawHazards(){
     for(const h of state.hazards){
       const colors={ward:'#f1d58a',grove:'#9bd68d',lava:'#ff754b',current:'#68d4e8',gust:'#c2e5f6',rift:'#b99be9',ice:'#d8f4ff'};
@@ -635,7 +685,7 @@
   }
   function draw(){
     ctx.save();ctx.translate(-state.cameraX,-state.cameraY);
-    drawWorld();drawHazards();drawBeacons();drawMissionTrial();drawSigils();
+    drawWorld();drawRealmAtmosphere();drawRealmEcho();drawHazards();drawBeacons();drawMissionTrial();drawSigils();
     const s=state.scout;drawCharacter(s.x,s.y,'#496e78','#d6bd86',0,1);
     ctx.fillStyle='#f5e8c8';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText(missionContactName(),s.x,s.y-24);
     if(!state.chest.opened){roundedRect(state.chest.x-15,state.chest.y-12,30,24,5,'#75502e');roundedRect(state.chest.x-15,state.chest.y-12,30,8,4,'#c69b55');}
@@ -843,7 +893,11 @@
       else state.message='Mission trace recovered ('+state.sigils.filter(x=>x.found).length+'/3).';
       updateHud();return;
     }
-    state.message='Move closer to the scout, supply cache, or a glowing sigil.';updateHud();
+    const echo=REALM_ECHOES[state.realm],echoPoint=realmEchoPosition();
+    if(echo&&distance(p,echoPoint)<reach){
+      state.realmEchoSeen=true;state.message=echo.title+': '+echo.lore;window.gcPlayFieldSfx?.('sigil');updateHud();return;
+    }
+    state.message='Move closer to the scout, supply cache, glowing sigil, or the realm echo.';updateHud();
   }
   function update(dt){
     state.time+=dt;state.cooldown=Math.max(0,state.cooldown-dt);state.hazardCooldown=Math.max(0,state.hazardCooldown-dt);state.wardTimer=Math.max(0,state.wardTimer-dt);state.focusTimer=Math.max(0,state.focusTimer-dt);
