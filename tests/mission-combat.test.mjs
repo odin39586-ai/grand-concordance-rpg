@@ -6,6 +6,7 @@ import { v2CompanionLevelForXp, normalizeV2CompanionProgress } from '../worker/s
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
+import { V2_WORLD_MISSIONS } from '../worker/src/v2-world.js';
 
 test('all 21 authored missions have three distinct server-side guardian attacks',()=>{
   assert.equal(Object.keys(MISSION_COMBAT).length,21);
@@ -86,6 +87,7 @@ test("twelve monthly event scenarios have unique identities, UTC windows and bou
   for(const event of events){
     assert.ok(event.objective.length>20,event.id);
     assert.ok(event.story.length>50,event.id);
+    assert.ok(V2_WORLD_MISSIONS[event.missionId],event.id+' must reference a real authored mission');
     assert.ok(event.reward.name&&event.reward.xp>=35&&event.reward.xp<=60,event.id);
     for(const resource of ["wood","stone","essence"])assert.ok(event.reward[resource]>=0&&event.reward[resource]<=2,event.id+" "+resource);
     assert.ok(["aether","verdant","pyra","tide","sky","umbra","frost"].includes(event.realm));
