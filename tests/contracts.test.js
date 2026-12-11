@@ -681,6 +681,6 @@ test('recurring operations are authenticated, server-verified and idempotently c
  assert.match(index,/url\.pathname === "\/api\/v2\/world\/operations"/);
  assert.match(index,/Complete one verified mission today/);
  assert.match(index,/five different missions across at least three realms this week/);
- assert.match(migration,/PRIMARY KEY \(user_id, operation_key\)/);
+ assert.match(migration,/PRIMARY KEY\(user_id, operation_key\)/);
  assert.match(index,/v2_operation_claims/);
 });
