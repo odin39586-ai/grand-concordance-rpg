@@ -38,6 +38,23 @@ export function applyV2SeasonalBonus(reward,modifier){
 }
 
 
+
+const SEASONAL_FESTIVALS=Object.freeze({
+  spring:{id:"verdant-awakening",title:"Festival of the Verdant Awakening",realm:"verdant",story:"The first green light has returned to the Seven Realms. Warden lanterns must be rekindled before the Heartwood gates can open.",objective:"Complete three different field missions across at least two realms during the first seven days of spring.",reward:{id:"verdant-awakening-relic",name:"Verdant Awakening Reliquary",xp:120,wood:3,stone:3,essence:4}},
+  summer:{id:"solar-convergence",title:"Festival of the Solar Convergence",realm:"pyra",story:"The summer sun has awakened the ancient Heartforge. Gather the realmwardens and stabilize its four living seals before the solar tide crests.",objective:"Complete three different field missions across at least two realms during the first seven days of summer.",reward:{id:"solar-convergence-crest",name:"Solar Convergence Crest",xp:140,wood:3,stone:4,essence:4}},
+  autumn:{id:"harvest-moon-vigil",title:"Festival of the Harvest Moon Vigil",realm:"verdant",story:"The Harvest Moon reveals forgotten paths between the old outposts. Recover the wardens' lost standards before the autumn veil closes.",objective:"Complete three different field missions across at least two realms during the first seven days of autumn.",reward:{id:"harvest-moon-reliquary",name:"Harvest Moon Reliquary",xp:150,wood:4,stone:4,essence:3}},
+  winter:{id:"long-night-lanterns",title:"Festival of the Long Night Lanterns",realm:"frost",story:"The Long Night has fallen across the Marches. Relight the ancient beacon chain and carry its flame to the last watchtower.",objective:"Complete three different field missions across at least two realms during the first seven days of winter.",reward:{id:"long-night-lantern",name:"Long Night Lantern",xp:160,wood:3,stone:4,essence:5}}
+});
+export function getV2SeasonalFestival(value=new Date()){
+  const date=value instanceof Date?new Date(value.getTime()):new Date(value);
+  if(!Number.isFinite(date.getTime()))throw new TypeError("A valid festival date is required.");
+  const month=date.getUTCMonth(),year=date.getUTCFullYear();
+  const season=month===11||month<=1?"winter":month<=4?"spring":month<=7?"summer":"autumn";
+  const start=season==="winter"?(month===11?Date.UTC(year,11,1):Date.UTC(year-1,11,1)):season==="spring"?Date.UTC(year,2,1):season==="summer"?Date.UTC(year,5,1):Date.UTC(year,8,1);
+  const end=start+7*86400000,profile=SEASONAL_FESTIVALS[season];
+  return {...profile,season,seasonKey:(month===11?year:month<=1?year-1:year)+"-"+season,startAt:start,endAt:end,active:date.getTime()>=start&&date.getTime()<end,requirements:{missions:3,realms:2},reward:{...profile.reward}};
+}
+
 // UTC-anchored recurring operations. The client displays these windows, but the
 // Worker verifies completed mission records before any reward can be claimed.
 export function getV2RecurringOperationPeriods(value=new Date()){
