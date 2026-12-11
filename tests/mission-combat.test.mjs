@@ -182,6 +182,7 @@ test('all 21 missions have distinct bounded server-owned patrol archetypes',()=>
 test('21 patrol sprite designs are bundled and connected to animated field rendering',()=>{
   const atlas=readFileSync(new URL('../assets/sprites/patrol-archetypes.svg',import.meta.url),'utf8');
   const renderer=readFileSync(new URL('../world2d.js',import.meta.url),'utf8');
+  const audio=readFileSync(new URL('../game.js',import.meta.url),'utf8');
   assert.match(atlas,/width="672" height="288"/);
   assert.equal((atlas.match(/<g transform=/g)||[]).length,21);
   assert.match(atlas,/Grand Concordance Patrol Archetypes/);
@@ -190,4 +191,5 @@ test('21 patrol sprite designs are bundled and connected to animated field rende
   assert.match(renderer,/PATROL_SPRITE_INDEX/);
   assert.match(renderer,/e\.phase==='final-stand'/);
   assert.match(renderer,/phaseNames=\['opening','pressure','final-stand'\]/);
+  for(const cue of ['guardianImpact','patrolMelee','patrolHeavy','patrolArcane','patrolPounce','patrolFeint','patrolCharge'])assert.ok(audio.includes(cue),cue+' combat sound cue must exist');
 });
