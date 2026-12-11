@@ -502,7 +502,8 @@ export default {
     const user=await sessionUser(request,env);
     if(!user)return json({error:"Please sign in again."},401,headers);
     const body=await request.json().catch(()=>({}));
-    const slot=Math.max(2,Math.min(3,Math.floor(Number(body?.slot)||0)));
+    const slot=Number(body?.slot);
+    if(!Number.isInteger(slot)||slot<2||slot>3)return json({error:"Choose a valid companion slot."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     let save={},rank=1,owned=false;
     try{
