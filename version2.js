@@ -432,7 +432,7 @@
       const gearMarkup=slots.map(slot=>{
         const itemId=equipped[slot],item=COMPANION_GEAR.find(entry=>entry.id===itemId);
         const catalogue=COMPANION_GEAR.filter(entry=>entry.slot===slot&&data.progression.worldRank>=entry.minRank);
-        return '<div class="gc-v2-facility"><span>✦</span><div><strong>'+slot.toUpperCase()+' · '+(item?esc(item.name):'Empty')+'</strong><small>'+(item?esc(item.bonus)+' · Power +'+item.power:'Choose an item to equip')+'</small><select data-comp-gear-select="'+companion.slot+'" data-comp-gear-slot="'+slot+'" '+(facilityLevel<4?'disabled':'')+'><option value="">Choose '+slot+'</option>'+catalogue.map(entry=>'<option value="'+entry.id+'" '+(itemId===entry.id?'selected':'')+'>'+esc(entry.name)+' · '+entry.wood+'W '+entry.stone+'S '+entry.essence+'E · '+esc(entry.bonus)+(owned.includes(entry.id)?' · Owned':'')+'</option>').join('')+'</select></div></div>';
+        return '<div class="gc-v2-facility"><span>✦</span><div><strong>'+slot.toUpperCase()+' · '+(item?esc(item.name):'Empty')+'</strong><small>'+(item?esc(item.bonus)+' · Power +'+item.power:'Choose an item to equip')+'</small><select data-comp-gear-select="'+companion.slot+'" data-comp-gear-slot="'+slot+'" '+(facilityLevel<4?'disabled':'')+'><option value="">Choose '+slot+'</option>'+catalogue.map(entry=>'<option value="'+entry.id+'" '+(itemId===entry.id?'selected':'')+'>'+esc(entry.name)+' · '+entry.wood+'W '+entry.stone+'S '+entry.essence+'E · '+esc(entry.bonus)+(owned.includes(entry.id)?' · Owned':'')+'</option>').join('')+'</select>'+(item?'<button class="button" data-comp-unequip="'+companion.slot+'" data-comp-unequip-slot="'+slot+'" '+(facilityLevel<4?'disabled':'')+'>Unequip</button>':'')+'</div></div>';
       }).join('');
       const available=COMPANION_GEAR.filter(item=>data.progression.worldRank>=item.minRank);
       const ownedMarkup=available.filter(item=>owned.includes(item.id)).map(item=>'<span class="gc-v2-note">'+esc(item.name)+'</span>').join(' · ')||'No companion gear crafted yet';
@@ -623,6 +623,31 @@
     $('v2-academy-exam')?.addEventListener('click',()=>startQuiz('academy'));
     root.querySelectorAll('[data-lesson]').forEach(input=>input.addEventListener('change',()=>{
       const n=Number(input.dataset.lesson);data.academy.completed=input.checked?[...new Set([...data.academy.completed,n])]:data.academy.completed.filter(x=>x!==n);persist();
+    }));
+    root.querySelectorAll('[data-comp-gear-select]').forEach(select=>select.addEventListener('change',async()=>{
+      const slot=Number(select.dataset.compGearSelect),gearId=String(select.value||''),gearSlot=String(select.dataset.compGearSlot||'');
+      select.disabled=true;
+      try{
+        if(!gearId)await v2Request('/api/v2/world/companion/gear/equip',{slot,action:'unequip',gearSlot});
+        else{
+          await v2Request('/api/v2/world/companion/gear/buy',{slot,gearId});
+          await v2Request('/api/v2/world/companion/gear/equip',{slot,gearId});
+        }
+        await refreshServerWorldState();
+      }catch(error){alert(error.message||'Companion equipment could not be updated.');await refreshServerWorldState();}
+    }));
+    root.querySelectorAll('[data-comp-unequip]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await v2Request('/api/v2/world/companion/gear/equip',{slot:Number(button.dataset.compUnequip),action:'unequip',gearSlot:String(button.dataset.compUnequipSlot||'')});await refreshServerWorldState();}
+      catch(error){alert(error.message||'Companion equipment could not be unequipped.');button.disabled=false;}
+    }));
+    root.querySelectorAll('[data-comp-train]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await v2Request('/api/v2/world/companion/train',{slot:Number(button.dataset.compTrain)});await refreshServerWorldState();}
+      catch(error){alert(error.message||'Companion training could not be completed.');button.disabled=false;}
+    }));
+    root.querySelectorAll('[data-comp-active]').forEach(button=>button.addEventListener('click',()=>{
+      activateCharacter(Number(button.dataset.compActive));render();
     }));
     root.querySelectorAll('[data-gear]').forEach(select=>select.addEventListener('change',()=>{
       const cat=select.dataset.gear,id=select.value;
