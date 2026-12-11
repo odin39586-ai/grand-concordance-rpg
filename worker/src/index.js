@@ -819,7 +819,9 @@ export default {
     const milestoneRewards=[
       {threshold:1,id:"supply-cache",claimId:"seasonal:"+seasonKey+":supply-cache",name:"Seasonal Supply Cache",kind:"materials",xp:10,wood:2,stone:2,essence:1},
       {threshold:2,id:"codex-sigil",claimId:"seasonal:"+seasonKey+":codex-sigil",name:"Seasonal Codex Sigil",kind:"collectible",xp:20,wood:3,stone:3,essence:2},
-      {threshold:3,id:"banner-flourish",claimId:"seasonal:"+seasonKey+":banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic",xp:30,wood:5,stone:5,essence:3}
+      {threshold:3,id:"banner-flourish",claimId:"seasonal:"+seasonKey+":banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic",xp:30,wood:5,stone:5,essence:3},
+      {threshold:4,id:"realm-reliquary",claimId:"seasonal:"+seasonKey+":realm-reliquary",name:"Seven Realms Reliquary",kind:"collectible",xp:45,wood:6,stone:6,essence:4},
+      {threshold:5,id:"concordance-aura",claimId:"seasonal:"+seasonKey+":concordance-aura",name:"Concordance Warden Aura",kind:"cosmetic",xp:60,wood:8,stone:8,essence:6}
     ];
     const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
     const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
@@ -850,7 +852,7 @@ export default {
       if(claimed)rewards.push({id:milestone.id,name:milestone.name,kind:milestone.kind,threshold:milestone.threshold,unlocked:true});
     }
     const rewardUnlocked=rewards.some(reward=>reward.id==="banner-flourish");
-    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:{...monthlyScenario.event,requiredRank:V2_WORLD_MISSIONS[monthlyScenario.event.missionId]?.minRank||1},monthlyEventReward,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:{...monthlyScenario.event,requiredRank:V2_WORLD_MISSIONS[monthlyScenario.event.missionId]?.minRank||1},monthlyEventReward,missionIds,progress:Math.min(5,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
    }
    if (url.pathname === "/api/v2/world/season/shop" && ["GET","POST"].includes(request.method)) {
     const user=await sessionUser(request,env);
