@@ -735,8 +735,13 @@ export default {
     if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
     const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
-    let rank=1;
-    try { const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1; } catch {}
+    let rank=1,activeCompanionSlot=0;
+    try {
+      const save=JSON.parse(saveRow?.save_json||"{}"),progression=save?.version2?.progression||{};
+      rank=Number(progression.worldRank||save?.character?.rank)||1;
+      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
+      if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
+    } catch {}
     if (rank<mission.minRank) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
     let partyBonus=null;
     const roomId=String(body?.roomId||"");
@@ -755,6 +760,13 @@ export default {
     }
     const baseReward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
     const reward=applyV2SeasonalBonus(baseReward,seasonal);
+    const activeCompanionRow=activeCompanionSlot?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():null;
+    let companionXpBonus=0;
+    if(activeCompanionRow){
+      const activeGear=normalizeCompanionGear(JSON.parse(String(activeCompanionRow.gear_json||"{}")));
+      for(const id of Object.values(activeGear.equipped))companionXpBonus+=Number(V2_COMPANION_GEAR[id]?.bonus?.xp)||0;
+      companionXpBonus=Math.min(.15,companionXpBonus);
+    }
     const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
     const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
     const now=Date.now();
@@ -764,7 +776,7 @@ export default {
       env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
     ];
     if(activeCompanionSlot){
-      claimStatements.push(env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,updated_at) SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,slot) DO UPDATE SET xp=v2_companion_progress.xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,activeCompanionSlot,reward.xp,now));
+      claimStatements.push(env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,updated_at) SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,slot) DO UPDATE SET xp=v2_companion_progress.xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,activeCompanionSlot,Math.ceil(reward.xp*(1+companionXpBonus)),now));
     }
     const results=await env.DB.batch(claimStatements);
     const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
