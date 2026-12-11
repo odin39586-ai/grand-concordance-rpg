@@ -3,6 +3,7 @@ import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_S
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
 import { normalizeV2CompanionProgress } from './v2-companions.js';
+import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear } from './v2-companion-systems.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
 import { getV2SeasonalModifier, applyV2SeasonalBonus } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
@@ -495,6 +496,61 @@ export default {
       env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? ORDER BY slot").bind(user.id).all()
     ]);
     return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
+   }
+
+   if (["/api/v2/world/companion/gear/buy","/api/v2/world/companion/gear/equip","/api/v2/world/companion/train"].includes(url.pathname) && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const slot=Math.max(2,Math.min(3,Math.floor(Number(body?.slot)||0)));
+    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let save={},rank=1,owned=false;
+    try{
+      save=JSON.parse(saveRow?.save_json||"{}");
+      const progression=save?.version2?.progression||{};
+      rank=Math.max(1,Number(progression.worldRank)||1);
+      owned=(progression.companions||[]).some(item=>Number(item.slot)===slot);
+    }catch{}
+    if(!owned)return json({error:"That companion is not unlocked on this account."},403,headers);
+    const base=await env.DB.prepare("SELECT MAX(level) AS level FROM v2_base_outposts WHERE user_id=?").bind(user.id).first();
+    if(Number(base?.level||0)<4)return json({error:"Upgrade one of your outposts to level 4 and build the Infirmary & Barracks before managing companion gear or training."},403,headers);
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_companion_progress(user_id,slot,xp,gear_json,updated_at) VALUES(?,?,0,'{}',?)").bind(user.id,slot,Date.now()).run();
+    const row=await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,slot).first();
+    const current=normalizeCompanionGear(JSON.parse(String(row?.gear_json||"{}")));
+    if(url.pathname.endsWith("/gear/buy")){
+      const item=V2_COMPANION_GEAR[String(body?.gearId||"")];
+      if(!item)return json({error:"Choose a valid companion equipment item."},400,headers);
+      if(rank<item.minRank)return json({error:"Your world rank is too low for this companion equipment."},403,headers);
+      if(current.owned.includes(item.id))return json({ok:true,alreadyOwned:true,gear:current,companion:normalizeV2CompanionProgress(row)},200,headers);
+      const now=Date.now();
+      const results=await env.DB.batch([
+        env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(item.wood,item.stone,item.essence,now,user.id,item.wood,item.stone,item.essence),
+        env.DB.prepare("UPDATE v2_companion_progress SET gear_json=?,updated_at=? WHERE user_id=? AND slot=? AND changes()=1").bind(JSON.stringify({...current,owned:[...current.owned,item.id]}),now,user.id,slot)
+      ]);
+      if(!results[0]?.meta?.changes)return json({error:"You do not have enough account materials for this item."},409,headers);
+      if(!results[1]?.meta?.changes)return json({error:"Companion equipment could not be saved. Refresh your account state."},409,headers);
+    }else if(url.pathname.endsWith("/gear/equip")){
+      const item=V2_COMPANION_GEAR[String(body?.gearId||"")];
+      if(!item)return json({error:"Choose a valid companion equipment item."},400,headers);
+      if(!current.owned.includes(item.id))return json({error:"Craft this item before equipping it."},403,headers);
+      const next={...current,equipped:{...current.equipped,[item.slot]:item.id}};
+      await env.DB.prepare("UPDATE v2_companion_progress SET gear_json=?,updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(next),Date.now(),user.id,slot).run();
+    }else{
+      const now=Date.now(),last=Number(current.lastTrainingAt)||0;
+      if(Number(row?.xp||0)>=9999)return json({error:"This companion has reached the training XP limit."},409,headers);
+      if(now-last<V2_COMPANION_TRAINING.cooldownMs)return json({error:"This companion needs a rest before another training session."},429,headers);
+      const cost=V2_COMPANION_TRAINING;
+      const next={...current,lastTrainingAt:now};
+      const results=await env.DB.batch([
+        env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence),
+        env.DB.prepare("UPDATE v2_companion_progress SET xp=MIN(9999,xp+?),gear_json=?,updated_at=? WHERE user_id=? AND slot=? AND changes()=1").bind(cost.xp,JSON.stringify(next),now,user.id,slot)
+      ]);
+      if(!results[0]?.meta?.changes)return json({error:"Not enough account materials for companion training."},409,headers);
+      if(!results[1]?.meta?.changes)return json({error:"Training could not be recorded. Refresh your account state."},409,headers);
+    }
+    const updated=await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,slot).first();
+    const gear=normalizeCompanionGear(JSON.parse(String(updated?.gear_json||"{}")));
+    return json({ok:true,companion:normalizeV2CompanionProgress(updated),gear,training:V2_COMPANION_TRAINING},200,headers);
    }
    if (url.pathname === "/api/v2/world/room/ticket" && request.method === "POST") {
     const user=await sessionUser(request,env);
