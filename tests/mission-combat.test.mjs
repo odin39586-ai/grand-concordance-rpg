@@ -359,7 +359,7 @@ test("recurring operations UI and Worker require server-backed progress and uniq
  const worker=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
  assert.match(ui,/RECURRING FIELD OPERATIONS/);
  assert.match(ui,/data-operation-claim/);
- assert.match(ui,//api/v2/world/operations/);
+ assert.ok(ui.includes('/api/v2/world/operations'));
  assert.match(worker,/SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=\? AND stage IN \(5,6\)/);
  assert.match(worker,/weeklyMissions\.length>=5&&weeklyRealms\.length>=3/);
  assert.match(worker,/INSERT OR IGNORE INTO v2_operation_claims/);
