@@ -427,7 +427,11 @@ test('solo and co-op guardian strikes use the same mission-specific damage balan
     checked++;
   }
   assert.equal(checked, 21);
-  assert.match(room, /companionBonuses\?\.damage/);\n  assert.match(room, /companionBonuses\?\.damageReduction/);\n  assert.match(room, /companionBonuses\?\.abilityDamage/);\n  assert.match(room, /companionBonuses\?\.cooldown/);\n  assert.match(room, /companionBonuses\?\.range/);
+  assert.match(room, /companionBonuses\?\.damage/);
+  assert.match(room, /companionBonuses\?\.damageReduction/);
+  assert.match(room, /companionBonuses\?\.abilityDamage/);
+  assert.match(room, /companionBonuses\?\.cooldown/);
+  assert.match(room, /companionBonuses\?\.range/);
 });
 
 
