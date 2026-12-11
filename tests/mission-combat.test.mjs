@@ -193,3 +193,27 @@ test('21 patrol sprite designs are bundled and connected to animated field rende
   assert.match(renderer,/phaseNames=\['opening','pressure','final-stand'\]/);
   for(const cue of ['guardianImpact','patrolMelee','patrolHeavy','patrolArcane','patrolPounce','patrolFeint','patrolCharge'])assert.ok(audio.includes(cue),cue+' combat sound cue must exist');
 });
+
+
+test('seven realm environments have distinct ambient effects and discoverable lore echoes',()=>{
+  const renderer=readFileSync(new URL('../world2d.js',import.meta.url),'utf8');
+  const realms=['aether','verdant','pyra','tide','sky','umbra','frost'];
+  for(const realm of realms){
+    assert.match(renderer,new RegExp(realm+':\\{name:'));
+    assert.match(renderer,new RegExp("state\\.realm==='"+realm+"'"));
+  }
+  assert.match(renderer,/function drawRealmAtmosphere\(\)/);
+  assert.match(renderer,/function drawRealmEcho\(\)/);
+  assert.match(renderer,/drawWorld\(\);drawRealmAtmosphere\(\);drawRealmEcho\(\);/);
+  assert.match(renderer,/function realmEchoPosition\(\)/);
+  assert.match(renderer,/distance\(p,echoPoint\)<reach/);
+  assert.match(renderer,/state\.realmEchoSeen=true/);
+  assert.match(renderer,/state\.realmEchoSeen=false/);
+  assert.match(renderer,/Treaty Resonance/);
+  assert.match(renderer,/Elderroot Memory/);
+  assert.match(renderer,/Heartforge Ember/);
+  assert.match(renderer,/Drowned Chart/);
+  assert.match(renderer,/Stormglass Lens/);
+  assert.match(renderer,/Hollow Mirror/);
+  assert.match(renderer,/Titanwake Heart/);
+});
