@@ -58,7 +58,8 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Active companions gain server-owned mission XP and levels, persisted per account and synchronized into the character roster.
 - [x] Add a dedicated Companion Workshop tab with three equipment slots per companion, a 12-item rank-gated equipment catalogue, account-owned purchases, and server-persisted loadouts.
 - [x] Gate companion gear and training behind a level-4 outpost (Infirmary & Barracks); training awards 50 server-owned XP, costs materials, and enforces a five-minute per-companion rest interval.
-- [ ] Complete additional job-specific ability effects beyond the first active signature ability, companion facility upgrades beyond the Infirmary & Barracks gate, and physical-device visual review.
+- [x] Add four distinct server-authoritative companion job ability effects: Commander Battle Rally, Vanguard Fracture, Pathfinder Mark and Spellkeeper Arcane Slow; automated regression assertions added, CI verification pending.
+- [ ] Integrate passive companion gear bonuses into combat calculations, expand companion facility upgrades beyond the Infirmary & Barracks gate, polish additional character/creature animation, and complete physical-device visual review.
 - [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
 - [ ] Complete holiday/event reward breadth beyond the twelve monthly mission rewards and recurring event operations.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
