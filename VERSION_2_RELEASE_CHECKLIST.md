@@ -17,6 +17,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] All 21 missions have individually authored patrol archetypes with server-owned health, movement, attack range, damage and cooldown profiles.
 - [x] Twenty-one distinct patrol enemy sprite designs are bundled in a dedicated atlas and rendered with idle, movement, wind-up, hit-flash and defeat presentation states.
 - [x] Guardian phase changes have distinct visual auras, on-screen phase labels, attack telegraph labels and transition effects in the 2D renderer.
+- [x] Guardian and six patrol combat styles have distinct layered impact sound cues, with enemy defeat bursts and guardian victory effects.
 - [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
 - [x] Vanguard, Pathfinder and Spellkeeper companion jobs have named signature-move sets and distinct bounded server-side movement, reach and damage profiles.
 - [x] Commander, Vanguard, Pathfinder and Spellkeeper each have a distinct active signature ability with server-validated target range, damage, and cooldown; keyboard and mobile touch controls are wired.
