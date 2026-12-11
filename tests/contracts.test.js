@@ -686,5 +686,7 @@ test('recurring operations are authenticated, server-verified and idempotently c
  assert.ok(index.includes('festivalCompleted=seasonalFestival.active'));
  assert.ok(index.includes('festivalClaimId="festival:"'));
  assert.ok(index.includes('seasonalFestival.requirements.missions'));
+ assert.ok(index.includes('const festivalCompleted=festivalMissions.length>=seasonalFestival.requirements.missions'));
+ assert.ok(index.includes('if(request.method===\"POST\"&&festivalCompleted&&!festivalClaim)'));
  assert.ok(index.includes('const seasonKey=(month===11?year:month<=1?year-1:year)+\"-\"+season,catalog='));
 });
