@@ -503,7 +503,7 @@
     const echo=REALM_ECHOES[state.realm];if(!echo)return;
     const {x,y}=realmEchoPosition(),p=palette(),pulse=1+Math.sin(state.time*2.8)*.12;
     ctx.save();ctx.translate(x,y);ctx.scale(pulse,pulse);
-    ctx.globalAlpha=state.realmEchoSeen?.48:.88;ctx.shadowBlur=state.realmEchoSeen?8:24;ctx.shadowColor=p.accent;
+    ctx.globalAlpha=state.realmEchoSeen ? .48 : .88;ctx.shadowBlur=state.realmEchoSeen?8:24;ctx.shadowColor=p.accent;
     ctx.strokeStyle=p.accent;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,18,0,Math.PI*2);ctx.stroke();
     ctx.rotate(state.time*.22);ctx.fillStyle=p.accent;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(9,0);ctx.lineTo(0,11);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();
     ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle='#f8efd9';ctx.font='bold 10px Inter';ctx.textAlign='center';
