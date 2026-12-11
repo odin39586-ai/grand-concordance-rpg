@@ -217,3 +217,33 @@ test('seven realm environments have distinct ambient effects and discoverable lo
   assert.match(renderer,/Hollow Mirror/);
   assert.match(renderer,/Titanwake Heart/);
 });
+
+import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear } from '../worker/src/v2-companion-systems.js';
+
+test('companion equipment catalogue has unique slots, rank gates and bounded resource costs',()=>{
+  const items=Object.values(V2_COMPANION_GEAR);
+  assert.equal(items.length,12);
+  assert.equal(new Set(items.map(item=>item.id)).size,12);
+  for(const item of items){
+    assert.ok(['weapon','armor','charm'].includes(item.slot),item.id);
+    assert.ok(item.minRank>=1&&item.minRank<=41,item.id);
+    assert.ok(item.power>0&&item.power<=25,item.id);
+    for(const resource of ['wood','stone','essence'])assert.ok(Number.isInteger(item[resource])&&item[resource]>=0&&item[resource]<=5,item.id+' '+resource);
+  }
+  assert.equal(items.filter(item=>item.slot==='weapon').length,4);
+  assert.equal(items.filter(item=>item.slot==='armor').length,3);
+  assert.equal(items.filter(item=>item.slot==='charm').length,5);
+});
+
+test('companion gear persistence only accepts known owned items in matching slots',()=>{
+  assert.deepEqual(normalizeCompanionGear({owned:['warden-claw','not-real','titanwake-plate'],equipped:{weapon:'warden-claw',armor:'warden-claw',charm:'not-real'},lastTrainingAt:123}),{
+    owned:['warden-claw','titanwake-plate'],
+    equipped:{weapon:'warden-claw',armor:null,charm:null},
+    lastTrainingAt:123
+  });
+  assert.deepEqual(normalizeCompanionGear(null),{owned:[],equipped:{weapon:null,armor:null,charm:null},lastTrainingAt:0});
+});
+
+test('companion barracks training has a bounded server-owned reward and rest interval',()=>{
+  assert.deepEqual(V2_COMPANION_TRAINING,{xp:50,wood:2,stone:2,essence:1,cooldownMs:300000});
+});
