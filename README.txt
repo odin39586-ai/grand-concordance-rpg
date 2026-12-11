@@ -59,3 +59,36 @@ UPDATE 4 — ACCOUNT CLOUD SAVES
 - Local browser storage remains as a fallback/backup.
 - Added authenticated GET/PUT /api/save endpoints and a player_saves D1 table.
 - Cloud saving is not active until the Cloudflare Worker is deployed and the updated worker/schema.sql is applied to the D1 database.
+
+
+VERSION 2 — UPDATED CREATIVE DIRECTION (2026-12-08)
+- Version 2 is now being developed as a 2D top-down fantasy action RPG, replacing the earlier third-person 3D direction.
+- The first Canvas 2D adventure field includes keyboard/touch movement, arcane combat, enemy attack warnings, a scout encounter, a supply cache, and realm sigils.
+- Seven realm visual identities are being developed: Aetherion Crown, Verdant Reach, Pyraxis Dominion, Tidemarch Expanse, Skyrend Heights, Umbral Veil, and Frostbound Marches.
+- The previous 3D prototype source remains archived for reference but is not loaded by the active game page.
+- The new 2D work is under development and has NOT been merged into production main or deployed to the Cloudflare Worker or GitHub Pages.
+- Production-quality character/creature sprites, complete realm maps, full missions, server-verified progression/rewards, co-op multiplayer, and final release testing remain in progress.
+
+2D GAMEPLAY DEVELOPMENT UPDATE (2026-12-08)
+- The active 2D field now uses a scrolling world and player-following camera.
+- Each realm has its own major landmark and environmental silhouettes.
+- All 21 authored realm mission briefs are selectable with a live four-step field journal.
+- Each realm's third mission features its named boss and a second enraged combat phase.
+- Terrafort, Naval Defence, Aerial Defence and Concordant Vanguard have distinct combat abilities; character specialties modify combat and field utility.
+- Player movement now includes a simple procedural walk cycle. These remain early vector placeholders; production sprite art and bespoke mission mechanics are not yet complete.
+
+SERVER PROGRESSION UPDATE (2026-12-08)
+- Mission attempts now have authenticated server start and ordered objective-step tracking; rewards require a completed server attempt.
+- Military base charters and upgrades are stored in D1, with rank gates and server-side material spending.
+- Three fixed equipment recipes can be crafted against the server resource ledger and owned equipment is recorded server-side.
+- Mission event names are still client-submitted; server-simulated combat and full anti-cheat remain required before this can be called fully authoritative.
+
+AUTOMATED CHECKS (2026-12-08)
+- GitHub Actions run 48152010202 passed static audit, Worker dry-run build, and browser tests (10/10).
+- This verifies the current development branch only; the full Version 2 game is not yet released or deployed.
+
+LIVE CO-OP UPDATE (2026-12-08)
+- Monthly event rooms now have a Cloudflare Durable Object presence relay for up to ten commanders.
+- Room entry uses authenticated membership and short-lived single-use WebSocket tickets; allowed origins are checked.
+- The 2D field shares commander positions and branch identity and broadcasts attack/interaction actions.
+- This is an early co-op presence foundation, not shared mission/combat simulation or a production multiplayer release.

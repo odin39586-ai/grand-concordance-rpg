@@ -1,0 +1,201 @@
+import { getV2SeasonalModifier } from '../worker/src/v2-seasonal.js';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { WorldRoom } from '../worker/src/world-room.js';
+
+function fixture({players,world}={}) {
+  const sockets=(players||[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]).map(player=>new MockSocket(player));
+  const stored=structuredClone(world||{
+    version:2,
+    mission:{id:'aether-01',stage:2,collectCount:3,completed:false,participants:sockets.map(x=>x.player.playerId),targets:{},updatedAt:Date.now()},
+    enemies:[],
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,enraged:false,defeated:false,moveIndex:0},
+    updatedAt:Date.now()
+  });
+  const values=new Map([['shared-world',stored]]);
+  const alarms=[];
+  const storage={
+    get:async key=>values.get(key),
+    put:async(key,value)=>values.set(key,structuredClone(value)),
+    setAlarm:async time=>alarms.push(time),
+    deleteAlarm:async()=>alarms.push(null)
+  };
+  const state={storage,getWebSockets:()=>sockets,acceptWebSocket(){}};
+  return {room:new WorldRoom(state,{}),sockets,values,alarms};
+}
+class MockSocket {
+  constructor(player){this.player=structuredClone(player);this.messages=[];this.readyState=1}
+  deserializeAttachment(){return this.player}
+  serializeAttachment(player){this.player=structuredClone(player)}
+  send(raw){this.messages.push(JSON.parse(raw))}
+}
+
+test('movement is calculated by the room and ignores submitted world coordinates',async()=>{
+  const {room,sockets}=fixture();
+  sockets[0].player.lastMoveAt=Date.now()-200;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'move',dx:1,dy:0,x:.99,y:.99}));
+  assert.ok(sockets[0].player.x>.5&&sockets[0].player.x<.53);
+  assert.equal(sockets[0].player.y,.5);
+});
+
+test('guard and dodge windows are server-owned and unavailable outside combat',async()=>{
+  const {room,sockets}=fixture();
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'guard'}));
+  assert.ok(sockets[0].player.guardUntil>Date.now());
+  const guardUntil=sockets[0].player.guardUntil;
+  sockets[0].player.lastMessageAt=0;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'guard'}));
+  assert.equal(sockets[0].player.guardUntil,guardUntil);
+  sockets[0].player.lastMessageAt=0;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'dodge'}));
+  assert.ok(sockets[0].player.evadeUntil>Date.now());
+});
+
+test('a nearby party member can revive a downed commander',async()=>{
+  const {room,sockets}=fixture({players:[
+    {playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false},
+    {playerId:'two',username:'Two',branch:'naval',x:.52,y:.5,hp:0,maxHp:100,downed:true}
+  ]});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'revive',playerId:'two'}));
+  assert.equal(sockets[1].player.downed,false);
+  assert.equal(sockets[1].player.hp,35);
+  assert.ok(sockets[1].messages.some(message=>message.type==='player_recovered'));
+  assert.ok(sockets[1].messages.some(message=>message.type==='self_combat_state'&&!message.downed));
+});
+
+test('guardian telegraphs resolve against server health and guard reduces damage',async()=>{
+  const now=Date.now();
+  const {room,sockets,values,alarms}=fixture();
+  sockets[0].player.guardUntil=now+5000;
+  const world=values.get('shared-world');
+  world.boss.telegraph={id:'test-strike',x:.5,y:.5,radius:.2,bossX:.5,bossY:.5,damage:20,impactAt:now-10,move:'radial-pulse'};
+  await values.set('shared-world',world);
+  await room.alarm();
+  assert.equal(sockets[0].player.hp,91);
+  assert.equal(sockets[0].player.downed,false);
+  assert.ok(sockets[0].messages.some(message=>message.type==='self_combat_state'&&message.guarded));
+  assert.ok(alarms.some(value=>Number.isFinite(value)));
+});
+
+test('boss damage requires a live encounter and server-measured proximity',async()=>{
+  const {room,sockets,values}=fixture();
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,154);
+  sockets[0].player.lastBossStrikeAt=Date.now()-1000;
+  sockets[0].player.x=.9;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,154);
+});
+
+test('downed health persists across room disconnects',async()=>{
+  const {room,values}=fixture();
+  const player={playerId:'one',x:.5,y:.5,hp:0,maxHp:100,downed:true,downedAt:Date.now()-1000,guardUntil:0,guardCooldownUntil:0,evadeUntil:0,evadeCooldownUntil:0,lastReviveAt:0};
+  await room.persistPlayerPosition(player);
+  const saved=values.get('shared-world').playerStates.one;
+  assert.equal(saved.hp,0);
+  assert.equal(saved.downed,true);
+  assert.ok(saved.downedAt>0);
+});
+
+test('a disconnected downed commander receives timed field recovery',async()=>{
+  const downedAt=Date.now()-31000;
+  const world={
+    version:2,
+    mission:{id:'aether-01',stage:2,completed:false,participants:['one'],targets:{}},
+    enemies:[],
+    playerPositions:{},
+    playerStates:{one:{hp:0,maxHp:100,downed:true,downedAt}},
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  };
+  const {room,values}=fixture({players:[],world});
+  await room.alarm();
+  const saved=values.get('shared-world').playerStates.one;
+  assert.equal(saved.downed,false);
+  assert.equal(saved.hp,30);
+  assert.ok(saved.recoveredAt>=downedAt+30000);
+});
+
+test('downed commanders cannot advance shared mission objectives',async()=>{
+  const world={
+    version:2,
+    mission:{id:'aether-01',stage:0,collectCount:0,completed:false,participants:['one'],targets:{scout:[.5,.5],sigils:[[.2,.2],[.7,.2],[.5,.7]],cache:[.8,.8],relays:[[.2,.3],[.8,.3]]}},
+    enemies:[],
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  };
+  const {room,sockets,values}=fixture({players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:0,maxHp:100,downed:true}],world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'contact'}));
+  assert.equal(values.get('shared-world').mission.stage,0);
+});
+
+test('co-op trial progression requires the exact server-owned mission solution',async()=>{
+  const world={
+    version:2,
+    mission:{id:'aether-01',stage:1,collectCount:0,trialSolved:false,completed:false,participants:['one'],targets:{scout:[.5,.5],sigils:[[.2,.2],[.7,.2],[.5,.7]],cache:[.8,.8],relays:[[.2,.3],[.8,.3]],trialNodes:[[.22,.28],[.76,.3],[.5,.55],[.24,.7]]}},
+    enemies:[],
+    boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  };
+  const {room,sockets,values}=fixture({players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}],world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'trial',nodeIndex:0}));
+  assert.equal(values.get('shared-world').mission.trialSolved,false);
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'trial',proof:[0,1,2]}));
+  assert.equal(values.get('shared-world').mission.trialSolved,true);
+  assert.equal(values.get('shared-world').mission.stage,1);
+});
+
+test('server applies the selected companion job profile to movement and guardian damage',async()=>{
+  const {room,sockets,values}=fixture({players:[
+    {playerId:'one',username:'One',branch:'terrafort',job:'vanguard',x:.5,y:.5,hp:100,maxHp:100,downed:false}
+  ]});
+  sockets[0].player.lastMoveAt=Date.now()-200;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'move',dx:1,dy:0,sprint:true}));
+  assert.ok(sockets[0].player.x>.522&&sockets[0].player.x<.525);
+  sockets[0].player.x=.5;sockets[0].player.y=.5;sockets[0].player.lastBossStrikeAt=0;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,148);
+});
+
+test('Pathfinder reach is applied by the server when validating long-range strikes',async()=>{
+  const {room,sockets,values}=fixture({players:[
+    {playerId:'scout',username:'Scout',branch:'terrafort',job:'pathfinder',x:.58,y:.5,hp:100,maxHp:100,downed:false}
+  ]});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'boss_strike'}));
+  assert.equal(values.get('shared-world').boss.hp,155);
+});
+
+test('co-op mission start stores and applies the active seasonal encounter profile',async()=>{
+  const {room,sockets,values}=fixture({players:[
+    {playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}
+  ],world:{version:2,mission:{id:'',stage:0,collectCount:0,completed:false,participants:[],targets:{}},enemies:[],boss:{id:'',missionId:'',x:.5,y:.5,hp:190,maxHp:190,enraged:false,defeated:false,moveIndex:0}}});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01'}));
+  const world=values.get('shared-world'),season=getV2SeasonalModifier(new Date());
+  assert.equal(world.mission.seasonal.seasonKey,season.seasonKey);
+  assert.equal(world.boss.maxHp,Math.round(190*.72*season.guardianHealth));
+  assert.equal(world.enemies[0].maxHp,Math.round(65*1.08*season.enemyHealth));
+});
+
+test('signature abilities apply server-owned damage and cooldowns',async()=>{
+  const {room,sockets,values}=fixture();
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'ability',targetId:'aether-01-guardian'}));
+  const boss=values.get('shared-world').boss;
+  assert.equal(boss.hp,133);
+  assert.ok(sockets[0].player.abilityCooldownUntil>Date.now());
+  assert.ok(sockets[0].messages.some(message=>message.type==='ability_used'&&message.abilityId==='concordant-focus'));
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'ability',targetId:'aether-01-guardian'}));
+  assert.equal(values.get('shared-world').boss.hp,133);
+  assert.ok(sockets[0].messages.some(message=>message.type==='ability_rejected'));
+});
+
+test('signature abilities reject targets outside server-measured reach',async()=>{
+  const {room,sockets,values}=fixture();
+  sockets[0].player.x=.95;sockets[0].player.y=.95;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'ability',targetId:'aether-01-guardian'}));
+  assert.equal(values.get('shared-world').boss.hp,190);
+  assert.equal(sockets[0].player.abilityCooldownUntil,undefined);
+});
+
+test('signature ability cooldown survives disconnect and reconnect persistence',async()=>{
+  const {room,values}=fixture();
+  const readyAt=Date.now()+7000;
+  await room.persistPlayerPosition({playerId:'one',x:.5,y:.5,hp:100,downed:false,abilityCooldownUntil:readyAt});
+  assert.equal(values.get('shared-world').playerStates.one.abilityCooldownUntil,readyAt);
+});

@@ -1,0 +1,223 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(new URL("../worker/migrations/0002_expand_base_levels.sql", import.meta.url), "utf8");
+const staffMigration = readFileSync(new URL("../worker/migrations/0003_staff_command_room.sql", import.meta.url), "utf8");
+const seasonalShopMigration = readFileSync(new URL("../worker/migrations/0004_seasonal_shop.sql", import.meta.url), "utf8");
+const personnelCasesMigration = readFileSync(new URL("../worker/migrations/0005_staff_personnel_cases.sql", import.meta.url), "utf8");
+const baseDecorationsMigration = readFileSync(new URL("../worker/migrations/0006_base_decorations.sql", import.meta.url), "utf8");
+const staffEvidenceMigration = readFileSync(new URL("../worker/migrations/0007_staff_case_evidence.sql", import.meta.url), "utf8");
+const staffInvestigationMigration = readFileSync(new URL("../worker/migrations/0008_staff_evidence_investigations.sql", import.meta.url), "utf8");
+const recurringOperationsMigration = readFileSync(new URL("../worker/migrations/0009_recurring_operations.sql", import.meta.url), "utf8");
+
+test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec(`CREATE TABLE v2_base_outposts (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')),
+      realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')),
+      level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 5),
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(user_id,tier)
+    );`);
+    db.exec("INSERT INTO users(id) VALUES ('existing-player');");
+    db.exec("INSERT INTO v2_base_outposts VALUES ('existing-player','Easy','verdant',5,100,100);");
+    db.exec(migration);
+    const preserved = db.prepare("SELECT user_id,tier,realm_id,level,created_at,updated_at FROM v2_base_outposts").get();
+    assert.equal(preserved.user_id,"existing-player");
+    assert.equal(preserved.tier,"Easy");
+    assert.equal(preserved.realm_id,"verdant");
+    assert.equal(preserved.level,5);
+    assert.equal(preserved.created_at,100);
+    assert.equal(preserved.updated_at,100);
+    db.prepare("UPDATE v2_base_outposts SET level=8 WHERE user_id=?").run("existing-player");
+    assert.equal(db.prepare("SELECT level FROM v2_base_outposts").get().level,8);
+    assert.throws(() => db.prepare("UPDATE v2_base_outposts SET level=9 WHERE user_id=?").run("existing-player"));
+  } finally {
+    db.close();
+  }
+});
+
+test("staff migration creates the required staff tables and can be reapplied safely", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec(staffMigration);
+    db.exec(staffMigration);
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
+    for (const table of ["staff_positions","staff_access_attempts","staff_audit_logs","staff_watch","staff_suspensions","staff_chat","staff_appeals","staff_player_reports"]) {
+      assert.ok(tables.includes(table), `Missing ${table}`);
+    }
+  } finally {
+    db.close();
+  }
+});
+
+
+test("seasonal shop migration creates a per-account, per-season purchase ledger", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("INSERT INTO users(id) VALUES ('player-a');");
+    db.exec(seasonalShopMigration);
+    db.exec(seasonalShopMigration);
+    db.exec("INSERT INTO v2_season_shop_purchases VALUES ('player-a','2026-winter','winter-froststar-banner',100);");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_season_shop_purchases WHERE user_id='player-a'").get().count,1);
+    assert.throws(() => db.exec("INSERT INTO v2_season_shop_purchases VALUES ('player-a','2026-winter','winter-froststar-banner',101);"));
+    db.exec("DELETE FROM users WHERE id='player-a';");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_season_shop_purchases").get().count,0);
+  } finally {
+    db.close();
+  }
+});
+
+test("staff personnel case migration is idempotent and enforces one pending case per target", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("INSERT INTO users(id) VALUES ('staff-a'),('staff-b'),('executive-a');");
+    db.exec(personnelCasesMigration);
+    db.exec(personnelCasesMigration);
+    db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)")
+      .run("case-1","staff-a","executive-a","moderation","Repeated misconduct",100);
+    assert.throws(() => db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)")
+      .run("case-2","staff-a","executive-a","moderation","Duplicate pending case",101));
+    db.prepare("UPDATE staff_personnel_cases SET status='rejected' WHERE id='case-1'").run();
+    db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)")
+      .run("case-3","staff-a","executive-a","moderation","New case after closure",102);
+    assert.throws(() => db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)")
+      .run("case-4","staff-b","executive-a","invalid-branch","Invalid branch",103));
+    db.prepare("DELETE FROM users WHERE id='staff-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM staff_personnel_cases WHERE target_user_id='staff-a'").get().count,0);
+  } finally {
+    db.close();
+  }
+});
+
+test("base decoration migration is idempotent, tier-scoped and cascades with player deletion", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("INSERT INTO users(id) VALUES ('player-a'),('player-b');");
+    db.exec(baseDecorationsMigration);
+    db.exec(baseDecorationsMigration);
+    db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) VALUES(?,?,?,?)")
+      .run("player-a","Easy","concordance-standard",100);
+    db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) VALUES(?,?,?,?)")
+      .run("player-a","Hard","concordance-standard",101);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_base_decorations WHERE user_id='player-a'").get().count,2);
+    assert.throws(() => db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) VALUES(?,?,?,?)")
+      .run("player-a","Easy","concordance-standard",102));
+    assert.throws(() => db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) VALUES(?,?,?,?)")
+      .run("player-a","Invalid","realm-fountain",103));
+    db.prepare("DELETE FROM users WHERE id='player-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_base_decorations WHERE user_id='player-a'").get().count,0);
+  } finally {
+    db.close();
+  }
+});
+
+test("outpost decoration purchases deduct materials once and never charge for duplicate or gated items",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("CREATE TABLE v2_world_resources(user_id TEXT PRIMARY KEY REFERENCES users(id),wood INTEGER NOT NULL,stone INTEGER NOT NULL,essence INTEGER NOT NULL,updated_at INTEGER NOT NULL);");
+    db.exec("CREATE TABLE v2_base_outposts(user_id TEXT NOT NULL REFERENCES users(id),tier TEXT NOT NULL,level INTEGER NOT NULL,PRIMARY KEY(user_id,tier));");
+    db.exec("INSERT INTO users(id) VALUES('player-a');");
+    db.exec("INSERT INTO v2_world_resources VALUES('player-a',10,10,10,1);");
+    db.exec("INSERT INTO v2_base_outposts VALUES('player-a','Easy',2);");
+    db.exec(baseDecorationsMigration);
+    const update=db.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND level>=?) AND NOT EXISTS (SELECT 1 FROM v2_base_decorations WHERE user_id=? AND tier=? AND decoration_id=?)");
+    const insert=db.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) SELECT ?,?,?,? WHERE changes()=1");
+    db.exec("BEGIN");
+    const first=update.run(4,3,1,2,"player-a",4,3,1,"player-a","Easy",2,"player-a","Easy","concordance-standard");
+    const inserted=insert.run("player-a","Easy","concordance-standard",2);
+    db.exec("COMMIT");
+    assert.equal(first.changes,1);
+    assert.equal(inserted.changes,1);
+    const afterFirst=db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get();
+    assert.equal(afterFirst.wood,6);assert.equal(afterFirst.stone,7);assert.equal(afterFirst.essence,9);
+    db.exec("BEGIN");
+    const duplicate=update.run(4,3,1,3,"player-a",4,3,1,"player-a","Easy",2,"player-a","Easy","concordance-standard");
+    const duplicateInsert=insert.run("player-a","Easy","concordance-standard",3);
+    db.exec("COMMIT");
+    assert.equal(duplicate.changes,0);
+    assert.equal(duplicateInsert.changes,0);
+    const afterDuplicate=db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get();
+    assert.equal(afterDuplicate.wood,6);assert.equal(afterDuplicate.stone,7);assert.equal(afterDuplicate.essence,9);
+    db.exec("UPDATE v2_base_outposts SET level=1 WHERE user_id='player-a' AND tier='Easy';");
+    db.exec("BEGIN");
+    const gated=update.run(2,3,1,4,"player-a",2,3,1,"player-a","Easy",2,"player-a","Easy","signal-brazier");
+    const gatedInsert=insert.run("player-a","Easy","signal-brazier",4);
+    db.exec("COMMIT");
+    assert.equal(gated.changes,0);
+    assert.equal(gatedInsert.changes,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_base_decorations").get().count,1);
+  }finally{db.close();}
+});
+
+
+test("staff evidence migration is idempotent, references personnel cases, and cascades on case deletion", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY);");
+    db.exec("INSERT INTO users(id) VALUES ('staff-a'),('staff-b');");
+    db.exec(personnelCasesMigration);
+    db.exec(staffEvidenceMigration);
+    db.exec(staffEvidenceMigration);
+    db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)").run("case-a","staff-a","staff-b","moderation","Review",10);
+    db.prepare("INSERT INTO staff_case_evidence(id,case_id,object_path,file_name,content_type,byte_size,uploaded_by,created_at) VALUES(?,?,?,?,?,?,?,?)").run("evidence-a","case-a","case-a/evidence-a.pdf","evidence.pdf","application/pdf",100,"staff-b",11);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM staff_case_evidence").get().count,1);
+    db.prepare("DELETE FROM staff_personnel_cases WHERE id='case-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM staff_case_evidence").get().count,0);
+  } finally { db.close(); }
+});
+
+
+test("staff investigation migration restricts leave durations and preserves report records", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES ('staff-a'),('executive-a');");
+    db.exec(personnelCasesMigration);
+    db.exec(staffEvidenceMigration);
+    db.exec(staffInvestigationMigration);
+    db.exec(staffInvestigationMigration);
+    db.prepare("INSERT INTO staff_personnel_cases(id,target_user_id,requested_by,branch,reason,created_at) VALUES(?,?,?,?,?,?)").run("case-a","staff-a","executive-a","moderation","Investigation",1);
+    db.prepare("INSERT INTO staff_case_evidence(id,case_id,object_path,file_name,content_type,byte_size,uploaded_by,created_at) VALUES(?,?,?,?,?,?,?,?)").run("evidence-a","case-a","case-a/evidence-a.pdf","evidence.pdf","application/pdf",100,"executive-a",2);
+    db.prepare("INSERT INTO staff_member_leaves(id,target_user_id,evidence_id,report_summary,duration_days,starts_at,ends_at,imposed_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run("leave-a","staff-a","evidence-a","Verified report summary for investigation and leave.",7,10,10+7*86400000,"executive-a",10);
+    assert.equal(db.prepare("SELECT duration_days FROM staff_member_leaves WHERE id='leave-a'").get().duration_days,7);
+    assert.throws(() => db.prepare("INSERT INTO staff_member_leaves(id,target_user_id,evidence_id,report_summary,duration_days,starts_at,ends_at,imposed_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run("leave-b","staff-a","evidence-a","Invalid duration",14,10,20,"executive-a",10));
+  } finally { db.close(); }
+});
+
+
+test("recurring operations migration is idempotent, account-owned and prevents duplicate period rewards",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('player-a');");
+    db.exec(recurringOperationsMigration);db.exec(recurringOperationsMigration);
+    db.exec("CREATE TABLE v2_world_resources(user_id TEXT PRIMARY KEY,wood INTEGER NOT NULL,stone INTEGER NOT NULL,essence INTEGER NOT NULL,updated_at INTEGER NOT NULL); CREATE TABLE v2_world_progress(user_id TEXT PRIMARY KEY,xp INTEGER NOT NULL,completed_count INTEGER NOT NULL,updated_at INTEGER NOT NULL);");
+    db.prepare("INSERT INTO v2_world_resources VALUES(?,?,?,?,?)").run("player-a",10,10,10,1);
+    const claim=db.prepare("INSERT OR IGNORE INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)");
+    const resources=db.prepare("UPDATE v2_world_resources SET wood=MIN(1000,wood+1),stone=MIN(1000,stone+1),essence=MIN(1000,essence+1),updated_at=? WHERE user_id=? AND changes()=1");
+    const xp=db.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,30,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at");
+    db.exec("BEGIN");
+    claim.run("player-a","daily:2026-12-11","daily",'{"xp":30}',100);resources.run(100,"player-a");xp.run("player-a",100);
+    db.exec("COMMIT");
+    assert.deepEqual({...db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get()},{wood:11,stone:11,essence:11});
+    assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-a'").get().xp,30);
+    db.exec("BEGIN");
+    claim.run("player-a","daily:2026-12-11","daily",'{"xp":30}',101);resources.run(101,"player-a");xp.run("player-a",101);
+    db.exec("COMMIT");
+    assert.deepEqual({...db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get()},{wood:11,stone:11,essence:11});
+    assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-a'").get().xp,30);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims WHERE user_id='player-a'").get().count,1);
+    assert.equal(claim.run("player-a","daily:2026-12-12","monthly",'{}',102).changes,0);
+    db.prepare("DELETE FROM users WHERE id='player-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims").get().count,0);
+  }finally{db.close();}
+});

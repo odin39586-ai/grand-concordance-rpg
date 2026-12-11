@@ -1,0 +1,116 @@
+# Version 2 Release Checklist
+
+Last updated: 2026-12-11
+
+This checklist separates implemented code from work that has been tested, merged, migrated, deployed and verified. A checked code item is not a claim that the live game has been released.
+
+## Implemented in the Version 2 development branch
+
+- [x] 2D world renderer and seven realm environments.
+- [x] 21 individually authored field missions with distinct puzzle/objective flows, guardian identities and server-owned reward definitions.
+- [x] Server-owned ordered solution fingerprints for all 21 authored field trials, checked by solo mission progression and co-op room state.
+- [x] Mission board showing realm rank gates, objectives, rewards and direct entry into playable field missions.
+- [x] Seven realm-specific guardian illustrations and seven realm-specific field-creature illustrations.
+- [x] Seven distinct animated realm ambience layers: golden treaty motes, forest spores/fireflies, volcanic embers/heat haze, tidal caustics/bubbles, drifting sky clouds/gusts, umbral wisps/runes, and falling frost.
+- [x] Seven discoverable environmental lore echoes with unique realm-specific story text, proximity interaction, and a persistent in-field 'Echo Heard' visual state until the next mission reset.
+- [x] Four branch commander illustrations and animated player idle/run/attack/dodge/hit presentation states.
+- [x] Server-owned co-op movement, guardian/patrol combat resolution, guard/dodge windows, bounded damage, party participation checks, revives and idempotent reward recovery.
+- [x] All 21 guardian encounters transition through three server-owned phases (Opening, Pressure and Final Stand), with phase-specific attack ordering, damage, telegraph and cooldown tuning.
+- [x] All 21 missions have individually authored patrol archetypes with server-owned health, movement, attack range, damage and cooldown profiles.
+- [x] Twenty-one distinct patrol enemy sprite designs are bundled in a dedicated atlas and rendered with idle, movement, wind-up, hit-flash and defeat presentation states.
+- [x] Guardian phase changes have distinct visual auras, on-screen phase labels, attack telegraph labels and transition effects in the 2D renderer.
+- [x] Guardian and six patrol combat styles have distinct layered impact sound cues, with enemy defeat bursts and guardian victory effects.
+- [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
+- [x] Vanguard, Pathfinder and Spellkeeper companion jobs have named signature-move sets and distinct bounded server-side movement, reach and damage profiles.
+- [x] Commander, Vanguard, Pathfinder and Spellkeeper each have a distinct active signature ability with server-validated target range, damage, and cooldown; keyboard and mobile touch controls are wired.
+- [x] Twelve UTC-calendar seasonal scenarios with distinct monthly realm objectives, encounter modifiers, resource bonuses and one-time server-claimed unique rewards; four broader seasonal profiles remain layered beneath them.
+- [x] Rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
+- [x] Eight-level server-backed outposts, twelve server-purchased decorations per outpost, and sixteen server-validated equipment recipes.
+- [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
+- [x] Automated tests for mission/combat logic, staff permissions, D1 migration idempotence, seasonal shop catalogue/UI, player reports, mobile layout and simulated cross-device cloud-save recovery.
+
+## Staff Command Room work
+
+- [x] Founder-only role model and requested executive/branch hierarchy implemented in the development PR.
+- [x] Staff access-code gate, lockout/audit, branch-scoped role management, punishment logs and executive appeals.
+- [x] Server-timed Surveillance Watch with off-duty pause and moderation/report-handling restrictions.
+- [x] Periodically refreshed staff chat.
+- [x] Player report submission, rate limiting, Moderation report queue and supervisor/executive review.
+- [x] Missing-evidence flags for punishment logs.
+- [x] Personnel termination case queue, branch-restricted executive review, approval/rejection, and staff-privilege removal while preserving player accounts.
+- [x] No-cost written staff evidence notes remain in the existing D1 database behind authenticated staff endpoints.
+- [x] Private Supabase Storage attachments for personnel cases: authenticated staff uploads, five-minute private signed viewing links, a 50 MB per-file limit, MIME allowlist and D1 audit metadata.
+- [x] Evidence review: approval deletes the file; rejection preserves and flags it for Founder / Head of Game Direction investigation.
+- [x] Flagged-evidence queue restricted to Founder and Head of Game Direction, with Dismiss (delete) and Accept (required report plus 1-day, 1-week or 1-month leave).
+- [x] Active investigation leave blocks staff authentication while preserving the underlying assigned role for expiry recovery.
+- [x] Automated tests cover staff-badge suppression during active leave and restoration of the assigned role after expiry.
+- [x] Initial evidence review is restricted to Chief Executive of Staff, Head of Game Direction and Founder; Chief Executive Administrator and Chief Executive Moderator are denied.
+- [ ] Verify that leave expiry restores the staff badge and access, and that the badge is hidden during leave.
+- [ ] Configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets and verify the private `staff-evidence` bucket before enabling uploads. Keep the service-role key server-only; never expose it in browser code, GitHub files or chat.
+- [ ] Real-account upload, private viewing, deletion and denied-role tests.
+- [ ] Physical-device, real-account and load testing.
+
+## Still required before Version 2 can be called complete
+
+- [x] Complete the 21-archetype patrol sprite atlas, patrol animation presentation, guardian phase visuals and transition effects. Character and playable-creature artwork/field integration are implemented. Physical-device visual review remains a release gate.
+- [x] Add realm-specific ambient effects and discoverable lore echoes across all seven environments.
+- [ ] Complete further environmental detail/effects and final branch audio mastering; physical-device visual review remains required.
+- [x] Active companions gain server-owned mission XP and levels, persisted per account and synchronized into the character roster.
+- [x] Add a dedicated Companion Workshop tab with three equipment slots per companion, a 12-item rank-gated equipment catalogue, account-owned purchases, and server-persisted loadouts.
+- [x] Gate companion gear and training behind a level-4 outpost (Infirmary & Barracks); training awards 50 server-owned XP, costs materials, and enforces a five-minute per-companion rest interval.
+- [x] Add four distinct server-authoritative companion job ability effects: Commander Battle Rally, Vanguard Fracture, Pathfinder Mark and Spellkeeper Arcane Slow.
+- [x] Load account-owned companion gear into authenticated co-op rooms and apply bounded passive damage, ability damage, damage reduction, cooldown, range, movement and mission XP bonuses.
+- [x] Add tiered companion facility benefits at outpost levels 4, 6 and 8, including improved training XP and shorter recovery at the highest tier.
+- [ ] Complete CI/browser verification of companion gear, training, facility upgrades and co-op combat integration.
+- [x] Integrate bounded passive companion gear bonuses into server-authoritative combat and mission XP calculations.
+- [x] Expand companion facilities with level 4 Infirmary & Barracks, level 6 Veteran Training Yard and level 8 Concordant Sanctuary.
+- [x] Add distinct animated tactical burst visuals for Commander Battle Rally, Vanguard Fracture, Pathfinder Mark and Spellkeeper Arcane Slow; retain the 35-design character/creature atlas and idle/run/attack/dodge/hit animation states.
+- [ ] Complete physical-device visual review during the consolidated Section 9 device-testing pass.
+- [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
+- [x] Add server-verified UTC daily orders (one completed mission) and weekly multi-realm campaigns (five unique missions across three realms), with idempotent account-owned reward claims and a weekly Codex medallion.
+- [x] Expand the seasonal field-report ladder from three to five server-claimed milestones, including a Seven Realms Reliquary and Concordance Warden Aura.
+- [x] Expand the seasonal exchange to five unique purchases per season (20 seasonal rewards total), retaining per-account, per-season purchase limits.
+- [x] Add four limited-time seasonal story festivals, each active for the first seven UTC days of its season and rewarding a unique keepsake after three distinct missions across two realms.
+- [ ] Complete CI/browser verification of daily and weekly operation claims, annual holiday claims, festival recovery, and the expanded seasonal exchange; verify reward idempotency against the isolated development D1 database.
+- [x] Add three annual one-off holiday story events (Founding of the Concordance, Remembrance of the First Watch and Long Night's Eve), with fixed UTC windows, distinct story objectives, account-owned keepsakes and post-window reward recovery.
+- [x] Expand the weekly Concordance campaign into three sequential server-verified stages: Frontier Scouting (1 mission / 1 realm), Cross-Realm Supply Lines (3 / 2), and Seven Realms Concordance (5 / 3), with stage progress displayed in the Events board.
+- [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
+- [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
+- [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
+- [ ] Complete security review, performance profiling, accessibility audit and desktop/mobile physical-device tests.
+- [ ] Apply and verify production D1 migrations 0002, 0003, 0004, 0005, 0006, 0007 and 0008.
+- [x] Merge the Staff Command Room integration into the Version 2 development branch (PR #23).
+- [x] Merge executive-reviewed personnel termination case management into the Version 2 development branch (PR #24).
+- [ ] Review the Version 2 release PR and merge into main only after all real-account and deployment gates pass.
+- [ ] Deploy the production Worker, verify its live health endpoint and separately verify the GitHub Pages backup.
+
+## Isolated development Worker
+
+- [x] Separate Wrangler configuration added for Worker `gc-rpg-dev` and D1 database `gc-rpg-dev-db`.
+- [x] Manual-only development deployment workflow added; it accepts only the `version-2-2d-development` branch and does not run from `main`.
+- [x] Development setup guide documents the isolated database, GitHub Actions variable and server-side Supabase secrets.
+- [x] Create Cloudflare D1 database `gc-rpg-dev-db` and set GitHub Actions variable `GC_RPG_DEV_D1_DATABASE_ID`.
+- [ ] Confirm GitHub Actions Cloudflare credentials permit deploying the development Worker and migrating its separate D1 database.
+- [ ] Run the development deployment workflow and verify `https://gc-rpg-dev.grandconcordance.workers.dev/api/health`.
+- [ ] Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` only to the `gc-rpg-dev` Worker, then run real evidence lifecycle tests.
+
+## Production and deployment status
+
+- Production GitHub `main`: unchanged by this development work.
+- Production Worker: unchanged; the previously verified live deployment remains in place.
+- GitHub Pages backup: unchanged.
+- Production D1 database `gc-rpg-db`: no migration has been applied by this work.
+- Draft pull requests are not production releases.
+
+The production deployment workflow is configured to run preflight checks, apply pending D1 migrations to `gc-rpg-db`, verify the expanded outpost constraint and feature tables, deploy the Worker, and check the live health endpoint. It will stop before deployment if the D1 migration or schema verification fails.
+
+## Required private configuration before release
+
+1. Set `ADMIN_EMAIL` as a Cloudflare Worker secret for the Founder account. It is intentionally no longer stored in `wrangler.toml`.
+2. Replace the previously disclosed `STAFF_ROOM_ACCESS_CODE` with a newly generated high-entropy Cloudflare Worker secret. Never paste it into chat or commit it.
+3. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets for the private `staff-evidence` bucket. Never expose the service-role key to browser code, GitHub files or chat.
+4. Ensure the GitHub Actions `CLOUDFLARE_API_TOKEN` has both Workers deployment and D1 migration permissions, and that `CLOUDFLARE_ACCOUNT_ID` is present. Update these through GitHub repository secret settings if needed.
+
+## Release rule
+
+Do not announce Version 2 as released until the required checks pass, migrations are verified, the Worker deployment and health check succeed, and real-account multiplayer/save recovery plus device testing have been completed. Keep the production Worker and GitHub Pages backup statuses separate.

@@ -1,6 +1,17 @@
+import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
+import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
+import { validateV2TrialProof } from './v2-trials.js';
+import { normalizeV2CharacterJob } from './v2-character-jobs.js';
+import { normalizeV2CompanionProgress } from './v2-companions.js';
+import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear, getV2CompanionFacilityProfile } from './v2-companion-systems.js';
+import { getV2BaseDecoration } from './v2-base-decorations.js';
+import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival, getV2HolidayEvents } from './v2-seasonal.js';
+import { WorldRoom } from './world-room.js';
+import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
+export { WorldRoom };
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "https://gc-rpg.grandconcordance.workers.dev").split(",").map(x => x.trim());
-  return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
+  return { "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0], "Access-Control-Allow-Methods":"GET,POST,PUT,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization,X-Staff-Access-Code", "Vary":"Origin" };
 };
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const enc = new TextEncoder();
@@ -23,6 +34,31 @@ async function passwordHash(password, salt) {
   const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),iterations:100000,hash:"SHA-256"},material,256);
   return b64(bits);
 }
+function v2Progress(row) {
+  return {
+    practiceAttempts: Number(row?.practice_attempts || 0),
+    practicePassed: Boolean(row?.practice_passed),
+    officialAttempts: Number(row?.official_attempts || 0),
+    officialPassed: Boolean(row?.official_passed),
+    lockedOut: Boolean(row?.locked_out),
+    academyAttempts: Number(row?.academy_attempts || 0),
+    academyGraduated: Boolean(row?.academy_graduated),
+    commanderApproval: Number.isInteger(Number(row?.commander_approval)) ? Number(row.commander_approval) : 100
+  };
+}
+function shuffleV2(items) {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const random = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+    const j = Math.floor(random * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+async function getV2Progress(env, userId) {
+  const row = await env.DB.prepare("SELECT * FROM v2_exam_progress WHERE user_id=?").bind(userId).first();
+  return v2Progress(row);
+}
 async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
@@ -30,6 +66,26 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_restrictions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, restriction_type TEXT NOT NULL CHECK(restriction_type IN ('timeban','timeout')), reason TEXT NOT NULL, expires_at INTEGER NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_requests (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_attempts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, attempts INTEGER NOT NULL DEFAULT 0, window_started INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_exam_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, practice_attempts INTEGER NOT NULL DEFAULT 0 CHECK(practice_attempts BETWEEN 0 AND 3), practice_passed INTEGER NOT NULL DEFAULT 0, official_attempts INTEGER NOT NULL DEFAULT 0 CHECK(official_attempts BETWEEN 0 AND 2), official_passed INTEGER NOT NULL DEFAULT 0, locked_out INTEGER NOT NULL DEFAULT 0, academy_attempts INTEGER NOT NULL DEFAULT 0, academy_graduated INTEGER NOT NULL DEFAULT 0, commander_approval INTEGER NOT NULL DEFAULT 100 CHECK(commander_approval BETWEEN 0 AND 100), updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_exam_attempts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, exam_type TEXT NOT NULL CHECK(exam_type IN ('practice','official','academy')), questions_json TEXT NOT NULL, answer_key_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, submitted_at INTEGER, score INTEGER, passed INTEGER)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_exam_attempts_user_idx ON v2_exam_attempts(user_id,exam_type,expires_at)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, xp INTEGER NOT NULL DEFAULT 0, completed_count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_companion_progress (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, slot INTEGER NOT NULL CHECK(slot BETWEEN 2 AND 3), xp INTEGER NOT NULL DEFAULT 0 CHECK(xp>=0), gear_json TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,slot))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_resources (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, wood INTEGER NOT NULL DEFAULT 0, stone INTEGER NOT NULL DEFAULT 0, essence INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_claims (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mission_id TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY(user_id,mission_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_season_shop_purchases (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, season_key TEXT NOT NULL, item_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(user_id,season_key,item_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS staff_player_reports (id TEXT PRIMARY KEY, reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, reported_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, category TEXT NOT NULL, details TEXT NOT NULL, evidence_ref TEXT, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_review','resolved','dismissed')), assigned_to TEXT REFERENCES users(id), resolution TEXT, resolved_by TEXT REFERENCES users(id), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS staff_player_reports_status_idx ON staff_player_reports(status,created_at DESC)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS staff_player_reports_target_idx ON staff_player_reports(reported_user_id,created_at DESC)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_owned_equipment (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, recipe_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_inventory_items (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, item_id TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0), updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,item_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_base_outposts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')), realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')), level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 5), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,tier))").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_base_outposts_realm_idx ON v2_base_outposts(realm_id)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_attempts (id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,mission_id TEXT NOT NULL,stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 5),collect_count INTEGER NOT NULL DEFAULT 0 CHECK(collect_count BETWEEN 0 AND 3),started_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,completed_at INTEGER)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_mission_attempts_user_idx ON v2_mission_attempts(user_id,mission_id,completed_at)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_room_tickets (ticket_id TEXT PRIMARY KEY,room_id TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at INTEGER NOT NULL,consumed_at INTEGER)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_room_tickets_expiry_idx ON v2_room_tickets(expires_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_rooms (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS world_event_members (room_id TEXT NOT NULL REFERENCES world_event_rooms(id) ON DELETE CASCADE, event_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, joined_at INTEGER NOT NULL, PRIMARY KEY(room_id,user_id), UNIQUE(event_id,user_id))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS world_event_rooms_event_idx ON world_event_rooms(event_id,created_at)").run();
@@ -37,15 +93,12 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TRIGGER IF NOT EXISTS world_event_room_capacity BEFORE INSERT ON world_event_members BEGIN SELECT CASE WHEN (SELECT COUNT(*) FROM world_event_members WHERE room_id=NEW.room_id)>=10 THEN RAISE(ABORT,'Event server is full') END; END").run();
 }
 async function accountRole(user, env) {
-  if ((user.email || "").toLowerCase() === (env.ADMIN_EMAIL || "").toLowerCase() && env.ADMIN_EMAIL) return "admin";
-  const row = await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(user.id).first();
-  return row?.role || "player";
+  return isFounderIdentity(user,env.ADMIN_EMAIL) ? "admin" : "player";
 }
 async function staffUser(request, env) {
   const user = await sessionUser(request, env);
   if (!user) return null;
-  const role = await accountRole(user, env);
-  return role === "admin" || role === "moderator" ? {...user, role} : null;
+  return isFounderIdentity(user,env.ADMIN_EMAIL) ? {...user, role:"admin"} : null;
 }
 async function sessionUser(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
@@ -62,6 +115,28 @@ export default {
   const url = new URL(request.url);
   try {
    if (url.pathname.startsWith('/api/')) await ensureExpansionTables(env);
+   const staffResponse=await routeStaff(request,env,url);
+   if(staffResponse){
+    const staffHeaders=new Headers(staffResponse.headers);
+    for(const [key,value] of Object.entries(headers))staffHeaders.set(key,value);
+    return new Response(staffResponse.body,{status:staffResponse.status,headers:staffHeaders});
+   }
+   if(url.pathname==="/api/report"&&request.method==="POST"){
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in before submitting a player report."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const username=String(body.username||"").trim(),category=String(body.category||""),details=String(body.details||"").trim(),evidenceRef=String(body.evidenceRef||"").trim().slice(0,500);
+    if(!["harassment","cheating","exploiting","abuse","other"].includes(category))return json({error:"Choose a valid report category."},400,headers);
+    if(details.length<20||details.length>2000)return json({error:"Report details must be 20–2000 characters."},400,headers);
+    const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if(!target)return json({error:"The reported account could not be found."},404,headers);
+    if(target.id===user.id)return json({error:"You cannot report your own account."},400,headers);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM staff_player_reports WHERE reporter_id=? AND created_at>?").bind(user.id,Date.now()-60*60*1000).first();
+    if(Number(recent?.count||0)>=5)return json({error:"You have reached the report limit. Try again later."},429,headers);
+    const now=Date.now(),id=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO staff_player_reports(id,reporter_id,reported_user_id,category,details,evidence_ref,status,created_at,updated_at) VALUES(?,?,?,?,?,?,'open',?,?)").bind(id,user.id,target.id,category,details,evidenceRef||null,now,now).run();
+    return json({ok:true,reportId:id},201,headers);
+   }
    if (url.pathname === "/api/health" && request.method === "GET") return json({ok:true,service:"Grand Concordance account service"},200,headers);
    if (url.pathname === "/api/register" && request.method === "POST") {
     const body = await request.json();
@@ -97,7 +172,9 @@ export default {
    }
    if (url.pathname === "/api/me" && request.method === "GET") {
     const user = await sessionUser(request,env);
-    return user ? json({user:{...user,role:await accountRole(user,env)}},200,headers) : json({error:"Your session has expired or the account is restricted. Please sign in again."},401,headers);
+    if(!user)return json({error:"Your session has expired or the account is restricted. Please sign in again."},401,headers);
+    const staffBadge=await staffBadgeStatus(user,env);
+    return json({user:{...user,role:await accountRole(user,env),staffRole:staffBadge.role,staffOnLeave:staffBadge.onLeave,staffLeaveEndsAt:staffBadge.leaveEndsAt}},200,headers);
    }
    if (url.pathname === "/api/profile" && request.method === "GET") {
     const user = await sessionUser(request,env);
@@ -110,8 +187,9 @@ export default {
     const character = save.character || {};
     const stats = save.stats || {};
     const achievements = Array.isArray(save.achievements) ? save.achievements.length : 0;
+    const staffBadge = await staffBadgeStatus(user,env);
     return json({
-      user:{username:user.username,email:user.email,createdAt:user.created_at,role:await accountRole(user,env)},
+      user:{username:user.username,email:user.email,createdAt:user.created_at,role:await accountRole(user,env),staffRole:staffBadge.role,staffOnLeave:staffBadge.onLeave},
       profile:{
         characterName:character.name || user.username,
         rank:Number(character.rank)||null,
@@ -316,6 +394,637 @@ export default {
       env.DB.prepare("DELETE FROM account_restrictions WHERE user_id=?").bind(target.id)
     ]);
     return json({ok:true,username},200,headers);
+   }
+   if (url.pathname === "/api/v2/exam/status" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const progress = await getV2Progress(env,user.id);
+    return json({ok:true,progress},200,headers);
+   }
+   if (url.pathname === "/api/v2/exam/start" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json();
+    const type = String(body?.type||"");
+    if (!["practice","official","academy"].includes(type)) return json({error:"Unknown examination type."},400,headers);
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_exam_progress (user_id,updated_at) VALUES (?,?)").bind(user.id,Date.now()).run();
+    const progress = await getV2Progress(env,user.id);
+    if (type==="practice" && progress.practiceAttempts>=3) return json({error:"All three practice attempts have been used."},409,headers);
+    if (type==="official" && (!progress.practicePassed || progress.officialPassed || progress.lockedOut || progress.officialAttempts>=2)) return json({error:"The official examination is not available."},403,headers);
+    if (type==="academy") {
+      const lessons = Array.isArray(body.completedLessons) ? [...new Set(body.completedLessons.map(Number))] : [];
+      if (lessons.length!==10 || lessons.some(x=>!Number.isInteger(x)||x<0||x>9) || progress.academyGraduated) return json({error:"Complete all ten academy lessons before starting graduation."},403,headers);
+    }
+    const now=Date.now();
+    await env.DB.prepare("DELETE FROM v2_exam_attempts WHERE user_id=? AND submitted_at IS NULL AND expires_at<=?").bind(user.id,now).run();
+    const active=await env.DB.prepare("SELECT id,questions_json,expires_at FROM v2_exam_attempts WHERE user_id=? AND exam_type=? AND submitted_at IS NULL AND expires_at>? ORDER BY created_at DESC LIMIT 1").bind(user.id,type,now).first();
+    if (active) return json({ok:true,attemptId:active.id,questions:JSON.parse(active.questions_json),expiresAt:active.expires_at,progress},200,headers);
+    const count=type==="official"?20:10;
+    const bank=type==="academy"?(V2_ACADEMY_BANKS[String(body.branch||"")]||V2_EXAM_BANK):V2_EXAM_BANK;
+    const selected=shuffleV2(bank).slice(0,count);
+    const questions=selected.map(q=>({id:q.id,q:q.q,a:q.a}));
+    const answerKey=Object.fromEntries(selected.map(q=>[q.id,{correct:q.correct,why:q.why,question:q.q,answers:q.a}]));
+    const attemptId=randomToken(),expiresAt=now+30*60*1000;
+    await env.DB.prepare("INSERT INTO v2_exam_attempts (id,user_id,exam_type,questions_json,answer_key_json,created_at,expires_at) VALUES (?,?,?,?,?,?,?)").bind(attemptId,user.id,type,JSON.stringify(questions),JSON.stringify(answerKey),now,expiresAt).run();
+    return json({ok:true,attemptId,questions,expiresAt,progress},200,headers);
+   }
+   if (url.pathname === "/api/v2/exam/submit" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json();
+    const attemptId=String(body?.attemptId||"");
+    const answers=body?.answers;
+    if (attemptId.length<30 || attemptId.length>80 || !answers || typeof answers!=="object" || Array.isArray(answers)) return json({error:"Invalid examination submission."},400,headers);
+    const attempt=await env.DB.prepare("SELECT * FROM v2_exam_attempts WHERE id=? AND user_id=?").bind(attemptId,user.id).first();
+    if (!attempt) return json({error:"Examination attempt not found."},404,headers);
+    if (attempt.submitted_at) return json({error:"This examination has already been submitted."},409,headers);
+    if (attempt.expires_at<=Date.now()) return json({error:"This examination has expired. Start a new attempt."},410,headers);
+    const questions=JSON.parse(attempt.questions_json),key=JSON.parse(attempt.answer_key_json);
+    const ids=questions.map(q=>q.id);
+    if (Object.keys(answers).length!==ids.length || ids.some(id=>!Object.prototype.hasOwnProperty.call(answers,id) || !Number.isInteger(Number(answers[id])) || Number(answers[id])<0 || Number(answers[id])>2)) return json({error:"Answer every question before submitting."},400,headers);
+    let score=0;
+    const review=[];
+    for (const q of questions) {
+      const correct=key[q.id],chosen=Number(answers[q.id]),right=chosen===correct.correct;
+      if(right)score++;
+      else review.push({question:correct.question,answers:correct.answers,correctIndex:correct.correct,chosenIndex:chosen,explanation:correct.why});
+    }
+    const percent=Math.round(score/questions.length*100);
+    const passed=percent>=(attempt.exam_type==="official"?90:attempt.exam_type==="academy"?80:70);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_exam_progress (user_id,updated_at) VALUES (?,?)").bind(user.id,now).run();
+    const progressUpdate = attempt.exam_type==="practice"
+      ? env.DB.prepare("UPDATE v2_exam_progress SET practice_attempts=practice_attempts+1,practice_passed=CASE WHEN ?=1 THEN 1 ELSE practice_passed END,updated_at=? WHERE user_id=? AND practice_attempts<3 AND EXISTS (SELECT 1 FROM v2_exam_attempts WHERE id=? AND submitted_at=?)").bind(passed?1:0,now,user.id,attemptId,now)
+      : attempt.exam_type==="official"
+        ? env.DB.prepare("UPDATE v2_exam_progress SET official_attempts=official_attempts+1,official_passed=CASE WHEN ?=1 THEN 1 ELSE official_passed END,locked_out=CASE WHEN ?=0 AND official_attempts+1>=2 THEN 1 ELSE locked_out END,updated_at=? WHERE user_id=? AND practice_passed=1 AND official_passed=0 AND locked_out=0 AND official_attempts<2 AND EXISTS (SELECT 1 FROM v2_exam_attempts WHERE id=? AND submitted_at=?)").bind(passed?1:0,passed?1:0,now,user.id,attemptId,now)
+        : env.DB.prepare("UPDATE v2_exam_progress SET academy_attempts=academy_attempts+1,academy_graduated=CASE WHEN ?=1 THEN 1 ELSE academy_graduated END,commander_approval=CASE WHEN ?=1 THEN 100 ELSE MAX(0,commander_approval-10) END,updated_at=? WHERE user_id=? AND academy_graduated=0 AND EXISTS (SELECT 1 FROM v2_exam_attempts WHERE id=? AND submitted_at=?)").bind(passed?1:0,passed?1:0,now,user.id,attemptId,now);
+    const batch=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_exam_attempts SET submitted_at=?,score=?,passed=? WHERE id=? AND user_id=? AND submitted_at IS NULL AND expires_at>?").bind(now,percent,passed?1:0,attemptId,user.id,now),
+      progressUpdate
+    ]);
+    if (!batch[0]?.meta?.changes || !batch[1]?.meta?.changes) return json({error:"This attempt could not be recorded. Refresh the examination status and try again."},409,headers);
+    const updated=await getV2Progress(env,user.id);
+    return json({ok:true,score:percent,correct:score,total:questions.length,passed,review,progress:updated},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/state" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+    let bases=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all();
+    const storageCapacity=1000+(bases.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
+    const production={wood:0,stone:0,essence:0};
+    for(const base of (bases.results||[])){
+      const level=Number(base.level)||1,elapsedHours=Math.floor(Math.max(0,now-Number(base.updated_at||now))/3600000);
+      if(level<6||elapsedHours<1)continue;
+      const wood=elapsedHours,essence=level>=7?elapsedHours:0,stone=level>=8?elapsedHours:0;
+      const tick=elapsedHours*3600000;
+      const result=await env.DB.batch([
+        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(?,wood+?),stone=MIN(?,stone+?),essence=MIN(?,essence+?),updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND updated_at=? AND level>=6)").bind(storageCapacity,wood,storageCapacity,stone,storageCapacity,essence,now,user.id,user.id,base.tier,base.updated_at),
+        env.DB.prepare("UPDATE v2_base_outposts SET updated_at=updated_at+? WHERE user_id=? AND tier=? AND updated_at=? AND level>=6 AND changes()=1").bind(tick,user.id,base.tier,base.updated_at)
+      ]);
+      if(result[0]?.meta?.changes){production.wood+=wood;production.stone+=stone;production.essence+=essence;}
+    }
+    const [progress,resources,claims,equipment,refreshedBases,items,decorations,companionRows] = await Promise.all([
+      env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
+      env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
+      env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
+      env.DB.prepare("SELECT id,recipe_id,created_at FROM v2_owned_equipment WHERE user_id=? ORDER BY created_at").bind(user.id).all(),
+      env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all(),
+      env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all(),
+      env.DB.prepare("SELECT tier,decoration_id,placed_at FROM v2_base_decorations WHERE user_id=? ORDER BY tier,placed_at").bind(user.id).all(),
+      env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? ORDER BY slot").bind(user.id).all()
+    ]);
+    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
+   }
+
+   if (["/api/v2/world/companion/gear/buy","/api/v2/world/companion/gear/equip","/api/v2/world/companion/train"].includes(url.pathname) && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const slot=Number(body?.slot);
+    if(!Number.isInteger(slot)||slot<2||slot>3)return json({error:"Choose a valid companion slot."},400,headers);
+    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let save={},rank=1,owned=false;
+    try{
+      save=JSON.parse(saveRow?.save_json||"{}");
+      const progression=save?.version2?.progression||{};
+      rank=Math.max(1,Number(progression.worldRank)||1);
+      owned=(progression.companions||[]).some(item=>Number(item.slot)===slot);
+    }catch{}
+    if(!owned)return json({error:"That companion is not unlocked on this account."},403,headers);
+    const base=await env.DB.prepare("SELECT MAX(level) AS level FROM v2_base_outposts WHERE user_id=?").bind(user.id).first();
+    const facility=getV2CompanionFacilityProfile(base?.level);
+    if(!facility.unlocked)return json({error:"Upgrade one of your outposts to level 4 and build the Infirmary & Barracks before managing companion gear or training."},403,headers);
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_companion_progress(user_id,slot,xp,gear_json,updated_at) VALUES(?,?,0,'{}',?)").bind(user.id,slot,Date.now()).run();
+    const row=await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,slot).first();
+    const current=normalizeCompanionGear(JSON.parse(String(row?.gear_json||"{}")));
+    if(url.pathname.endsWith("/gear/buy")){
+      const item=V2_COMPANION_GEAR[String(body?.gearId||"")];
+      if(!item)return json({error:"Choose a valid companion equipment item."},400,headers);
+      if(rank<item.minRank)return json({error:"Your world rank is too low for this companion equipment."},403,headers);
+      if(current.owned.includes(item.id))return json({ok:true,alreadyOwned:true,gear:current,companion:normalizeV2CompanionProgress(row)},200,headers);
+      const now=Date.now();
+      const results=await env.DB.batch([
+        env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(item.wood,item.stone,item.essence,now,user.id,item.wood,item.stone,item.essence),
+        env.DB.prepare("UPDATE v2_companion_progress SET gear_json=?,updated_at=? WHERE user_id=? AND slot=? AND changes()=1").bind(JSON.stringify({...current,owned:[...current.owned,item.id]}),now,user.id,slot)
+      ]);
+      if(!results[0]?.meta?.changes)return json({error:"You do not have enough account materials for this item."},409,headers);
+      if(!results[1]?.meta?.changes)return json({error:"Companion equipment could not be saved. Refresh your account state."},409,headers);
+    }else if(url.pathname.endsWith("/gear/equip")){
+      if(body?.action==="unequip"){
+        const gearSlot=String(body?.gearSlot||"");
+        if(!["weapon","armor","charm"].includes(gearSlot))return json({error:"Choose a valid equipment slot to clear."},400,headers);
+        const next={...current,equipped:{...current.equipped}};delete next.equipped[gearSlot];
+        await env.DB.prepare("UPDATE v2_companion_progress SET gear_json=?,updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(next),Date.now(),user.id,slot).run();
+      }else{
+        const item=V2_COMPANION_GEAR[String(body?.gearId||"")];
+        if(!item)return json({error:"Choose a valid companion equipment item."},400,headers);
+        if(!current.owned.includes(item.id))return json({error:"Craft this item before equipping it."},403,headers);
+        const next={...current,equipped:{...current.equipped,[item.slot]:item.id}};
+        await env.DB.prepare("UPDATE v2_companion_progress SET gear_json=?,updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(next),Date.now(),user.id,slot).run();
+      }
+    }else{
+      const now=Date.now(),last=Number(current.lastTrainingAt)||0;
+      if(Number(row?.xp||0)>=9999)return json({error:"This companion has reached the training XP limit."},409,headers);
+      if(now-last<facility.training.cooldownMs)return json({error:"This companion needs a rest before another training session."},429,headers);
+      const cost={...V2_COMPANION_TRAINING,xp:facility.training.xp};
+      const next={...current,lastTrainingAt:now};
+      const results=await env.DB.batch([
+        env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence),
+        env.DB.prepare("UPDATE v2_companion_progress SET xp=MIN(9999,xp+?),gear_json=?,updated_at=? WHERE user_id=? AND slot=? AND changes()=1").bind(cost.xp,JSON.stringify(next),now,user.id,slot)
+      ]);
+      if(!results[0]?.meta?.changes)return json({error:"Not enough account materials for companion training."},409,headers);
+      if(!results[1]?.meta?.changes)return json({error:"Training could not be recorded. Refresh your account state."},409,headers);
+    }
+    const updated=await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,slot).first();
+    const gear=normalizeCompanionGear(JSON.parse(String(updated?.gear_json||"{}")));
+    return json({ok:true,companion:normalizeV2CompanionProgress(updated),gear,training:{...V2_COMPANION_TRAINING,...facility.training},facility},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/room/ticket" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const roomId=String(body?.roomId||"");
+    if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room."},400,headers);
+    const membership=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
+    if(!membership)return json({error:"Join the event room before connecting."},403,headers);
+    const now=Date.now(),ticket=crypto.randomUUID(),expiresAt=now+60_000;
+    await env.DB.prepare("DELETE FROM v2_room_tickets WHERE expires_at<? OR consumed_at IS NOT NULL").bind(now-60_000).run();
+    await env.DB.prepare("INSERT INTO v2_room_tickets (ticket_id,room_id,user_id,expires_at) VALUES (?,?,?,?)").bind(ticket,roomId,user.id,expiresAt).run();
+    return json({ok:true,ticket,expiresAt},201,headers);
+   }
+   if (url.pathname === "/api/v2/world/room/connect" && request.method === "GET") {
+    if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"WebSocket upgrade required."},426,headers);
+    const origin=request.headers.get("Origin")||"";
+    const allowedOrigins=(env.ALLOWED_ORIGIN||"").split(",").map(value=>value.trim());
+    if(!allowedOrigins.includes(origin))return json({error:"This origin is not allowed to connect to the co-op room."},403,headers);
+    const ticket=String(url.searchParams.get("ticket")||"");
+    if(!/^[0-9a-f-]{36}$/i.test(ticket))return json({error:"Invalid or expired co-op ticket."},401,headers);
+    const now=Date.now();
+    const ticketRow=await env.DB.prepare("SELECT room_id,user_id FROM v2_room_tickets WHERE ticket_id=? AND expires_at>? AND consumed_at IS NULL").bind(ticket,now).first();
+    if(!ticketRow)return json({error:"Invalid or expired co-op ticket."},401,headers);
+    const consumed=await env.DB.prepare("UPDATE v2_room_tickets SET consumed_at=? WHERE ticket_id=? AND consumed_at IS NULL AND expires_at>?").bind(now,ticket,now).run();
+    if(!consumed?.meta?.changes)return json({error:"This co-op ticket has already been used."},409,headers);
+    const [user,saveRow]=await Promise.all([
+      env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first(),
+      env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(ticketRow.user_id).first()
+    ]);
+    let savedBranch="vanguard",savedJob="commander",activeCompanionSlot=1;
+    try {
+      const save=JSON.parse(saveRow?.save_json||"{}");
+      const branch=String(save?.version2?.character?.branch||save?.character?.branch||"").toLowerCase();
+      savedBranch=branch.includes("terra")?"terrafort":branch.includes("naval")?"naval":branch.includes("aerial")?"aerial":branch.includes("vanguard")?"vanguard":"vanguard";
+      const progression=save?.version2?.progression||{};
+      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
+      activeCompanionSlot=slot;
+      const companion=(progression.companions||[]).find(item=>Number(item.slot)===slot);
+      savedJob=normalizeV2CharacterJob(companion?.job||"commander");
+    } catch {}
+    const companionRow=activeCompanionSlot>1?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first():null;
+    const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
+    const stub=env.WORLD_ROOMS.get(id);
+    const internalHeaders=new Headers(request.headers);
+    internalHeaders.set("X-Player-Id",ticketRow.user_id);
+    internalHeaders.set("X-Player-Name",user?.username||"Commander");
+    internalHeaders.set("X-Player-Branch",savedBranch);
+    internalHeaders.set("X-Player-Job",savedJob);
+    internalHeaders.set("X-Player-Gear",String(companionRow?.gear_json||"{}").slice(0,4096));
+    const internalRequest=new Request(request,{headers:internalHeaders});
+    return await stub.fetch(internalRequest);
+   }
+   if (url.pathname === "/api/v2/world/base/claim" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const tier=String(body?.tier||"");
+    const realmId=String(body?.realmId||"");
+    const tierRanks={Easy:1,Medium:21,Hard:41};
+    const realmRanks={aether:1,verdant:6,pyra:21,tide:26,sky:31,umbra:36,frost:41};
+    if (!Object.hasOwn(tierRanks,tier)||!Object.hasOwn(realmRanks,realmId)) return json({error:"Choose a valid outpost tier and realm."},400,headers);
+    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let rank=1,activeCompanionSlot=0;
+    try {
+      const save=JSON.parse(saveRow?.save_json||"{}");
+      const progression=save?.version2?.progression||{};
+      rank=Number(progression.worldRank||save?.character?.rank)||1;
+      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
+      if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
+    } catch {}
+    if (rank<Math.max(tierRanks[tier],realmRanks[realmId])) return json({error:"Your world rank is not high enough to establish this outpost."},403,headers);
+    const existing=await env.DB.prepare("SELECT tier,realm_id,level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
+    if(existing)return json({error:"You already established an outpost in this tier."},409,headers);
+    const now=Date.now();
+    const created=await env.DB.prepare("INSERT OR IGNORE INTO v2_base_outposts (user_id,tier,realm_id,level,created_at,updated_at) VALUES (?,?,?,1,?,?)").bind(user.id,tier,realmId,now,now).run();
+    if(!created?.meta?.changes)return json({error:"You already established an outpost in this tier."},409,headers);
+    const base=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
+    return json({ok:true,base},201,headers);
+   }
+   if (url.pathname === "/api/v2/world/base/decorate" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const tier=String(body?.tier||""),decorationId=String(body?.decorationId||"");
+    if(!["Easy","Medium","Hard"].includes(tier))return json({error:"Choose a valid outpost tier."},400,headers);
+    const decoration=getV2BaseDecoration(decorationId);
+    if(!decoration)return json({error:"That outpost decoration is not available."},400,headers);
+    const base=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
+    if(!base)return json({error:"Establish an outpost before placing decorations."},409,headers);
+    if(Number(base.level)<decoration.level)return json({error:"Upgrade this outpost to level "+decoration.level+" before placing that decoration."},403,headers);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+    const result=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND level>=?) AND NOT EXISTS (SELECT 1 FROM v2_base_decorations WHERE user_id=? AND tier=? AND decoration_id=?)").bind(decoration.wood,decoration.stone,decoration.essence,now,user.id,decoration.wood,decoration.stone,decoration.essence,user.id,tier,decoration.level,user.id,tier,decorationId),
+      env.DB.prepare("INSERT INTO v2_base_decorations(user_id,tier,decoration_id,placed_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,tier,decorationId,now)
+    ]);
+    if(!result[0]?.meta?.changes)return json({error:"You need more materials, a higher outpost level, or this decoration is already placed."},409,headers);
+    const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
+    return json({ok:true,decoration:{tier,decorationId,placedAt:now},resources:resources||{wood:0,stone:0,essence:0}},201,headers);
+   }
+   if (url.pathname === "/api/v2/world/base/upgrade" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const tier=String(body?.tier||"");
+    if (!["Easy","Medium","Hard"].includes(tier)) return json({error:"Choose a valid outpost tier."},400,headers);
+    const current=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
+    if(!current)return json({error:"Establish an outpost in this tier before upgrading it."},409,headers);
+    const level=Number(current.level)||1;
+    if(level>=8)return json({error:"This outpost has reached its maximum level of 8."},409,headers);
+    const costs=[null,{wood:3,stone:2,essence:0},{wood:4,stone:3,essence:0},{wood:5,stone:4,essence:0},{wood:6,stone:5,essence:0},{wood:8,stone:6,essence:1},{wood:10,stone:7,essence:2},{wood:12,stone:9,essence:3}];
+    const cost=costs[level],now=Date.now();
+    const result=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence),
+      env.DB.prepare("UPDATE v2_base_outposts SET level=level+1,updated_at=? WHERE user_id=? AND tier=? AND level=? AND changes()=1").bind(now,user.id,tier,level)
+    ]);
+    if (!result[0]?.meta?.changes||!result[1]?.meta?.changes) return json({error:"The outpost upgrade requires more server-recorded materials or the base changed. Refresh and try again."},409,headers);
+    const [base,resources]=await Promise.all([
+      env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first(),
+      env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first()
+    ]);
+    return json({ok:true,base,cost,resources:resources||{wood:0,stone:0,essence:0}},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/mission/start" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const missionId=String(body?.missionId||"");
+    const mission=V2_WORLD_MISSIONS[missionId];
+    if(!mission)return json({error:"Unknown Version 2 mission."},400,headers);
+    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let rank=1;
+    try{const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1}catch{}
+    if(rank<mission.minRank)return json({error:"Your world rank is not high enough for this mission."},403,headers);
+    const now=Date.now();
+    await env.DB.prepare("UPDATE v2_mission_attempts SET completed_at=? WHERE user_id=? AND mission_id=? AND completed_at IS NULL").bind(now,user.id,missionId).run();
+    const attemptId=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO v2_mission_attempts (id,user_id,mission_id,stage,collect_count,started_at,updated_at) VALUES (?,?,?,0,0,?,?)").bind(attemptId,user.id,missionId,now,now).run();
+    return json({ok:true,attempt:{id:attemptId,stage:0,collect_count:0,started_at:now,updated_at:now},seasonal:getV2SeasonalModifier(new Date(now)),resumed:false},201,headers);
+   }
+   if (url.pathname === "/api/v2/world/mission/objective" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const attemptId=String(body?.attemptId||"");
+    const event=String(body?.event||"");
+    const expectedStage={contact:0,trial:1,collect:2,defeat:3,cache:4,report:5};
+    const minimumDelay={contact:5000,trial:1000,collect:400,defeat:5000,cache:5000,report:3000};
+    if(!attemptId||!Object.hasOwn(expectedStage,event))return json({error:"Invalid mission objective event."},400,headers);
+    const attempt=await env.DB.prepare("SELECT id,mission_id,stage,collect_count,updated_at,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=?").bind(attemptId,user.id).first();
+    if(!attempt||attempt.completed_at)return json({error:"This mission attempt is not active."},404,headers);
+    if(attempt.stage!==expectedStage[event])return json({error:"Mission objectives must be completed in order."},409,headers);
+    if(event==="trial"&&!validateV2TrialProof(attempt.mission_id,body?.proof))return json({error:"The server did not receive the correct ordered solution for this mission trial."},403,headers);
+    if(Date.now()-attempt.updated_at<minimumDelay[event])return json({error:"The next objective cannot be recorded yet."},429,headers);
+    const now=Date.now(),collectCount=event==="collect"?attempt.collect_count+1:attempt.collect_count;
+    const stage=event==="collect"?(collectCount>=3?3:2):attempt.stage+1;
+    const completedAt=event==="report"?now:null;
+    const result=await env.DB.prepare("UPDATE v2_mission_attempts SET stage=?,collect_count=?,updated_at=?,completed_at=? WHERE id=? AND user_id=? AND stage=? AND collect_count=? AND completed_at IS NULL").bind(stage,collectCount,now,completedAt,attemptId,user.id,attempt.stage,attempt.collect_count).run();
+    if(!result?.meta?.changes)return json({error:"This objective was already recorded or the attempt changed."},409,headers);
+    return json({ok:true,attempt:{id:attemptId,missionId:attempt.mission_id,stage,collect_count:collectCount,completed_at:completedAt}},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/mission/recover" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const attempt = await env.DB.prepare("SELECT a.id,a.mission_id,a.completed_at FROM v2_mission_attempts a LEFT JOIN v2_mission_claims c ON c.user_id=a.user_id AND c.mission_id=a.mission_id WHERE a.user_id=? AND a.stage IN (5,6) AND a.completed_at IS NOT NULL AND c.mission_id IS NULL ORDER BY a.completed_at DESC LIMIT 1").bind(user.id).first();
+    if (!attempt || !V2_WORLD_MISSIONS[attempt.mission_id]) return json({ok:true,attempt:null},200,headers);
+    return json({ok:true,attempt:{id:attempt.id,missionId:attempt.mission_id,completedAt:attempt.completed_at}},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/mission/complete" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const missionId=String(body?.missionId||"");
+    const attemptId=String(body?.attemptId||"");
+    const mission=V2_WORLD_MISSIONS[missionId];
+    if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
+    if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
+    const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
+    if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
+    const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
+    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+    let rank=1,activeCompanionSlot=0;
+    try {
+      const save=JSON.parse(saveRow?.save_json||"{}"),progression=save?.version2?.progression||{};
+      rank=Number(progression.worldRank||save?.character?.rank)||1;
+      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
+      if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
+    } catch {}
+    if (rank<mission.minRank) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
+    let partyBonus=null;
+    const roomId=String(body?.roomId||"");
+    if(roomId){
+      if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room for party rewards."},400,headers);
+      const membership=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
+      if(!membership)return json({error:"You must be a member of this co-op room to claim its party reward."},403,headers);
+      const roomStub=env.WORLD_ROOMS.get(env.WORLD_ROOMS.idFromName(roomId));
+      const roomResponse=await roomStub.fetch("https://world-room.internal/internal/state");
+      if(!roomResponse.ok)return json({error:"The shared party mission could not be verified."},503,headers);
+      const sharedWorld=await roomResponse.json();
+      if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true)return json({error:"The party has not completed this shared mission yet."},403,headers);
+      if(sharedWorld.mission.seasonal?.seasonKey&&sharedWorld.mission.seasonal.seasonKey!==seasonal.seasonKey)return json({error:"The party mission was started in a different seasonal campaign. Its rewards cannot be mixed with this attempt."},409,headers);
+      if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
+      partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
+    }
+    const baseReward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
+    const reward=applyV2SeasonalBonus(baseReward,seasonal);
+    const activeCompanionRow=activeCompanionSlot?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():null;
+    let companionXpBonus=0;
+    if(activeCompanionRow){
+      const activeGear=normalizeCompanionGear(JSON.parse(String(activeCompanionRow.gear_json||"{}")));
+      for(const id of Object.values(activeGear.equipped))companionXpBonus+=Number(V2_COMPANION_GEAR[id]?.bonus?.xp)||0;
+      companionXpBonus=Math.min(.15,companionXpBonus);
+    }
+    const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
+    const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
+    const now=Date.now();
+    const claimStatements=[
+      env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
+      env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,storageCapacity,storageCapacity,storageCapacity),
+      env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
+    ];
+    if(activeCompanionSlot){
+      claimStatements.push(env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,updated_at) SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,slot) DO UPDATE SET xp=MIN(9999,v2_companion_progress.xp+excluded.xp),updated_at=excluded.updated_at").bind(user.id,activeCompanionSlot,Math.ceil(reward.xp*(1+companionXpBonus)),now));
+    }
+    const results=await env.DB.batch(claimStatements);
+    const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
+    const progress=await env.DB.prepare("SELECT xp,completed_count FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
+    const companionRow=activeCompanionSlot?await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():null;
+    const companionProgress=companionRow?normalizeV2CompanionProgress(companionRow):null;
+    // A retry after a lost response must report the committed claim instead of
+    // turning a successful reward into a permanent client-side error.
+    if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,resources,progress,companionProgress},200,headers);
+    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,seasonal,resources,progress,companionProgress},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/season" && ["GET","POST"].includes(request.method)) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = request.method === "POST" ? await request.json().catch(()=>({})) : {};
+    const missionId = String(body?.missionId || "");
+    const nowDate = new Date(), month = nowDate.getUTCMonth(), year = nowDate.getUTCFullYear();
+    let season, seasonStart;
+    if (month === 11) { season = "winter"; seasonStart = Date.UTC(year,11,1); }
+    else if (month <= 1) { season = "winter"; seasonStart = Date.UTC(year-1,11,1); }
+    else if (month <= 4) { season = "spring"; seasonStart = Date.UTC(year,2,1); }
+    else if (month <= 7) { season = "summer"; seasonStart = Date.UTC(year,5,1); }
+    else { season = "autumn"; seasonStart = Date.UTC(year,8,1); }
+    const monthlyScenario=getV2SeasonalModifier(nowDate),seasonKey=monthlyScenario.seasonKey;
+    const seasonalFestival=getV2SeasonalFestival(nowDate);
+    if (request.method === "POST") {
+      if (!V2_WORLD_MISSIONS[missionId]) return json({error:"Unknown seasonal field mission."},400,headers);
+      if (String(body?.seasonKey || "") !== seasonKey) return json({error:"The seasonal campaign has changed. Refresh the event board and try again."},409,headers);
+      const completedAttempt = await env.DB.prepare("SELECT id FROM v2_mission_attempts WHERE user_id=? AND mission_id=? AND stage IN (5,6) AND completed_at>=? LIMIT 1").bind(user.id,missionId,seasonStart).first();
+      if (!completedAttempt) return json({error:"A server-verified mission completion in this season is required."},403,headers);
+    }
+    const completedRows = await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at IS NOT NULL").bind(user.id,seasonStart).all();
+    const missionIds = (completedRows.results || []).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id)).sort();
+    const milestoneRewards=[
+      {threshold:1,id:"supply-cache",claimId:"seasonal:"+seasonKey+":supply-cache",name:"Seasonal Supply Cache",kind:"materials",xp:10,wood:2,stone:2,essence:1},
+      {threshold:2,id:"codex-sigil",claimId:"seasonal:"+seasonKey+":codex-sigil",name:"Seasonal Codex Sigil",kind:"collectible",xp:20,wood:3,stone:3,essence:2},
+      {threshold:3,id:"banner-flourish",claimId:"seasonal:"+seasonKey+":banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic",xp:30,wood:5,stone:5,essence:3},
+      {threshold:4,id:"realm-reliquary",claimId:"seasonal:"+seasonKey+":realm-reliquary",name:"Seven Realms Reliquary",kind:"collectible",xp:45,wood:6,stone:6,essence:4},
+      {threshold:5,id:"concordance-aura",claimId:"seasonal:"+seasonKey+":concordance-aura",name:"Concordance Warden Aura",kind:"cosmetic",xp:60,wood:8,stone:8,essence:6}
+    ];
+    const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
+    const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
+    const monthlyEventAttempt=await env.DB.prepare("SELECT id FROM v2_mission_attempts WHERE user_id=? AND mission_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT 1").bind(user.id,monthlyScenario.event.missionId,monthlyScenario.event.startAt,monthlyScenario.event.endAt).first();
+    const monthlyClaimId="monthly-event:"+monthlyScenario.eventKey+":"+monthlyScenario.event.id;
+    if(request.method==="POST"&&monthlyEventAttempt){
+      const eventReward=monthlyScenario.event.reward,now=Date.now();
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims(user_id,mission_id,claimed_at) VALUES(?,?,?)").bind(user.id,monthlyClaimId,now),
+        env.DB.prepare("INSERT INTO v2_world_resources(user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,eventReward.wood,storageCapacity,eventReward.stone,storageCapacity,eventReward.essence,now,storageCapacity,storageCapacity,storageCapacity),
+        env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,eventReward.xp,now)
+      ]);
+    }
+    const monthlyEventClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,monthlyClaimId).first();
+    const monthlyEventReward={...monthlyScenario.event.reward,completed:Boolean(monthlyEventAttempt),claimed:Boolean(monthlyEventClaim),claimedAt:monthlyEventClaim?.claimed_at||null};
+    const festivalRows=await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,seasonalFestival.startAt,seasonalFestival.endAt).all();
+    const festivalMissions=(festivalRows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
+    const festivalRealms=[...new Set(festivalMissions.map(id=>V2_WORLD_MISSIONS[id].realm))];
+    const festivalClaimId="festival:"+seasonKey+":"+seasonalFestival.id;
+    let festivalClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,festivalClaimId).first();
+    const festivalCompleted=festivalMissions.length>=seasonalFestival.requirements.missions&&festivalRealms.length>=seasonalFestival.requirements.realms;
+    if(request.method==="POST"&&festivalCompleted&&!festivalClaim){
+      const reward=seasonalFestival.reward,now=Date.now();
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims(user_id,mission_id,claimed_at) VALUES(?,?,?)").bind(user.id,festivalClaimId,now),
+        env.DB.prepare("INSERT INTO v2_world_resources(user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,storageCapacity,storageCapacity,storageCapacity),
+        env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
+      ]);
+      festivalClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,festivalClaimId).first();
+    }
+    const festival={...seasonalFestival,progress:{missions:festivalMissions.length,realms:festivalRealms.length},completed:festivalCompleted,claimed:Boolean(festivalClaim),claimedAt:festivalClaim?.claimed_at||null};
+    const rewards=[];
+    for(const milestone of milestoneRewards){
+      let claimed=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,milestone.claimId).first();
+      if(!claimed&&request.method==="POST"&&missionIds.length>=milestone.threshold){
+        const now=Date.now();
+        await env.DB.batch([
+          env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,milestone.claimId,now),
+          env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,milestone.wood,storageCapacity,milestone.stone,storageCapacity,milestone.essence,now,storageCapacity,storageCapacity,storageCapacity),
+          env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,milestone.xp,now)
+        ]);
+        claimed=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,milestone.claimId).first();
+      }
+      if(claimed)rewards.push({id:milestone.id,name:milestone.name,kind:milestone.kind,threshold:milestone.threshold,unlocked:true});
+    }
+    const rewardUnlocked=rewards.some(reward=>reward.id==="banner-flourish");
+    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:{...monthlyScenario.event,requiredRank:V2_WORLD_MISSIONS[monthlyScenario.event.missionId]?.minRank||1},monthlyEventReward,festival,missionIds,progress:Math.min(5,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/season/shop" && ["GET","POST"].includes(request.method)) {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const nowDate=new Date(),month=nowDate.getUTCMonth(),year=nowDate.getUTCFullYear();
+    let season;
+    if(month===11||month<=1)season="winter";
+    else if(month<=4)season="spring";
+    else if(month<=7)season="summer";
+    else season="autumn";
+    const seasonKey=(month===11?year:month<=1?year-1:year)+"-"+season,catalog=V2_SEASON_SHOP[season]||[];
+    if(request.method==="POST"){
+      const body=await request.json().catch(()=>({}));
+      if(String(body.seasonKey||"")!==seasonKey)return json({error:"The season changed. Refresh the seasonal shop and try again."},409,headers);
+      const item=catalog.find(entry=>entry.id===String(body.itemId||""));
+      if(!item)return json({error:"That item is not available in the current seasonal shop."},400,headers);
+      const already=await env.DB.prepare("SELECT item_id FROM v2_season_shop_purchases WHERE user_id=? AND season_key=? AND item_id=?").bind(user.id,seasonKey,item.id).first();
+      if(already)return json({error:"You already own this seasonal item."},409,headers);
+      const now=Date.now();
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+      const result=await env.DB.batch([
+        env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(item.wood,item.stone,item.essence,now,user.id,item.wood,item.stone,item.essence),
+        env.DB.prepare("INSERT INTO v2_season_shop_purchases(user_id,season_key,item_id,purchased_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,seasonKey,item.id,now)
+      ]);
+      if(!result[0]?.meta?.changes)return json({error:"Not enough server-recorded materials for this seasonal item."},409,headers);
+      const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
+      return json({ok:true,seasonKey,season,item:{...item,purchased:true},resources},200,headers);
+    }
+    const purchases=await env.DB.prepare("SELECT item_id,purchased_at FROM v2_season_shop_purchases WHERE user_id=? AND season_key=?").bind(user.id,seasonKey).all();
+    const owned=new Map((purchases.results||[]).map(row=>[row.item_id,row.purchased_at]));
+    return json({ok:true,seasonKey,season,items:catalog.map(item=>({...item,purchased:owned.has(item.id),purchasedAt:owned.get(item.id)||null}))},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/holidays" && ["GET","POST"].includes(request.method)) {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=request.method==="POST"?await request.json().catch(()=>({})):{};
+    const holidays=getV2HolidayEvents(new Date()),baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
+    const capacity=1000+(baseRows.results||[]).reduce((sum,row)=>sum+Math.max(0,(Number(row.level)||1)-1)*200,0);
+    const results=[];
+    for(const event of holidays){
+      const rows=await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,event.startAt,event.endAt).all();
+      const missions=(rows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
+      const realms=[...new Set(missions.map(id=>V2_WORLD_MISSIONS[id].realm))];
+      const claimId="holiday:"+event.key+":"+event.id;
+      let claim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,claimId).first();
+      const completed=missions.length>=event.requirements.missions&&realms.length>=event.requirements.realms;
+      if(request.method==="POST"&&String(body?.eventId||"")===event.id&&String(body?.eventKey||"")===event.key){
+        if(!completed)return json({error:"Complete the verified holiday mission requirements before claiming this reward."},403,headers);
+        if(!claim){
+          const now=Date.now(),reward=event.reward;
+          await env.DB.batch([
+            env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims(user_id,mission_id,claimed_at) VALUES(?,?,?)").bind(user.id,claimId,now),
+            env.DB.prepare("INSERT INTO v2_world_resources(user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,capacity,reward.wood,capacity,reward.stone,capacity,reward.essence,now,capacity,capacity,capacity),
+            env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
+          ]);
+          claim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,claimId).first();
+        }
+      }
+      results.push({...event,progress:{missions:missions.length,realms:realms.length},completed,claimed:Boolean(claim),claimedAt:claim?.claimed_at||null});
+    }
+    if(request.method==="POST"&&!results.some(event=>event.id===String(body?.eventId||"")&&event.key===String(body?.eventKey||"")))return json({error:"Unknown holiday event."},404,headers);
+    return json({ok:true,holidays:results},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/operations" && ["GET","POST"].includes(request.method)) {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const now=new Date(),periods=getV2RecurringOperationPeriods(now),body=request.method==="POST"?await request.json().catch(()=>({})):{};
+    const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
+    const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
+    const dailyRows=await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,periods.daily.startAt,periods.daily.endAt).all();
+    const weeklyRows=await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,periods.weekly.startAt,periods.weekly.endAt).all();
+    const dailyMissions=(dailyRows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
+    const weeklyMissions=(weeklyRows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
+    const weeklyRealms=[...new Set(weeklyMissions.map(id=>V2_WORLD_MISSIONS[id].realm))];
+    const operationState={
+      daily:{...periods.daily,progress:{missions:Math.min(1,dailyMissions.length),realms:new Set(dailyMissions.map(id=>V2_WORLD_MISSIONS[id].realm)).size},completed:dailyMissions.length>=1},
+      weekly:{...periods.weekly,progress:{missions:weeklyMissions.length,realms:weeklyRealms.length},stages:(periods.weekly.stages||[]).map(stage=>({...stage,completed:weeklyMissions.length>=stage.missions&&weeklyRealms.length>=stage.realms})),completed:weeklyMissions.length>=5&&weeklyRealms.length>=3}
+    };
+    const claims=await env.DB.prepare("SELECT operation_key,operation_type,reward_json,claimed_at FROM v2_operation_claims WHERE user_id=? AND operation_key IN (?,?)").bind(user.id,"daily:"+periods.daily.key,"weekly:"+periods.weekly.key).all();
+    const claimedByKey=new Map((claims.results||[]).map(row=>[row.operation_key,row]));
+    for(const type of ["daily","weekly"]){
+      const operation=operationState[type],claim=claimedByKey.get(type+":"+operation.key);
+      operation.claimed=Boolean(claim);
+      operation.claimedAt=claim?.claimed_at||null;
+      if(claim){try{operation.claimedReward=JSON.parse(claim.reward_json)}catch{operation.claimedReward=operation.reward}}
+    }
+    if(request.method==="POST"){
+      const type=String(body?.operation||"");
+      if(!["daily","weekly"].includes(type))return json({error:"Choose a valid daily or weekly operation."},400,headers);
+      const operation=operationState[type],claimKey=type+":"+operation.key;
+      if(operation.claimed)return json({error:"This operation reward has already been claimed.",operations:operationState},409,headers);
+      if(!operation.completed)return json({error:type==="daily"?"Complete one verified mission today before claiming this order.":"Complete five different missions across at least three realms this week before claiming this campaign reward.",operations:operationState},403,headers);
+      const reward=operation.reward,nowAt=Date.now();
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,nowAt).run();
+      const batch=await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)").bind(user.id,claimKey,type,JSON.stringify(reward),nowAt),
+        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(?,wood+?),stone=MIN(?,stone+?),essence=MIN(?,essence+?),updated_at=? WHERE user_id=? AND changes()=1").bind(storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,nowAt,user.id),
+        env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,reward.xp,nowAt)
+      ]);
+      if(!batch[0]?.meta?.changes){
+        const latest=await env.DB.prepare("SELECT claimed_at FROM v2_operation_claims WHERE user_id=? AND operation_key=?").bind(user.id,claimKey).first();
+        if(!latest)return json({error:"The operation reward could not be recorded. Please retry."},503,headers);
+      }
+      const claimed=await env.DB.prepare("SELECT operation_key,operation_type,reward_json,claimed_at FROM v2_operation_claims WHERE user_id=? AND operation_key=?").bind(user.id,claimKey).first();
+      operation.claimed=Boolean(claimed);operation.claimedAt=claimed?.claimed_at||null;operation.claimedReward=reward;
+      const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
+      return json({ok:true,operation: type,claimedAt:operation.claimedAt,reward,resources,operations:operationState},200,headers);
+    }
+    return json({ok:true,operations:operationState},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/craft" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const recipeId=String(body?.recipeId||"");
+    const recipe=V2_CRAFT_RECIPES[recipeId];
+    if (!recipe) return json({error:"Unknown equipment recipe."},400,headers);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+    const result=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(recipe.wood,recipe.stone,recipe.essence,now,user.id,recipe.wood,recipe.stone,recipe.essence),
+      env.DB.prepare("INSERT INTO v2_owned_equipment (id,user_id,recipe_id,created_at) SELECT lower(hex(randomblob(16))),?,?,? WHERE changes()=1").bind(user.id,recipeId,now)
+    ]);
+    if (!result[0]?.meta?.changes) return json({error:"Not enough server-recorded materials for this recipe."},409,headers);
+    return json({ok:true,item:{recipeId,name:recipe.name,slot:recipe.slot,power:recipe.power},cost:{wood:recipe.wood,stone:recipe.stone,essence:recipe.essence}},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/items/craft" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const itemId=String(body?.itemId||"");
+    const recipe=V2_CONSUMABLE_RECIPES[itemId];
+    if(!recipe)return json({error:"Unknown consumable recipe."},400,headers);
+    const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
+    const result=await env.DB.batch([
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(recipe.wood,recipe.stone,recipe.essence,now,user.id,recipe.wood,recipe.stone,recipe.essence),
+      env.DB.prepare("INSERT INTO v2_inventory_items (user_id,item_id,quantity,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id,item_id) DO UPDATE SET quantity=quantity+1,updated_at=excluded.updated_at").bind(user.id,itemId,now)
+    ]);
+    if(!result[0]?.meta?.changes)return json({error:"Not enough server-recorded materials for this tonic."},409,headers);
+    const stack=await env.DB.prepare("SELECT item_id,quantity FROM v2_inventory_items WHERE user_id=? AND item_id=?").bind(user.id,itemId).first();
+    return json({ok:true,item:{id:itemId,name:recipe.name,quantity:stack?.quantity||1},cost:{wood:recipe.wood,stone:recipe.stone,essence:recipe.essence}},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/items/use" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const itemId=String(body?.itemId||"");
+    const recipe=V2_CONSUMABLE_RECIPES[itemId];
+    if(!recipe)return json({error:"Unknown consumable item."},400,headers);
+    const now=Date.now();
+    const used=await env.DB.prepare("UPDATE v2_inventory_items SET quantity=quantity-1,updated_at=? WHERE user_id=? AND item_id=? AND quantity>0").bind(now,user.id,itemId).run();
+    if(!used?.meta?.changes)return json({error:"You do not have this consumable in your account inventory."},409,headers);
+    const stack=await env.DB.prepare("SELECT quantity FROM v2_inventory_items WHERE user_id=? AND item_id=?").bind(user.id,itemId).first();
+    return json({ok:true,itemId,effect:recipe.effect||"heal",healing:recipe.healing||0,damageReduction:recipe.damageReduction||0,abilityDamage:recipe.abilityDamage||0,duration:recipe.duration||0,quantity:stack?.quantity||0},200,headers);
    }
    if (url.pathname === "/api/save" && request.method === "GET") {
     const user = await sessionUser(request,env);

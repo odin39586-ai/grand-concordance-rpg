@@ -60,6 +60,21 @@ const SPELLS = [
 ];
 const DEFAULT_STATE = {character:{name:'',race:'',species:'',branch:'',commander:null,commanderLetter:null,specialty:'Elemental Magic',rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:false,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{}},discovered:['aether'],completed:[],accepted:['q1','q2'],inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}],stats:{battles:0,wins:0,explored:1},activity:['Your service record was opened at Grand Military Command.','The Seven Realms map has been added to your field journal.'],mana:100,health:100};
 let state=loadState(); let selectedRealm='aether'; let questFilter='all'; let battle=null;
+window.gcV2GetLegacyCharacter=()=>structuredClone(state.character);
+window.gcV2UpdateLegacyCharacter=function(character){
+ if(!character)return;
+ const isCreature=character.kind==='Magical Creature',entry=CREATURE_SPECIES.find(x=>x.variant===character.variant||x.name===character.variant);
+ state.character.name=character.name||state.character.name;
+ state.character.kind=isCreature?'Creature':'Human';
+ state.character.variant=character.variant||'Hybrid';
+ state.character.humanVariant=isCreature?'':character.variant;
+ state.character.race=isCreature?(entry?.id==='dragon'?'Dragon':entry?.name||character.variant):'Human';
+ state.character.species=isCreature?(entry?.id||String(character.variant||'dragon').toLowerCase().replace(/[^a-z0-9]+/g,'-')):'human';
+ state.character.specialty=character.specialty||state.character.specialty;
+ state.character.banner={...(character.banner||{})};
+ state.character.appearance={banner:{...(character.banner||{})}};
+ saveState();renderAll();
+};
 function loadState(){try{const saved=JSON.parse(localStorage.getItem('grandConcordanceSave'));return saved?{...structuredClone(DEFAULT_STATE),...saved,character:{...DEFAULT_STATE.character,...saved.character},stats:{...DEFAULT_STATE.stats,...saved.stats},discovered:Array.isArray(saved.discovered)?saved.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(saved.completed)?saved.completed:[],accepted:Array.isArray(saved.accepted)?saved.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(saved.inventory)?saved.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(saved.activity)?saved.activity:[...DEFAULT_STATE.activity]}:structuredClone(DEFAULT_STATE)}catch(e){return structuredClone(DEFAULT_STATE)}}
 let cloudReady=false,cloudSaveTimer=null,cloudSaveBusy=false,cloudSaveAgain=false;
 const GC_API='https://gc-rpg.grandconcordance.workers.dev';
@@ -67,10 +82,33 @@ function cloudToken(){return localStorage.getItem('gcSessionToken')||''}
 function setSaveStatus(message){const el=document.getElementById('saveStatus');if(el)el.textContent=message}
 async function cloudRequest(path,options={}){const token=cloudToken();if(!token)throw new Error('Sign in required');const response=await fetch(GC_API+path,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Cloud save request failed');return data}
 function queueCloudSave(){if(!cloudReady||!cloudToken())return;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(uploadCloudSave,900)}
-async function uploadCloudSave(){if(!cloudReady||!cloudToken())return;if(cloudSaveBusy){cloudSaveAgain=true;return}cloudSaveBusy=true;try{await cloudRequest('/api/save',{method:'PUT',body:JSON.stringify({save:state})});setSaveStatus('● Saved online')}catch(error){setSaveStatus('⚠ Online save pending');console.warn('Grand Concordance cloud save:',error.message)}finally{cloudSaveBusy=false;if(cloudSaveAgain){cloudSaveAgain=false;queueCloudSave()}}}
-async function syncCloudSave(){if(!cloudToken())return;setSaveStatus('↻ Syncing online…');try{const data=await cloudRequest('/api/save');if(data.save&&typeof data.save==='object'){const remote=data.save;state={...structuredClone(DEFAULT_STATE),...remote,character:{...DEFAULT_STATE.character,...remote.character},stats:{...DEFAULT_STATE.stats,...remote.stats},discovered:Array.isArray(remote.discovered)?remote.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(remote.completed)?remote.completed:[],accepted:Array.isArray(remote.accepted)?remote.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(remote.inventory)?remote.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(remote.activity)?remote.activity:[...DEFAULT_STATE.activity]};cloudReady=true;const survivalChanged=gcApplyDailySurvivalTick();localStorage.setItem('grandConcordanceSave',JSON.stringify(state));renderAll();if(survivalChanged){clearTimeout(cloudSaveTimer);await uploadCloudSave()}setSaveStatus('● Loaded online save')}else{state=structuredClone(DEFAULT_STATE);cloudReady=true;gcApplyDailySurvivalTick();localStorage.setItem('grandConcordanceSave',JSON.stringify(state));await uploadCloudSave();return}}catch(error){cloudReady=false;gcApplyDailySurvivalTick();setSaveStatus('⚠ Offline — local save active');console.warn('Grand Concordance cloud sync:',error.message)}finally{initializeExpansion()}}
+async function uploadCloudSave(){if(!cloudReady||!cloudToken())return false;if(cloudSaveBusy){cloudSaveAgain=true;return false}cloudSaveBusy=true;let saved=false;try{await cloudRequest('/api/save',{method:'PUT',body:JSON.stringify({save:state})});setSaveStatus('● Saved online');saved=true}catch(error){setSaveStatus('⚠ Online save pending');console.warn('Grand Concordance cloud save:',error.message)}finally{cloudSaveBusy=false;if(cloudSaveAgain){cloudSaveAgain=false;queueCloudSave()}}return saved}
+window.gcV2FlushSave=async function(){saveState();if(!cloudReady||!cloudToken())return false;clearTimeout(cloudSaveTimer);while(cloudSaveBusy)await new Promise(resolve=>setTimeout(resolve,50));clearTimeout(cloudSaveTimer);cloudSaveAgain=false;return await uploadCloudSave()};
+async function syncCloudSave(){if(!cloudToken())return;setSaveStatus('↻ Syncing online…');try{const data=await cloudRequest('/api/save');if(data.save&&typeof data.save==='object'){const remote=data.save;state={...structuredClone(DEFAULT_STATE),...remote,character:{...DEFAULT_STATE.character,...remote.character},stats:{...DEFAULT_STATE.stats,...remote.stats},discovered:Array.isArray(remote.discovered)?remote.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(remote.completed)?remote.completed:[],accepted:Array.isArray(remote.accepted)?remote.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(remote.inventory)?remote.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(remote.activity)?remote.activity:[...DEFAULT_STATE.activity]};cloudReady=true;const survivalChanged=gcApplyDailySurvivalTick();localStorage.setItem('grandConcordanceSave',JSON.stringify(state));window.dispatchEvent(new CustomEvent('gc-v2-save-loaded'));renderAll();if(survivalChanged){clearTimeout(cloudSaveTimer);await uploadCloudSave()}setSaveStatus('● Loaded online save')}else{state=structuredClone(DEFAULT_STATE);cloudReady=true;gcApplyDailySurvivalTick();localStorage.setItem('grandConcordanceSave',JSON.stringify(state));window.dispatchEvent(new CustomEvent('gc-v2-save-loaded'));await uploadCloudSave();return}}catch(error){cloudReady=false;gcApplyDailySurvivalTick();setSaveStatus('⚠ Offline — local save active');console.warn('Grand Concordance cloud sync:',error.message)}finally{initializeExpansion()}}
 window.addEventListener('gc-authenticated',syncCloudSave);
 function saveState(){localStorage.setItem('grandConcordanceSave',JSON.stringify(state));const el=document.getElementById('saveStatus');if(el)el.textContent=cloudReady?'● Saved locally · syncing…':'● Saved locally';queueCloudSave();}
+window.gcV2GetLegacyInventory=()=>structuredClone(state.inventory||[]);
+window.gcV2RestoreLegacyInventory=function(items){
+ if(!Array.isArray(items)||!items.length)return;
+ const current=Array.isArray(state.inventory)?state.inventory:[],keys=new Set(current.map(item=>[item?.name,item?.type,item?.rarity].join('|')));
+ for(const item of items){const key=[item?.name,item?.type,item?.rarity].join('|');if(!keys.has(key)){current.push(structuredClone(item));keys.add(key)}}
+ state.inventory=current;saveState();
+};
+window.gcV2ConsumeLegacyItem=function(name){
+ const index=(state.inventory||[]).findIndex(item=>item&&item.name===name&&String(item.type||'').toLowerCase()==='consumable');
+ if(index<0)return {ok:false,reason:'That legacy consumable is no longer in your inventory.'};
+ const item=state.inventory[index],description=String(item.desc||item.description||'').toLowerCase(),label=String(item.name||'').toLowerCase();
+ const amount=Math.max(10,Math.min(50,Number(item.heal||item.value)||25));
+ if(/mana|focus|arcane|ether/.test(label+' '+description))state.mana=Math.min(100,Number(state.mana||0)+amount);
+ else if(/vital|health|healing|life|tonic|potion/.test(label+' '+description))state.health=Math.min(100,Number(state.health||0)+amount);
+ else {state.health=Math.min(100,Number(state.health||0)+Math.round(amount*.6));state.mana=Math.min(100,Number(state.mana||0)+Math.round(amount*.4));}
+ const quantity=Math.max(1,Number(item.quantity)||1);
+ if(quantity>1)item.quantity=quantity-1;else state.inventory.splice(index,1);
+ saveState();renderAll();
+ return {ok:true,remaining:quantity-1};
+};
+window.gcV2GetCommander=function(){return state.character.commander};
+window.gcV2Save=function(version2){state.version2=version2;if(version2?.character){state.character.version2Identity={name:version2.character.name,branch:state.character.branch,kind:version2.character.kind,variant:version2.character.variant,specialty:version2.character.specialty,banner:version2.character.banner};if(version2.corps?.officialPassed&&state.character.branch==='Concordant Vanguard Corps'){state.character.branchId='vanguard';state.character.branchChosen=true}}saveState()};
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 function logActivity(msg){state.activity.unshift(msg);state.activity=state.activity.slice(0,8);saveState();renderDashboard()}
 function realmById(id){return REALMS.find(r=>r.id===id)}
@@ -187,19 +225,100 @@ function startVanguardPractice(index=0,score=0){
  overlay.querySelector('#gc-study-submit').addEventListener('click',()=>{const selected=overlay.querySelector('input[name="study-practice-answer"]:checked');if(!selected){overlay.querySelector('#gc-study-status').textContent='Choose an answer first.';return}const next=score+(Number(selected.value)===q.correct?1:0);overlay.remove();if(index+1<VANGUARD_QUESTIONS.length){startVanguardPractice(index+1,next);return}state.studyPracticeAttempts=(Number(state.studyPracticeAttempts)||0)+1;state.studyPracticeBest=Math.max(Number(state.studyPracticeBest)||0,next);saveState();const result=expansionOverlay('gc-study-practice-result','Practice Complete','<p>You scored <strong>'+next+'/5</strong>.</p><p class="muted">'+(next>=4?'Excellent preparation. You reached the official passing threshold in practice.':'Review the lessons and try again. The official examination requires 4/5.')+'</p><div class="gc-exp-actions"><button class="button button-gold" id="gc-study-again">Try again</button><button class="button" id="gc-study-close">Return to Study</button></div>');result.querySelector('#gc-study-again').onclick=()=>{result.remove();startVanguardPractice()};result.querySelector('#gc-study-close').onclick=()=>{result.remove();renderStudy()};renderStudy()});
 }
 function expansionOverlay(id,title,body){let old=document.getElementById(id);if(old)old.remove();const el=document.createElement('div');el.id=id;el.className='gc-exp-overlay';el.innerHTML='<div class="gc-exp-card"><div class="eyebrow">GRAND CONCORDANCE COMMAND</div><h2>'+title+'</h2>'+body+'</div>';document.body.appendChild(el);return el}
-const CREATURE_SPECIES=[{id:'dragon',name:'Dragon',desc:'A powerful scaled creature with wings, horns, and elemental potential.'},{id:'griffon',name:'Griffon',desc:'A noble winged creature with the strength of a great beast and the keen sight of an eagle.'},{id:'wolf',name:'Wolf',desc:'A swift, keen-sensed creature built for endurance and pack tactics.'},{id:'phoenix',name:'Phoenix',desc:'A radiant avian creature associated with flame, renewal, and flight.'},{id:'fox',name:'Fox',desc:'An agile, clever creature with sharp senses and quick movement.'},{id:'feline',name:'Feline',desc:'A graceful, powerful creature with exceptional balance and reflexes.'}];
-const CHARACTER_COLORS=['Midnight','Silver','Ivory','Crimson','Azure','Emerald','Violet','Golden'];
+const HUMAN_VARIANTS=['Hybrid','Mage','Knight','Ranger','Scholar'];
+const CREATURE_SPECIES=[
+ {id:'dragon',name:'Aetherwing Dragon',variant:'Aetherwing Dragon',desc:'A majestic sky-borne dragon with luminous scales and powerful wings.'},
+ {id:'ember-dragon',name:'Ember Dragon',variant:'Ember Dragon',desc:'A fire-aligned dragon whose scales glow with contained heat.'},
+ {id:'frost-dragon',name:'Frost Dragon',variant:'Frost Dragon',desc:'An ancient ice dragon adapted to frozen peaks and blizzards.'},
+ {id:'verdant-dragon',name:'Verdant Dragon',variant:'Verdant Dragon',desc:'A guardian dragon bound to forests, roots, and living magic.'},
+ {id:'storm-dragon',name:'Storm Dragon',variant:'Storm Dragon',desc:'A thunderous dragon that rides violent winds and lightning.'},
+ {id:'phoenix',name:'Celestial Phoenix',variant:'Celestial Phoenix',desc:'A radiant bird of renewal, celestial flame, and rebirth.'},
+ {id:'moon-phoenix',name:'Moon Phoenix',variant:'Moon Phoenix',desc:'A silver-feathered phoenix attuned to moonlight and dreams.'},
+ {id:'griffon',name:'Griffin',variant:'Griffin',desc:'A noble magical guardian with eagle wings and a powerful leonine body.'},
+ {id:'hippogriff',name:'Hippogriff',variant:'Hippogriff',desc:'A swift sky guardian known for loyalty and precise aerial movement.'},
+ {id:'kitsune',name:'Kitsune',variant:'Kitsune',desc:'A fox spirit with illusion craft, clever instincts, and ancient wisdom.'},
+ {id:'fox',name:'Celestial Fox',variant:'Celestial Fox',desc:'A star-touched fox spirit with luminous markings and uncanny senses.'},
+ {id:'wolf',name:'Shadow Wolf',variant:'Shadow Wolf',desc:'A magical wolf that moves through dim light and tracks arcane traces.'},
+ {id:'dire-wolf',name:'Dire Wolf',variant:'Dire Wolf',desc:'An enchanted great wolf with exceptional endurance and pack instincts.'},
+ {id:'moon-stag',name:'Moon Stag',variant:'Moon Stag',desc:'A luminous forest guardian whose antlers gather moonlight.'},
+ {id:'crystal-elk',name:'Crystal Elk',variant:'Crystal Elk',desc:'A rare spirit elk with mineral antlers and protective resonance.'},
+ {id:'thunder-roc',name:'Thunder Roc',variant:'Thunder Roc',desc:'A colossal storm bird capable of riding the highest winds.'},
+ {id:'basilisk',name:'Basilisk',variant:'Basilisk',desc:'An ancient scaled mystic whose gaze carries powerful arcane force.'},
+ {id:'wyvern',name:'Wyvern',variant:'Wyvern',desc:'A swift two-legged draconic creature with a long tail and broad wings.'},
+ {id:'drake',name:'Drake',variant:'Drake',desc:'A compact, heavily scaled dragonkin built for rugged terrain.'},
+ {id:'serpent-wyrm',name:'Serpent Wyrm',variant:'Serpent Wyrm',desc:'A long-bodied wyrm that coils through ruins and deep caverns.'},
+ {id:'leviathan',name:'Leviathan',variant:'Leviathan',desc:'A legendary deep-water giant with immense strength and tidal magic.'},
+ {id:'siren',name:'Siren',variant:'Siren',desc:'An enchanted ocean being whose voice carries restorative and illusion magic.'},
+ {id:'naga',name:'Naga',variant:'Naga',desc:'A wise serpentine guardian skilled in ancient rites and water magic.'},
+ {id:'faerie',name:'Faerie',variant:'Faerie',desc:'A small but potent magical being attuned to glamour and wild places.'},
+ {id:'dryad',name:'Dryad',variant:'Dryad',desc:'A woodland spirit connected to living trees and natural restoration.'},
+ {id:'golem',name:'Golem',variant:'Golem',desc:'An awakened stone guardian shaped by runes and elemental force.'},
+ {id:'stoneborn-giant',name:'Stoneborn Giant',variant:'Stoneborn Giant',desc:'An ancient giant formed from mountain stone and deep-earth magic.'},
+ {id:'unicorn',name:'Unicorn',variant:'Unicorn',desc:'A sacred creature with restorative magic and a radiant horn.'},
+ {id:'pegasus',name:'Pegasus',variant:'Pegasus',desc:'A winged celestial steed with graceful flight and swift movement.'},
+ {id:'manticore',name:'Manticore',variant:'Manticore',desc:'A formidable magical beast with a lionlike body and a barbed tail.'}
+];
+const CHARACTER_SPECIALTIES=[
+ ['Elemental Magic','Enhances elemental ability damage and control.'],
+ ['Weapon Mastery','Improves weapon handling and close-combat effectiveness.'],
+ ['Defensive Arts','Improves armour efficiency and damage reduction.'],
+ ['Healing Arts','Improves healing and recovery between encounters.'],
+ ['Scouting & Tactics','Improves reconnaissance and tactical decision-making.'],
+ ['Tactician','Improves tactical choices and squad coordination.'],
+ ['Scout','Improves exploration, hidden-route discovery, and scouting rewards.'],
+ ['Gatherer','Improves resource yields and gathering efficiency.'],
+ ['Arcanist','Improves magical research and arcane crafting.'],
+ ['Guardian','Improves defensive performance and protection.']
+];
+const BANNER_COLORS=[['Red','#b53c42'],['Blue','#3475bd'],['Green','#39865d'],['Yellow','#c39a36'],['Purple','#7754a5'],['Gray','#aeb9c7'],['Black','#303641'],['White','#e6dfc9'],['Pink','#c36e8d'],['Teal','#328f91']];
+const BANNER_INSIGNIA=['Dragon','Star','Crown','Oak','Phoenix'];
+const BANNER_PATTERNS=['Chevron','Split field','Crossed lines','Radiant rays','Waves'];
 function beginCharacterCreation(){
- const overlay=expansionOverlay('gc-character-creation','Create Your Character','<p class="muted">Choose your kind, name, appearance, and specialty. Branch selection follows character creation.</p><form id="gc-character-form" class="gc-character-form"><label class="gc-field">Character name<input name="name" minlength="2" maxlength="24" required autocomplete="off" placeholder="Enter a name"></label><label class="gc-field">Character kind<select id="gc-character-kind" name="kind"><option value="Human">Human</option><option value="Creature">Creature</option></select></label><div id="gc-creature-fields" hidden><label class="gc-field">Creature species<select id="gc-creature-species" name="species">'+CREATURE_SPECIES.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')+'</select></label><p class="gc-exp-note" id="gc-species-description">'+CREATURE_SPECIES[0].desc+'</p></div><div class="gc-character-grid"><label class="gc-field">Primary color<select name="primaryColor">'+CHARACTER_COLORS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="gc-field">Eye color<select name="eyeColor">'+CHARACTER_COLORS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="gc-field">Markings / style<select name="markings"><option>None</option><option>Starlight</option><option>Flame patterns</option><option>Runic markings</option><option>Natural stripes</option><option>Silver accents</option></select></label><label class="gc-field">Specialty<select name="specialty"><option>Elemental Magic</option><option>Weapon Mastery</option><option>Defensive Arts</option><option>Healing Arts</option><option>Scouting & Tactics</option></select></label></div><p class="gc-exp-note">Your character begins at Rank 50. Species and appearance are saved with your account.</p><div class="gc-exp-actions"><button class="button button-gold" type="submit">Save character and continue</button></div></form>');
- const kind=overlay.querySelector('#gc-character-kind'),creature=overlay.querySelector('#gc-creature-fields'),species=overlay.querySelector('#gc-creature-species'),desc=overlay.querySelector('#gc-species-description');
- kind.addEventListener('change',()=>{creature.hidden=kind.value!=='Creature'});species.addEventListener('change',()=>{desc.textContent=CREATURE_SPECIES.find(x=>x.id===species.value)?.desc||''});
- overlay.querySelector('#gc-character-form').addEventListener('submit',event=>{event.preventDefault();const form=event.currentTarget,name=String(form.elements.name.value||'').trim();if(name.length<2||name.length>24){toast('Character names must be 2–24 characters.');return}const isCreature=kind.value==='Creature',chosen=CREATURE_SPECIES.find(x=>x.id===species.value);state.character={...state.character,name,race:isCreature?(chosen?.name||'Dragon'):'Human',species:isCreature?(chosen?.id||'dragon'):'human',branch:'',branchId:'',specialty:form.elements.specialty.value,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:true,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{primaryColor:form.elements.primaryColor.value,eyeColor:form.elements.eyeColor.value,markings:form.elements.markings.value}};state.discovered=['aether'];state.completed=[];state.accepted=['q1'];state.inventory=[];state.stats={battles:0,wins:0,explored:1};state.activity=['Character '+name+' was created and registered with Grand Military Command.'];saveState();overlay.remove();renderAll();beginBranchSelection()});
+ const view=document.getElementById('view-character-creation');
+ if(!view){toast('Character creation screen is unavailable.');return}
+ view.innerHTML='<div class="gc-character-standalone-shell"><div class="gc-character-standalone-heading"><div class="eyebrow">THE GRAND CONCORDANCE · CHARACTER REGISTRATION</div><h1>Create Your Character</h1><p>Choose your identity, magical lineage, specialty, and personal field banner. Your character will accompany you throughout the Seven Realms.</p></div><form id="gc-character-form" class="gc-character-standalone-form"><section class="gc-character-create-panel"><div class="eyebrow">01 · IDENTITY</div><label class="gc-field">Character name<input name="name" minlength="2" maxlength="24" required autocomplete="off" placeholder="Enter a name"></label><label class="gc-field">Character kind<select id="gc-character-kind" name="kind"><option value="Human">Human</option><option value="Creature">Magical Creature</option></select></label><div id="gc-human-fields"><label class="gc-field">Human variant<select id="gc-human-variant" name="humanVariant">'+HUMAN_VARIANTS.map(x=>'<option>'+x+'</option>').join('')+'</select></label></div><div id="gc-creature-fields" hidden><label class="gc-field">Magical creature<select id="gc-creature-species" name="species">'+CREATURE_SPECIES.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')+'</select></label><p class="gc-exp-note" id="gc-species-description">'+CREATURE_SPECIES[0].desc+'</p></div><label class="gc-field">Character specialty<select name="specialty">'+CHARACTER_SPECIALTIES.map(x=>'<option>'+x[0]+'</option>').join('')+'</select></label><div class="gc-character-preview-card"><div class="gc-character-preview-art" id="gc-character-preview-art" role="img" aria-label="Selected character artwork"></div><div class="gc-character-preview-copy"><strong id="gc-character-preview-name">Hybrid</strong><p id="gc-character-preview-caption">A versatile human adventurer.</p><small>Live character preview</small></div></div><p class="gc-exp-note">Five human variants and thirty magical creature lineages are available. Normal animal choices have been removed.</p></section><section class="gc-character-create-panel"><div class="eyebrow">02 · PERSONAL FIELD BANNER</div><p class="muted">Your banner is your personal insignia and will appear on your character during gameplay.</p><div class="gc-banner-preview" id="gc-banner-preview" style="--banner:#3475bd"><span>✦</span><small>Chevron</small></div><label class="gc-field">Banner color<select id="gc-banner-color" name="bannerColor">'+BANNER_COLORS.map(x=>'<option value="'+x[0]+'" '+(x[0]==='Blue'?'selected':'')+'>'+x[0]+'</option>').join('')+'</select></label><label class="gc-field">Insignia<select id="gc-banner-insignia" name="bannerInsignia">'+BANNER_INSIGNIA.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="gc-field">Banner pattern<select id="gc-banner-pattern" name="bannerPattern">'+BANNER_PATTERNS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><p class="gc-exp-note">Choose from ten colors, five insignias, and five marking patterns.</p></section><div class="gc-character-standalone-actions"><button class="button button-gold" type="submit">Save character and continue</button></div></form></div>';
+ document.body.classList.add('gc-character-creation-active');
+ window.showView('character-creation');
+ const kind=view.querySelector('#gc-character-kind'),creature=view.querySelector('#gc-creature-fields'),human=view.querySelector('#gc-human-fields'),species=view.querySelector('#gc-creature-species'),desc=view.querySelector('#gc-species-description');
+ const bannerColor=view.querySelector('#gc-banner-color'),bannerInsignia=view.querySelector('#gc-banner-insignia'),bannerPattern=view.querySelector('#gc-banner-pattern'),preview=view.querySelector('#gc-banner-preview');
+ const bannerHex=()=>BANNER_COLORS.find(x=>x[0]===bannerColor.value)?.[1]||'#3475bd';
+ const insigniaGlyph={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
+ const refreshBanner=()=>{preview.style.setProperty('--banner',bannerHex());preview.querySelector('span').textContent=insigniaGlyph[bannerInsignia.value]||'✦';preview.querySelector('small').textContent=bannerPattern.value};
+ const previewArt=view.querySelector('#gc-character-preview-art'),previewName=view.querySelector('#gc-character-preview-name'),previewCaption=view.querySelector('#gc-character-preview-caption'),humanVariantSelect=view.querySelector('#gc-human-variant');
+ const updateCharacterPreview=()=>{
+   const isCreature=kind.value==='Creature';
+   const selectedSpecies=CREATURE_SPECIES.find(x=>x.id===species.value);
+   const variant=isCreature?(selectedSpecies?.variant||'Aetherwing Dragon'):humanVariantSelect.value;
+   const spriteIndex=isCreature?5+Math.max(0,CREATURE_SPECIES.findIndex(x=>x.id===species.value)):Math.max(0,HUMAN_VARIANTS.indexOf(humanVariantSelect.value));
+   const column=spriteIndex%7,row=Math.floor(spriteIndex/7);
+   previewArt.style.backgroundPosition=(column/6*100)+'% '+(row/4*100)+'%';
+   previewArt.dataset.spriteId=isCreature?species.value:'human-'+humanVariantSelect.value.toLowerCase();
+   previewArt.setAttribute('aria-label',variant+' character artwork');
+   previewName.textContent=variant;
+   previewCaption.textContent=isCreature?(selectedSpecies?.desc||'A magical creature of the Seven Realms.'):(humanVariantSelect.value==='Hybrid'?'A versatile human adventurer.':humanVariantSelect.value==='Mage'?'A spellcaster trained in arcane disciplines.':humanVariantSelect.value==='Knight'?'An armoured defender sworn to protect the realms.':humanVariantSelect.value==='Ranger'?'A swift pathfinder skilled in wilderness travel.':'A learned scholar devoted to ancient lore.');
+ };
+ kind.addEventListener('change',()=>{creature.hidden=kind.value!=='Creature';human.hidden=kind.value!=='Human';updateCharacterPreview()});
+ species.addEventListener('change',()=>{desc.textContent=CREATURE_SPECIES.find(x=>x.id===species.value)?.desc||'';updateCharacterPreview()});
+ humanVariantSelect.addEventListener('change',updateCharacterPreview);
+ updateCharacterPreview();
+ [bannerColor,bannerInsignia,bannerPattern].forEach(el=>el.addEventListener('change',refreshBanner));
+ view.querySelector('#gc-character-form').addEventListener('submit',event=>{
+   event.preventDefault();
+   const form=event.currentTarget,name=String(form.elements.name.value||'').trim();
+   if(name.length<2||name.length>24){toast('Character names must be 2–24 characters.');return}
+   const isCreature=kind.value==='Creature',chosen=CREATURE_SPECIES.find(x=>x.id===species.value),humanVariant=form.elements.humanVariant.value;
+   const banner={color:bannerColor.value,insignia:bannerInsignia.value,pattern:bannerPattern.value};
+   state.character={...state.character,name,race:isCreature?(chosen?.id==='dragon'?'Dragon':chosen?.name||'Aetherwing Dragon'):'Human',species:isCreature?(chosen?.id||'dragon'):'human',kind:isCreature?'Creature':'Human',variant:isCreature?(chosen?.variant||chosen?.name||'Aetherwing Dragon'):humanVariant,humanVariant:isCreature?'':humanVariant,banner,branch:'',branchId:'',specialty:form.elements.specialty.value,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:true,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{banner}};
+   state.discovered=['aether'];state.completed=[];state.accepted=['q1'];state.inventory=[];state.stats={battles:0,wins:0,explored:1};state.activity=['Character '+name+' was created and registered with Grand Military Command.'];
+   document.body.classList.remove('gc-character-creation-active');
+   saveState();window.showView('dashboard');renderAll();beginBranchSelection();
+ });
 }
 function updateVanguardLockout(){const c=state.character;if(!c.vanguardExamPassed&&Number(c.rank)<=47)c.vanguardLocked=true}
 function beginBranchSelection(){
  updateVanguardLockout();const locked=!!state.character.vanguardLocked;
- const overlay=expansionOverlay('gc-branch-choice','Choose your military branch','<p class="muted">Your branch determines your service path. Rank 50 is the entry rank for all new commanders.</p><div class="gc-branch-grid">'+BRANCH_OPTIONS.map(b=>'<button class="gc-branch-card" data-branch="'+b.id+'" '+(b.exam&&locked?'disabled':'')+'><span>'+b.symbol+'</span><strong>'+b.name+'</strong><small>'+b.domain+'</small><p>'+b.desc+'</p>'+(b.exam?(locked?'<em>Locked for this account · rank 47 reached</em>':'<em>Pass the special entrance examination</em>'):'')+'</button>').join('')+'</div><p class="gc-exp-note">Important: the Concordant Vanguard Corps must be unlocked before you reach Rank 47. If you reach Rank 47 without passing its examination, it remains locked for this account unless you reset your account.</p><p class="gc-exp-note">Your choice is saved to your online account.</p>');
- overlay.querySelectorAll('[data-branch]').forEach(btn=>btn.addEventListener('click',()=>{const branch=BRANCH_OPTIONS.find(x=>x.id===btn.dataset.branch);if(!branch||btn.disabled)return;if(branch.exam){if(state.character.vanguardLocked){toast('The Vanguard Corps is locked for this account.');return}runVanguardExam(0,0);overlay.remove()}else{state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.activity.unshift('Enlisted in the '+branch.name+'.');saveState();overlay.remove();renderAll();if(state.presentation?.sound)gcStartAmbientAudio();assignBranchCommander();showCommanderWelcome(beginTutorialChoice)}}));
+ const overlay=expansionOverlay('gc-branch-choice','Choose your military branch','<p class="muted">Your branch determines your service path. Rank 50 is the entry rank for all new commanders.</p><div class="gc-branch-grid">'+BRANCH_OPTIONS.filter(b=>!b.exam).map(b=>'<button class="gc-branch-card" data-branch="'+b.id+'" '+(b.exam&&locked?'disabled':'')+'><span>'+b.symbol+'</span><strong>'+b.name+'</strong><small>'+b.domain+'</small><p>'+b.desc+'</p>'+(b.exam?(locked?'<em>Locked for this account · rank 47 reached</em>':'<em>Pass the special entrance examination</em>'):'')+'</button>').join('')+'</div><p class="gc-exp-note">The Concordant Vanguard Corps is a separate selective enlistment path. Its entrance examination is available in Version 2 Systems after you pass a practice test.</p><p class="gc-exp-note">Your choice is saved to your online account.</p>');
+ overlay.querySelectorAll('[data-branch]').forEach(btn=>btn.addEventListener('click',()=>{const branch=BRANCH_OPTIONS.find(x=>x.id===btn.dataset.branch);if(!branch||btn.disabled)return;if(branch.exam){if(state.character.vanguardLocked){toast('The Vanguard Corps is locked for this account.');return}runVanguardExam(0,0);overlay.remove()}else{state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.activity.unshift('Enlisted in the '+branch.name+'.');saveState();overlay.remove();renderAll();assignBranchCommander();showCommanderWelcome(()=>{beginTutorialChoice();window.gcV2RequireAcademy?.(branch.name,state.character.commander)})}}));
 }
 function runVanguardExam(index,score){
  updateVanguardLockout();if(state.character.vanguardLocked&&!state.character.vanguardExamPassed){toast('The Vanguard Corps examination is locked after reaching Rank 47.');return}
@@ -377,7 +496,19 @@ function initializeExpansion(){
 const oldRenderAll=renderAll;
 renderAll=function(){oldRenderAll();renderExpansion()};
 
-function renderAll(){renderDashboard();renderWorld();renderCareer();renderQuests();renderMagic();renderCombat();renderInventory()}renderAll();
+function updatePlayerBanner(){
+ const chip=document.getElementById('playerBannerChip');
+ if(!chip)return;
+ const banner=state.character.banner||state.character.appearance?.banner;
+ if(!state.character.name||!banner){chip.hidden=true;return}
+ const colors={Red:'#b53c42',Blue:'#3475bd',Green:'#39865d',Yellow:'#c39a36',Purple:'#7754a5',Gray:'#aeb9c7',Black:'#303641',White:'#e6dfc9',Pink:'#c36e8d',Teal:'#328f91'};
+ const marks={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
+ chip.style.setProperty('--banner',colors[banner.color]||'#3475bd');
+ chip.querySelector('span').textContent=marks[banner.insignia]||'✦';
+ chip.querySelector('small').textContent=(banner.color||'Blue')+' · '+(banner.pattern||'Chevron');
+ chip.hidden=false;
+}
+function renderAll(){updatePlayerBanner();renderDashboard();renderWorld();renderCareer();renderQuests();renderMagic();renderCombat();renderInventory()}renderAll();
 
 
 /* VERSION 1 STAGES 6–8: campaign, achievements/events, equipment/economy */
@@ -801,6 +932,30 @@ function gcTrackNote(frequency,duration=1,volume=.08,kind='violin'){
  gcAmbientOscillators.push(osc,osc2,vibrato);
  osc.onended=()=>{gcAmbientOscillators=gcAmbientOscillators.filter(node=>node!==osc&&node!==osc2&&node!==vibrato)};
 }
+window.gcPlayFieldSfx=function(kind='attack'){
+ if(!state.presentation?.sound||!state.presentation?.effects||!gcAudioContext||!gcAmbientGain)return;
+ const cues={
+  attack:[[523.25,.14,.035,'harp'],[783.99,.22,.025,'violin']],
+  guard:[[220,.2,.04,'cello'],[329.63,.18,.025,'viola']],
+  dodge:[[659.25,.12,.03,'harp'],[987.77,.16,.022,'violin']],
+  hit:[[164.81,.24,.04,'cello'],[246.94,.16,.025,'viola']],
+  telegraph:[[146.83,.34,.035,'cello'],[220,.28,.025,'viola'],[329.63,.2,.02,'violin']],
+  revive:[[392,.18,.025,'harp'],[523.25,.22,.03,'viola'],[783.99,.3,.025,'violin']],
+  sigil:[[659.25,.13,.025,'harp'],[987.77,.2,.02,'violin'],[1318.51,.26,.016,'harp']],
+  cache:[[196,.2,.03,'cello'],[392,.22,.025,'harp'],[587.33,.25,.02,'viola']],
+  success:[[523.25,.2,.025,'harp'],[659.25,.24,.025,'viola'],[783.99,.36,.03,'violin']],
+  guardianImpact:[[110,.3,.05,'cello'],[164.81,.26,.04,'cello'],[246.94,.2,.025,'viola']],
+  patrolMelee:[[196,.12,.035,'cello'],[293.66,.14,.025,'viola']],
+  patrolHeavy:[[82.41,.32,.055,'cello'],[123.47,.25,.04,'cello'],[185,.18,.025,'viola']],
+  patrolArcane:[[493.88,.14,.025,'viola'],[739.99,.2,.02,'violin'],[987.77,.24,.018,'harp']],
+  patrolPounce:[[392,.1,.03,'cello'],[587.33,.12,.025,'viola'],[880,.16,.02,'violin']],
+  patrolFeint:[[329.63,.12,.02,'viola'],[440,.16,.02,'violin']],
+  patrolCharge:[[98,.22,.045,'cello'],[146.83,.2,.035,'cello'],[220,.16,.025,'viola']]
+ };
+ (cues[kind]||cues.attack).forEach(([frequency,duration,volume,instrument],index)=>{
+  setTimeout(()=>gcTrackNote(frequency,duration,volume,instrument),index*65);
+ });
+};
 function gcBuildMusicPhrase(track){
  const phrase=[],count=32,scale=track.scale;
  let previous=3+Math.floor(Math.random()*3);
@@ -940,8 +1095,8 @@ renderExpansion=function(){
 async function loadStaffPanel(){
  const panel=document.getElementById('gc-staff-panel');if(!panel)return;
  try{
-  const data=await cloudRequest('/api/me'),role=data.user.role||'player';
-  panel.innerHTML='<div class="gc-role-line"><strong>'+escapeHtml(data.user.username)+'</strong><span class="gc-role-badge">'+escapeHtml(role.toUpperCase())+'</span></div><p class="muted">'+(role==='admin'?'Administrator permissions are verified by the account service.':role==='moderator'?'Moderator permissions are limited to kick, ban, timeban, and timeout.':'Standard player account. Staff actions are available only to authorized accounts.')+'</p>';
+  const data=await cloudRequest('/api/me'),role=data.user.role||'player',staffRole=data.user.staffRole||'',badge=data.user.staffOnLeave?'PLAYER':staffRole?staffRole.toUpperCase():role.toUpperCase();
+  panel.innerHTML='<div class="gc-role-line"><strong>'+escapeHtml(data.user.username)+'</strong><span class="gc-role-badge">'+escapeHtml(badge)+'</span></div><p class="muted">'+(data.user.staffOnLeave?'Your staff badge is temporarily hidden while your investigation leave is active.':staffRole?'Staff rank is active and verified by the account service.':role==='admin'?'Administrator permissions are verified by the account service.':role==='moderator'?'Moderator permissions are limited to kick, ban, timeban, and timeout.':'Standard player account. Staff actions are available only to authorized accounts.')+'</p>';
   if(role!=='admin'&&role!=='moderator')return;
   const result=await cloudRequest('/api/admin/users'),rows=result.users||[];
   panel.insertAdjacentHTML('beforeend','<div class="gc-staff-list"><h3>Player directory</h3><p class="muted">Moderator actions are limited to standard player accounts. Temporary restrictions are enforced by the account service.</p><div class="gc-staff-table">'+rows.map(u=>{

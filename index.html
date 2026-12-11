@@ -8,11 +8,12 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <a class="gc-skip-link" href="#main-content">Skip to main content</a>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-mark">✦</div>
       <div class="brand-copy"><div class="eyebrow">THE SEVEN REALMS</div><h1>The Grand Concordance</h1><p>of Arcane Armies</p></div>
-      <div class="top-actions"><span class="save-status" id="saveStatus">● Saved locally</span><button class="button button-quiet" id="saveButton">Save</button><button class="button profile-corner-button" id="profileButton" type="button"><span class="profile-corner-avatar" id="topProfileInitial">T</span><span>My Profile</span></button></div>
+      <div class="top-actions"><div class="player-banner-chip" id="playerBannerChip" hidden aria-label="Personal character banner"><span>✦</span><small>Personal banner</small></div><span class="save-status" id="saveStatus">● Saved locally</span><button class="button button-quiet" id="saveButton">Save</button><button class="button profile-corner-button" id="profileButton" type="button"><span class="profile-corner-avatar" id="topProfileInitial">T</span><span>My Profile</span></button></div>
     </header>
     <div class="layout">
       <aside class="sidebar">
@@ -25,12 +26,29 @@
           <button class="nav-item" data-view="quests"><span>✧</span> Missions & Quests</button>
           <button class="nav-item" data-view="magic"><span>✺</span> Elemental Magic</button>
           <button class="nav-item" data-view="combat"><span>⚡</span> Combat Arena</button>
+          <button class="nav-item" data-view="field2d"><span>✦</span> 2D Adventure</button>
           <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
           <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
         </nav>
         <div class="sidebar-bottom"><div class="local-tag">ONLINE ACCOUNT BUILD</div><p>Your progress syncs to your account online.</p><button class="text-button" id="resetButton">Account & profile</button></div>
       </aside>
-      <main class="main-content">
+      <main class="main-content" id="main-content" tabindex="-1">
+        <section class="view gc-character-standalone" id="view-character-creation" aria-label="Create your character"></section>
+        <section class="view gc2d-view" id="view-field2d">
+          <div class="page-heading"><div class="eyebrow">VERSION 2.0 · 2D ACTION RPG FOUNDATION</div><h2>The Seven Realms: Frontier Expedition</h2><p class="muted">Explore a hand-crafted-feeling top-down fantasy field, gather realm sigils, speak with allies, and fight the corrupted sentinel.</p></div>
+          <div class="gc2d-shell">
+            <div class="gc2d-toolbar"><div><span class="gc2d-live-dot"></span><strong>ADVENTURE FIELD</strong><span class="gc2d-toolbar-note">2D top-down · Real-time exploration and combat</span></div><label class="gc2d-realm-picker" for="gc2d-realm-select">Realm <select id="gc2d-realm-select"><option value="aether">Aetherion Crown</option><option value="verdant" selected>Verdant Reach</option><option value="pyra">Pyraxis Dominion</option><option value="tide">Tidemarch Expanse</option><option value="sky">Skyrend Heights</option><option value="umbra">Umbral Veil</option><option value="frost">Frostbound Marches</option></select></label><label class="gc2d-realm-picker" for="gc2d-mission-select">Mission <select id="gc2d-mission-select"></select></label></div>
+            <div class="gc2d-stage"><canvas id="gc2d-canvas" aria-label="Two-dimensional top-down fantasy adventure field"></canvas>
+              <div class="gc2d-hud"><div class="gc2d-hud-card"><span>VITALITY</span><div class="gc2d-health-track"><i id="gc2d-health-bar"></i></div><strong id="gc2d-health-value">100 / 100</strong></div><div class="gc2d-hud-card gc2d-objective"><span id="gc2d-mission-act">EXPEDITION OBJECTIVE</span><strong id="gc2d-objective">Find the three realm sigils</strong><small id="gc2d-step-label">Meet the frontier scout</small></div><div class="gc2d-hud-card gc2d-sigil-count"><span>REALM SIGILS</span><strong id="gc2d-sigil-count">0 / 3</strong></div></div>
+              <div class="gc2d-dialogue" id="gc2d-dialogue" hidden><strong id="gc2d-dialogue-title">Scout Elowen</strong><p id="gc2d-dialogue-text"></p><button class="button button-gold" id="gc2d-dialogue-close" type="button">Continue</button></div>
+              <div class="gc2d-completion" id="gc2d-completion" hidden><div class="eyebrow">EXPEDITION REPORT</div><strong>Frontier expedition complete</strong><p id="gc2d-completion-text">The field mission is complete. Return to command to report your findings.</p><button class="button button-gold" id="gc2d-restart" type="button">Explore again</button></div>
+            </div>
+            <div class="gc2d-mission-journal" id="gc2d-mission-journal" aria-live="polite"><strong id="gc2d-mission-title">Whispers Beneath the Boughs</strong><ol id="gc2d-mission-steps"></ol><small id="gc2d-server-sync">Sign in to record mission rewards to your account.</small></div><div class="gc2d-controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div><div><kbd>SPACE</kbd><span>Branch strike</span></div><div><kbd>V</kbd><span>Signature ability</span></div><div><kbd>E</kbd><span>Speak / interact</span></div><div><kbd>SHIFT</kbd><span>Run</span></div><div><kbd>Q</kbd><span>Guard</span></div><div><kbd>R</kbd><span>Dodge</span></div><div><kbd>F</kbd><span>Revive ally</span></div><div><kbd>Touch</kbd><span>On-screen controls</span></div></div>
+            <div class="gc2d-mobile-controls" aria-label="Touch movement controls"><button data-move="up" aria-label="Move up">▲</button><div><button data-move="left" aria-label="Move left">◀</button><button data-move="down" aria-label="Move down">▼</button><button data-move="right" aria-label="Move right">▶</button></div><button id="gc2d-touch-attack" aria-label="Use branch strike">✦</button><button id="gc2d-touch-ability" aria-label="Use companion signature ability">✧</button><button id="gc2d-touch-tonic" aria-label="Use field vitality tonic">♥</button><button id="gc2d-touch-ward" aria-label="Use Warden ward draught">◇</button><button id="gc2d-touch-focus" aria-label="Use arcane surge">✧</button><button id="gc2d-touch-guard" aria-label="Guard against incoming attacks">⛨</button><button id="gc2d-touch-dodge" aria-label="Dodge an incoming attack">↗</button><button id="gc2d-touch-revive" aria-label="Revive a nearby fallen ally">✚</button></div>
+            <p class="gc2d-footnote">Version 2 is in active development. The 21 authored missions, realm guardians, co-op combat and recovery, seasonal scenarios, and expanded field systems are being integrated and validated; final production polish and release testing remain in progress.</p>
+            <div class="gc2d-status" id="gc2d-status" role="status" aria-live="polite">Your expedition is ready.</div>
+          </div>
+        </section>
         <section class="view active" id="view-dashboard">
           <div class="welcome-row"><div><div class="eyebrow">GRAND MILITARY COMMAND</div><h2>Welcome back, Commander.</h2><p class="muted">The realms await your orders. Your next chapter begins here.</p></div><div class="date-chip">✦ &nbsp; THE CONCORDANCE</div></div>
           <div class="hero-banner"><div class="hero-content"><div class="eyebrow gold">THE BALANCE IS FRACTURING</div><h3>Seven realms.<br/>One united destiny.</h3><p>Ancient forces stir beyond the borders. Explore the continent, complete your assignments, and strengthen the Concordance.</p><button class="button button-gold" data-go="world">Explore the realms <span>→</span></button></div><div class="hero-sigil">✧</div></div>
@@ -68,6 +86,11 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <script src="auth.js"></script>\n  <script src="game.js"></script>
+  <script src="auth.js"></script>
+  <script src="game.js"></script>
+  <script src="version2-content.js"></script>
+  <script src="world2d.js"></script>
+  <script src="version2.js"></script>
+  <script src="staff-room.js"></script>
 </body>
 </html>

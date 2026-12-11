@@ -8,7 +8,13 @@ on:
       - "game.js"
       - "auth.js"
       - "index.html"
+      - ".assetsignore"
       - "styles.css"
+      - "version2.js"
+      - "version2-content.js"
+      - "world2d.js"
+      - "assets/**"
+      - "world3d.js"
       - "worker/**"
       - ".github/workflows/deploy-cloudflare-worker.yml"
   workflow_dispatch:
@@ -21,20 +27,110 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy Cloudflare Worker
+  preflight:
+    name: Release preflight checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Deploy Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser test dependencies
         run: |
-          # Remove accidental line breaks from copied GitHub secret values.
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check game.js
+          node --check auth.js
+          node --check version2-content.js
+          node --check world2d.js
+          node --check version2.js
+          node --check staff-room.js
+          node --check worker/src/index.js
+          node --check worker/src/staff-system.js
+          node --check worker/src/world-room.js
+          node --check worker/src/v2-exams.js
+          node --check worker/src/v2-world.js
+          node --check worker/src/v2-trials.js
+          node --check worker/src/v2-character-jobs.js
+          node --check worker/src/v2-base-decorations.js
+          node --check worker/src/v2-seasonal.js
+
+      - name: Run static, combat, staff and database migration tests
+        run: |
+          node tests/version-1-audit.test.mjs
+          node tests/version-2-prototype-audit.test.mjs
+          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs
+
+      - name: Run browser regression tests
+        run: npm run test:ui
+
+      - name: Build Worker without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/gc-rpg-worker --config worker/wrangler.toml
+
+  deploy:
+    name: Apply D1 migrations and deploy Worker
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify existing production D1 base table
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '\r\n')"
+          npx --yes wrangler@4 d1 execute gc-rpg-db --remote --config worker/wrangler.toml --command "SELECT CASE WHEN EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='v2_base_outposts') THEN 'READY' ELSE 'MISSING' END AS preflight;" > /tmp/gc-rpg-d1-preflight.txt
+          cat /tmp/gc-rpg-d1-preflight.txt
+          grep -q READY /tmp/gc-rpg-d1-preflight.txt
+
+      - name: Apply pending production D1 migrations
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '\r\n')"
+          npx --yes wrangler@4 d1 migrations apply gc-rpg-db --remote --config worker/wrangler.toml
+
+      - name: Verify migrated production schema
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '\r\n')"
+          npx --yes wrangler@4 d1 execute gc-rpg-db --remote --config worker/wrangler.toml --command "SELECT CASE WHEN sql LIKE '%BETWEEN 1 AND 8%' THEN 'READY' ELSE 'MISSING' END AS outpost_level_check FROM sqlite_master WHERE type='table' AND name='v2_base_outposts';" > /tmp/gc-rpg-outpost-check.txt
+          cat /tmp/gc-rpg-outpost-check.txt
+          grep -q READY /tmp/gc-rpg-outpost-check.txt
+          npx --yes wrangler@4 d1 execute gc-rpg-db --remote --config worker/wrangler.toml --command "SELECT CASE WHEN COUNT(*)=7 THEN 'READY' ELSE 'MISSING' END AS feature_tables_check FROM sqlite_master WHERE type='table' AND name IN ('staff_positions','staff_player_reports','staff_personnel_cases','staff_case_evidence','staff_member_leaves','v2_season_shop_purchases','v2_base_decorations');" > /tmp/gc-rpg-feature-tables.txt
+          cat /tmp/gc-rpg-feature-tables.txt
+          grep -q READY /tmp/gc-rpg-feature-tables.txt
+
+      - name: Deploy Worker
+        run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
           export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '\r\n')"
           npx --yes wrangler@4 deploy --config worker/wrangler.toml
+
+      - name: Verify live account-service health
+        run: |
+          for attempt in $(seq 1 10); do
+            if curl --fail --silent --show-error https://gc-rpg.grandconcordance.workers.dev/api/health | grep -q '"ok":true'; then
+              echo "Live Worker health check passed."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Live Worker health check did not pass after deployment." >&2
+          exit 1

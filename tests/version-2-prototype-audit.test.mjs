@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict';
+import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from '../worker/src/v2-exams.js';
+import { V2_SEASON_SHOP, V2_CRAFT_RECIPES } from '../worker/src/v2-world.js';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync('index.html', 'utf8');
+const source = readFileSync('world3d.js', 'utf8');
+const source2d = readFileSync('world2d.js', 'utf8');
+const styles = readFileSync('styles.css', 'utf8');
+const worldContent = readFileSync('version2-content.js', 'utf8');
+
+for (const id of ['field2d', 'gc2d-canvas', 'gc2d-health-bar', 'gc2d-objective', 'gc2d-sigil-count', 'gc2d-dialogue', 'gc2d-completion', 'gc2d-realm-select', 'gc2d-mission-select', 'gc2d-mission-journal', 'gc2d-mission-steps', 'gc2d-step-label', 'gc2d-server-sync']) {
+  assert.ok(html.includes(id), `Missing Version 2 2D UI element: ${id}`);
+}
+assert.ok(html.includes('world2d.js'), '2D adventure script is not included');
+assert.equal(html.includes('https://cdn.babylonjs.com/babylon.js'), false, 'The 2D game entry must not load the 3D engine');
+assert.equal(html.includes('world3d.js'), false, 'The archived 3D prototype must not be loaded in the 2D game');
+assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes('getContext(\'2d\')'), '2D canvas game loop is missing');
+assert.ok(source2d.includes('function attack()') && source2d.includes('attackMove=move'), '2D real-time combat and authored guardian attack implementation is missing');
+assert.ok(source2d.includes('data-move') && source2d.includes('gc2d-touch-attack'), 'Touch controls are missing');
+assert.ok(source2d.includes('function setRealm') && source2d.includes('palettes'), 'Seven-realm palette switching is missing');
+assert.ok(['terra','naval','aerial','sky'].every(id=>source2d.includes("branch.includes('"+id+"')")) && source2d.includes("return 'vanguard'"), 'Distinct branch combat identities are missing');
+assert.ok(source2d.includes('abilityPower') && source2d.includes('damageReduction') && source2d.includes('healthRegen'), 'Character specialty combat effects are missing');
+assert.ok(source2d.includes('function populateMissions') && source2d.includes('missionsForRealm'), 'Authored realm mission selection is missing');
+assert.ok(source2d.includes('function completeMission') && source2d.includes('state.missionStep===4'), 'Playable mission objective progression is missing');
+assert.ok(source2d.includes("$('gc2d-mission-steps').innerHTML") && source2d.includes("mission.objectives"), 'Live authored quest journal is missing');
+assert.ok(styles.includes('.gc2d-mission-journal') && styles.includes('.gc2d-mission-journal li.current'), 'Quest journal progress styling is missing');
+assert.ok(source2d.includes('gcV2GetCoopPlayers') && source2d.includes('lastCoopSent>100'), '2D live co-op presence sync is missing');
+assert.ok(source2d.includes('viewportWidth*2.2') && source2d.includes('ctx.translate(-state.cameraX,-state.cameraY)'), 'Scrollable camera-following realm maps are missing');
+assert.ok(source2d.includes('function realmHazards') && ['ward','grove','lava','current','gust','rift','ice'].every(k=>source2d.includes("kind:'"+k+"'")), 'Unique realm traversal hazards are missing');
+assert.ok(source2d.includes('function drawRealmLandmark') && source2d.includes('activeRealm().boss'), 'Realm-specific map landmarks or boss identity are missing');
+assert.ok(source2d.includes('const stride=moving?') && source2d.includes('state.moving=!!(dx||dy)'), 'Animated player movement is missing');
+assert.ok(source2d.includes("pose==='run'") && source2d.includes("pose==='attack'") && source2d.includes("pose==='dodge'") && source2d.includes("pose==='hit'"), 'Player idle/run/attack/dodge/hit animation states are missing');
+assert.ok(source2d.includes("state.missionId.endsWith('-03')") && source2d.includes('e.enraged'), 'Third-mission boss phase system is missing');
+assert.ok(source2d.includes('function drawBiomeProp') && ['pyra','tide','sky','umbra','frost','aether'].every(id => source2d.includes("state.realm==='"+id+"'")), 'Distinct realm environmental silhouettes are missing');
+assert.ok(styles.includes('.gc2d-stage') && styles.includes('.gc2d-mobile-controls'), '2D field and mobile control styles are missing');
+assert.ok(source.includes('BABYLON.ArcRotateCamera'), 'Third-person camera is missing');
+assert.match(source, /lastHeal\s*=\s*0/, 'Healing specialty timer must be initialized before the render loop');
+assert.ok(source.includes('performance.now()-lastHeal>5000'), 'Healing specialty regeneration timer is missing');
+assert.ok(source.includes('enemyWindupUntil') && source.includes('enemyAttackReadyAt'), 'Sentinel attack wind-up and cooldown state are missing');
+assert.ok(source.includes('sentinel-attack-warning') && source.includes('evade now'), 'Sentinel attacks must telegraph an opportunity to evade');
+assert.ok(source.includes('evaded the sentinel'), 'Successful evasion feedback is missing');
+assert.ok(source.includes("keys.has('KeyW')") && source.includes("keys.has('KeyA')"), 'WASD movement is missing');
+assert.ok(source.includes("e.code==='KeyE'") && source.includes("e.code==='KeyQ'"), 'Interaction or ability control is missing');
+assert.ok(source.includes('createHumanoid') && source.includes('ScoutElowen'), 'Character and NPC prototype are missing');
+assert.ok(source.includes('supplyCache') && source.includes('frontierSentinel'), 'Chest or enemy prototype is missing');
+assert.ok(source.includes('gc3dPrototypeProgress'), 'Prototype save key is missing');
+assert.ok(source.includes('gc3d-completion') && source.includes('gcV2CompleteFieldMission'), '3D mission completion report is missing');
+assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D stage styling is missing');
+
+console.log('Version 2 prototype static audit passed.');
+
+const v2 = readFileSync('version2.js', 'utf8');
+assert.ok(v2.includes('21</strong><span>Authored field missions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must expose all 21 authored playable field missions');
+assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.includes('Realm Gate'), 'Military base facility progression is missing');
+assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
+assert.ok(v2.includes('SERVER_RECIPES') && v2.includes('gcV2CraftAuthoredItem'), 'Server-owned equipment crafting UI is missing');
+for (const recipeId of ['verdant-boughguard','pyraxis-heartforge-glaive','tidemarch-pearlward','skyrend-cloudstep-boots','umbral-nightglass-dagger','frostbound-titanplate']) assert.ok(v2.includes(recipeId), 'Missing expanded crafting recipe '+recipeId);
+for (const recipeId of ['verdant-boughguard','pyraxis-heartforge-glaive','tidemarch-pearlward','skyrend-cloudstep-boots','umbral-nightglass-dagger','frostbound-titanplate']) assert.ok(V2_CRAFT_RECIPES[recipeId], 'Server is missing crafting recipe '+recipeId);
+assert.ok(Object.keys(V2_CRAFT_RECIPES).length>=16, 'Server crafting catalog must contain at least sixteen authored recipes');
+assert.ok(v2.includes('Whisperbough Wardenplate') && v2.includes('Titanwake Plate'), 'Expanded realm-forged crafting rewards are missing');
+assert.ok(v2.includes('Tidemarch Expanse') && v2.includes('Skyrend Heights') && v2.includes('Frostbound Marches'), 'The seven realm names do not match the current world bible');
+for (const feature of ['CREATURES=', 'SPECIALTIES=', 'BANNER_COLORS=', 'RARITIES=', 'ACADEMY_LESSONS=', 'function generateGear', 'function renderMissions', 'function renderWorld', 'function renderEvents', 'function renderAchievements', 'window.gcV2Show']) {
+  assert.ok(v2.includes(feature), `Missing Version 2 system: ${feature}`);
+}
+const worker = readFileSync('worker/src/index.js', 'utf8');
+const worldWorker = readFileSync('worker/src/v2-world.js', 'utf8');
+const worldRoom = readFileSync('worker/src/world-room.js', 'utf8');
+const wrangler = readFileSync('worker/wrangler.toml', 'utf8');
+const schema = readFileSync('worker/schema.sql', 'utf8');
+assert.ok(worker.includes('/api/v2/world/room/ticket') && worker.includes('/api/v2/world/room/connect') && worker.includes('v2_room_tickets') && worker.includes('allowedOrigins.includes(origin)'), 'Authenticated co-op room ticket endpoints or origin validation are missing');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_room_tickets'), 'Single-use co-op ticket schema is missing');
+assert.ok(v2.includes('gcV2JoinWorldRoom') && v2.includes('gcV2GetCoopPlayers') && v2.includes('gcV2LeaveWorldRoom'), 'Client co-op connection and roster bridge is missing');
+assert.ok(worldRoom.includes('acceptWebSocket') && worldRoom.includes('player_state') && worldRoom.includes('player_action') && worldRoom.includes('getWebSockets'), 'Durable Object real-time co-op room is incomplete');
+assert.ok(wrangler.includes('name = "WORLD_ROOMS"') && wrangler.includes('class_name = "WorldRoom"') && wrangler.includes('new_classes = ["WorldRoom"]'), 'Co-op Durable Object binding or migration is missing');
+assert.ok(worldWorker.includes("'verdant-01':{realm:'verdant',minRank:1"), 'The starting Verdant Reach mission must be available to new commanders');
+const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
+const assetsIgnore = readFileSync('.assetsignore', 'utf8');
+assert.ok(assetsIgnore.split('\n').includes('worker/'), 'Server-only Worker source must not be published as a static asset');
+assert.ok(assetsIgnore.split('\n').includes('tests/'), 'Development tests must not be published as static assets');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_requests') && schema.includes('CREATE TABLE IF NOT EXISTS account_deletion_attempts'), 'Account deletion schema tables must remain valid');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_progress') && schema.includes('CREATE TABLE IF NOT EXISTS v2_exam_attempts'), 'Version 2 exam persistence schema is missing');
+assert.ok(v2.includes('gcV2StartAuthoredMission') && v2.includes('gcV2AdvanceAuthoredMission') && v2.includes('attemptId'), 'Client mission attempt bridge is missing');
+assert.ok(v2.includes("v2Request('/api/v2/exam/start'") && v2.includes("v2Request('/api/v2/exam/submit'"), 'Client must use authenticated server-side examination endpoints');
+assert.ok(worker.includes('/api/v2/world/mission/start') && worker.includes('/api/v2/world/mission/objective') && worker.includes('minimumDelay') && worker.includes('![5,6].includes(attempt.stage)'), 'Ordered server-tracked mission attempts are missing');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_mission_attempts'), 'Server mission attempt persistence schema is missing');
+assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS v2_mission_attempts'), 'Worker runtime must ensure mission attempt persistence exists');
+assert.ok(worker.includes('/api/v2/world/base/claim') && worker.includes('/api/v2/world/base/upgrade') && worker.includes('v2_base_outposts'), 'Authenticated server-owned base transactions are missing');
+assert.ok(worker.includes('tierRanks') && worker.includes('realmRanks') && worker.includes('const costs=[null,{wood:3,stone:2,essence:0}') && worker.includes('wood>=? AND stone>=? AND essence>=?'), 'Base rank gates or level-scaled atomic material costs are missing');
+assert.ok(schema.includes('level BETWEEN 1 AND 8'), 'Outpost schema must support all eight facility levels');
+const baseMigration=readFileSync('worker/migrations/0002_expand_base_levels.sql','utf8');
+assert.ok(baseMigration.includes('CHECK(level BETWEEN 1 AND 8)') && baseMigration.includes('INSERT INTO v2_base_outposts_new'), 'Existing base records must be preserved by the level-eight D1 migration');
+assert.deepEqual(Object.keys(V2_SEASON_SHOP).sort(), ['autumn','spring','summer','winter'], 'All four seasonal shop rotations must exist');
+for (const [season,items] of Object.entries(V2_SEASON_SHOP)) {
+  assert.equal(items.length,5,season+' shop must have five distinct rewards');
+  assert.equal(new Set(items.map(item=>item.id)).size,5,season+' shop item IDs must be unique');
+  for (const item of items) assert.ok(item.wood>=0&&item.stone>=0&&item.essence>=0&&item.name&&item.description,season+' shop item must have a valid cost and description');
+}
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_season_shop_purchases'), 'Server-owned seasonal shop purchase ledger is missing');
+assert.ok(worker.includes('/api/v2/world/season/shop') && worker.includes('v2_season_shop_purchases'), 'Seasonal shop purchases must be server-authoritative and one-time');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Base persistence schema is missing');
+assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS v2_base_outposts'), 'Worker runtime must ensure the base persistence table exists');
+assert.ok(worker.includes('/api/v2/exam/start') && worker.includes('/api/v2/exam/submit') && worker.includes('/api/v2/exam/status'), 'Server-side examination routes are missing');
+assert.ok(worker.includes('progress.practiceAttempts>=3'), 'Vanguard practice attempt limit is missing');
+assert.ok(worker.includes('progress.officialAttempts>=2'), 'Vanguard official attempt limit is missing');
+assert.ok(worker.includes('attempt.exam_type==="official"?90'), 'Vanguard official pass threshold is missing');
+assert.ok(worker.includes('attempt.exam_type==="academy"?80'), 'Academy pass threshold is missing');
+assert.ok(worker.includes('answer_key_json') && worker.includes('V2_EXAM_BANK'), 'Exam answer keys must remain server-side');
+assert.equal(v2.includes('EXAM_QUESTIONS='), false, 'Client source must not contain the exam answer bank');
+assert.ok(examBank.includes('V2_EXAM_BANK') && examBank.includes('correct:'), 'Server exam question bank is missing');
+assert.ok(examBank.includes('V2_ACADEMY_BANKS') && worker.includes('V2_ACADEMY_BANKS[String(body.branch'), 'Branch-specific academy exam banks are missing');
+assert.equal(V2_EXAM_BANK.length, 20, 'The official Corps exam must contain 20 questions');
+for (const [branch, bank] of Object.entries(V2_ACADEMY_BANKS)) {
+  assert.equal(bank.length, 10, branch + ' academy must contain 10 questions');
+  assert.equal(new Set(bank.map(question => question.id)).size, 10, branch + ' academy question IDs must be unique');
+  for (const question of bank) {
+    assert.equal(question.a.length, 3, question.id + ' must provide three answer choices');
+    assert.ok(Number.isInteger(question.correct) && question.correct >= 0 && question.correct < question.a.length, question.id + ' has an invalid answer key');
+  }
+}
+for (const branch of ['Terrafort Legion','Naval Defence','Aerial Defence','Concordant Vanguard Corps']) assert.ok(examBank.includes('"'+branch+'"'), 'Missing academy exam bank for '+branch);
+assert.ok(v2.includes('ACADEMY_CURRICULA') && v2.includes('Teaching style:'), 'Branch-specific academy curriculum and teaching style are missing');
+assert.ok(v2.includes('iconSeed:index+1') && v2.includes('gc-v2-gear-icon'), 'Unique generated equipment icons and item detail cards are missing');
+assert.ok(v2.includes('data-upgrade') && v2.includes('equipment.upgrades') && v2.includes('upgradeLevel<10'), 'Equipment upgrade progression is missing');
+const game = readFileSync('game.js', 'utf8');
+const world3d = readFileSync('world3d.js', 'utf8');
+assert.ok(world3d.includes('createDragonAvatar') && world3d.includes('createWingedAvatar') && world3d.includes('createSerpentAvatar') && world3d.includes('createBeastAvatar'), 'Magical creature avatar families are missing');
+assert.ok(world3d.includes('attachBanner') && world3d.includes('gc-v2-character-updated'), 'The saved player banner must be visible and update on the 3D avatar');
+assert.ok(v2.includes('gcV2GetPlayerVisual') && game.includes('gcV2GetLegacyCharacter') && game.includes('gcV2UpdateLegacyCharacter'), 'The selected character must be connected to the 3D renderer and account profile');
+assert.ok(v2.includes('SPECIALTY_EFFECTS') && v2.includes('resourceBonus') && v2.includes('damageReduction') && world3d.includes('gcV2GetSpecialtyEffects'), 'Specialties must provide measurable gameplay effects');
+assert.ok(v2.includes('commanderResponses[data.academy.commanderStyle]'), 'Commander personality must shape academy feedback');
+assert.ok(v2.includes('10_000_000_000_000'), 'Power ceiling is missing');
+assert.ok(v2.includes('gcV2Save'), 'Version 2 save bridge is missing');
+assert.ok(v2.includes('gc-v2-season-spring') && v2.includes('gc-v2-season-summer') && v2.includes('gc-v2-season-autumn') && v2.includes('gc-v2-season-winter'), 'Four seasonal backdrop classes are required');
+assert.ok(v2.includes('refreshBackdropSchedule') && v2.includes('window.setInterval(refreshBackdropSchedule'), 'Monthly backdrop changes must be checked while the game is open');
+
+assert.ok(html.includes('id="view-character-creation"') && game.includes("showView('character-creation')"), 'Character creation must use a dedicated full-screen view');
+assert.ok(html.includes('id="playerBannerChip"') && game.includes('function updatePlayerBanner'), 'The personal banner must remain visible in the game header');
+assert.ok(game.includes('HUMAN_VARIANTS') && game.includes('gc-banner-preview') && game.includes('BANNER_INSIGNIA') && game.includes('BANNER_PATTERNS'), 'Character creation must offer human variants and personal banner customization');
+assert.ok(!game.includes('name="primaryColor"') && !game.includes('name="eyeColor"') && !game.includes('name="markings"'), 'Legacy appearance color and marking controls must be removed');
+const creatureOptions = game.slice(game.indexOf('const CREATURE_SPECIES='), game.indexOf('const CHARACTER_SPECIALTIES='));
+assert.equal((creatureOptions.match(/\{id:/g) || []).length, 30, 'Character creation must offer 30 magical creature variants');
+assert.equal((game.match(/const HUMAN_VARIANTS=\['Hybrid','Mage','Knight','Ranger','Scholar'\]/) || []).length, 1, 'Five human variants are required');
+assert.ok(game.includes('const CHARACTER_SPECIALTIES=') && game.includes("['Guardian'"), 'The expanded specialty list is missing');
+assert.ok(game.includes('window.gcV2FlushSave'), 'Monthly backdrop changes must flush the authenticated cloud save before reload');
+assert.ok(v2.includes('gcV2SaveFieldProgress') && v2.includes('data.progression.materials.wood+=Math.ceil(3*(1+resourceBonus))'), '3D field mission cloud-save rewards are missing');
+assert.ok(source.includes('gcV2SaveFieldProgress') && source.includes('gcV2GetFieldProgress'), '3D field mission must use the Version 2 cloud-save bridge');
+console.log('Version 2 progression systems audit passed.');
+
+const gameSource = readFileSync('game.js', 'utf8');
+assert.ok(gameSource.includes("BRANCH_OPTIONS.filter(b=>!b.exam)"), 'Vanguard Corps must be hidden from ordinary branch selection');
+assert.ok(v2.includes("window.gcV2RequireAcademy"), 'Mandatory academy onboarding entry point is missing');
+assert.ok(v2.includes("data.academy.required&&!data.academy.graduated"), 'Academy navigation gate is missing');
+assert.ok(worker.includes('type==="official"?20:10'), 'Official exam must contain 20 questions');
+assert.ok(v2.includes("data-exit-exam"), 'Examination exit control is missing');
+assert.ok(v2.includes("field-trial-verdant-frontier"), 'Playable field mission progression link is missing');
+console.log('Version 2 academy and branch qualification audit passed.');
+
+assert.ok(html.includes('version2-content.js'), 'Authored realm content must load before the 2D runtime');
+assert.ok(html.includes('gc2d-realm-select'), 'The 2D field must expose a seven-realm selector');
+assert.ok(worldContent.includes('window.GC_V2_WORLDS'), 'Seven-realm world bible registry is missing');
+for (const id of ['aether','verdant','pyra','tide','sky','umbra','frost']) assert.ok(worldContent.includes("id:'"+id+"'"), 'Missing authored realm: '+id);
+assert.equal((worldContent.match(/id:'(?:aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]'/g)||[]).length,21,'Each realm must have three authored mission briefs');
+assert.ok(worldContent.includes('The Molten Covenant')&&worldContent.includes('The Titanwake Warden'),'Realm boss encounter briefs are incomplete');
+assert.ok(source.includes('const realm=activeRealm(),palette=realm?.palette'), '3D environment must use the selected realm palette');
+assert.ok(source.includes("scene?.dispose();buildScene()"), 'Changing realms must rebuild the environment');
+assert.ok(styles.includes('.gc3d-realm-picker'), 'Responsive realm picker styles are missing');
+console.log('Version 2 authored seven-realm content audit passed.');
+
+assert.ok(worker.includes('/api/v2/world/mission/complete')&&worker.includes('/api/v2/world/craft'),'Server-owned Version 2 mission and crafting endpoints are missing');
+assert.ok(worker.includes('sessionUser(request,env)')&&worker.includes('V2_WORLD_MISSIONS[missionId]'),'World reward endpoints must authenticate and whitelist mission identifiers');
+assert.ok(worker.includes('INSERT OR IGNORE INTO v2_mission_claims'),'Mission reward claims must be idempotent');
+assert.ok(worker.includes('wood>=? AND stone>=? AND essence>=?'),'Crafting must verify and deduct server-recorded materials');
+assert.ok(worldWorker.includes('Object.freeze')&&worldWorker.includes('fieldblade-ii'),'Server-owned mission and recipe catalogues are missing');
+assert.ok(v2.includes('gcV2CompleteAuthoredMission')&&v2.includes('gcV2CraftAuthoredItem'),'Browser-to-server Version 2 progression bridge is missing');
+console.log('Version 2 server-owned progression and crafting audit passed.');

@@ -1,0 +1,135 @@
+name: Deploy Grand Concordance Development Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-grand-concordance-development-worker
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/version-2-2d-development'
+    name: Development release preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out Version 2 development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check game.js
+          node --check auth.js
+          node --check version2-content.js
+          node --check world2d.js
+          node --check version2.js
+          node --check staff-room.js
+          node --check worker/src/index.js
+          node --check worker/src/staff-system.js
+          node --check worker/src/world-room.js
+          node --check worker/src/v2-exams.js
+          node --check worker/src/v2-world.js
+          node --check worker/src/v2-trials.js
+          node --check worker/src/v2-character-jobs.js
+          node --check worker/src/v2-base-decorations.js
+          node --check worker/src/v2-seasonal.js
+
+      - name: Run regression and migration tests
+        run: |
+          node tests/version-1-audit.test.mjs
+          node tests/version-2-prototype-audit.test.mjs
+          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs
+
+      - name: Build development Worker without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/gc-rpg-dev-worker --config worker/wrangler.dev.toml
+
+  deploy:
+    needs: preflight
+    if: github.ref == 'refs/heads/version-2-2d-development'
+    name: Apply development migrations and deploy gc-rpg-dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GC_RPG_DEV_D1_DATABASE_ID: ${{ vars.GC_RPG_DEV_D1_DATABASE_ID }}
+    steps:
+      - name: Check out Version 2 development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate isolated development database configuration
+        shell: bash
+        run: |
+          if [[ -z "$GC_RPG_DEV_D1_DATABASE_ID" ]]; then
+            echo "Missing repository variable GC_RPG_DEV_D1_DATABASE_ID. Create the separate gc-rpg-dev-db database and add its ID as a GitHub Actions variable."
+            exit 1
+          fi
+          if [[ ! "$GC_RPG_DEV_D1_DATABASE_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "GC_RPG_DEV_D1_DATABASE_ID is not a valid UUID."
+            exit 1
+          fi
+          sed -i "s/00000000-0000-4000-8000-000000000000/$GC_RPG_DEV_D1_DATABASE_ID/" worker/wrangler.dev.toml
+          if grep -q "00000000-0000-4000-8000-000000000000" worker/wrangler.dev.toml; then
+            echo "Development database placeholder was not replaced."
+            exit 1
+          fi
+
+      - name: Verify development D1 database access
+        run: |
+          npx --yes wrangler@4 d1 info gc-rpg-dev-db --config worker/wrangler.dev.toml
+
+      - name: Apply migrations to development database only
+        run: |
+          npx --yes wrangler@4 d1 migrations apply gc-rpg-dev-db --remote --config worker/wrangler.dev.toml
+
+      - name: Verify game, staff and seasonal tables in development database
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_table() {
+            local table="$1"
+            local count
+            count="$(npx --yes wrangler@4 d1 execute gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --json --command "SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name='$table'" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);const rows=j[0]?.results||j.results||[];process.stdout.write(String(rows[0]?.count||0))})")"
+            if [[ "$count" -lt 1 ]]; then
+              echo "Required development table is missing: $table" >&2
+              exit 1
+            fi
+            echo "Verified development table: $table"
+          }
+          for table in users v2_world_progress v2_world_resources v2_mission_attempts v2_mission_claims v2_operation_claims staff_case_evidence staff_member_leaves; do
+            verify_table "$table"
+          done
+
+      - name: Deploy development Worker
+        run: npx --yes wrangler@4 deploy --config worker/wrangler.dev.toml
+
+      - name: Verify development Worker health
+        run: |
+          for attempt in $(seq 1 10); do
+            if curl --fail --silent --show-error https://gc-rpg-dev.grandconcordance.workers.dev/api/health | grep -q '"ok":true'; then
+              echo "Development Worker health check passed."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Development Worker health check did not pass." >&2
+          exit 1
