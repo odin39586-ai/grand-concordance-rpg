@@ -5,7 +5,7 @@ import { normalizeV2CharacterJob } from './v2-character-jobs.js';
 import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear, getV2CompanionFacilityProfile } from './v2-companion-systems.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
-import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPeriods } from './v2-seasonal.js';
+import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
@@ -808,6 +808,7 @@ export default {
     else if (month <= 7) { season = "summer"; seasonStart = Date.UTC(year,5,1); }
     else { season = "autumn"; seasonStart = Date.UTC(year,8,1); }
     const seasonKey = year + "-" + season, monthlyScenario=getV2SeasonalModifier(nowDate);
+    const seasonalFestival=getV2SeasonalFestival(nowDate);
     if (request.method === "POST") {
       if (!V2_WORLD_MISSIONS[missionId]) return json({error:"Unknown seasonal field mission."},400,headers);
       if (String(body?.seasonKey || "") !== seasonKey) return json({error:"The seasonal campaign has changed. Refresh the event board and try again."},409,headers);
@@ -837,6 +838,22 @@ export default {
     }
     const monthlyEventClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,monthlyClaimId).first();
     const monthlyEventReward={...monthlyScenario.event.reward,completed:Boolean(monthlyEventAttempt),claimed:Boolean(monthlyEventClaim),claimedAt:monthlyEventClaim?.claimed_at||null};
+    const festivalRows=seasonalFestival.active?await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,seasonalFestival.startAt,seasonalFestival.endAt).all():{results:[]};
+    const festivalMissions=(festivalRows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
+    const festivalRealms=[...new Set(festivalMissions.map(id=>V2_WORLD_MISSIONS[id].realm))];
+    const festivalClaimId="festival:"+seasonKey+":"+seasonalFestival.id;
+    let festivalClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,festivalClaimId).first();
+    const festivalCompleted=seasonalFestival.active&&festivalMissions.length>=seasonalFestival.requirements.missions&&festivalRealms.length>=seasonalFestival.requirements.realms;
+    if(request.method==="POST"&&festivalCompleted&&!festivalClaim){
+      const reward=seasonalFestival.reward,now=Date.now();
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims(user_id,mission_id,claimed_at) VALUES(?,?,?)").bind(user.id,festivalClaimId,now),
+        env.DB.prepare("INSERT INTO v2_world_resources(user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,storageCapacity,storageCapacity,storageCapacity),
+        env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
+      ]);
+      festivalClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,festivalClaimId).first();
+    }
+    const festival={...seasonalFestival,progress:{missions:festivalMissions.length,realms:festivalRealms.length},completed:festivalCompleted,claimed:Boolean(festivalClaim),claimedAt:festivalClaim?.claimed_at||null};
     const rewards=[];
     for(const milestone of milestoneRewards){
       let claimed=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,milestone.claimId).first();
@@ -852,7 +869,7 @@ export default {
       if(claimed)rewards.push({id:milestone.id,name:milestone.name,kind:milestone.kind,threshold:milestone.threshold,unlocked:true});
     }
     const rewardUnlocked=rewards.some(reward=>reward.id==="banner-flourish");
-    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:{...monthlyScenario.event,requiredRank:V2_WORLD_MISSIONS[monthlyScenario.event.missionId]?.minRank||1},monthlyEventReward,missionIds,progress:Math.min(5,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:{...monthlyScenario.event,requiredRank:V2_WORLD_MISSIONS[monthlyScenario.event.missionId]?.minRank||1},monthlyEventReward,festival,missionIds,progress:Math.min(5,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
    }
    if (url.pathname === "/api/v2/world/season/shop" && ["GET","POST"].includes(request.method)) {
     const user=await sessionUser(request,env);
