@@ -80,3 +80,23 @@ export function getV2RecurringOperationPeriods(value=new Date()){
     weekly:{key:weekKey,startAt:weekStart,endAt:weekEnd,title:"Seven Realms Concordance Campaign",objective:"Complete five different field missions across at least three realms during this UTC week.",requirements:{missions:5,realms:3},reward:{xp:180,wood:5,stone:5,essence:5,keepsake:{id:"weekly-concordance-medallion",name:"Concordance Campaign Medallion"}}}
   };
 }
+
+
+// Annual one-off Concordance holidays. Windows are UTC and claims are
+// account-owned in v2_mission_claims so a retry cannot duplicate rewards.
+const HOLIDAY_EVENTS=Object.freeze([
+ {id:"first-watch-remembrance",title:"Remembrance of the First Watch",month:10,day:11,days:3,story:"The names of the first wardens are fading from the memorial stones. Restore their watchfires and carry the roll of honour through the old beacon road.",objective:"Complete three different field missions across at least three realms during the holiday.",requirements:{missions:3,realms:3},reward:{id:"first-watch-remembrance-medal",name:"First Watch Remembrance Medal",xp:180,wood:4,stone:4,essence:4}},
+ {id:"concordance-founding",title:"The Founding of the Concordance",month:6,day:4,days:3,story:"The seven founding seals have fallen silent on the anniversary of the Accord. Reawaken the seals and defend the treaty hall.",objective:"Complete three different field missions across at least two realms during the holiday.",requirements:{missions:3,realms:2},reward:{id:"founders-concordance-standard",name:"Founder's Concordance Standard",xp:175,wood:4,stone:3,essence:5}},
+ {id:"long-night-eve",title:"The Long Night's Eve",month:11,day:21,days:3,story:"Before the Long Night reaches its deepest hour, every realm must light its beacon. Carry the last ember to the Frostbound Marches.",objective:"Complete two different field missions across at least two realms during the holiday.",requirements:{missions:2,realms:2},reward:{id:"long-night-eve-lantern",name:"Long Night's Eve Lantern",xp:150,wood:3,stone:3,essence:5}}
+]);
+export function getV2HolidayEvents(value=new Date()){
+ const date=value instanceof Date?new Date(value.getTime()):new Date(value);
+ if(!Number.isFinite(date.getTime()))throw new TypeError("A valid holiday date is required.");
+ const year=date.getUTCFullYear(),now=date.getTime();
+ return HOLIDAY_EVENTS.map(event=>{
+  let eventYear=year,start=Date.UTC(year,event.month,event.day);
+  if(now>=start+event.days*86400000){eventYear=year+1;start=Date.UTC(eventYear,event.month,event.day);}
+  const end=start+event.days*86400000;
+  return {...event,year:eventYear,key:eventYear+"-"+event.id,startAt:start,endAt:end,active:now>=start&&now<end,reward:{...event.reward},requirements:{...event.requirements}};
+ }).sort((a,b)=>a.startAt-b.startAt);
+}
