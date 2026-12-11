@@ -77,7 +77,7 @@ export function getV2RecurringOperationPeriods(value=new Date()){
   const weekKey=isoYear+"-W"+String(weekNumber).padStart(2,"0");
   return {
     daily:{key:dailyKey,startAt:dayStart,endAt:dayEnd,title:dailyNames[dailyIndex],objective:"Complete any one server-verified field mission before the UTC day ends.",requirements:{missions:1,realms:1},reward:{xp:30,wood:1,stone:1,essence:1}},
-    weekly:{key:weekKey,startAt:weekStart,endAt:weekEnd,title:"Seven Realms Concordance Campaign",objective:"Complete five different field missions across at least three realms during this UTC week.",requirements:{missions:5,realms:3},reward:{xp:180,wood:5,stone:5,essence:5,keepsake:{id:"weekly-concordance-medallion",name:"Concordance Campaign Medallion"}}}
+    weekly:{key:weekKey,startAt:weekStart,endAt:weekEnd,title:"Seven Realms Concordance Campaign",objective:"Complete the three campaign stages: scout one realm, secure three missions across two realms, then complete five missions across three realms.",requirements:{missions:5,realms:3},stages:[{id:"scouting",title:"Stage I · Frontier Scouting",missions:1,realms:1},{id:"crossroads",title:"Stage II · Cross-Realm Supply Lines",missions:3,realms:2},{id:"concordance",title:"Stage III · Seven Realms Concordance",missions:5,realms:3}],reward:{xp:180,wood:5,stone:5,essence:5,keepsake:{id:"weekly-concordance-medallion",name:"Concordance Campaign Medallion"}}}
   };
 }
 
