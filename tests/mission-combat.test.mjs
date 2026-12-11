@@ -136,3 +136,24 @@ test("companion progression normalizes persisted XP, slot and equipment safely",
     slot:2,xp:0,level:1,gear:{},updatedAt:0
   });
 });
+
+import { V2_GUARDIAN_PHASES, getV2GuardianPhase, getV2GuardianMove } from '../worker/src/v2-encounter-director.js';
+
+test('all authored guardians transition through three readable server-owned combat phases',()=>{
+  assert.deepEqual(V2_GUARDIAN_PHASES.map(phase=>phase.id),['opening','pressure','final-stand']);
+  assert.equal(getV2GuardianPhase(100,100).id,'opening');
+  assert.equal(getV2GuardianPhase(66,100).id,'pressure');
+  assert.equal(getV2GuardianPhase(33,100).id,'final-stand');
+  assert.equal(getV2GuardianPhase(-5,100).healthRatio,0);
+  assert.equal(getV2GuardianPhase(200,100).healthRatio,1);
+  for(const [missionId,encounter] of Object.entries(MISSION_COMBAT)){
+    const opening=getV2GuardianMove(encounter,0,0);
+    const pressure=getV2GuardianMove(encounter,0,1);
+    const finalStand=getV2GuardianMove(encounter,0,2);
+    assert.ok(opening&&pressure&&finalStand,missionId+' must have moves in every phase');
+    assert.notEqual(opening.id,pressure.id,missionId+' pressure phase must change its opening move');
+    assert.notEqual(pressure.id,finalStand.id,missionId+' final phase must change its opening move');
+  }
+  assert.ok(V2_GUARDIAN_PHASES[2].damageScale>V2_GUARDIAN_PHASES[1].damageScale);
+  assert.ok(V2_GUARDIAN_PHASES[2].windupScale<V2_GUARDIAN_PHASES[1].windupScale);
+});
