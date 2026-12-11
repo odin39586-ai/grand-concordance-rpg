@@ -128,9 +128,14 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('#gc-password').fill('TestPassword123!');
   await page.locator('#gc-submit').click();
   await expect(page.locator('#gc-character-form')).toBeVisible();
-  await page.locator('#gc-character-form input[name="name"]').fill('Aster');
+  await expect(page.locator('#gc-character-preview-art')).toHaveAttribute('data-sprite-id','human-hybrid');
+  await expect(page.locator('#gc-creature-species option')).toHaveCount(30);
+  await page.locator('#gc-human-variant').selectOption('Mage');
+  await expect(page.locator('#gc-character-preview-art')).toHaveAttribute('data-sprite-id','human-mage');
   await page.locator('#gc-character-kind').selectOption('Creature');
   await page.locator('#gc-creature-species').selectOption('dragon');
+  await expect(page.locator('#gc-character-preview-art')).toHaveAttribute('data-sprite-id','dragon');
+  await page.locator('#gc-character-form input[name="name"]').fill('Aster');
   await page.getByRole('button', { name: 'Save character and continue' }).click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-branch="terrafort"]').click();
