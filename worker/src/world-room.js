@@ -4,6 +4,7 @@ import { getV2MissionEnemyProfile } from './v2-enemy-director.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from './v2-character-jobs.js';
 import { getV2SeasonalModifier } from './v2-seasonal.js';
+import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -25,6 +26,11 @@ export class WorldRoom {
     const savedBranch = String(request.headers.get("X-Player-Branch") || "vanguard").toLowerCase();
     const branch = ["terrafort", "naval", "aerial", "vanguard"].includes(savedBranch) ? savedBranch : "vanguard";
     const job=normalizeV2CharacterJob(request.headers.get("X-Player-Job"));
+    let companionBonuses={};
+    try {
+      const gear=normalizeCompanionGear(JSON.parse(request.headers.get("X-Player-Gear")||"{}"));
+      for(const id of Object.values(gear.equipped)){const bonus=V2_COMPANION_GEAR[id]?.bonus||{};for(const [key,value] of Object.entries(bonus))companionBonuses[key]=(companionBonuses[key]||0)+Number(value||0);}
+    } catch {}
     if (!playerId) return new Response("Unauthorized.", { status: 401 });
     const sockets = this.state.getWebSockets();
     const world = await this.getWorldState();
@@ -51,6 +57,7 @@ export class WorldRoom {
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
       job,
+      companionBonuses,
       joinedAt: Date.now(),
       lastMessageAt: 0,
       hp: activeCombat && Number.isFinite(Number(savedCombat.hp)) ? Math.max(0,Math.min(100,Number(savedCombat.hp))) : 100,
@@ -157,7 +164,7 @@ export class WorldRoom {
       const sprint = message.sprint === true;
       // The client sends intent only. The room owns position, speed, sprint limits,
       // and world bounds; submitted coordinates are deliberately ignored.
-      const speed = (sprint ? 0.127 : 0.0876) * v2JobProfile(player.job).move;
+      const speed = (sprint ? 0.127 : 0.0876) * v2JobProfile(player.job).move * (1+Math.min(.15,Number(player.companionBonuses?.move)||0));
       if (player.downed) { socket.serializeAttachment(player); return; }
       player.x = Math.max(0.01, Math.min(0.99, player.x + dx * speed * elapsed));
       player.y = Math.max(0.04, Math.min(0.99, player.y + dy * speed * 1.6 * elapsed));
@@ -309,12 +316,12 @@ export class WorldRoom {
       if (!world.mission?.id || world.mission.stage < 2 || world.mission.completed || player.downed) return;
       const enemy = world.enemies.find(item=>item.id===String(message.enemyId||""));
       if (!enemy || enemy.defeated) return;
-      if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075 * v2JobProfile(player.job).range) return;
+      if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075 * v2JobProfile(player.job).range * (1+Math.min(.2,Number(player.companionBonuses?.range)||0))) return;
       const branchDamage = { terrafort:43, naval:32, aerial:30, vanguard:37 };
       const marked = Number(enemy.markedUntil||0) > now;
       const exposed = Number(enemy.vulnerableUntil||0) > now;
       const rallied = Number(mission.rallyUntil||0) > now;
-      const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
+      const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
       if(marked)enemy.markedUntil=0;
       enemy.hp = Math.max(0,enemy.hp-damage);
       enemy.defeated = enemy.hp===0;
@@ -333,7 +340,7 @@ export class WorldRoom {
       const boss = world.boss;
       if (!world.mission?.id || world.mission.stage < 2 || boss.missionId !== world.mission.id || boss.defeated || player.downed) return;
       const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
-      if (distance > 0.07 * v2JobProfile(player.job).range) {
+      if (distance > 0.07 * v2JobProfile(player.job).range * (1+Math.min(.2,Number(player.companionBonuses?.range)||0))) {
         socket.send(JSON.stringify({ type: "boss_strike_rejected", reason: "Move closer to the shared guardian before striking." }));
         return;
       }
@@ -350,7 +357,7 @@ export class WorldRoom {
       const marked = Number(boss.markedUntil||0) > now;
       const exposed = Number(boss.vulnerableUntil||0) > now;
       const rallied = Number(world.mission.rallyUntil||0) > now;
-      const damage = Math.round((branchDamage[player.branch] || 20) * v2JobProfile(player.job).damage * (missionStrikeScale[world.mission.id] || 1) * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
+      const damage = Math.round((branchDamage[player.branch] || 20) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (missionStrikeScale[world.mission.id] || 1) * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
       if(marked)boss.markedUntil=0;
       boss.hp = Math.max(0, boss.hp - damage);
       const guardianPhase = getV2GuardianPhase(boss.hp, boss.maxHp);
@@ -382,7 +389,7 @@ export class WorldRoom {
       if ((!isBoss && (!enemy || enemy.defeated)) || (isBoss && (boss.defeated || boss.missionId !== mission.id))) return;
       const target = isBoss ? boss : enemy;
       const distance = Math.hypot(player.x - Number(target.x), player.y - Number(target.y));
-      if (distance > .12 * ability.rangeScale * v2JobProfile(player.job).range) {
+      if (distance > .12 * ability.rangeScale * v2JobProfile(player.job).range * (1+Math.min(.2,Number(player.companionBonuses?.range)||0))) {
         socket.send(JSON.stringify({type:"ability_rejected",reason:"Move closer to a valid target before using your signature ability."}));
         return;
       }
@@ -390,7 +397,7 @@ export class WorldRoom {
         ? ({terrafort:38,naval:27,aerial:25,vanguard:32}[player.branch] || 20)
         : ({terrafort:43,naval:32,aerial:30,vanguard:37}[player.branch] || 32);
       const seasonalScale = isBoss ? Number(mission.seasonal?.guardianDamage || 1) : Number(mission.seasonal?.enemyDamage || 1);
-      const damage = Math.max(1,Math.round(branchDamage * v2JobProfile(player.job).damage * ability.damageScale * seasonalScale));
+      const damage = Math.max(1,Math.round(branchDamage * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (1+Math.min(.2,Number(player.companionBonuses?.abilityDamage)||0)) * ability.damageScale * seasonalScale));
       target.hp = Math.max(0,Number(target.hp || 0)-damage);
       target.defeated = target.hp === 0;
       if (isBoss) {
@@ -424,7 +431,7 @@ export class WorldRoom {
         }
       }
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
-      player.abilityCooldownUntil = now + ability.cooldownMs;
+      player.abilityCooldownUntil = now + Math.round(ability.cooldownMs * (1-Math.min(.12,Number(player.companionBonuses?.cooldown)||0)));
       socket.serializeAttachment(player);
       world.updatedAt = now;
       await this.state.storage.put("shared-world",world);
