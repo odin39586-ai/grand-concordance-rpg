@@ -907,6 +907,7 @@
     if(!status?.seasonKey)return;
     if(status.event)data.events.monthlyScenario=status.event;
     data.events.monthlyEventKey=String(status.eventKey||'');
+    if(status.monthlyEventReward)data.events.monthlyEventReward=status.monthlyEventReward;
     data.events.activeSeasonKey=String(status.seasonKey||'');
     data.events.activeSeasonLabel=String(status.seasonLabel||'');
     const prefix=status.seasonKey+'-';
