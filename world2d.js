@@ -965,6 +965,15 @@
     return state.serverQueue;
   }
   function markEnemiesDefeated(){
+    for(const enemy of state.enemies){
+      if(enemy.hp<=0&&!enemy.defeatFxPlayed){
+        enemy.defeatFxPlayed=true;
+        const color=enemy.boss?'#f4d28a':(ENEMY_PALETTES[state.realm]||ENEMY_PALETTES.verdant).accent;
+        const count=enemy.boss?48:20;
+        for(let i=0;i<count;i++)state.particles.push({x:enemy.x,y:enemy.y,life:enemy.boss?1.15:.72,r:(enemy.boss?4:2)+Math.random()*(enemy.boss?7:4),color});
+        if(enemy.boss)window.gcPlayFieldSfx?.('success');
+      }
+    }
     if(state.missionStep===2&&state.enemies.every(e=>e.hp<=0)){
       state.missionStep=3;queueServerObjective('defeat');
       state.message=activeMission().objectives?.[3]||'Open the field cache.';updateHud();
