@@ -216,7 +216,7 @@ test("recurring operations migration is idempotent, account-owned and prevents d
     assert.deepEqual({...db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get()},{wood:11,stone:11,essence:11});
     assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-a'").get().xp,30);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims WHERE user_id='player-a'").get().count,1);
-    assert.throws(()=>claim.run("player-a","daily:2026-12-12","monthly",'{}',102));
+    assert.equal(claim.run("player-a","daily:2026-12-12","monthly",'{}',102).changes,0);
     db.prepare("DELETE FROM users WHERE id='player-a'").run();
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims").get().count,0);
   }finally{db.close();}
