@@ -71,6 +71,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Expand the seasonal field-report ladder from three to five server-claimed milestones, including a Seven Realms Reliquary and Concordance Warden Aura.
 - [x] Expand the seasonal exchange to five unique purchases per season (20 seasonal rewards total), retaining per-account, per-season purchase limits.
 - [x] Add four limited-time seasonal story festivals, each active for the first seven UTC days of its season and rewarding a unique keepsake after three distinct missions across two realms.
+- [ ] Complete CI/browser verification of daily and weekly operation claims, festival recovery, and the expanded seasonal exchange; verify reward idempotency against the isolated development D1 database.
 - [ ] Add further one-off holiday story festivals and multi-stage operations beyond the four seasonal festivals.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
