@@ -689,3 +689,28 @@ test('recurring operations are authenticated, server-verified and idempotently c
  assert.ok(index.includes('if(request.method===\"POST\"&&festivalCompleted&&!festivalClaim)'));
  assert.ok(index.includes('const seasonKey=(month===11?year:month<=1?year-1:year)+\"-\"+season,catalog='));
 });
+
+
+test('annual holiday claims are authenticated, account-owned and idempotent',async()=>{
+ const index=await read('worker/src/index.js');
+ const ui=await read('version2.js');
+ const seasonal=await read('worker/src/v2-seasonal.js');
+ assert.match(index,/url\.pathname === "\/api\/v2\/world\/holidays"/);
+ assert.match(index,/holiday:\"\+event\.key/);
+ assert.match(index,/Complete the verified holiday mission requirements/);
+ assert.match(index,/WHERE changes\(\)=1 ON CONFLICT\(user_id\) DO UPDATE SET xp=xp\+excluded\.xp/);
+ assert.match(ui,/ANNUAL STORY HOLIDAYS/);
+ assert.match(ui,/data-holiday-claim/);
+ assert.match(seasonal,/first-watch-remembrance/);
+ assert.match(seasonal,/concordance-founding/);
+ assert.match(seasonal,/long-night-eve/);
+});
+
+test('weekly campaign UI displays the server-verified three-stage progression',async()=>{
+ const index=await read('worker/src/index.js');
+ const ui=await read('version2.js');
+ assert.match(index,/stages:\(periods\.weekly\.stages\|\|\[\]\)\.map/);
+ assert.match(ui,/data-operation-claim/);
+ assert.match(ui,/item\.stages\|\|\[\]/);
+ assert.match(ui,/Frontier Scouting/);
+});
