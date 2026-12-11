@@ -943,7 +943,14 @@ window.gcPlayFieldSfx=function(kind='attack'){
   revive:[[392,.18,.025,'harp'],[523.25,.22,.03,'viola'],[783.99,.3,.025,'violin']],
   sigil:[[659.25,.13,.025,'harp'],[987.77,.2,.02,'violin'],[1318.51,.26,.016,'harp']],
   cache:[[196,.2,.03,'cello'],[392,.22,.025,'harp'],[587.33,.25,.02,'viola']],
-  success:[[523.25,.2,.025,'harp'],[659.25,.24,.025,'viola'],[783.99,.36,.03,'violin']]
+  success:[[523.25,.2,.025,'harp'],[659.25,.24,.025,'viola'],[783.99,.36,.03,'violin']],
+  guardianImpact:[[110,.3,.05,'cello'],[164.81,.26,.04,'cello'],[246.94,.2,.025,'viola']],
+  patrolMelee:[[196,.12,.035,'cello'],[293.66,.14,.025,'viola']],
+  patrolHeavy:[[82.41,.32,.055,'cello'],[123.47,.25,.04,'cello'],[185,.18,.025,'viola']],
+  patrolArcane:[[493.88,.14,.025,'viola'],[739.99,.2,.02,'violin'],[987.77,.24,.018,'harp']],
+  patrolPounce:[[392,.1,.03,'cello'],[587.33,.12,.025,'viola'],[880,.16,.02,'violin']],
+  patrolFeint:[[329.63,.12,.02,'viola'],[440,.16,.02,'violin']],
+  patrolCharge:[[98,.22,.045,'cello'],[146.83,.2,.035,'cello'],[220,.16,.025,'viola']]
  };
  (cues[kind]||cues.attack).forEach(([frequency,duration,volume,instrument],index)=>{
   setTimeout(()=>gcTrackNote(frequency,duration,volume,instrument),index*65);
