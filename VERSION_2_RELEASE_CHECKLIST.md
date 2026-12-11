@@ -1,6 +1,6 @@
 # Version 2 Release Checklist
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 This checklist separates implemented code from work that has been tested, merged, migrated, deployed and verified. A checked code item is not a claim that the live game has been released.
 
@@ -16,7 +16,8 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
 - [x] Vanguard, Pathfinder and Spellkeeper companion jobs have named signature-move sets and distinct bounded server-side movement, reach and damage profiles.
 - [x] Commander, Vanguard, Pathfinder and Spellkeeper each have a distinct active signature ability with server-validated target range, damage, and cooldown; keyboard and mobile touch controls are wired.
-- [x] Twelve monthly seasonal scenarios and a rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
+- [x] Twelve UTC-calendar seasonal scenarios with distinct monthly realm objectives, encounter modifiers and resource bonuses; four broader seasonal profiles remain layered beneath them.
+- [x] Rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
 - [x] Eight-level server-backed outposts, twelve server-purchased decorations per outpost, and sixteen server-validated equipment recipes.
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
 - [x] Automated tests for mission/combat logic, staff permissions, D1 migration idempotence, seasonal shop catalogue/UI, player reports, mobile layout and simulated cross-device cloud-save recovery.
@@ -46,7 +47,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [ ] Finish full character, creature and enemy sprite sheets, animation states, environment details, effects and final audio mastering.
 - [x] Active companions gain server-owned mission XP and levels, persisted per account and synchronized into the character roster.
 - [ ] Complete companion equipment/loadouts, companion facilities and deeper management, and additional job-specific ability effects beyond the first active signature ability.
-- [x] Four season-specific server-owned encounter profiles, co-op guardian scaling and start-season resource reward bonuses.
+- [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
 - [ ] Complete holiday/event reward breadth and recurring event operations.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
