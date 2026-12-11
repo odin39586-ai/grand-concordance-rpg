@@ -770,7 +770,7 @@ export default {
       if(claimed)rewards.push({id:milestone.id,name:milestone.name,kind:milestone.kind,threshold:milestone.threshold,unlocked:true});
     }
     const rewardUnlocked=rewards.some(reward=>reward.id==="banner-flourish");
-    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:monthlyScenario.event,monthlyEventReward,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:{...monthlyScenario.event,requiredRank:V2_WORLD_MISSIONS[monthlyScenario.event.missionId]?.minRank||1},monthlyEventReward,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
    }
    if (url.pathname === "/api/v2/world/season/shop" && ["GET","POST"].includes(request.method)) {
     const user=await sessionUser(request,env);
