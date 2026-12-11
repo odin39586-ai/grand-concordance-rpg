@@ -16,7 +16,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Legacy equipment and consumables available to Version 2 systems; legacy quest objects retained in the Codex; unlocked companions selectable as active characters.
 - [x] Vanguard, Pathfinder and Spellkeeper companion jobs have named signature-move sets and distinct bounded server-side movement, reach and damage profiles.
 - [x] Commander, Vanguard, Pathfinder and Spellkeeper each have a distinct active signature ability with server-validated target range, damage, and cooldown; keyboard and mobile touch controls are wired.
-- [x] Twelve UTC-calendar seasonal scenarios with distinct monthly realm objectives, encounter modifiers and resource bonuses; four broader seasonal profiles remain layered beneath them.
+- [x] Twelve UTC-calendar seasonal scenarios with distinct monthly realm objectives, encounter modifiers, resource bonuses and one-time server-claimed unique rewards; four broader seasonal profiles remain layered beneath them.
 - [x] Rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
 - [x] Eight-level server-backed outposts, twelve server-purchased decorations per outpost, and sixteen server-validated equipment recipes.
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
@@ -48,7 +48,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Active companions gain server-owned mission XP and levels, persisted per account and synchronized into the character roster.
 - [ ] Complete companion equipment/loadouts, companion facilities and deeper management, and additional job-specific ability effects beyond the first active signature ability.
 - [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
-- [ ] Complete holiday/event reward breadth and recurring event operations.
+- [ ] Complete holiday/event reward breadth beyond the twelve monthly mission rewards and recurring event operations.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
 - [ ] Run authenticated multiplayer tests with separate real accounts, including party formation, combat, rewards, disconnect/reconnect and recovery.
 - [ ] Verify cloud save restoration on a genuinely separate browser/device with a real account. The automated browser test is a simulation, not a live-account result.
