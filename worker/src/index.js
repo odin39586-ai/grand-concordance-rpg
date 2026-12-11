@@ -5,7 +5,7 @@ import { normalizeV2CharacterJob } from './v2-character-jobs.js';
 import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear, getV2CompanionFacilityProfile } from './v2-companion-systems.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
-import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival } from './v2-seasonal.js';
+import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival, getV2HolidayEvents } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
@@ -901,6 +901,37 @@ export default {
     const purchases=await env.DB.prepare("SELECT item_id,purchased_at FROM v2_season_shop_purchases WHERE user_id=? AND season_key=?").bind(user.id,seasonKey).all();
     const owned=new Map((purchases.results||[]).map(row=>[row.item_id,row.purchased_at]));
     return json({ok:true,seasonKey,season,items:catalog.map(item=>({...item,purchased:owned.has(item.id),purchasedAt:owned.get(item.id)||null}))},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/holidays" && ["GET","POST"].includes(request.method)) {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=request.method==="POST"?await request.json().catch(()=>({})):{};
+    const holidays=getV2HolidayEvents(new Date()),baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
+    const capacity=1000+(baseRows.results||[]).reduce((sum,row)=>sum+Math.max(0,(Number(row.level)||1)-1)*200,0);
+    const results=[];
+    for(const event of holidays){
+      const rows=await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,event.startAt,event.endAt).all();
+      const missions=(rows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
+      const realms=[...new Set(missions.map(id=>V2_WORLD_MISSIONS[id].realm))];
+      const claimId="holiday:"+event.key+":"+event.id;
+      let claim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,claimId).first();
+      const completed=missions.length>=event.requirements.missions&&realms.length>=event.requirements.realms;
+      if(request.method==="POST"&&String(body?.eventId||"")===event.id&&String(body?.eventKey||"")===event.key){
+        if(!completed)return json({error:"Complete the verified holiday mission requirements before claiming this reward."},403,headers);
+        if(!claim){
+          const now=Date.now(),reward=event.reward;
+          await env.DB.batch([
+            env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims(user_id,mission_id,claimed_at) VALUES(?,?,?)").bind(user.id,claimId,now),
+            env.DB.prepare("INSERT INTO v2_world_resources(user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,capacity,reward.wood,capacity,reward.stone,capacity,reward.essence,now,capacity,capacity,capacity),
+            env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
+          ]);
+          claim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,claimId).first();
+        }
+      }
+      results.push({...event,progress:{missions:missions.length,realms:realms.length},completed,claimed:Boolean(claim),claimedAt:claim?.claimed_at||null});
+    }
+    if(request.method==="POST"&&!results.some(event=>event.id===String(body?.eventId||"")&&event.key===String(body?.eventKey||"")))return json({error:"Unknown holiday event."},404,headers);
+    return json({ok:true,holidays:results},200,headers);
    }
    if (url.pathname === "/api/v2/world/operations" && ["GET","POST"].includes(request.method)) {
     const user=await sessionUser(request,env);
