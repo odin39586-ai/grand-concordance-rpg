@@ -1,5 +1,6 @@
 import { MISSION_COMBAT } from './mission-combat.js';
 import { getV2GuardianPhase, getV2GuardianMove } from './v2-encounter-director.js';
+import { getV2MissionEnemyProfile } from './v2-enemy-director.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from './v2-character-jobs.js';
 import { getV2SeasonalModifier } from './v2-seasonal.js';
@@ -195,7 +196,8 @@ export class WorldRoom {
           const n = enemyPoints.length, point = targets.enemies[n % targets.enemies.length] || [0.5,0.5];
           enemyPoints.push([Math.max(.12,Math.min(.88,point[0]+(n%2?.08:-.08))),Math.max(.12,Math.min(.88,point[1]+(n%2?-.07:.07)))]);
         }
-        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth);return {id:missionId+"-sentinel-"+(index+1),x,y,hp,maxHp:hp,defeated:false};});
+        const enemyProfile=getV2MissionEnemyProfile(missionId)||{id:"standard-patrol",name:"Realm Patrol",style:"melee",healthScale:1,moveSpeed:.0028,attackRange:.055,damage:9,cooldownMs:1850};
+        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth*enemyProfile.healthScale);return {id:missionId+"-sentinel-"+(index+1),name:enemyProfile.name,archetype:enemyProfile.id,style:enemyProfile.style,moveSpeed:enemyProfile.moveSpeed,attackRange:enemyProfile.attackRange,attackDamage:enemyProfile.damage,attackCooldownMs:enemyProfile.cooldownMs,x,y,hp,maxHp:hp,defeated:false};});
         const bossProfiles={
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
@@ -490,10 +492,11 @@ export class WorldRoom {
       const target=live.filter(entry=>!entry.player.downed).sort((a,b)=>Math.hypot(a.player.x-enemy.x,a.player.y-enemy.y)-Math.hypot(b.player.x-enemy.x,b.player.y-enemy.y))[0];
       if(!target)continue;
       const d=Math.hypot(target.player.x-enemy.x,target.player.y-enemy.y);
-      if(d>.055){const step=Math.min(.0028,(d-.055)*.045);enemy.x+=(target.player.x-enemy.x)/d*step;enemy.y+=(target.player.y-enemy.y)/d*step;changed=true;}
+      const attackRange=Math.max(.045,Math.min(.15,Number(enemy.attackRange)||.055));
+      if(d>attackRange){const step=Math.min(Number(enemy.moveSpeed)||.0028,(d-attackRange)*.045);enemy.x+=(target.player.x-enemy.x)/d*step;enemy.y+=(target.player.y-enemy.y)/d*step;changed=true;}
       else if(now>=Number(enemy.nextAttackAt||0)){
-        enemy.nextAttackAt=now+1850;const p=target.player;
-        if(now>=Number(p.evadeUntil||0)){const guarded=now<Number(p.guardUntil||0),damage=guarded?4:9;p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;target.socket.serializeAttachment(p);const combatState={playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol"};target.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});}
+        enemy.nextAttackAt=now+Math.max(1200,Number(enemy.attackCooldownMs)||1850);const p=target.player;
+        if(now>=Number(p.evadeUntil||0)){const guarded=now<Number(p.guardUntil||0),baseDamage=Math.max(4,Math.min(18,Number(enemy.attackDamage)||9)),damage=Math.max(1,Math.round(baseDamage*(guarded?.45:1)));p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;target.socket.serializeAttachment(p);const combatState={playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol",enemyArchetype:enemy.archetype,enemyStyle:enemy.style};target.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});}
         changed=true;
       }
     }
