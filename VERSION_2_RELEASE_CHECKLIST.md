@@ -11,6 +11,8 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Server-owned ordered solution fingerprints for all 21 authored field trials, checked by solo mission progression and co-op room state.
 - [x] Mission board showing realm rank gates, objectives, rewards and direct entry into playable field missions.
 - [x] Seven realm-specific guardian illustrations and seven realm-specific field-creature illustrations.
+- [x] Seven distinct animated realm ambience layers: golden treaty motes, forest spores/fireflies, volcanic embers/heat haze, tidal caustics/bubbles, drifting sky clouds/gusts, umbral wisps/runes, and falling frost.
+- [x] Seven discoverable environmental lore echoes with unique realm-specific story text, proximity interaction, and a persistent in-field 'Echo Heard' visual state until the next mission reset.
 - [x] Four branch commander illustrations and animated player idle/run/attack/dodge/hit presentation states.
 - [x] Server-owned co-op movement, guardian/patrol combat resolution, guard/dodge windows, bounded damage, party participation checks, revives and idempotent reward recovery.
 - [x] All 21 guardian encounters transition through three server-owned phases (Opening, Pressure and Final Stand), with phase-specific attack ordering, damage, telegraph and cooldown tuning.
@@ -51,7 +53,8 @@ This checklist separates implemented code from work that has been tested, merged
 ## Still required before Version 2 can be called complete
 
 - [x] Complete the 21-archetype patrol sprite atlas, patrol animation presentation, guardian phase visuals and transition effects. Character and playable-creature artwork/field integration are implemented. Physical-device visual review remains a release gate.
-- [ ] Complete further environmental detail/effects and final branch audio mastering.
+- [x] Add realm-specific ambient effects and discoverable lore echoes across all seven environments.
+- [ ] Complete further environmental detail/effects and final branch audio mastering; physical-device visual review remains required.
 - [x] Active companions gain server-owned mission XP and levels, persisted per account and synchronized into the character roster.
 - [ ] Complete companion equipment/loadouts, companion facilities and deeper management, and additional job-specific ability effects beyond the first active signature ability.
 - [x] Four season-specific server-owned encounter profiles, twelve monthly scenario profiles, co-op guardian scaling and mission resource bonuses.
