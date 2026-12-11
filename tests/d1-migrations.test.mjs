@@ -208,12 +208,12 @@ test("recurring operations migration is idempotent, account-owned and prevents d
     db.exec("BEGIN");
     claim.run("player-a","daily:2026-12-11","daily",'{"xp":30}',100);resources.run(100,"player-a");xp.run("player-a",100);
     db.exec("COMMIT");
-    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get(),{wood:11,stone:11,essence:11});
+    assert.deepEqual({...db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get()},{wood:11,stone:11,essence:11});
     assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-a'").get().xp,30);
     db.exec("BEGIN");
     claim.run("player-a","daily:2026-12-11","daily",'{"xp":30}',101);resources.run(101,"player-a");xp.run("player-a",101);
     db.exec("COMMIT");
-    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get(),{wood:11,stone:11,essence:11});
+    assert.deepEqual({...db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get()},{wood:11,stone:11,essence:11});
     assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-a'").get().xp,30);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims WHERE user_id='player-a'").get().count,1);
     assert.throws(()=>claim.run("player-a","daily:2026-12-12","monthly",'{}',102));
