@@ -460,10 +460,10 @@
     return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">Explore the seven territories. Rank requirements control access to increasingly dangerous regions.</p>'+atlas+'<h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+materials.wood+' · Stone: '+materials.stone+' · Essence: '+materials.essence+' · Storage capacity: '+capacity+'</p><p class="gc-v2-note">Production this visit · +'+production.wood+' wood · +'+production.stone+' stone · +'+production.essence+' essence. The Resource Foundry, Essence Conservatory and Realm Stoneworks generate supplies hourly once built.</p><div class="gc-v2-grid">'+bases+'</div></div>';
   }
   function renderEvents(){
-    const now=new Date(),monthKey=now.getFullYear()+'-'+(now.getMonth()+1),season=seasonFor(now);
+    const now=new Date(),season=data.events.activeSeasonLabel||seasonFor(now);
     const seasonal=currentBackdrop();
     const eligible=data.progression.worldRank>=15,festivalActive=now.getDate()<=7;
-    const seasonKey=now.getFullYear()+'-'+season.toLowerCase();
+    const seasonKey=data.events.activeSeasonKey||now.getUTCFullYear()+'-'+season.toLowerCase();
     const seasonMissions=(data.events.seasonMissionIds||[]).filter(id=>id.startsWith(seasonKey+'-'));
     const seasonRewardKey=seasonKey+'-banner-flourish';
     const seasonRewardEarned=(data.events.seasonRewardKeys||[]).includes(seasonRewardKey);
@@ -487,7 +487,7 @@
       {mission:'umbra-02',story:'The Forgotten Crown is hidden in the Hollow Observatory. Align its mirrors in sequence to reveal the lost royal record.',objective:'Align the Zenith, Lower and Dusk mirrors in the required order.',reward:'Forgotten Crown banner flourish'}
     ];
     const eventIndex=now.getUTCMonth(),eventDetail=eventDetails[eventIndex],monthlyScenario=data.events.monthlyScenario;
-    const eventName=monthlyScenario?.label||eventNames[eventIndex],eventObjective=monthlyScenario?.objective||eventDetail.objective,eventMission=monthlyScenario?.missionId||eventDetail.mission,eventId='concordance_m'+(now.getMonth()+1)+'-'+now.getFullYear();
+    const eventName=monthlyScenario?.label||eventNames[eventIndex],eventObjective=monthlyScenario?.objective||eventDetail.objective,eventMission=monthlyScenario?.missionId||eventDetail.mission,eventId='concordance_m'+(now.getUTCMonth()+1)+'-'+now.getUTCFullYear();
     const shopItems=seasonShopState?.items||[],shopResources=serverWorldState?.resources||{wood:0,stone:0,essence:0};
     const seasonalShop='<div class="gc-v2-event"><div class="eyebrow">SEASONAL EXCHANGE</div><h3>'+(seasonShopState?.season||season)+' Festival Shop</h3><p>Trade server-recorded materials for seasonal standards, auras and keepsakes. Each item can be purchased once per season.</p><div class="gc-v2-grid">'+(shopItems.length?shopItems.map(item=>{
       const owned=!!item.purchased,affordable=shopResources.wood>=item.wood&&shopResources.stone>=item.stone&&shopResources.essence>=item.essence;
@@ -907,6 +907,8 @@
     if(!status?.seasonKey)return;
     if(status.event)data.events.monthlyScenario=status.event;
     data.events.monthlyEventKey=String(status.eventKey||'');
+    data.events.activeSeasonKey=String(status.seasonKey||'');
+    data.events.activeSeasonLabel=String(status.seasonLabel||'');
     const prefix=status.seasonKey+'-';
     data.events.seasonMissionIds=(data.events.seasonMissionIds||[]).filter(entry=>!entry.startsWith(prefix)).concat((status.missionIds||[]).map(id=>prefix+id)).slice(-40);
     data.events.seasonRewards=Array.isArray(status.rewards)?status.rewards:[];
