@@ -1076,7 +1076,7 @@
     const boss=state.enemies.find(enemy=>enemy.boss);
     if(boss&&world.boss.missionId===activeMission().id){
       boss.hp=Number(world.boss.hp)||0;
-      boss.enraged=!!world.boss.enraged;boss.phase=String(world.boss.phase|| (world.boss.enraged?'pressure':'opening'));
+      boss.enraged=!!world.boss.enraged;
       if(world.boss.defeated){boss.hp=0;state.message='The allied commanders have defeated the shared realm guardian.';updateHud();}
       markEnemiesDefeated();
     }
