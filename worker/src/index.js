@@ -5,7 +5,7 @@ import { normalizeV2CharacterJob } from './v2-character-jobs.js';
 import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear, getV2CompanionFacilityProfile } from './v2-companion-systems.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
-import { getV2SeasonalModifier, applyV2SeasonalBonus } from './v2-seasonal.js';
+import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPeriods } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
@@ -882,6 +882,53 @@ export default {
     const purchases=await env.DB.prepare("SELECT item_id,purchased_at FROM v2_season_shop_purchases WHERE user_id=? AND season_key=?").bind(user.id,seasonKey).all();
     const owned=new Map((purchases.results||[]).map(row=>[row.item_id,row.purchased_at]));
     return json({ok:true,seasonKey,season,items:catalog.map(item=>({...item,purchased:owned.has(item.id),purchasedAt:owned.get(item.id)||null}))},200,headers);
+   }
+   if (url.pathname === "/api/v2/world/operations" && ["GET","POST"].includes(request.method)) {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const now=new Date(),periods=getV2RecurringOperationPeriods(now),body=request.method==="POST"?await request.json().catch(()=>({})):{};
+    const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
+    const storageCapacity=1000+(baseRows.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
+    const dailyRows=await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,periods.daily.startAt,periods.daily.endAt).all();
+    const weeklyRows=await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,periods.weekly.startAt,periods.weekly.endAt).all();
+    const dailyMissions=(dailyRows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
+    const weeklyMissions=(weeklyRows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
+    const weeklyRealms=[...new Set(weeklyMissions.map(id=>V2_WORLD_MISSIONS[id].realm))];
+    const operationState={
+      daily:{...periods.daily,progress:{missions:Math.min(1,dailyMissions.length),realms:new Set(dailyMissions.map(id=>V2_WORLD_MISSIONS[id].realm)).size},completed:dailyMissions.length>=1},
+      weekly:{...periods.weekly,progress:{missions:weeklyMissions.length,realms:weeklyRealms.length},completed:weeklyMissions.length>=5&&weeklyRealms.length>=3}
+    };
+    const claims=await env.DB.prepare("SELECT operation_key,operation_type,reward_json,claimed_at FROM v2_operation_claims WHERE user_id=? AND operation_key IN (?,?)").bind(user.id,"daily:"+periods.daily.key,"weekly:"+periods.weekly.key).all();
+    const claimedByKey=new Map((claims.results||[]).map(row=>[row.operation_key,row]));
+    for(const type of ["daily","weekly"]){
+      const operation=operationState[type],claim=claimedByKey.get(type+":"+operation.key);
+      operation.claimed=Boolean(claim);
+      operation.claimedAt=claim?.claimed_at||null;
+      if(claim){try{operation.claimedReward=JSON.parse(claim.reward_json)}catch{operation.claimedReward=operation.reward}}
+    }
+    if(request.method==="POST"){
+      const type=String(body?.operation||"");
+      if(!["daily","weekly"].includes(type))return json({error:"Choose a valid daily or weekly operation."},400,headers);
+      const operation=operationState[type],claimKey=type+":"+operation.key;
+      if(operation.claimed)return json({error:"This operation reward has already been claimed.",operations:operationState},409,headers);
+      if(!operation.completed)return json({error:type==="daily"?"Complete one verified mission today before claiming this order.":"Complete five different missions across at least three realms this week before claiming this campaign reward.",operations:operationState},403,headers);
+      const reward=operation.reward,nowAt=Date.now();
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,nowAt).run();
+      const batch=await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)").bind(user.id,claimKey,type,JSON.stringify(reward),nowAt),
+        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(?,wood+?),stone=MIN(?,stone+?),essence=MIN(?,essence+?),updated_at=? WHERE user_id=? AND changes()=1").bind(storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,nowAt,user.id),
+        env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,reward.xp,nowAt)
+      ]);
+      if(!batch[0]?.meta?.changes){
+        const latest=await env.DB.prepare("SELECT claimed_at FROM v2_operation_claims WHERE user_id=? AND operation_key=?").bind(user.id,claimKey).first();
+        if(!latest)return json({error:"The operation reward could not be recorded. Please retry."},503,headers);
+      }
+      const claimed=await env.DB.prepare("SELECT operation_key,operation_type,reward_json,claimed_at FROM v2_operation_claims WHERE user_id=? AND operation_key=?").bind(user.id,claimKey).first();
+      operation.claimed=Boolean(claimed);operation.claimedAt=claimed?.claimed_at||null;operation.claimedReward=reward;
+      const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
+      return json({ok:true,operation: type,claimedAt:operation.claimedAt,reward,resources,operations:operationState},200,headers);
+    }
+    return json({ok:true,operations:operationState},200,headers);
    }
    if (url.pathname === "/api/v2/world/craft" && request.method === "POST") {
     const user = await sessionUser(request,env);
