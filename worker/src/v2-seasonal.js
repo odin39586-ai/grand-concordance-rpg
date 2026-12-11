@@ -93,10 +93,8 @@ export function getV2HolidayEvents(value=new Date()){
  const date=value instanceof Date?new Date(value.getTime()):new Date(value);
  if(!Number.isFinite(date.getTime()))throw new TypeError("A valid holiday date is required.");
  const year=date.getUTCFullYear(),now=date.getTime();
- return HOLIDAY_EVENTS.map(event=>{
-  let eventYear=year,start=Date.UTC(year,event.month,event.day);
-  if(now>=start+event.days*86400000){eventYear=year+1;start=Date.UTC(eventYear,event.month,event.day);}
-  const end=start+event.days*86400000;
+ return [year,year+1].flatMap(eventYear=>HOLIDAY_EVENTS.map(event=>{
+  const start=Date.UTC(eventYear,event.month,event.day),end=start+event.days*86400000;
   return {...event,year:eventYear,key:eventYear+"-"+event.id,startAt:start,endAt:end,active:now>=start&&now<end,reward:{...event.reward},requirements:{...event.requirements}};
- }).sort((a,b)=>a.startAt-b.startAt);
+ })).sort((a,b)=>a.startAt-b.startAt);
 }
