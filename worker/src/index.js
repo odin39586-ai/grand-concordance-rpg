@@ -582,16 +582,18 @@ export default {
       env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first(),
       env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(ticketRow.user_id).first()
     ]);
-    let savedBranch="vanguard",savedJob="commander";
+    let savedBranch="vanguard",savedJob="commander",activeCompanionSlot=1;
     try {
       const save=JSON.parse(saveRow?.save_json||"{}");
       const branch=String(save?.version2?.character?.branch||save?.character?.branch||"").toLowerCase();
       savedBranch=branch.includes("terra")?"terrafort":branch.includes("naval")?"naval":branch.includes("aerial")?"aerial":branch.includes("vanguard")?"vanguard":"vanguard";
       const progression=save?.version2?.progression||{};
       const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
+      activeCompanionSlot=slot;
       const companion=(progression.companions||[]).find(item=>Number(item.slot)===slot);
       savedJob=normalizeV2CharacterJob(companion?.job||"commander");
     } catch {}
+    const companionRow=activeCompanionSlot>1?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first():null;
     const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
     const stub=env.WORLD_ROOMS.get(id);
     const internalHeaders=new Headers(request.headers);
@@ -599,6 +601,7 @@ export default {
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
     internalHeaders.set("X-Player-Branch",savedBranch);
     internalHeaders.set("X-Player-Job",savedJob);
+    internalHeaders.set("X-Player-Gear",String(companionRow?.gear_json||"{}").slice(0,4096));
     const internalRequest=new Request(request,{headers:internalHeaders});
     return await stub.fetch(internalRequest);
    }
