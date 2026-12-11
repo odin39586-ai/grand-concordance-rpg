@@ -36,3 +36,30 @@ export function applyV2SeasonalBonus(reward,modifier){
   const bonus=modifier?.bonus||{};
   return {...reward,wood:(Number(reward?.wood)||0)+(Number(bonus.wood)||0),stone:(Number(reward?.stone)||0)+(Number(bonus.stone)||0),essence:(Number(reward?.essence)||0)+(Number(bonus.essence)||0)};
 }
+
+
+// UTC-anchored recurring operations. The client displays these windows, but the
+// Worker verifies completed mission records before any reward can be claimed.
+export function getV2RecurringOperationPeriods(value=new Date()){
+  const date=value instanceof Date?new Date(value.getTime()):new Date(value);
+  if(!Number.isFinite(date.getTime()))throw new TypeError("A valid operation date is required.");
+  const dayStart=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate());
+  const dayEnd=dayStart+86400000;
+  const weekday=(new Date(dayStart).getUTCDay()+6)%7;
+  const weekStart=dayStart-weekday*86400000;
+  const weekEnd=weekStart+7*86400000;
+  const thursday=new Date(weekStart+3*86400000);
+  const isoYear=thursday.getUTCFullYear();
+  const jan4=Date.UTC(isoYear,0,4);
+  const jan4WeekStart=jan4-((new Date(jan4).getUTCDay()+6)%7)*86400000;
+  const weekNumber=Math.floor((weekStart-jan4WeekStart)/604800000)+1;
+  const dailyNames=["Frontier Dispatch","Warden's Patrol","Supply Line Relief","Riftwatch Order","Realmward Escort","Beacon Restoration","Concordant Muster"];
+  const dailyIndex=Math.floor(dayStart/86400000)%dailyNames.length;
+  const dailyDate=new Date(dayStart);
+  const dailyKey=dailyDate.getUTCFullYear()+"-"+String(dailyDate.getUTCMonth()+1).padStart(2,"0")+"-"+String(dailyDate.getUTCDate()).padStart(2,"0");
+  const weekKey=isoYear+"-W"+String(weekNumber).padStart(2,"0");
+  return {
+    daily:{key:dailyKey,startAt:dayStart,endAt:dayEnd,title:dailyNames[dailyIndex],objective:"Complete any one server-verified field mission before the UTC day ends.",requirements:{missions:1,realms:1},reward:{xp:30,wood:1,stone:1,essence:1}},
+    weekly:{key:weekKey,startAt:weekStart,endAt:weekEnd,title:"Seven Realms Concordance Campaign",objective:"Complete five different field missions across at least three realms during this UTC week.",requirements:{missions:5,realms:3},reward:{xp:180,wood:5,stone:5,essence:5,keepsake:{id:"weekly-concordance-medallion",name:"Concordance Campaign Medallion"}}}
+  };
+}
