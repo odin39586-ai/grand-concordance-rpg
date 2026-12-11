@@ -10,6 +10,7 @@ const personnelCasesMigration = readFileSync(new URL("../worker/migrations/0005_
 const baseDecorationsMigration = readFileSync(new URL("../worker/migrations/0006_base_decorations.sql", import.meta.url), "utf8");
 const staffEvidenceMigration = readFileSync(new URL("../worker/migrations/0007_staff_case_evidence.sql", import.meta.url), "utf8");
 const staffInvestigationMigration = readFileSync(new URL("../worker/migrations/0008_staff_evidence_investigations.sql", import.meta.url), "utf8");
+const recurringOperationsMigration = readFileSync(new URL("../worker/migrations/0009_recurring_operations.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -191,4 +192,19 @@ test("staff investigation migration restricts leave durations and preserves repo
     assert.equal(db.prepare("SELECT duration_days FROM staff_member_leaves WHERE id='leave-a'").get().duration_days,7);
     assert.throws(() => db.prepare("INSERT INTO staff_member_leaves(id,target_user_id,evidence_id,report_summary,duration_days,starts_at,ends_at,imposed_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run("leave-b","staff-a","evidence-a","Invalid duration",14,10,20,"executive-a",10));
   } finally { db.close(); }
+});
+
+
+test("recurring operations migration is idempotent, account-owned and prevents duplicate period claims",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('player-a');");
+    db.exec(recurringOperationsMigration);db.exec(recurringOperationsMigration);
+    db.prepare("INSERT INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)").run("player-a","daily:2026-12-11","daily",'{"xp":30}',100);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims WHERE user_id='player-a'").get().count,1);
+    assert.throws(()=>db.prepare("INSERT INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)").run("player-a","daily:2026-12-11","daily",'{"xp":30}',101));
+    assert.throws(()=>db.prepare("INSERT INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)").run("player-a","daily:2026-12-12","monthly",'{}',102));
+    db.prepare("DELETE FROM users WHERE id='player-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims").get().count,0);
+  }finally{db.close();}
 });
