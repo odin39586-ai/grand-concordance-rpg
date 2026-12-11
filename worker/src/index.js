@@ -532,11 +532,18 @@ export default {
       if(!results[0]?.meta?.changes)return json({error:"You do not have enough account materials for this item."},409,headers);
       if(!results[1]?.meta?.changes)return json({error:"Companion equipment could not be saved. Refresh your account state."},409,headers);
     }else if(url.pathname.endsWith("/gear/equip")){
-      const item=V2_COMPANION_GEAR[String(body?.gearId||"")];
-      if(!item)return json({error:"Choose a valid companion equipment item."},400,headers);
-      if(!current.owned.includes(item.id))return json({error:"Craft this item before equipping it."},403,headers);
-      const next={...current,equipped:{...current.equipped,[item.slot]:item.id}};
-      await env.DB.prepare("UPDATE v2_companion_progress SET gear_json=?,updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(next),Date.now(),user.id,slot).run();
+      if(body?.action==="unequip"){
+        const gearSlot=String(body?.gearSlot||"");
+        if(!["weapon","armor","charm"].includes(gearSlot))return json({error:"Choose a valid equipment slot to clear."},400,headers);
+        const next={...current,equipped:{...current.equipped}};delete next.equipped[gearSlot];
+        await env.DB.prepare("UPDATE v2_companion_progress SET gear_json=?,updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(next),Date.now(),user.id,slot).run();
+      }else{
+        const item=V2_COMPANION_GEAR[String(body?.gearId||"")];
+        if(!item)return json({error:"Choose a valid companion equipment item."},400,headers);
+        if(!current.owned.includes(item.id))return json({error:"Craft this item before equipping it."},403,headers);
+        const next={...current,equipped:{...current.equipped,[item.slot]:item.id}};
+        await env.DB.prepare("UPDATE v2_companion_progress SET gear_json=?,updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(next),Date.now(),user.id,slot).run();
+      }
     }else{
       const now=Date.now(),last=Number(current.lastTrainingAt)||0;
       if(Number(row?.xp||0)>=9999)return json({error:"This companion has reached the training XP limit."},409,headers);
