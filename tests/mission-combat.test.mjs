@@ -1,7 +1,7 @@
 import { V2_TRIAL_PROOFS, validateV2TrialProof } from '../worker/src/v2-trials.js';
 import { V2_CHARACTER_JOBS, V2_JOB_ABILITIES, normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from '../worker/src/v2-character-jobs.js';
 import { V2_BASE_DECORATIONS, getV2BaseDecoration } from '../worker/src/v2-base-decorations.js';
-import { getV2SeasonalModifier, applyV2SeasonalBonus } from '../worker/src/v2-seasonal.js';
+import { getV2SeasonalModifier, getV2MonthlyEvents, applyV2SeasonalBonus } from '../worker/src/v2-seasonal.js';
 import { v2CompanionLevelForXp, normalizeV2CompanionProgress } from '../worker/src/v2-companions.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -73,8 +73,30 @@ test("seasonal encounter modifiers use stable UTC seasons and grant the matching
   assert.equal(autumn.season,"autumn");assert.equal(autumn.seasonStart,Date.UTC(2026,8,1));
   assert.notEqual(spring.enemySpeed,summer.enemySpeed);
   assert.notEqual(autumn.guardianHealth,winter.guardianHealth);
-  assert.deepEqual(applyV2SeasonalBonus({xp:50,wood:2,stone:1,essence:0},spring),{xp:50,wood:3,stone:1,essence:0});
-  assert.deepEqual(applyV2SeasonalBonus({xp:50,wood:2,stone:1,essence:0},winter),{xp:50,wood:2,stone:1,essence:1});
+  assert.deepEqual(applyV2SeasonalBonus({xp:50,wood:2,stone:1,essence:0},spring),{xp:50,wood:4,stone:1,essence:0});
+  assert.deepEqual(applyV2SeasonalBonus({xp:50,wood:2,stone:1,essence:0},winter),{xp:50,wood:2,stone:1,essence:2});
+});
+
+test("twelve monthly event scenarios have unique identities, UTC windows and bounded modifiers",()=>{
+  const events=getV2MonthlyEvents();
+  assert.equal(events.length,12);
+  assert.equal(new Set(events.map(event=>event.id)).size,12);
+  assert.equal(new Set(events.map(event=>event.label)).size,12);
+  for(const event of events){
+    assert.ok(event.objective.length>20,event.id);
+    assert.ok(["aether","verdant","pyra","tide","sky","umbra","frost"].includes(event.realm));
+    for(const key of ["enemyHealth","enemySpeed","enemyDamage","guardianHealth","guardianDamage"])assert.ok(event[key]>=.9&&event[key]<=1.1,event.id+" "+key);
+  }
+  for(let month=0;month<12;month++){
+    const modifier=getV2SeasonalModifier(new Date(Date.UTC(2026,month,15,12)));
+    assert.equal(modifier.eventKey,"2026-"+String(month+1).padStart(2,"0"));
+    assert.equal(modifier.event.id,events[month].id);
+    assert.equal(modifier.event.startAt,Date.UTC(2026,month,1));
+    assert.equal(modifier.event.endAt,Date.UTC(2026,month+1,1));
+  }
+  const december=getV2SeasonalModifier(new Date("2026-12-15T12:00:00Z"));
+  assert.equal(december.seasonKey,"2026-winter");
+  assert.equal(december.event.id,"starlit-concordance");
 });
 
 test("each companion job has a distinct bounded signature ability",()=>{
