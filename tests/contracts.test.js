@@ -215,7 +215,7 @@ test('co-op client hit selection respects the server normalized strike radius on
   const room = await read('worker/src/world-room.js');
   assert.match(field, /Math\.hypot\(dx\/state\.width,dy\/state\.height\)>\(e\.boss \? 0\.07 : 0\.075\)\*jobProfile\.range/);
   assert.match(room, /Math\.hypot\(player\.x-enemy\.x,player\.y-enemy\.y\) > 0\.075 \* v2JobProfile\(player\.job\)\.range \* \(1\+Math\.min\(\.2,Number\(player\.companionBonuses\?\.range\)\|\|0\)\)/);
-  assert.match(room, /if \(distance > 0\.07 \* v2JobProfile\(player\.job\)\.range\)/);
+  assert.match(room, /if \(distance > 0\.07 \* v2JobProfile\(player\.job\)\.range \* \(1\+Math\.min\(\.2,Number\(player\.companionBonuses\?\.range\)\|\|0\)\)\)/);
 });
 
 
