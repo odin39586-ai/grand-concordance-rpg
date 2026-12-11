@@ -838,12 +838,12 @@ export default {
     }
     const monthlyEventClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,monthlyClaimId).first();
     const monthlyEventReward={...monthlyScenario.event.reward,completed:Boolean(monthlyEventAttempt),claimed:Boolean(monthlyEventClaim),claimedAt:monthlyEventClaim?.claimed_at||null};
-    const festivalRows=seasonalFestival.active?await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,seasonalFestival.startAt,seasonalFestival.endAt).all():{results:[]};
+    const festivalRows=await env.DB.prepare("SELECT DISTINCT mission_id FROM v2_mission_attempts WHERE user_id=? AND stage IN (5,6) AND completed_at>=? AND completed_at<? AND completed_at IS NOT NULL").bind(user.id,seasonalFestival.startAt,seasonalFestival.endAt).all();
     const festivalMissions=(festivalRows.results||[]).map(row=>row.mission_id).filter(id=>Object.hasOwn(V2_WORLD_MISSIONS,id));
     const festivalRealms=[...new Set(festivalMissions.map(id=>V2_WORLD_MISSIONS[id].realm))];
     const festivalClaimId="festival:"+seasonKey+":"+seasonalFestival.id;
     let festivalClaim=await env.DB.prepare("SELECT claimed_at FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(user.id,festivalClaimId).first();
-    const festivalCompleted=seasonalFestival.active&&festivalMissions.length>=seasonalFestival.requirements.missions&&festivalRealms.length>=seasonalFestival.requirements.realms;
+    const festivalCompleted=festivalMissions.length>=seasonalFestival.requirements.missions&&festivalRealms.length>=seasonalFestival.requirements.realms;
     if(request.method==="POST"&&festivalCompleted&&!festivalClaim){
       const reward=seasonalFestival.reward,now=Date.now();
       await env.DB.batch([
