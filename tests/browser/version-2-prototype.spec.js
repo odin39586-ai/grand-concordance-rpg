@@ -167,6 +167,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('#view-field2d')).toHaveClass(/active/);
   await expect(page.getByRole('heading', { name: 'The Seven Realms: Frontier Expedition' })).toBeVisible();
   await expect(page.locator('#gc2d-canvas')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().playerAppearance?.atlasLoaded)).toBe(true);
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some(entry=>entry.name.includes('character-roster.svg')))).toBe(true);
   await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some(entry=>entry.name.includes('guardian-verdant.svg')))).toBe(true);
   await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some(entry=>entry.name.includes('creature-verdant.svg')))).toBe(true);
   await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some(entry=>entry.name.includes('environment-verdant.svg')))).toBe(true);
