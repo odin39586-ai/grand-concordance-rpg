@@ -268,3 +268,19 @@ test('companion management rejects invalid slot identifiers instead of clamping 
   const worker=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
   assert.match(worker,/if\(!Number\.isInteger\(slot\)\|\|slot<2\|\|slot>3\)return json\(\{error:"Choose a valid companion slot\."\},400,headers\)/);
 });
+
+
+test('companion signature abilities apply distinct server-owned tactical effects',()=>{
+  const room=readFileSync(new URL('../worker/src/world-room.js',import.meta.url),'utf8');
+  assert.match(room,/battle-rally/);
+  assert.match(room,/fracture/);
+  assert.match(room,/marked/);
+  assert.match(room,/arcane-slow/);
+  assert.match(room,/mission\.rallyUntil = now \+ effect\.durationMs/);
+  assert.match(room,/target\.vulnerableUntil = now \+ effect\.durationMs/);
+  assert.match(room,/target\.markedUntil = now \+ effect\.durationMs/);
+  assert.match(room,/target\.attackSlowUntil = now \+ effect\.durationMs/);
+  assert.match(room,/(marked\?1\.3:1)/);
+  assert.match(room,/(exposed\?1\.2:1)/);
+  assert.match(room,/(rallied\?1\.1:1)/);
+});
