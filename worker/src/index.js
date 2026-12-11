@@ -727,7 +727,7 @@ export default {
     else if (month <= 4) { season = "spring"; seasonStart = Date.UTC(year,2,1); }
     else if (month <= 7) { season = "summer"; seasonStart = Date.UTC(year,5,1); }
     else { season = "autumn"; seasonStart = Date.UTC(year,8,1); }
-    const seasonKey = year + "-" + season;
+    const seasonKey = year + "-" + season, monthlyScenario=getV2SeasonalModifier(nowDate);
     if (request.method === "POST") {
       if (!V2_WORLD_MISSIONS[missionId]) return json({error:"Unknown seasonal field mission."},400,headers);
       if (String(body?.seasonKey || "") !== seasonKey) return json({error:"The seasonal campaign has changed. Refresh the event board and try again."},409,headers);
@@ -758,7 +758,7 @@ export default {
       if(claimed)rewards.push({id:milestone.id,name:milestone.name,kind:milestone.kind,threshold:milestone.threshold,unlocked:true});
     }
     const rewardUnlocked=rewards.some(reward=>reward.id==="banner-flourish");
-    return json({ok:true,seasonKey,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
+    return json({ok:true,seasonKey,seasonLabel:monthlyScenario.seasonLabel,eventKey:monthlyScenario.eventKey,event:monthlyScenario.event,missionIds,progress:Math.min(3,missionIds.length),rewards,rewardUnlocked,reward:rewardUnlocked?{id:"banner-flourish",name:"Seasonal Banner Flourish",kind:"cosmetic"}:null},200,headers);
    }
    if (url.pathname === "/api/v2/world/season/shop" && ["GET","POST"].includes(request.method)) {
     const user=await sessionUser(request,env);
