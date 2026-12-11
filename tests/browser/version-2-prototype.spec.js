@@ -11,6 +11,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let baseResources = {wood:12,stone:12,essence:12};
   let monthlyEventClaimCount = 0;
   let monthlyEventClaimed = false;
+  let festivalClaimed = false;
   let dailyOperationClaimCount = 0;
   let weeklyOperationClaimCount = 0;
   const operationState={
@@ -86,7 +87,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     else if (url.pathname === '/api/v2/world/season') {
       if(request.method==='POST'){monthlyEventClaimCount++;monthlyEventClaimed=true;}
       const event={id:'starlit-concordance',missionId:'aether-02',label:'The Starlit Concordance',realm:'aether',story:'Envoys from all seven realms are gathering in Solspire. Defend the Starlit Concordance and keep the annual accord intact.',objective:'Defend Solspire during the annual gathering of the realms.',requiredRank:1,reward:{id:'starlit-concordance-banner',name:'Starlit Concordance Banner',xp:60,wood:2,stone:1,essence:2}};
-      data={ok:true,seasonKey:'2026-winter',seasonLabel:'Everfrost',eventKey:'2026-12',event,monthlyEventReward:{...event.reward,completed:true,claimed:monthlyEventClaimed,claimedAt:monthlyEventClaimed?Date.now():null},missionIds:[],rewards:[]};
+      if(request.method==='POST')festivalClaimed=true;
+      data={ok:true,seasonKey:'2026-winter',seasonLabel:'Everfrost',eventKey:'2026-12',event,monthlyEventReward:{...event.reward,completed:true,claimed:monthlyEventClaimed,claimedAt:monthlyEventClaimed?Date.now():null},festival:{id:'long-night-lanterns',title:'Festival of the Long Night Lanterns',story:'Relight the ancient beacon chain.',objective:'Complete three different field missions across at least two realms.',active:true,season:'winter',progress:{missions:3,realms:2},completed:true,claimed:festivalClaimed,claimedAt:festivalClaimed?Date.now():null,reward:{id:'long-night-lantern',name:'Long Night Lantern',xp:160,wood:3,stone:4,essence:5}},missionIds:['aether-01','verdant-01','frost-01'],rewards:[]};
     }
     else if (url.pathname === '/api/v2/world/operations') {
       if(request.method==='POST'){
@@ -281,6 +283,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('.gc-v2-server-crafting')).toContainText('Concordant Fieldblade II');
   await page.locator('[data-v2-tab="events"]').click();
   await expect(page.locator('.gc-v2-event').filter({hasText:'Festival Shop'})).toContainText('Festival Shop');
+  await expect(page.locator('.gc-v2-event').filter({hasText:'Festival of the Long Night Lanterns'})).toContainText('3 / 3');
+  await expect.poll(()=>festivalClaimed).toBe(true);
+  await expect.poll(async()=>await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.some(item=>item.key==='2026-winter-long-night-lanterns'))).toBe(true);
   await expect(page.locator('.gc-v2-event').filter({hasText:'Recurring Field Operations'})).toContainText('Frontier Dispatch');
   await expect(page.locator('[data-operation-claim="daily"]')).toBeEnabled();
   await page.locator('[data-operation-claim="daily"]').click();
