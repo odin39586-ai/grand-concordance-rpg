@@ -261,7 +261,7 @@ test('companion workshop is connected to account state and authenticated server 
   assert.match(worker,/\/api\/v2\/world\/companion\/train/);
   assert.match(worker,/That companion is not unlocked on this account/);
   assert.match(worker,/Upgrade one of your outposts to level 4/);
-  assert.match(worker,/V2_COMPANION_TRAINING\.cooldownMs/);
+  assert.match(worker,/facility\.training\.cooldownMs/);
 });
 
 test('companion management rejects invalid slot identifiers instead of clamping to another companion',()=>{
@@ -302,7 +302,7 @@ test('companion facilities scale training benefits at outpost levels four, six a
 
 
 test('companion XP charm bonus is applied to the active companion mission reward',async()=>{
- const index=await readFile(new URL('../worker/src/index.js',import.meta.url),'utf8');
+ const index=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
  assert.match(index,/let rank=1,activeCompanionSlot=0/);
  assert.match(index,/activeCompanionXpBonus|companionXpBonus/);
  assert.match(index,/V2_COMPANION_GEAR\[id\]\?\.bonus\?\.xp/);
