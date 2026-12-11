@@ -331,7 +331,7 @@
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function serverSeasonKey(date=new Date()){
     const month=date.getUTCMonth(),year=date.getUTCFullYear(),season=month===11||month<=1?'winter':month<=4?'spring':month<=7?'summer':'autumn';
-    return year+'-'+season;
+    return (month===11?year:month<=1?year-1:year)+'-'+season;
   }
   function seasonFor(date=new Date()){
     const m=date.getMonth();
