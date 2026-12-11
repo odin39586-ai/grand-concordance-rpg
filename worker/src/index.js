@@ -807,7 +807,7 @@ export default {
     else if (month <= 4) { season = "spring"; seasonStart = Date.UTC(year,2,1); }
     else if (month <= 7) { season = "summer"; seasonStart = Date.UTC(year,5,1); }
     else { season = "autumn"; seasonStart = Date.UTC(year,8,1); }
-    const seasonKey = year + "-" + season, monthlyScenario=getV2SeasonalModifier(nowDate);
+    const monthlyScenario=getV2SeasonalModifier(nowDate),seasonKey=monthlyScenario.seasonKey;
     const seasonalFestival=getV2SeasonalFestival(nowDate);
     if (request.method === "POST") {
       if (!V2_WORLD_MISSIONS[missionId]) return json({error:"Unknown seasonal field mission."},400,headers);
