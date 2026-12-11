@@ -195,15 +195,28 @@ test("staff investigation migration restricts leave durations and preserves repo
 });
 
 
-test("recurring operations migration is idempotent, account-owned and prevents duplicate period claims",()=>{
+test("recurring operations migration is idempotent, account-owned and prevents duplicate period rewards",()=>{
   const db=new DatabaseSync(":memory:");
   try{
     db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('player-a');");
     db.exec(recurringOperationsMigration);db.exec(recurringOperationsMigration);
-    db.prepare("INSERT INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)").run("player-a","daily:2026-12-11","daily",'{"xp":30}',100);
+    db.exec("CREATE TABLE v2_world_resources(user_id TEXT PRIMARY KEY,wood INTEGER NOT NULL,stone INTEGER NOT NULL,essence INTEGER NOT NULL,updated_at INTEGER NOT NULL); CREATE TABLE v2_world_progress(user_id TEXT PRIMARY KEY,xp INTEGER NOT NULL,completed_count INTEGER NOT NULL,updated_at INTEGER NOT NULL);");
+    db.prepare("INSERT INTO v2_world_resources VALUES(?,?,?,?,?)").run("player-a",10,10,10,1);
+    const claim=db.prepare("INSERT OR IGNORE INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)");
+    const resources=db.prepare("UPDATE v2_world_resources SET wood=MIN(1000,wood+1),stone=MIN(1000,stone+1),essence=MIN(1000,essence+1),updated_at=? WHERE user_id=? AND changes()=1");
+    const xp=db.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,30,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at");
+    db.exec("BEGIN");
+    claim.run("player-a","daily:2026-12-11","daily",'{"xp":30}',100);resources.run(100,"player-a");xp.run("player-a",100);
+    db.exec("COMMIT");
+    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get(),{wood:11,stone:11,essence:11});
+    assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-a'").get().xp,30);
+    db.exec("BEGIN");
+    claim.run("player-a","daily:2026-12-11","daily",'{"xp":30}',101);resources.run(101,"player-a");xp.run("player-a",101);
+    db.exec("COMMIT");
+    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get(),{wood:11,stone:11,essence:11});
+    assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-a'").get().xp,30);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims WHERE user_id='player-a'").get().count,1);
-    assert.throws(()=>db.prepare("INSERT INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)").run("player-a","daily:2026-12-11","daily",'{"xp":30}',101));
-    assert.throws(()=>db.prepare("INSERT INTO v2_operation_claims(user_id,operation_key,operation_type,reward_json,claimed_at) VALUES(?,?,?,?,?)").run("player-a","daily:2026-12-12","monthly",'{}',102));
+    assert.throws(()=>claim.run("player-a","daily:2026-12-12","monthly",'{}',102));
     db.prepare("DELETE FROM users WHERE id='player-a'").run();
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims").get().count,0);
   }finally{db.close();}
