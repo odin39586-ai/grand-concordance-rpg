@@ -360,7 +360,7 @@
     }
     state.chest={x:state.width*layout.cache[0],y:state.height*layout.cache[1],opened:false};
     state.scout={x:state.width*layout.scout[0],y:state.height*layout.scout[1],spoken:false};
-    state.particles=[];state.complete=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
+    state.particles=[];state.abilityBursts=[];state.complete=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
     state.message='Mission briefing: '+activeMission().brief;
     startServerMission(true);
     state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
