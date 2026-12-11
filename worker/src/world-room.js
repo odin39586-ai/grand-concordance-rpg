@@ -311,7 +311,11 @@ export class WorldRoom {
       if (!enemy || enemy.defeated) return;
       if (Math.hypot(player.x-enemy.x,player.y-enemy.y) > 0.075 * v2JobProfile(player.job).range) return;
       const branchDamage = { terrafort:43, naval:32, aerial:30, vanguard:37 };
-      const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage);
+      const marked = Number(enemy.markedUntil||0) > now;
+      const exposed = Number(enemy.vulnerableUntil||0) > now;
+      const rallied = Number(mission.rallyUntil||0) > now;
+      const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
+      if(marked)enemy.markedUntil=0;
       enemy.hp = Math.max(0,enemy.hp-damage);
       enemy.defeated = enemy.hp===0;
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
@@ -343,7 +347,11 @@ export class WorldRoom {
         "umbra-01":1.04,"umbra-02":1.1,"umbra-03":1.16,
         "frost-01":1.08,"frost-02":1.14,"frost-03":1.2
       };
-      const damage = Math.round((branchDamage[player.branch] || 20) * v2JobProfile(player.job).damage * (missionStrikeScale[world.mission.id] || 1));
+      const marked = Number(boss.markedUntil||0) > now;
+      const exposed = Number(boss.vulnerableUntil||0) > now;
+      const rallied = Number(world.mission.rallyUntil||0) > now;
+      const damage = Math.round((branchDamage[player.branch] || 20) * v2JobProfile(player.job).damage * (missionStrikeScale[world.mission.id] || 1) * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
+      if(marked)boss.markedUntil=0;
       boss.hp = Math.max(0, boss.hp - damage);
       const guardianPhase = getV2GuardianPhase(boss.hp, boss.maxHp);
       boss.phase = guardianPhase.id;
@@ -385,14 +393,43 @@ export class WorldRoom {
       const damage = Math.max(1,Math.round(branchDamage * v2JobProfile(player.job).damage * ability.damageScale * seasonalScale));
       target.hp = Math.max(0,Number(target.hp || 0)-damage);
       target.defeated = target.hp === 0;
-      if (isBoss) boss.enraged = boss.hp > 0 && boss.hp <= boss.maxHp * .5;
+      if (isBoss) {
+        const phase = getV2GuardianPhase(boss.hp, boss.maxHp);
+        boss.phase = phase.id;
+        boss.enraged = phase.index > 0;
+      }
+      // Each unlocked job has a different tactical effect in addition to its damage:
+      // Commander rallies the party, Vanguard exposes the target, Pathfinder marks it,
+      // and Spellkeeper delays its next attack. All effect timers are server-owned.
+      const effects = {
+        commander: {id:"battle-rally", label:"Battle Rally", durationMs:8000},
+        vanguard: {id:"fracture", label:"Fracture", durationMs:8000},
+        pathfinder: {id:"marked", label:"Marked", durationMs:10000},
+        spellkeeper: {id:"arcane-slow", label:"Arcane Slow", durationMs:6000}
+      };
+      const effect = effects[player.job] || effects.commander;
+      if (player.job === "commander") {
+        mission.rallyUntil = now + effect.durationMs;
+        mission.rallyBy = player.playerId;
+      } else if (player.job === "vanguard") {
+        target.vulnerableUntil = now + effect.durationMs;
+      } else if (player.job === "pathfinder") {
+        target.markedUntil = now + effect.durationMs;
+      } else if (player.job === "spellkeeper") {
+        target.attackSlowUntil = now + effect.durationMs;
+        target.nextAttackAt = Math.max(Number(target.nextAttackAt)||0, now + effect.durationMs);
+        if (isBoss) {
+          target.telegraph = null;
+          target.nextAttackAt = Math.max(Number(target.nextAttackAt)||0, now + effect.durationMs);
+        }
+      }
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
       player.abilityCooldownUntil = now + ability.cooldownMs;
       socket.serializeAttachment(player);
       world.updatedAt = now;
       await this.state.storage.put("shared-world",world);
-      this.broadcast({type:"shared_world_state",world,by:player.playerId,ability:ability.id,damage});
-      socket.send(JSON.stringify({type:"ability_used",abilityId:ability.id,name:ability.name,damage,readyAt:player.abilityCooldownUntil,targetId}));
+      this.broadcast({type:"shared_world_state",world,by:player.playerId,ability:ability.id,damage,effect:{id:effect.id,label:effect.label,until:now+effect.durationMs,targetId:isBoss?boss.id:enemy.id}});
+      socket.send(JSON.stringify({type:"ability_used",abilityId:ability.id,name:ability.name,damage,readyAt:player.abilityCooldownUntil,targetId,effect:effect.id,effectLabel:effect.label,effectUntil:now+effect.durationMs}));
       return;
     }
 
