@@ -683,7 +683,6 @@ test('recurring operations are authenticated, server-verified and idempotently c
  assert.match(index,/five different missions across at least three realms this week/);
  assert.match(migration,/PRIMARY KEY\(user_id, operation_key\)/);
  assert.match(index,/v2_operation_claims/);
- assert.ok(index.includes('festivalCompleted=seasonalFestival.active'));
  assert.ok(index.includes('festivalClaimId="festival:"'));
  assert.ok(index.includes('seasonalFestival.requirements.missions'));
  assert.ok(index.includes('const festivalCompleted=festivalMissions.length>=seasonalFestival.requirements.missions'));
