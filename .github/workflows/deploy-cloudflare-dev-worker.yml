@@ -20,8 +20,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: version-2-2d-development
-        with:
-          ref: version-2-2d-development
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
