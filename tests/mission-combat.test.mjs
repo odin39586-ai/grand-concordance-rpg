@@ -302,6 +302,13 @@ test('companion facilities scale training benefits at outpost levels four, six a
 });
 
 
+test('starter server crafting recipe unlocks at outpost level two in both UI and Worker',()=>{
+ const worker=readFileSync(new URL('../worker/src/v2-world.js',import.meta.url),'utf8');
+ const ui=readFileSync(new URL('../version2.js',import.meta.url),'utf8');
+ assert.match(worker,/'fieldblade-ii':\{[^}]*minBaseLevel:2/);
+ assert.match(ui,/id:'fieldblade-ii'[^}]*minBaseLevel:2/);
+});
+
 test('companion XP charm bonus is applied to the active companion mission reward',async()=>{
  const index=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
  assert.match(index,/let rank=\(await getV2WorldRank\(env,user\.id\)\)\.rank,activeCompanionSlot=0/);
