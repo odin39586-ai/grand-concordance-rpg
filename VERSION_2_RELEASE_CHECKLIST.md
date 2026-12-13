@@ -38,7 +38,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [ ] Verify CI/browser suite on the latest Section 7 commit (pending).
 - [x] Preserve existing server-owned XP-ledger progression; do not convert editable browser rank fields into XP. Accounts with no server-verifiable XP record start at rank 1 until they earn verified progression.
 - [x] Tune cumulative XP thresholds against the 3,780 XP available across the 21 one-time authored missions plus repeatable daily/weekly and seasonal/holiday sources: rank 6 = 125 XP, rank 21 = 875 XP, rank 41 = 2,750 XP, rank 60 = 5,457 XP. Rank 60 remains capped; live-economy playtesting remains a release gate.
-- [x] Add idempotent server-awarded promotion caches, titles and cosmetic markers at milestone ranks, including tier laurels and the rank-60 ascendant reward.\n- [x] Expose all seven named realm gates and unlock status in authenticated world state; mission-start and outpost placement enforce server rank requirements.\n- [ ] Verify promotion cache awards and realm unlock responses against isolated development D1.
+- [x] Add idempotent server-awarded promotion caches, titles and cosmetic markers at milestone ranks, including tier laurels and the rank-60 ascendant reward.\n- [x] Expose all seven named realm gates and unlock status in authenticated world state; mission-start and outpost placement enforce server rank requirements.\n- [x] Apply migration 0011 and verify the rank reward ledger exists in isolated development D1; SQLite regression coverage confirms duplicate promotion claims cannot grant materials twice.\n- [ ] Verify earned promotion rewards on a real signed-in development account and confirm the displayed realm unlocks against that account's live XP.
 
 ## Staff Command Room work
 
@@ -128,3 +128,10 @@ The production deployment workflow is configured to run preflight checks, apply 
 ## Release rule
 
 Do not announce Version 2 as released until the required checks pass, migrations are verified, the Worker deployment and health check succeed, and real-account multiplayer/save recovery plus device testing have been completed. Keep the production Worker and GitHub Pages backup statuses separate.
+
+
+### Section 7 verification record — 2026-12-13
+- [x] Latest development branch commit 9a2546e83f9ec92c2fbce94970b2834bd6125ae6 passed GitHub Actions run #1755: static audit, Worker dry-run, all regression/migration tests, and Playwright browser suite.
+- [x] Development deployment run #52 applied/verified the isolated D1 migration stack, deployed Worker `gc-rpg-dev`, and passed its health check.
+- [x] Production `main`, production Worker `gc-rpg`, production D1 and GitHub Pages backup remain unchanged.
+- [ ] Real signed-in account validation of promotion cache award display and rank-to-realm progression remains a release verification item.
