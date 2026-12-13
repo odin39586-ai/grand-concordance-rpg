@@ -11,6 +11,35 @@ const CONTRIBUTION_WEIGHTS = Object.freeze({
   bossDamage: 2, cache: 2, report: 3
 });
 
+export function normalizeV2SharedWorldEvent(eventState, now = Date.now(), missionCompleted = false) {
+  if (!eventState || typeof eventState !== "object" || !eventState.id || !eventState.key || !Number.isFinite(Number(eventState.endsAt))) return null;
+  const knownIndex = V2_WORLD_EVENT_PHASES.findIndex(phase => phase.id === eventState.phase);
+  const phaseIndex = Number.isInteger(Number(eventState.phaseIndex)) && Number(eventState.phaseIndex) >= 0
+    ? Math.min(V2_WORLD_EVENT_PHASES.length - 1, Number(eventState.phaseIndex))
+    : Math.max(0, knownIndex);
+  const contributions = eventState.contributions && typeof eventState.contributions === "object" && !Array.isArray(eventState.contributions)
+    ? eventState.contributions : {};
+  const completed = Boolean(eventState.completed || eventState.phase === "completed" || missionCompleted);
+  const phase = completed ? "reporting" : V2_WORLD_EVENT_PHASES[phaseIndex].id;
+  const phaseStartedAt = Number(eventState.phaseStartedAt) || Number(eventState.startedAt) || now;
+  const nextPhaseAt = completed ? 0 : (Number(eventState.nextPhaseAt) > 0
+    ? Number(eventState.nextPhaseAt)
+    : Math.min(phaseStartedAt + V2_WORLD_EVENT_PHASES[phaseIndex].durationMs, Number(eventState.endsAt)));
+  return {
+    ...eventState,
+    phase,
+    phaseIndex,
+    phaseStartedAt,
+    nextPhaseAt,
+    objectivePhase: String(eventState.objectivePhase || phase),
+    participants: Object.keys(contributions),
+    contributions,
+    completed,
+    ...(completed ? { completedAt: Number(eventState.completedAt) || now } : {}),
+    rewardClaimKey: String(eventState.rewardClaimKey || String(eventState.key) + ":" + String(eventState.id))
+  };
+}
+
 export function initializeV2SharedWorldEvent(eventState, now = Date.now()) {
   if (!eventState || !eventState.id || !eventState.key || !Number.isFinite(Number(eventState.endsAt))) return null;
   const first = V2_WORLD_EVENT_PHASES[0];
