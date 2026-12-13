@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const migration = readFileSync(new URL("../worker/migrations/0002_expand_base_levels.sql", import.meta.url), "utf8");
 const staffMigration = readFileSync(new URL("../worker/migrations/0003_staff_command_room.sql", import.meta.url), "utf8");
@@ -259,4 +259,45 @@ test("monthly, festival and annual holiday keepsakes grant resources and XP exac
     db.prepare("DELETE FROM users WHERE id='player-a'").run();
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_mission_claims WHERE user_id='player-a'").get().count,0);
   }finally{db.close();}
+});
+
+
+test("the complete numbered migration stack bootstraps a blank database", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON;");
+    const migrationDirectory = new URL("../worker/migrations/", import.meta.url);
+    const files = readdirSync(migrationDirectory).filter(name => /^\\d{4}_.+\\.sql$/.test(name)).sort();
+    assert.deepEqual(files, [
+      "0001_initial_schema.sql",
+      "0002_expand_base_levels.sql",
+      "0003_staff_command_room.sql",
+      "0004_seasonal_shop.sql",
+      "0005_staff_personnel_cases.sql",
+      "0006_base_decorations.sql",
+      "0007_staff_case_evidence.sql",
+      "0008_staff_evidence_investigations.sql",
+      "0009_recurring_operations.sql"
+    ]);
+    for (const file of files) {
+      db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
+    }
+    const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
+    for (const table of [
+      "users", "sessions", "player_saves", "v2_world_progress", "v2_world_resources",
+      "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
+      "v2_season_shop_purchases", "v2_base_decorations", "v2_operation_claims",
+      "staff_positions", "staff_personnel_cases", "staff_case_evidence",
+      "staff_member_leaves"
+    ]) {
+      assert.ok(tables.has(table), `Fresh database is missing ${table}`);
+    }
+    db.prepare("INSERT INTO users(id,username,email,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)")
+      .run("fresh-player","FreshPlayer","fresh@example.test","hash","salt",1);
+    db.prepare("INSERT INTO v2_base_outposts(user_id,tier,realm_id,level,created_at,updated_at) VALUES(?,?,?,?,?,?)")
+      .run("fresh-player","Easy","verdant",8,1,1);
+    assert.equal(db.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").get("fresh-player").level, 8);
+  } finally {
+    db.close();
+  }
 });
