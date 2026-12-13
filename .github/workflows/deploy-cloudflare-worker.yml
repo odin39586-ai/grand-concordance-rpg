@@ -58,6 +58,8 @@ jobs:
           node --check worker/src/world-room.js
           node --check worker/src/v2-exams.js
           node --check worker/src/v2-world.js
+          node --check worker/src/v2-campaign.js
+          node --check worker/src/mission-combat.js
           node --check worker/src/v2-trials.js
           node --check worker/src/v2-character-jobs.js
           node --check worker/src/v2-base-decorations.js
