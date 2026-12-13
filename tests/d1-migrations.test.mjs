@@ -283,6 +283,24 @@ test("monthly, festival and annual holiday keepsakes grant resources and XP exac
 });
 
 
+test("rank promotion rewards are account-bound and cannot be awarded twice",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('commander-a');");
+    db.exec("CREATE TABLE v2_world_resources(user_id TEXT PRIMARY KEY REFERENCES users(id),wood INTEGER NOT NULL DEFAULT 0,stone INTEGER NOT NULL DEFAULT 0,essence INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL DEFAULT 0);");
+    db.exec(rankRewardsMigration);
+    const award=()=>{
+      db.prepare("INSERT OR IGNORE INTO v2_rank_rewards(user_id,rank,reward_id,reward_json,awarded_at) VALUES(?,?,?,?,?)").run("commander-a",5,"promotion-r05",'{"wood":8,"stone":5,"essence":2}',100);
+      db.prepare("UPDATE v2_world_resources SET wood=wood+8,stone=stone+5,essence=essence+2 WHERE user_id=? AND changes()=1").run("commander-a");
+    };
+    db.prepare("INSERT INTO v2_world_resources(user_id,updated_at) VALUES(?,?)").run("commander-a",1);
+    award();
+    award();
+    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").get("commander-a"),{wood:8,stone:5,essence:2});
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_rank_rewards WHERE user_id=?").get("commander-a").count,1);
+  }finally{db.close();}
+});
+
 test("the complete numbered migration stack bootstraps a blank database", () => {
   const db = new DatabaseSync(":memory:");
   try {
