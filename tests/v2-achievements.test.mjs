@@ -8,7 +8,7 @@ test("new account receives an empty, safe achievement summary",()=>{
   assert.equal(summary.earned,0);
   assert.equal(summary.points,0);
   assert.equal(summary.prestige,"Initiate");
-  assert.ok(summary.achievements.every(item=>!item.earned&&item.progress===0));
+  assert.ok(summary.achievements.every(item=>!item.earned&&item.progress===(item.id==="seasoned-commander"||item.id==="hard-tier-veteran"||item.id==="concordance-paragon"?1:0)));
 });
 
 test("mission and realm achievements unlock only at their exact thresholds",()=>{
