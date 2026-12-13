@@ -24,8 +24,12 @@ export function normalizeCompanionGear(value){
 }
 
 export function getV2CompanionFacilityProfile(value){
-  const level=Math.max(0,Math.min(8,Math.floor(Number(value)||0)));
+  const level=Math.max(0,Math.min(12,Math.floor(Number(value)||0)));
   if(level<4)return {level,name:"Locked",unlocked:false,training:{xp:0,cooldownMs:V2_COMPANION_TRAINING.cooldownMs}};
+  if(level>=12)return {level,name:"Sevenfold Foundry",unlocked:true,training:{xp:125,cooldownMs:180000},perks:["Masterwork crafting access","Elite companion training","Three-minute recovery","Sevenfold facility tier"]};
+  if(level>=11)return {level,name:"Concordant Armory",unlocked:true,training:{xp:110,cooldownMs:180000},perks:["Advanced armament access","Elite companion training","Three-minute recovery"]};
+  if(level>=10)return {level,name:"Aetheric Workshop",unlocked:true,training:{xp:100,cooldownMs:210000},perks:["Arcane crafting access","Expert companion training","Three-and-a-half-minute recovery"]};
+  if(level>=9)return {level,name:"Masterwork Forge",unlocked:true,training:{xp:90,cooldownMs:240000},perks:["Masterwork recipe access","Expert companion training","Four-minute recovery"]};
   if(level>=8)return {level,name:"Concordant Sanctuary",unlocked:true,training:{xp:75,cooldownMs:240000},perks:["Advanced training","Four-minute recovery"]};
   if(level>=6)return {level,name:"Veteran Training Yard",unlocked:true,training:{xp:75,cooldownMs:V2_COMPANION_TRAINING.cooldownMs},perks:["Advanced training"]};
   return {level,name:"Infirmary & Barracks",unlocked:true,training:{xp:V2_COMPANION_TRAINING.xp,cooldownMs:V2_COMPANION_TRAINING.cooldownMs},perks:["Companion equipment","Standard training"]};
