@@ -196,8 +196,18 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Add unit tests for map layout, route network, rank gates, discovery, visit history and base markers.
 - [x] Add Playwright coverage for all seven map nodes and travel/discovery state.
 - [x] Pass Section 10 JavaScript syntax, static audit, Worker build and all Node regression/migration tests (development preflight run #171).
-- [ ] Pass all Playwright browser tests, including the Section 10 travel/discovery path.
-- [x] Apply migration 0013 to isolated development D1, verify the exploration table, deploy the development Worker and pass its health check (deployment run #171).
+- [x] Pass all 10 Playwright browser tests, including seven map nodes, travel to Verdant Reach and discovery-counter refresh (CI run #1877).
+- [x] Apply migration 0013 to isolated development D1, verify the exploration table, deploy the development Worker and pass its health check (deployment run #174).
 - [ ] Validate realm travel, locked-realm denial, three base charters, facility upgrades, storage and production with a signed-in development account.
 - [ ] Review map readability, travel controls and base layout on physical desktop and mobile devices.
 - Production main, production Worker, production D1 and GitHub Pages backup must remain untouched until all release gates pass.
+
+
+### Section 10 verification record — 2026-12-13
+- [x] Static audit, JavaScript syntax checks and Worker build passed.
+- [x] All 95 Node regression and migration tests passed in development deployment preflight.
+- [x] All 10 Playwright browser tests passed, including the new map travel/discovery path and the existing 140-mission campaign coverage (CI run #1877: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49174644478).
+- [x] Migration 0013 applied to isolated development D1; required-table checks, Worker deployment and health check passed (deployment run #174: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49174644503).
+- [ ] Validate travel, locked-realm denial, three base charters, upgrades and production using a real signed-in development account.
+- [ ] Review the map, travel controls and base layout on physical desktop and mobile devices.
+- Production main, production Worker, production D1 and GitHub Pages backup remain untouched.
