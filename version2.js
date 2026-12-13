@@ -375,11 +375,11 @@
       try{operationBoardState=await v2Request('/api/v2/world/operations');applyRecurringOperationsStatus(operationBoardState);persist()}catch(error){console.warn('Recurring operation progress could not be synchronized:',error.message)}
       try{holidayBoardState=await v2Request('/api/v2/world/holidays');data.collection=data.collection||[];for(const holiday of (holidayBoardState.holidays||[])){if(!holiday.claimed)continue;const key='holiday-'+holiday.key+'-'+holiday.id;if(!data.collection.some(item=>item.key===key))data.collection.push({key,name:holiday.reward?.name||holiday.title,type:'Annual Holiday Keepsake',rarity:'Epic',description:holiday.story,registeredAt:new Date(holiday.claimedAt||Date.now()).toISOString()})}persist()}catch(error){console.warn('Annual holiday progress could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
-      if(tab==='missions'||tab==='world'||tab==='equipment'||tab==='events'||tab==='companions')render();
+      if(tab==='missions'||tab==='world'||tab==='equipment'||tab==='events'||tab==='companions'||tab==='achievements')render();
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
-  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions')refreshServerWorldState()}
+  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions'||next==='achievements')refreshServerWorldState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function serverSeasonKey(date=new Date()){
     const month=date.getUTCMonth(),year=date.getUTCFullYear(),season=month===11||month<=1?'winter':month<=4?'spring':month<=7?'summer':'autumn';
@@ -619,16 +619,14 @@
     return '<div class="gc-v2-panel"><div class="eyebrow">WORLD CALENDAR</div><h3>Seasons and world events</h3>'+recurringOperations+festivalCard+holidaySection+seasonalTrack+seasonalShop+'<div class="gc-v2-stats"><div><strong>'+season+'</strong><span>Current season</span></div><div><strong>'+seasonal+'</strong><span>Backdrop schedule</span></div><div><strong>'+(eligible?'Eligible':'Rank '+requiredEventRank+' required')+'</strong><span>Monthly world event</span></div><div><strong>10</strong><span>Players per co-op room</span></div></div><p class="muted">Days 1–15: selected branch backdrop. Days 16–end: seasonal backdrop. Monthly events now support authenticated room membership and live player presence.</p>'+(eligible?'<div class="gc-v2-event"><div class="eyebrow">THIS MONTH’S WORLD EVENT</div><h3>'+esc(eventName)+'</h3><p>'+esc(monthlyScenario?.story||eventDetail.story)+'</p><p><strong>Realm:</strong> '+esc(monthlyScenario?.realm||'Aetherion Crown')+'</p><p><strong>Field objective:</strong> '+esc(eventObjective)+'</p><p><strong>Monthly event reward:</strong> '+esc(data.events.monthlyEventReward?.name||monthlyScenario?.reward?.name||'Event keepsake')+' · '+Number(data.events.monthlyEventReward?.xp||monthlyScenario?.reward?.xp||0)+' XP and materials</p><small>'+(data.events.monthlyEventReward?.claimed?'Monthly reward claimed and saved to your account.':data.events.monthlyEventReward?.completed?'Event complete — reward recorded; refresh the calendar if it has not appeared yet.':'Complete this month’s assigned mission to earn its unique reward once.')+'</small><button class="button button-gold" id="v2-event-join" data-event-id="'+eventId+'" data-mission-id="'+eventMission+'">'+(data.events.joinedEvent===eventId?'Reconnect to co-op room':'Join live co-op event')+'</button><small id="v2-event-status">'+(data.events.joinedEvent===eventId?'You have joined this month’s event.':'Join to find a room and see other commanders in the 2D field.')+'</small><div class="gc-v2-room-status" id="v2-event-room-status">'+(activeWorldRoomSocket?.readyState===1?'Connected · '+(worldRoomPlayers.size+1)+'/10 commanders online':'Not connected to a live room')+'</div></div>':'<p class="gc-v2-note">The monthly world event is hidden until you reach world rank '+requiredEventRank+'.</p>')+'</div>';
   }
   function renderAchievements(){
-    const checks=[
-      ['First Steps',data.progression.completedMissions.length>=1,'Complete your first mission'],
-      ['Realm Explorer',data.progression.completedRealms.length>=1,'Complete a realm chapter'],
-      ['Field Veteran',data.progression.worldRank>=20,'Reach world rank 20'],
-      ['Veteran of Three Tiers',data.progression.worldRank>=41,'Enter the Hard tier'],
-      ['Banner Raised',!!data.character.banner.insignia,'Create your banner'],
-      ['Academy Graduate',data.academy.graduated,'Pass your academy exam'],
-      ['Vanguard Qualified',data.corps.officialPassed,'Qualify for the Concordant Vanguard Corps']
-    ];
-    return '<div class="gc-v2-panel"><div class="eyebrow">LONG-TERM HONORS</div><h3>Achievements and prestige</h3>'+checks.map(x=>'<div class="gc-v2-achievement"><span class="'+(x[1]?'earned':'')+'">'+(x[1]?'✦':'◇')+'</span><div><strong>'+esc(x[0])+'</strong><small>'+esc(x[2])+'</small></div><em>'+(x[1]?'Earned':'In progress')+'</em></div>').join('')+'</div>';
+    const summary=serverWorldState?.achievementSummary;
+    if(!localStorage.getItem('gcSessionToken'))return '<div class="gc-v2-panel"><div class="eyebrow">LONG-TERM HONORS</div><h3>Achievements and prestige</h3><p class="gc-v2-note">Sign in to verify achievements against your account progress. Achievement points and prestige are calculated by the game server.</p></div>';
+    if(!summary)return '<div class="gc-v2-panel"><div class="eyebrow">LONG-TERM HONORS</div><h3>Achievements and prestige</h3><p class="gc-v2-note">Loading your verified achievement record…</p></div>';
+    const rows=(summary.achievements||[]).map(item=>{
+      const progress=Math.max(0,Number(item.progress)||0),target=Math.max(1,Number(item.target)||1),percent=Math.max(0,Math.min(100,Math.round(progress/target*100)));
+      return '<article class="gc-v2-achievement '+(item.earned?'earned':'')+'"><span class="'+(item.earned?'earned':'')+'">'+(item.earned?'✦':'◇')+'</span><div><strong>'+esc(item.title)+'</strong><small>'+esc(item.description)+' · '+progress+'/'+target+'</small><div class="gc-v2-achievement-track" role="progressbar" aria-label="'+esc(item.title)+' progress" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+progress+'"><span style="width:'+percent+'%"></span></div></div><em>'+(item.earned?'Earned · +10 AP':percent+'%')+'</em></article>';
+    }).join('');
+    return '<div class="gc-v2-panel"><div class="eyebrow">LONG-TERM HONORS</div><h3>Achievements and prestige</h3><div class="gc-v2-prestige-summary"><strong>'+esc(summary.prestige||'Initiate')+' Prestige</strong><span>'+Number(summary.points||0)+' achievement points</span><span>'+Number(summary.earned||0)+' / '+Number(summary.total||0)+' earned</span></div>'+rows+'<p class="gc-v2-note">'+(summary.nextPrestige===null?'You have reached the highest current prestige tier.':'Earn '+Math.max(0,Number(summary.nextPrestige)-Number(summary.points||0))+' more points to reach the next prestige tier.')+'</p><small class="muted">All achievements are calculated from server-verified missions, exploration, rank, bases, companions and equipment.</small></div>';
   }
   function applyBackdrop(){
     document.body.classList.remove('gc-v2-seasonal','gc-v2-season-spring','gc-v2-season-summer','gc-v2-season-autumn','gc-v2-season-winter','gc-v2-branch-terrafort','gc-v2-branch-naval','gc-v2-branch-aerial','gc-v2-branch-vanguard');
