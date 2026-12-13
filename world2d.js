@@ -154,7 +154,7 @@
     for(const mission of (realm.missions||[])){
       if(!mission.fieldPlan||MISSION_SCRIPTS[mission.id])continue;
       const plan=mission.fieldPlan;
-      MISSION_SCRIPTS[mission.id]={name:mission.title+' — '+plan.name,kind:plan.kind,prompt:plan.prompt,nodes:plan.nodes,order:plan.order,rate:plan.rate,window:plan.window,hold:plan.hold,limit:plan.limit,boss:null,moves:[]};
+      MISSION_SCRIPTS[mission.id]={name:mission.title+' — '+plan.name,kind:plan.kind,prompt:plan.prompt,nodes:plan.nodes,order:plan.order,rate:plan.rate,window:plan.window,hold:plan.hold,limit:plan.limit,boss:mission.boss,moves:plan.moves||[]};
     }
   }
   const missionScript=()=>MISSION_SCRIPTS[state.missionId]||MISSION_SCRIPTS['verdant-01'];
