@@ -23,7 +23,8 @@ const SEASONS = Object.freeze({
 });
 export function getV2MonthlyEvents(){return MONTHLY_EVENTS.map(event=>({...event,bonus:{...event.bonus},reward:{...event.reward}}));}
 export function getV2SeasonalModifier(value=new Date()){
-  const date=value instanceof Date?value:new Date(value);
+  const date=value instanceof Date?new Date(value.getTime()):new Date(value);
+  if(!Number.isFinite(date.getTime()))throw new TypeError("A valid seasonal date is required.");
   const month=date.getUTCMonth(),year=date.getUTCFullYear();
   const season=month===11||month<=1?"winter":month<=4?"spring":month<=7?"summer":"autumn";
   const profile=SEASONS[season],event=MONTHLY_EVENTS[month];
