@@ -140,6 +140,18 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [ ] Real signed-in account validation of promotion cache award display and rank-to-realm progression remains a release verification item.
 
 
+## Section 9 — Additional playable characters and companion progression
+- [x] Preserve the second-character unlock milestone after seven realm completions and the third-character milestone at world rank 60 in the existing roster flow.
+- [x] Add four combat paths (Commander, Vanguard, Pathfinder and Spellkeeper), each with a distinct server combat profile and signature ability.
+- [x] Add four level-gated moves per combat path at character levels 1, 5, 10 and 20, with level 100 cap normalization.
+- [x] Add distinct procedural 2D animation treatments for standard, heavy, agile and arcane character jobs using the existing 35-design character atlas.
+- [x] Save per-character identity snapshots, equipment selections and loadouts when switching characters, and restore the selected character's saved setup.
+- [x] Add automated job-profile, ability uniqueness, move-unlock, character-level and save-normalization tests; add static audit coverage.
+- [ ] Move character unlock eligibility and active-character selection fully into authenticated Worker endpoints; prevent browser-edited progression flags from unlocking roster slots.
+- [ ] Verify companion XP/gear and per-character equipment/loadout persistence with a real signed-in account and cross-device cloud-save recovery.
+- [ ] Create bespoke job-specific sprite sheets and hand-authored frame animation sets; current job-specific movement/attack treatments are procedural, not separate frame sequences.
+- [ ] Review character animation, sprite readability and controls on physical desktop and mobile devices.
+
 ## Section 8 — 140-mission campaign
 - [x] Preserve the original 21 authored missions and their guardian encounters.
 - [x] Add 119 realm-specific missions (17 per realm) for a total of 140 playable campaign entries.
