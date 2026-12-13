@@ -53,3 +53,10 @@ export function normalizeV2CharacterSnapshot(value, maxBytes = 60000) {
   if (encoded.length > maxBytes) return null;
   return JSON.parse(encoded);
 }
+
+export function normalizeV2CharacterLoadouts(value, maxBytes = 30000) {
+  if (!Array.isArray(value) || value.length > 10) return null;
+  const encoded = JSON.stringify(value);
+  if (encoded.length > maxBytes) return null;
+  return JSON.parse(encoded);
+}
