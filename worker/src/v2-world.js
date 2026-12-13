@@ -1,6 +1,7 @@
+import { V2_CAMPAIGN_MISSIONS } from './v2-campaign.js';
 /* Server-owned Version 2 mission rewards and crafting recipes.
    Clients submit identifiers only; rank gates, reward amounts and material costs live here. */
-export const V2_WORLD_MISSIONS = Object.freeze({
+export const V2_WORLD_MISSIONS = Object.freeze({...{
   'aether-01':{realm:'aether',minRank:1,xp:80,wood:2,stone:3,essence:1},
   'aether-02':{realm:'aether',minRank:1,xp:90,wood:3,stone:2,essence:1},
   'aether-03':{realm:'aether',minRank:1,xp:120,wood:2,stone:4,essence:3},
@@ -22,7 +23,7 @@ export const V2_WORLD_MISSIONS = Object.freeze({
   'frost-01':{realm:'frost',minRank:41,xp:230,wood:3,stone:3,essence:3},
   'frost-02':{realm:'frost',minRank:41,xp:250,wood:2,stone:5,essence:4},
   'frost-03':{realm:'frost',minRank:41,xp:300,wood:4,stone:5,essence:8}
-});
+},...Object.fromEntries(V2_CAMPAIGN_MISSIONS.map(mission=>[mission.id,mission]))});
 export const V2_CRAFT_RECIPES = Object.freeze({
   'fieldblade-ii':{name:'Concordant Fieldblade II',slot:'weapon',wood:2,stone:2,essence:1,power:18,minBaseLevel:2},
   'warden-mantle':{name:'Warden’s Reinforced Mantle',slot:'armour',wood:3,stone:1,essence:2,power:16},
