@@ -12,6 +12,7 @@ const staffEvidenceMigration = readFileSync(new URL("../worker/migrations/0007_s
 const staffInvestigationMigration = readFileSync(new URL("../worker/migrations/0008_staff_evidence_investigations.sql", import.meta.url), "utf8");
 const recurringOperationsMigration = readFileSync(new URL("../worker/migrations/0009_recurring_operations.sql", import.meta.url), "utf8");
 const advancedBaseMigration = readFileSync(new URL("../worker/migrations/0010_expand_base_levels_twelve.sql", import.meta.url), "utf8");
+const rankRewardsMigration = readFileSync(new URL("../worker/migrations/0011_v2_rank_rewards.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -298,7 +299,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0007_staff_case_evidence.sql",
       "0008_staff_evidence_investigations.sql",
       "0009_recurring_operations.sql",
-      "0010_expand_base_levels_twelve.sql"
+      "0010_expand_base_levels_twelve.sql",
+      "0011_v2_rank_rewards.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
