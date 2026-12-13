@@ -185,4 +185,5 @@ assert.equal(V2_WORLD_RANKS.length,60,'World rank registry must contain all sixt
 assert.deepEqual([V2_WORLD_RANKS[0].tier,V2_WORLD_RANKS[20].tier,V2_WORLD_RANKS[40].tier],['Easy','Medium','Hard'],'World rank tiers must begin at ranks 1, 21 and 41');
 assert.equal(getV2RankProgress(xpRequiredForWorldRank(21)).worldRank,21,'Rank 21 must unlock at its server XP threshold');
 assert.ok(worker.includes('getV2WorldRank(env,user.id)')&&worker.includes('getV2RankProgress(progress?.xp||0)'),'Mission, base and companion rank gates must use server-owned XP');
+assert.equal(worker.includes('rank=Number(progression.worldRank||save?.character?.rank)'),false,'Client save rank must never authorize world progression gates');
 assert.ok(v2.includes('authoritativeRank')&&v2.includes('progressPercent')&&v2.includes('xpToNextRank'),'World rank and XP progress must be synchronized from server state and shown in the UI');
