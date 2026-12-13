@@ -3,6 +3,12 @@ import { normalizeV2CharacterJob } from "./v2-character-jobs.js";
 
 export const V2_CHARACTER_REALMS = Object.freeze(["aether","verdant","pyra","tide","sky","umbra","frost"]);
 export const V2_CHARACTER_SLOTS = Object.freeze([1,2,3]);
+export const V2_HUMAN_VARIANTS = Object.freeze(["Hybrid","Mage","Knight","Ranger","Scholar"]);
+export const V2_CREATURE_VARIANTS = Object.freeze(["Aetherwing Dragon","Ember Dragon","Frost Dragon","Verdant Dragon","Storm Dragon","Celestial Phoenix","Moon Phoenix","Griffin","Hippogriff","Kitsune","Celestial Fox","Shadow Wolf","Dire Wolf","Moon Stag","Crystal Elk","Thunder Roc","Basilisk","Wyvern","Drake","Serpent Wyrm","Leviathan","Siren","Naga","Faerie","Dryad","Golem","Stoneborn Giant","Unicorn","Pegasus","Manticore"]);
+export function isV2CharacterAppearanceValid(kind,variant) {
+  return kind === "Human" ? V2_HUMAN_VARIANTS.includes(String(variant)) : kind === "Magical Creature" ? V2_CREATURE_VARIANTS.includes(String(variant)) : false;
+}
+
 
 export function getV2CharacterUnlockStatus(worldRank, claimedMissionIds = []) {
   const claimed = new Set(Array.isArray(claimedMissionIds) ? claimedMissionIds.map(String) : []);
@@ -26,8 +32,9 @@ export function normalizeV2CharacterIdentity(value, slot = 1, existing = null) {
   const previous = existing && typeof existing === "object" ? existing : {};
   const clean = text => String(text ?? "").replace(/[<>\u0000-\u001f]/g, "").trim();
   const name = clean(source.name || previous.name || (safeSlot === 1 ? "Commander" : "Companion")).slice(0, 24);
-  const kind = source.kind === "Magical Creature" || previous.kind === "Magical Creature" ? "Magical Creature" : "Human";
-  const variant = clean(source.variant || previous.variant || "Hybrid").slice(0, 40);
+  const kind = source.kind === "Magical Creature" ? "Magical Creature" : source.kind === "Human" ? "Human" : previous.kind === "Magical Creature" ? "Magical Creature" : "Human";
+  const proposedVariant = clean(source.variant || previous.variant || "Hybrid").slice(0, 40);
+  const variant = isV2CharacterAppearanceValid(kind,proposedVariant) ? proposedVariant : (kind === "Human" ? "Hybrid" : "Aetherwing Dragon");
   const branch = clean(source.branch || previous.branch || "Unassigned").slice(0, 40);
   const specialty = clean(source.specialty || previous.specialty || "Tactician").slice(0, 40);
   const job = safeSlot === 1 ? "commander" : normalizeV2CharacterJob(source.job || previous.job);
