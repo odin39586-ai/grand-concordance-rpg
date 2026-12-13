@@ -307,7 +307,7 @@ export class WorldRoom {
       }
       if (!accepted) return;
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
-      const sharedEvent=world.worldEvent;
+      let sharedEvent=world.worldEvent;
       if(sharedEvent?.missionId===mission.id){
         sharedEvent.progress=mission.stage;
         sharedEvent.objectivePhase=mission.completed?"completed":mission.stage>=4?"reporting":mission.stage===3?"recovery":mission.stage===2?"encounter":mission.stage===1?"trial":"scouting";
@@ -345,6 +345,7 @@ export class WorldRoom {
       enemy.defeated = enemy.hp===0;
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       player.lastEnemyStrikeAt=now;
+      if(world.worldEvent?.missionId===world.mission.id)world.worldEvent=recordV2WorldEventContribution(world.worldEvent,player.playerId,"enemyDamage",damage,now);
       world.updatedAt=now;
       socket.serializeAttachment(player);
       await this.state.storage.put("shared-world",world);
