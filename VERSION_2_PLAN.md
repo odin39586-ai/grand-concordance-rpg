@@ -203,7 +203,7 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 
 ### Section 8 verification record — 2026-12-13
 - Latest verified implementation branch: `version-2-2d-development`.
-- GitHub Actions run #1807 passed the static audit, Worker/static build, all 107 Node regression/contract/migration tests, and all 10 Playwright browser tests. The 2D browser test iterated all 140 missions and verified distinct mission scripts, guardians and three-move encounter sets: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49169014456.
+- GitHub Actions run #1808 passed the static audit, Worker/static build, all 107 Node regression/contract/migration tests, and all 10 Playwright browser tests. The 2D browser test iterated all 140 missions and verified distinct mission scripts, guardians and three-move encounter sets: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49169029838.
 - Development deployment run #105 applied/verified the isolated D1 migration stack, deployed `gc-rpg-dev`, and passed the development Worker health check: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49169029859.
 - Production `main`, production Worker `gc-rpg`, production D1 and GitHub Pages backup remain unchanged.
 - Outstanding release validation: real signed-in account testing of mission completion/reward claims, economy pacing in actual play, and the separate production-quality animated art/environment/accessibility/device review.
