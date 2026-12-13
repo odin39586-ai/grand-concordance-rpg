@@ -145,6 +145,14 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Register all 140 mission IDs in the server mission whitelist and validate every trial solution server-side.
 - [x] Expose all 140 assignments in the mission board and 2D mission selector.
 - [ ] Verify every extended mission can be started, completed and rewarded through the authenticated Worker using isolated development D1.
-- [ ] Pass static audit, unit/regression/migration tests and the full Playwright browser suite on the final Section 8 commit.
-- [ ] Deploy the Section 8 build to the isolated development Worker and verify health.
+- [x] Pass static audit, Worker build, all 107 Node contract/regression/migration tests and all 10 Playwright browser tests on the Section 8 build (run #1807). The browser test iterated all 140 missions.
+- [x] Deploy the Section 8 build to the isolated development Worker and verify health (deployment run #105).
 - [ ] Balance XP/material economy and perform signed-in mission playtests before production release.
+
+
+### Section 8 verification record — 2026-12-13
+- [x] CI run #1807: static audit and Worker build passed; 107 Node tests passed; all 10 Playwright tests passed, including a browser iteration over all 140 mission entries and their unique guardians/attacks.
+- [x] Development deployment run #105: D1 access, migrations, required-table verification, development Worker deployment and health check all passed.
+- [ ] Real signed-in account validation of a mission completion, reward claim/recovery and co-op party payout remains a release gate.
+- [ ] Final XP/material economy tuning and production-quality bespoke animation/environment polish remain release gates.
+- Production Worker, production D1 and GitHub Pages backup remain untouched.
