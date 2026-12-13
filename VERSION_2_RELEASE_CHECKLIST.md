@@ -38,7 +38,10 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Verify Section 7 CI/browser suite on its development commit; all static, regression, migration and Playwright checks passed.
 - [x] Preserve existing server-owned XP-ledger progression; do not convert editable browser rank fields into XP. Accounts with no server-verifiable XP record start at rank 1 until they earn verified progression.
 - [x] Tune cumulative XP thresholds against the 3,780 XP available across the 21 one-time authored missions plus repeatable daily/weekly and seasonal/holiday sources: rank 6 = 600 XP, rank 21 = 3,900 XP, rank 41 = 11,800 XP, rank 60 = 23,010 XP. Rank 60 remains capped; live-economy playtesting remains a release gate.
-- [x] Add idempotent server-awarded promotion caches, titles and cosmetic markers at milestone ranks, including tier laurels and the rank-60 ascendant reward.\n- [x] Expose all seven named realm gates and unlock status in authenticated world state; mission-start and outpost placement enforce server rank requirements.\n- [x] Apply migration 0011 and verify the rank reward ledger exists in isolated development D1; SQLite regression coverage confirms duplicate promotion claims cannot grant materials twice.\n- [ ] Verify earned promotion rewards on a real signed-in development account and confirm the displayed realm unlocks against that account's live XP.
+- [x] Add idempotent server-awarded promotion caches, titles and cosmetic markers at milestone ranks, including tier laurels and the rank-60 ascendant reward.
+- [x] Expose all seven named realm gates and unlock status in authenticated world state; mission-start and outpost placement enforce server rank requirements.
+- [x] Apply migration 0011 and verify the rank reward ledger exists in isolated development D1; SQLite regression coverage confirms duplicate promotion claims cannot grant materials twice.
+- [ ] Verify earned promotion rewards on a real signed-in development account and confirm the displayed realm unlocks against that account's live XP.
 
 ## Staff Command Room work
 
@@ -141,17 +144,19 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Preserve the original 21 authored missions and their guardian encounters.
 - [x] Add 119 realm-specific missions (17 per realm) for a total of 140 playable campaign entries.
 - [x] Give each added mission a distinct title, brief, objectives, reveal, XP/material reward and five-node field trial.
-- [x] Add six field trial mechanics with unique five-node ordered solutions for the 119 new missions.\n- [x] Add 119 named guardian encounters with three distinct server-owned attacks each; preserve the original 21 guardians for 140 total.\n- [x] Extend the co-op mission allowlist, shared guardian combat and party reward records to all 140 campaign missions.
+- [x] Add six field trial mechanics with unique five-node ordered solutions for the 119 new missions.
+- [x] Add 119 named guardian encounters with three distinct server-owned attacks each; preserve the original 21 guardians for 140 total.
+- [x] Extend the co-op mission allowlist, shared guardian combat and party reward records to all 140 campaign missions.
 - [x] Register all 140 mission IDs in the server mission whitelist and validate every trial solution server-side.
 - [x] Expose all 140 assignments in the mission board and 2D mission selector.
 - [ ] Verify every extended mission can be started, completed and rewarded through the authenticated Worker using isolated development D1.
-- [x] Pass static audit, Worker build, all 107 Node contract/regression/migration tests and all 10 Playwright browser tests on the Section 8 build (run #1807). The browser test iterated all 140 missions.
+- [x] Pass static audit, Worker build, all 107 Node contract/regression/migration tests and all 10 Playwright browser tests on the Section 8 build (run #1808). The browser test iterated all 140 missions.
 - [x] Deploy the Section 8 build to the isolated development Worker and verify health (deployment run #105).
 - [ ] Balance XP/material economy and perform signed-in mission playtests before production release.
 
 
 ### Section 8 verification record — 2026-12-13
-- [x] CI run #1807: static audit and Worker build passed; 107 Node tests passed; all 10 Playwright tests passed, including a browser iteration over all 140 mission entries and their unique guardians/attacks.
+- [x] CI run #1808: static audit and Worker build passed; 107 Node tests passed; all 10 Playwright tests passed, including a browser iteration over all 140 mission entries and their unique guardians/attacks.
 - [x] Development deployment run #105: D1 access, migrations, required-table verification, development Worker deployment and health check all passed.
 - [ ] Real signed-in account validation of a mission completion, reward claim/recovery and co-op party payout remains a release gate.
 - [ ] Final XP/material economy tuning and production-quality bespoke animation/environment polish remain release gates.
