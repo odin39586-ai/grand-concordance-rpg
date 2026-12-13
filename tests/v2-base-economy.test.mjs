@@ -61,7 +61,7 @@ test("crafting enforces the recipe's facility gate and never spends materials on
     const paid=db.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?")
      .run(recipe.wood,recipe.stone,recipe.essence,"player-a",recipe.wood,recipe.stone,recipe.essence);
     const owned=db.prepare("INSERT INTO v2_owned_equipment(id,user_id,recipe_id,created_at) SELECT 'crafted-1',?,?,100 WHERE changes()=1")
-     .run("player-a","concordance-sevenfold-circlet");
+     .run("player-a","concordance-sevenfold-circlet",100);
     db.exec("COMMIT");
     return paid.changes===1&&owned.changes===1;
    }catch(error){db.exec("ROLLBACK");throw error;}
