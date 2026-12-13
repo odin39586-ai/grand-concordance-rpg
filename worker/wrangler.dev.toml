@@ -25,4 +25,4 @@ class_name = "WorldRoom"
 
 [[migrations]]
 tag = "v2-world-rooms"
-new_classes = ["WorldRoom"]
+new_sqlite_classes = ["WorldRoom"]
