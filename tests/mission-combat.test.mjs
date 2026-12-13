@@ -38,9 +38,9 @@ test("all 140 authored trial solution fingerprints are distinct, complete and or
   for(const mission of V2_CAMPAIGN_MISSIONS){
     assert.equal(mission.fieldPlan.nodes.length,5,mission.id);
     assert.deepEqual([...mission.fieldPlan.order].sort(),[0,1,2,3,4],mission.id+" must use a unique five-node permutation");
-    assert.equal(V2_WORLD_MISSIONS[mission.id].wood,mission.reward.wood,mission.id+" wood reward must be server mapped");
-    assert.equal(V2_WORLD_MISSIONS[mission.id].stone,mission.reward.stone,mission.id+" stone reward must be server mapped");
-    assert.equal(V2_WORLD_MISSIONS[mission.id].essence,mission.reward.essence,mission.id+" essence reward must be server mapped");
+    assert.equal(V2_WORLD_MISSIONS[mission.id].wood,mission.wood,mission.id+" wood reward must be server mapped");
+    assert.equal(V2_WORLD_MISSIONS[mission.id].stone,mission.stone,mission.id+" stone reward must be server mapped");
+    assert.equal(V2_WORLD_MISSIONS[mission.id].essence,mission.essence,mission.id+" essence reward must be server mapped");
   }
   for (const [missionId,proof] of Object.entries(V2_TRIAL_PROOFS)) {
     assert.ok(proof.length>=1,missionId);
