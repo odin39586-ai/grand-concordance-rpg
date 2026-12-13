@@ -627,7 +627,7 @@ export default {
       );
     }
     if(rewardStatements.length)await env.DB.batch(rewardStatements);
-    const [progress,resources,claims,equipment,refreshedBases,items,decorations,companionRows,rankRewardRows] = await Promise.all([
+    const [progress,resources,claims,equipment,refreshedBases,items,decorations,companionRows,rankRewardRows,mapRows] = await Promise.all([
       env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
