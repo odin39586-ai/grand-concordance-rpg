@@ -137,7 +137,7 @@ export function getV2WorldEventBonusReward(eventState) {
 export const V2_MONTHLY_WORLD_EVENT_MIN_RANK = 15;
 export function getV2MonthlyWorldEventRoomId(modifier) {
   const key=String(modifier?.eventKey||"");
-  const match=/^(\\d{4})-(0[1-9]|1[0-2])$/.exec(key);
+  const match=/^([0-9]{4})-(0[1-9]|1[0-2])$/.exec(key);
   return match ? "concordance_m"+Number(match[2])+"-"+match[1] : "";
 }
 export function canJoinV2MonthlyWorldEvent(roomEventId, worldRank, modifier, now=Date.now()) {
