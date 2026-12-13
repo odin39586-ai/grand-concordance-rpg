@@ -31,3 +31,33 @@ test("facility level is clamped to the twelve-level outpost cap",()=>{
   assert.equal(getV2CompanionFacilityProfile(99).level,12);
   assert.equal(getV2CompanionFacilityProfile(-4).level,0);
 });
+
+import {getV2OutpostHourlyProduction,getV2OutpostStorageCapacity,getV2OutpostUpgradeCost,V2_OUTPOST_MAX_LEVEL} from "../worker/src/v2-base-progression.js";
+
+test("storage capacity uses one consistent account-wide rule for every outpost",()=>{
+  assert.equal(getV2OutpostStorageCapacity([]),1000);
+  assert.equal(getV2OutpostStorageCapacity([{level:1},{level:1},{level:1}]),1000);
+  assert.equal(getV2OutpostStorageCapacity([{level:12},{level:6}]),4750);
+  assert.equal(getV2OutpostStorageCapacity([{level:99},{level:-2}]),3750);
+  assert.equal(getV2OutpostStorageCapacity(null),1000);
+});
+
+test("hourly resource production unlocks at the documented facility levels",()=>{
+  assert.deepEqual(getV2OutpostHourlyProduction(5),{wood:0,stone:0,essence:0});
+  assert.deepEqual(getV2OutpostHourlyProduction(6),{wood:1,stone:0,essence:0});
+  assert.deepEqual(getV2OutpostHourlyProduction(7),{wood:1,stone:0,essence:1});
+  assert.deepEqual(getV2OutpostHourlyProduction(8),{wood:1,stone:1,essence:1});
+  assert.deepEqual(getV2OutpostHourlyProduction(9),{wood:2,stone:1,essence:1});
+  assert.deepEqual(getV2OutpostHourlyProduction(10),{wood:2,stone:2,essence:1});
+  assert.deepEqual(getV2OutpostHourlyProduction(11),{wood:2,stone:2,essence:2});
+  assert.deepEqual(getV2OutpostHourlyProduction(12),{wood:3,stone:3,essence:3});
+});
+
+test("all eleven outpost upgrades have fixed server-owned costs and stop at level twelve",()=>{
+  assert.equal(V2_OUTPOST_MAX_LEVEL,12);
+  assert.deepEqual(getV2OutpostUpgradeCost(1),{wood:3,stone:2,essence:0});
+  assert.deepEqual(getV2OutpostUpgradeCost(11),{wood:24,stone:20,essence:12});
+  assert.equal(getV2OutpostUpgradeCost(12),null);
+  assert.equal(getV2OutpostUpgradeCost(0),null);
+  assert.equal(getV2OutpostUpgradeCost(13),null);
+});
