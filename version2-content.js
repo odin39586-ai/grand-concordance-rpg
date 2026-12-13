@@ -51,6 +51,156 @@
     {id:'aerial',branch:'Aerial Defence',name:'Aurelion Sky Bastion',focus:'Aerial patrols, flight training and storm navigation',rooms:['Flight command','Landing terraces','Skycraft hangar','Weather observatory','Aerial training ring']},
     {id:'vanguard',branch:'Concordant Vanguard',name:'Glaciera Concord Bastion',focus:'Joint operations, diplomacy and realm-wide threat response',rooms:['Concordance council','Joint operations centre','Alliance quarter','Relic archive','Expedition portal']}
   ];
+  // Expand the seven authored realm chapters from 3 to 20 missions each.
+  // The campaign data mirrors worker/src/v2-campaign.js; keep the deterministic seed
+  // and objective proof order in sync with that server-owned catalogue.
+  const campaignNames={
+  "aether": [
+    "The Shattered Dispatch",
+    "A Whisper in the Council Hall",
+    "The Cartographer's Last Mark",
+    "The Unsealed Reliquary",
+    "A Debt Written in Starlight",
+    "The Silent Bellkeeper",
+    "The Concordance Ledger",
+    "A Crown of Ashen Glass",
+    "The Missing Tribunal Seal",
+    "The Oath Beneath Solspire",
+    "The Envoy's False Trail",
+    "A Map of Broken Roads",
+    "The Seventh Witness",
+    "The Archive of Unsaid Names",
+    "The Dawnward Procession",
+    "The Empty Throne's Shadow",
+    "The Last Treaty Lantern"
+  ],
+  "verdant": [
+    "The Briarbound Messenger",
+    "Where the Rootways Meet",
+    "The Grove That Forgot Spring",
+    "A Warden's Hidden Path",
+    "The Moonpetal Covenant",
+    "The Hollow Stag's Crossing",
+    "The Orchard of Sleeping Names",
+    "The Thorn-Crowned Pilgrim",
+    "The Heartroot's Warning",
+    "A River Through the Canopy",
+    "The Seedvault Below",
+    "The Greenward Refuge",
+    "The Song of the Lost Dryads",
+    "The Elderbough's Bargain",
+    "The Lanterns in the Fern Sea",
+    "The Verdant Watch Reborn",
+    "The Crown of Living Branches"
+  ],
+  "pyra": [
+    "The Cinder Road Muster",
+    "A Forge Without Flame",
+    "The Ember Cartel's Mark",
+    "The Caldera's Second Heart",
+    "The Ashen Foundry Record",
+    "The Glassmaker's Oath",
+    "The Furnace Beneath the Steps",
+    "A Crown Tempered Twice",
+    "The Molten River Crossing",
+    "The Last Smith of Kera's Reach",
+    "The Red-Slag Convoy",
+    "The Crucible's Hidden Door",
+    "The Fire That Would Not Die",
+    "The Scoria Reliquary",
+    "The Blackglass Testament",
+    "The Heartforge's Debt",
+    "The Pyre at Dawn"
+  ],
+  "tide": [
+    "The Drowned Navigator",
+    "A Harbour Without Stars",
+    "The Pearl Diver's Warning",
+    "The Undertow Ledger",
+    "The Saltbound Promise",
+    "The Bell Beneath the Breakers",
+    "The Reefwarden's Map",
+    "A Current Out of Time",
+    "The Lighthouse That Wandered",
+    "The Deep-Speaker's Bargain",
+    "The Shattered Tidechart",
+    "The Sea-Gate Vigil",
+    "A Choir in the Trench",
+    "The Pearl of Returning",
+    "The Wreck of the Quiet Fleet",
+    "The Blueglass Passage",
+    "The Last Safe Anchorage"
+  ],
+  "sky": [
+    "The Broken Skybridge",
+    "A Signal Above the Clouds",
+    "The Windward Courier",
+    "The Stormglass Testament",
+    "The Aerial Muster Lost",
+    "The Cloudrest Relay",
+    "The Falconer's Last Flight",
+    "A Bastion in Freefall",
+    "The Lightning Census",
+    "The Highwind Refuge",
+    "The Spire That Moved",
+    "The Tempest's Quiet Eye",
+    "The Skywright's Debt",
+    "The Feathered Standard",
+    "The Updraft Reliquary",
+    "The Cloud-Sea Crossing",
+    "The Last Flight of Vael"
+  ],
+  "umbra": [
+    "The Lantern at No-Moon",
+    "A Face Behind the Veil",
+    "The Unwritten Witness",
+    "The Mirror That Lied",
+    "The Hollow Archivist's Key",
+    "A Shadow's Second Name",
+    "The Nightglass Testament",
+    "The Silent Procession",
+    "The Veilkeeper's Bargain",
+    "The Observatory of Lost Hours",
+    "The Unlit Causeway",
+    "A Memory Without Owner",
+    "The Black Candle Route",
+    "The Reflected Gate",
+    "The Last True Shadow",
+    "The Archive Beneath the Dark",
+    "The Dawn Behind the Veil"
+  ],
+  "frost": [
+    "The Watchfire in the Whiteout",
+    "A Path Through Blue Ice",
+    "The Northern Supply Oath",
+    "The Colossus's Footprint",
+    "The Glacier Bell",
+    "The Last Warm Hearth",
+    "A Crown Beneath the Snow",
+    "The Rimebound Courier",
+    "The Shiverdeep Map",
+    "The Frostward Procession",
+    "The Icebound Testament",
+    "The Silent Avalanche",
+    "The Titan's Missing Mark",
+    "The Longwatch's First Light",
+    "The Frozen Bridgekeeper",
+    "The Crystal Road Home",
+    "The Northwind's Promise"
+  ]
+};
+  const campaignRealms=[["aether","Aetherion Crown",1,"Archivist Maelin","oathbound sentries","treaty seal","Crownwatch"],["verdant","Verdant Reach",6,"Scout Elowen","rootbound stalkers","heartwood trace","Elderbough"],["pyra","Pyraxis Dominion",21,"Forgewarden Kera","cinderbound raiders","emberglass shard","Heartforge"],["tide","Tidemarch Expanse",26,"Harbourmaster Neris","undertow raiders","tideglass marker","Nerathis"],["sky","Skyrend Heights",31,"Aerial Captain Vael","stormwing marauders","stormglass lens","Aurelion"],["umbra","Umbral Veil",36,"Lanternkeeper Sable","coldflame shades","nightglass fragment","Hollow Observatory"],["frost","Frostbound Marches",41,"Watch-Captain Haldor","rimebound colossi","frost sigil","Titanwake"]];
+  const campaignKinds=['sequence','trail','timing','hold','watchfire','chain','disable','shadow'];
+  const campaignMechanicNames={sequence:'Concordance seal sequence',trail:'Living trace pursuit',timing:'Pulse-window calibration',hold:'Ward-circle stabilization',watchfire:'Signal-fire relay',chain:'Conductor chain',disable:'Moving beacon shutdown',shadow:'True-shadow capture'};
+  function campaignOrder(seed){let x=seed>>>0,a=[];for(let i=0;i<5;i++){x=(x*1664525+1013904223)>>>0;a.push((x>>>16)%5);}if(new Set(a).size===1)a[4]=(a[0]+1)%5;return a;}
+  for(let ri=0;ri<campaignRealms.length;ri++){
+    const [id,name,rank,npc,enemy,token,place]=campaignRealms[ri],realm=realms.find(item=>item.id===id);
+    campaignNames[id].forEach((title,j)=>{
+      const n=j+4,seed=(ri+1)*7919+n*104729,order=campaignOrder(seed),kind=campaignKinds[(ri*3+j)%campaignKinds.length],mechanic=campaignMechanicNames[kind];
+      const nodes=[`North ${token}`,`East ${token}`,`South ${token}`,`West ${token}`,`Heart ${token}`];
+      realm.missions.push({id:`${id}-${String(n).padStart(2,'0')}`,title,act:`${j<6?'Act I':j<12?'Act II':'Act III'} · ${name} Campaign`,brief:`${npc} requests an expedition to ${place}. ${title} follows reports of ${enemy} disturbing the frontier and stealing a ${token}. Secure the route, recover the evidence, and learn how the disturbance connects to the weakening realm seals.`,objectives:[`Meet ${npc} at the ${place} field post`,`Investigate the ${enemy} trail and recover the ${token}`,`Complete the ${mechanic.toLowerCase()} field trial`,`Return the evidence to ${npc} and secure the frontier`],reveal:`The recovered ${token} bears the same seven-seal mark recorded in the Concordance Archive.`,reward:{wood:1+(j%3),stone:1+((j+1)%3),essence:1+((j+ri)%3)},fieldPlan:{kind,name:mechanic,prompt:`${mechanic}: complete the five field marks in the order revealed by ${npc}'s reconnaissance.`,nodes,order,rate:1.8+(seed%13)/10,window:.34+(seed%4)/100,hold:1.6+(seed%9)/10,limit:16+(seed%7)}});
+    });
+  }
   const byId = Object.fromEntries(realms.map(r=>[r.id,r]));
   window.GC_V2_WORLDS = Object.freeze({
     realms:Object.freeze(realms), seasons:Object.freeze(seasons), bases:Object.freeze(bases),
