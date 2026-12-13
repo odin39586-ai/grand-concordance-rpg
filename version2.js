@@ -78,7 +78,7 @@
   const REALM_IDS=['aether','verdant','pyra','tide','sky','umbra','frost'];
   const REALM_RANKS=[1,6,21,26,31,36,41];
   const SERVER_RECIPES=[
-    {id:'fieldblade-ii',name:'Concordant Fieldblade II',slot:'Weapon',power:18,wood:2,stone:2,essence:1},
+    {id:'fieldblade-ii',name:'Concordant Fieldblade II',slot:'Weapon',power:18,wood:2,stone:2,essence:1,minBaseLevel:2},
     {id:'warden-mantle',name:'Warden’s Reinforced Mantle',slot:'Armour',power:16,wood:3,stone:1,essence:2},
     {id:'arcane-focus',name:'Sevenfold Arcane Focus',slot:'Relic',power:24,wood:1,stone:2,essence:3},
     {id:'thornwake-bow',name:'Thornwake Ranger Bow',slot:'Weapon',power:26,wood:4,stone:3,essence:2},
