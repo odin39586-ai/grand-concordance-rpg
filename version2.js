@@ -58,9 +58,10 @@
     'Guardian':{damageReduction:.2,powerBonus:.1}
   };
   const V2_JOB_MOVES={
-    Vanguard:{moves:['Seismic Cleave','Bulwark Guard','Ironheart Rally'],description:'Close-range damage and defensive team support.'},
-    Pathfinder:{moves:['Farshot Volley','Fleetstep Dodge','Marked Target'],description:'Fast traversal, extended reach and precise strikes.'},
-    Spellkeeper:{moves:['Arcane Lance','Aether Ward','Sevenfold Nova'],description:'Arcane ranged pressure and protective magic.'}
+    Commander:{moves:['Measured Strike','Rallying Guard','Concordant Focus','United Front'],levels:[1,5,10,20],description:'Balanced leadership, adaptive defence and party coordination.'},
+    Vanguard:{moves:['Iron Cleave','Bulwark Guard','Seismic Cleave','Ironheart Rally'],levels:[1,5,10,20],description:'Heavy frontline pressure, stagger and resilience.'},
+    Pathfinder:{moves:['Quickshot','Fleetstep Dodge','Farshot Volley','Marked Horizon'],levels:[1,5,10,20],description:'Agile traversal, long-range strikes and target marking.'},
+    Spellkeeper:{moves:['Arcane Lance','Aether Ward','Sevenfold Nova','Concordant Constellation'],levels:[1,5,10,20],description:'Arcane ranged pressure, protective wards and area control.'}
   };
   const BANNER_COLORS=[['Red','#b53c42'],['Blue','#3475bd'],['Green','#39865d'],['Yellow','#c39a36'],['Purple','#7754a5'],['Gray','#aeb9c7'],['Black','#303641'],['White','#e6dfc9'],['Pink','#c36e8d'],['Teal','#328f91']];
   const INSIGNIA=['Dragon','Star','Crown','Oak','Phoenix'];
@@ -815,7 +816,8 @@
     const companion=(data.progression.companions||[]).find(item=>Number(item.slot)===slot);
     if(!companion)return {...data.character,slot:1,job:'Commander',level:1,xp:0};
     const xp=Math.max(0,Number(companion.xp)||0);
-    return {...companion,level:Math.max(1,Math.min(100,1+Math.floor(xp/100))),xp,moves:(V2_JOB_MOVES[companion.job]?.moves||[]).slice(0,Math.max(1,1+Math.floor(xp/500)))};
+    const level=Math.max(1,Math.min(100,1+Math.floor(xp/100))),jobMoves=V2_JOB_MOVES[companion.job]||V2_JOB_MOVES.Commander;
+    return {...companion,level,xp,moves:jobMoves.moves.filter((move,index)=>level>=(jobMoves.levels[index]||1))};
   }
   window.gcV2GetActiveCharacter=getActiveCharacter;
   function activateCharacter(slot){
