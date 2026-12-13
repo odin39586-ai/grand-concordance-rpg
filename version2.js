@@ -238,7 +238,7 @@
     academy:{completed:[],graduated:false,required:false,examAttempts:0,approval:100,commander:'Assigned Commander',commanderStyle:'Balanced'},
     equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},
     collection:[],
-    progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],activeCharacterSlot:1,power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
+    progression:{worldRank:1,completedMissions:[],completedRealms:[],characters:1,companions:[],activeCharacterSlot:1,characterSaves:{},power:10,baseByTier:{Easy:null,Medium:null,Hard:null},baseLevels:{Easy:1,Medium:1,Hard:1},materials:{wood:0,stone:0,essence:0},achievements:[],fieldTrial:null},
     events:{lastSeasonKey:'',lastEventKey:'',joinedEvent:null,seasonMissionIds:[],seasonRewardKeys:[],seasonRewards:[],legacyMigrationVersion:0},
     loadouts:[{name:'Field Loadout',items:{Armor:null,Weapon:null,Tool:null}}],
     lastUpdated:new Date().toISOString()
@@ -256,7 +256,7 @@
         corps:{...defaultV2().corps,...(main.version2?.corps||{})},
         academy:{...defaultV2().academy,...(main.version2?.academy||{})},
         equipment:{...defaultV2().equipment,...(main.version2?.equipment||{}),selected:{...defaultV2().equipment.selected,...(main.version2?.equipment?.selected||{})},upgrades:{...(main.version2?.equipment?.upgrades||{})},legacyItems:Array.isArray(main.version2?.equipment?.legacyItems)?main.version2.equipment.legacyItems:[]},
-        progression:{...defaultV2().progression,...(main.version2?.progression||{}),activeCharacterSlot:Math.max(1,Math.min(3,Number(main.version2?.progression?.activeCharacterSlot)||1)),companions:Array.isArray(main.version2?.progression?.companions)?main.version2.progression.companions:[],baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})},fieldTrial:main.version2?.progression?.fieldTrial||null},
+        progression:{...defaultV2().progression,...(main.version2?.progression||{}),activeCharacterSlot:Math.max(1,Math.min(3,Number(main.version2?.progression?.activeCharacterSlot)||1)),companions:Array.isArray(main.version2?.progression?.companions)?main.version2.progression.companions:[],characterSaves:main.version2?.progression?.characterSaves&&typeof main.version2.progression.characterSaves==='object'?main.version2.progression.characterSaves:{},baseByTier:{...defaultV2().progression.baseByTier,...(main.version2?.progression?.baseByTier||{})},baseLevels:{...defaultV2().progression.baseLevels,...(main.version2?.progression?.baseLevels||{})},materials:{...defaultV2().progression.materials,...(main.version2?.progression?.materials||{})},fieldTrial:main.version2?.progression?.fieldTrial||null},
         events:{
           ...defaultV2().events,
           ...(main.version2?.events||{}),
@@ -788,16 +788,43 @@
       finally{button.disabled=false}
     });
   }
+  const cloneCharacterData=value=>JSON.parse(JSON.stringify(value??{}));
+  function captureActiveCharacterSave(){
+    const slot=Math.max(1,Math.min(3,Number(data.progression.activeCharacterSlot)||1));
+    data.progression.characterSaves=data.progression.characterSaves||{};
+    const identity=slot===1?data.character:(data.progression.companions||[]).find(item=>Number(item.slot)===slot);
+    if(!identity)return;
+    data.progression.characterSaves[String(slot)]={identity:cloneCharacterData(identity),equipment:cloneCharacterData(data.equipment),loadouts:cloneCharacterData(data.loadouts),savedAt:Date.now()};
+    if(slot>1)identity.equipment=cloneCharacterData(data.equipment);
+  }
+  function restoreCharacterSave(slot){
+    const record=data.progression.characterSaves?.[String(slot)];
+    if(record){
+      data.equipment={...defaultV2().equipment,...cloneCharacterData(record.equipment||{})};
+      data.equipment.selected={...defaultV2().equipment.selected,...(record.equipment?.selected||{})};
+      data.loadouts=Array.isArray(record.loadouts)&&record.loadouts.length?cloneCharacterData(record.loadouts):cloneCharacterData(defaultV2().loadouts);
+    }else if(slot>1){
+      data.equipment=cloneCharacterData(defaultV2().equipment);
+      data.loadouts=cloneCharacterData(defaultV2().loadouts);
+    }
+    ensureStarterGear();
+  }
   function getActiveCharacter(){
     const slot=Math.max(1,Math.min(3,Number(data.progression.activeCharacterSlot)||1));
-    if(slot===1)return {...data.character,slot:1,job:'Commander',level:1};
-    return (data.progression.companions||[]).find(item=>Number(item.slot)===slot)||{...data.character,slot:1,job:'Commander',level:1};
+    if(slot===1)return {...data.character,slot:1,job:'Commander',level:1,xp:0};
+    const companion=(data.progression.companions||[]).find(item=>Number(item.slot)===slot);
+    if(!companion)return {...data.character,slot:1,job:'Commander',level:1,xp:0};
+    const xp=Math.max(0,Number(companion.xp)||0);
+    return {...companion,level:Math.max(1,Math.min(100,1+Math.floor(xp/100))),xp,moves:(V2_JOB_MOVES[companion.job]?.moves||[]).slice(0,Math.max(1,1+Math.floor(xp/500)))};
   }
   window.gcV2GetActiveCharacter=getActiveCharacter;
   function activateCharacter(slot){
     const next=Math.max(1,Math.min(3,Number(slot)||1));
+    if(next===Number(data.progression.activeCharacterSlot||1))return;
     if(next>1&&!(data.progression.companions||[]).some(item=>Number(item.slot)===next))return;
+    captureActiveCharacterSave();
     data.progression.activeCharacterSlot=next;
+    restoreCharacterSave(next);
     persist();
     window.gcV2Refresh2DPlayer?.();
   }
@@ -809,8 +836,15 @@
     if(!variant||!options.includes(variant))return;
     const name=prompt('Name your companion:',number===2?'Second Companion':'Final Companion');
     if(!name)return;
-    const jobs=['Vanguard','Pathfinder','Spellkeeper'];
-    data.progression.companions.push({slot:number,name:name.trim().slice(0,24),branch:data.character.branch,variant,kind:CREATURES.includes(variant)?'Magical Creature':'Human',job:jobs[number-2],level:1,xp:0,equipment:{Armor:null,Weapon:null,Tool:null},moves:[...(V2_JOB_MOVES[jobs[number-2]]?.moves||['Basic strike','Guard','Signature ability'])],specialty:data.character.specialty});
+    const defaultJob=number===2?'Vanguard':'Pathfinder';
+    const jobChoice=prompt('Choose this character’s combat path: Vanguard, Pathfinder, or Spellkeeper.',defaultJob);
+    const jobs={Vanguard:'Vanguard',Pathfinder:'Pathfinder',Spellkeeper:'Spellkeeper'};
+    const job=jobs[String(jobChoice||'').trim()];
+    if(!job)return;
+    const companion={slot:number,name:name.trim().slice(0,24),branch:data.character.branch,variant,kind:CREATURES.includes(variant)?'Magical Creature':'Human',job,level:1,xp:0,equipment:{Armor:null,Weapon:null,Tool:null},moves:[...(V2_JOB_MOVES[job]?.moves||['Basic strike','Guard','Signature ability'])],specialty:data.character.specialty};
+    data.progression.companions.push(companion);
+    data.progression.characterSaves=data.progression.characterSaves||{};
+    data.progression.characterSaves[String(number)]={identity:cloneCharacterData(companion),equipment:cloneCharacterData(defaultV2().equipment),loadouts:cloneCharacterData(defaultV2().loadouts),savedAt:Date.now()};
     data.progression.characters=data.progression.companions.length+1;
     persist();
   }
