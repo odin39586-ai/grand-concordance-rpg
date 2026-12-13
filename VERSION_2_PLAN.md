@@ -232,11 +232,14 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Verification update: JavaScript syntax, static audit and Worker build passed; all 95 Node regression/migration tests and all 10 Playwright browser tests passed. CI run #1877: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49174644478. Migration 0013 applied to isolated development D1, required-table checks passed, development Worker deployed and health check passed in deployment run #174: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49174644503. Real signed-in travel/base validation and physical desktop/mobile review remain. Production remains untouched.
 
 
-## Section 11 development update — backdrop cadence and event foundations
-- Connected the four existing military branch backdrop themes to the selected account branch. The branch backdrop is active during days 1–15 of each month; the seasonal backdrop takes over from day 16 through month-end.
-- Added four distinct seasonal background treatments for spring, summer, autumn and winter while preserving the existing seasonal/event visual indicators.
-- Existing twelve UTC monthly scenarios, server-owned encounter modifiers, one-time monthly keepsake claims, seasonal shop/reward ladder and ten-player Durable Object co-op presence remain integrated.
-- Remaining Section 11 work: coordinate a live monthly world-event state across all connected players, add timed event-phase orchestration and shared event objectives/rewards, and validate real-account party formation/reconnect on physical devices.
+## Section 11 development update — shared monthly world events
+- Connected the four branch backdrop themes to the selected branch for days 1–15, then rotate to the seasonal backdrop from day 16 through month-end; spring, summer, autumn and winter treatments are in place.
+- Preserved the twelve UTC monthly scenarios, seasonal encounter modifiers, monthly keepsake claims, seasonal shop/reward ladder and ten-player Durable Object co-op rooms.
+- Added one Durable Object-owned shared monthly event state. All connected room members receive the same event phase and objective progress; the welcome snapshot restores the event state after reconnect.
+- Added timed event phases (scouting, trial, encounter, recovery and reporting) scheduled through Durable Object alarms rather than browser clocks.
+- Added weighted contribution records for accepted objectives, relays, enemy damage and guardian damage. Room presence alone does not qualify a player for the event bonus.
+- Added an event completion reward bonus to the existing authenticated mission-completion claim. It uses the existing per-account D1 claim ledger and ordered batch updates so retrying a completed claim cannot award the event bonus twice.
+- Remaining Section 11 release gates: real-account party formation and shared event completion/reward recovery, plus physical desktop/mobile review. Production remains untouched; implementation is on the Version 2 development branch pending automated verification.
 
 
 ### Section 6 economy consistency update
