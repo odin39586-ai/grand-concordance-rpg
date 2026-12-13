@@ -1127,7 +1127,7 @@
     const message=event.detail?.message;
     const world=message?.world;
     if(world&&Object.hasOwn(world,'worldEvent'))state.worldEvent=world.worldEvent||null;
-    if(message?.type==='shared_world_event_state')state.worldEvent=message.event||null;
+    if(message?.type==='shared_world_event_state'){state.worldEvent=message.event||null;updateHud();}
     const mission=message?.mission||world?.mission;
     if(message?.type==='movement_authority'&&message.player){
       state.player.x=clamp(Number(message.player.x)*state.width,22,state.width-22);
