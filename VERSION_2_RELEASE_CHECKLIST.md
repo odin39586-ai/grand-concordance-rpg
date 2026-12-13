@@ -224,8 +224,10 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Rotate to the matching seasonal world backdrop from day 16 through the end of each month (spring, summer, autumn and winter variants).
 - [x] Preserve the twelve UTC monthly scenarios, server-owned encounter modifiers, monthly reward claims, seasonal shop and reward ladder.
 - [x] Retain ten-player Durable Object co-op room presence and server-owned combat foundations.
-- [ ] Add a shared live world-event state so all players in a co-op room see the same event phase and objective progress.
-- [ ] Add timed event phase transitions, contribution tracking and idempotent shared-event reward distribution.
+- [x] Add a shared Durable Object world-event state so all connected players in a co-op room receive the same event phase, objective phase and progress; reconnect welcome restores the saved state.
+- [x] Add scheduled event-phase transitions (scouting, trial, encounter, recovery and reporting) driven by the Durable Object alarm.
+- [x] Track weighted individual objective/combat contributions and eligible contributors separately from simple room presence.
+- [x] Add an idempotent shared-event reward bonus to the authenticated mission-completion claim, with per-account deduplication through the existing server claim ledger.
 - [ ] Verify real-account party formation, event participation, reconnect and reward recovery; perform physical desktop/mobile review.
 
 
@@ -237,6 +239,6 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Twenty-three server-validated equipment recipes with facility-level gates, plus server-validated consumable recipes.
 - [x] Four advanced companion facility tiers (levels 9–12) and server-derived training XP/rest periods.
 - [x] Automated tests for facility thresholds, storage capacity, production rates, upgrade costs and recipe catalogue/facility gates.
-- [ ] Confirm the latest GitHub Actions run passes after the economy centralization.
+- [ ] Confirm the latest GitHub Actions run passes after the economy centralization and Section 11 event additions.
 - [ ] Verify all three base charters, upgrade costs, production accrual, storage caps, recipe crafting and companion facilities with a signed-in development account; verify existing account data is preserved.
 - [ ] Balance late-game resource income and crafting costs from real play data.
