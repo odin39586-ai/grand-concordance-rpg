@@ -201,7 +201,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some(entry=>entry.name.includes('creature-verdant.svg')))).toBe(true);
   await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some(entry=>entry.name.includes('environment-verdant.svg')))).toBe(true);
   await expect(page.locator('#gc2d-objective')).toBeVisible();
-  await expect(page.locator('#gc2d-mission-select option')).toHaveCount(3);
+  await expect(page.locator('#gc2d-mission-select option')).toHaveCount(20);
   await expect(page.locator('#gc2d-mission-journal')).toContainText('Whispers Beneath the Boughs');
   const authoredNames = new Set(), guardianNames = new Set(), guardianMoveSets = new Set();
   for (const realm of ['aether','verdant','pyra','tide','sky','umbra','frost']) {
