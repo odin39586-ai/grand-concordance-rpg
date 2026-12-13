@@ -240,6 +240,7 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Add responsive achievement progress indicators and accessible progressbar semantics.
 - [x] Add threshold, prestige-boundary and untrusted-input tests.
 - [x] Add browser and static-audit coverage and include the new tests in CI/development deployment preflight.
+- [x] Record the initial static balance baseline in `VERSION_2_BALANCE_REVIEW.md`: 140 missions award 25,914 total one-time XP versus 23,010 required for rank 60; 140 guardian encounters have three bounded attacks each; 23 equipment recipes range from 16–88 power. This is a baseline review, not live-play balance sign-off.
 - [ ] Complete a documented balance review of rank XP, all 140 mission rewards, combat difficulty, materials, crafting costs, base production and companion progression; tune only where evidence supports a change.
 - [ ] Expand regression coverage for cross-system reward interactions, account reset/save preservation, reconnect/recovery and multiplayer reward idempotency.
 - [ ] Complete security review (authorization boundaries, input validation, anti-cheat and abuse/rate-limit coverage).
