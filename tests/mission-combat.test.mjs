@@ -32,6 +32,7 @@ test("all 140 authored trial solution fingerprints are distinct, complete and or
   assert.equal(V2_CAMPAIGN_MISSIONS.length,119);
   assert.equal(new Set(V2_CAMPAIGN_MISSIONS.map(m=>m.title)).size,119);
   assert.equal(new Set(V2_CAMPAIGN_MISSIONS.map(m=>m.fieldPlan.order.join(","))).size,119);
+  assert.ok(V2_CAMPAIGN_MISSIONS.every(m=>m.boss&&m.fieldPlan.moves?.length===3));
   const counts=Object.fromEntries(["aether","verdant","pyra","tide","sky","umbra","frost"].map(realm=>[realm,V2_CAMPAIGN_MISSIONS.filter(m=>m.realm===realm).length]));
   assert.deepEqual(Object.values(counts),[17,17,17,17,17,17,17]);
   for(const mission of V2_CAMPAIGN_MISSIONS){
