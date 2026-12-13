@@ -11,6 +11,7 @@ import { getV2BaseDecoration } from './v2-base-decorations.js';
 import { getV2OutpostStorageCapacity, getV2OutpostUpgradeCost, getV2OutpostHourlyProduction, V2_OUTPOST_MAX_LEVEL } from './v2-base-progression.js';
 import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival, getV2HolidayEvents } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
+import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -338,6 +339,9 @@ export default {
     const [eventSlug,eventYear]=eventId.split("-");
     const yearNumber=Number(eventYear),currentYear=new Date().getUTCFullYear();
     if(!/^[a-z][a-z0-9_]{0,30}$/i.test(eventSlug||"")||!/^\d{4}$/.test(eventYear||"")||yearNumber<currentYear-1||yearNumber>currentYear+1)return json({error:"Invalid event identifier."},400,headers);
+    const monthlyEvent=getV2SeasonalModifier(new Date());
+    const rankState=await getV2WorldRank(env,user.id);
+    if(!canJoinV2MonthlyWorldEvent(eventId,rankState.rank,monthlyEvent))return json({error:"The current monthly co-op event requires world rank 15 and an active event window."},403,headers);
     const existing=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE event_id=? AND user_id=?").bind(eventId,user.id).first();
     if(existing){
       const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM world_event_members WHERE room_id=?").bind(existing.room_id).first();
@@ -732,6 +736,9 @@ export default {
     if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room."},400,headers);
     const membership=await env.DB.prepare("SELECT room_id,event_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
     if(!membership)return json({error:"Join the event room before connecting."},403,headers);
+    const monthlyEvent=getV2SeasonalModifier(new Date());
+    const rankState=await getV2WorldRank(env,user.id);
+    if(!canJoinV2MonthlyWorldEvent(membership.event_id,rankState.rank,monthlyEvent))return json({error:"This event room has expired or your world rank no longer meets its access requirement."},403,headers);
     const now=Date.now(),ticket=crypto.randomUUID(),expiresAt=now+60_000;
     await env.DB.prepare("DELETE FROM v2_room_tickets WHERE expires_at<? OR consumed_at IS NOT NULL").bind(now-60_000).run();
     await env.DB.prepare("INSERT INTO v2_room_tickets (ticket_id,room_id,user_id,expires_at) VALUES (?,?,?,?)").bind(ticket,roomId,user.id,expiresAt).run();
@@ -767,6 +774,7 @@ export default {
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
     internalHeaders.set("X-Player-Branch",savedBranch);
     internalHeaders.set("X-Player-Job",savedJob);
+    internalHeaders.set("X-Player-World-Rank",String(rankState.rank));
     internalHeaders.set("X-Player-Gear",String(companionRow?.gear_json||"{}").slice(0,4096));
     const internalRequest=new Request(request,{headers:internalHeaders});
     return await stub.fetch(internalRequest);
