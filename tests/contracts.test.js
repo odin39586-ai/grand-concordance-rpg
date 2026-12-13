@@ -742,6 +742,8 @@ test('playable character unlocks, active slots and loadout snapshots are server-
  assert.match(migration,/active_slot INTEGER NOT NULL DEFAULT 1/);
  assert.ok(ui.includes("v2Request('/api/v2/characters/unlock'"));
  assert.ok(ui.includes("v2Request('/api/v2/characters/active'"));
+ assert.ok(ui.includes("key.toLowerCase()===String(companion.job||'').toLowerCase()"),'Normalized server job IDs must resolve to the correct move progression.');
+ assert.ok(ui.includes('queueCharacterSnapshotSave'),'Active character equipment and loadouts must be saved to the cloud after changes.');
  assert.ok(ui.includes('refreshServerCharacterRoster'));
 });
 
