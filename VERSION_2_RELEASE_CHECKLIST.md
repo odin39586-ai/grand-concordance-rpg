@@ -238,6 +238,8 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Derive achievement progress from authenticated server-side D1 records; do not trust client save values for achievement awards.
 - [x] Add achievement points and five prestige tiers (Initiate, Bronze, Silver, Gold and Mythic).
 - [x] Add responsive achievement progress indicators and accessible progressbar semantics.
+- [x] Count Companion Commander progress from authenticated unlocked character roster slots.
+- [x] Preserve the latest account-save legacy inventory when migrating Version 1 equipment into Version 2.
 - [x] Add threshold, prestige-boundary and untrusted-input tests.
 - [x] Add browser and static-audit coverage and include the new tests in CI/development deployment preflight.
 - [x] Record the initial static balance baseline in `VERSION_2_BALANCE_REVIEW.md`: 140 missions award 25,914 total one-time XP versus 23,010 required for rank 60; 140 guardian encounters have three bounded attacks each; 23 equipment recipes range from 16–88 power. This is a baseline review, not live-play balance sign-off.
