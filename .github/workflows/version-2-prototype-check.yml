@@ -38,6 +38,7 @@ jobs:
           node --check worker/src/v2-character-roster.js
           node --check worker/src/v2-companions.js
           node --check worker/src/v2-base-decorations.js
+          node --check worker/src/v2-base-progression.js
           node --check worker/src/v2-seasonal.js
           node --check worker/src/v2-ranks.js
           if [ -f worker/src/staff-system.js ]; then node --check worker/src/staff-system.js; fi
@@ -50,7 +51,7 @@ jobs:
           node tests/version-1-audit.test.mjs
           node tests/version-2-prototype-audit.test.mjs
           node --test tests/v2-ranks.test.mjs
-          node --test tests/v2-companion-facilities.test.mjs
+          node --test tests/v2-companion-facilities.test.mjs tests/v2-base-progression.test.mjs
           node --test tests/v2-character-jobs.test.mjs tests/v2-character-roster.test.mjs
           node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/v2-seasonal.test.mjs
           if [ -f tests/staff-command-room.test.mjs ] && [ -f tests/d1-migrations.test.mjs ]; then node --test tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs; fi
