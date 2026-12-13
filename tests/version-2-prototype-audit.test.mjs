@@ -214,6 +214,7 @@ assert.equal(normalizeV2CharacterSave({job:'Spellkeeper',xp:900},2).level,10,'Ch
 assert.ok(v2.includes('characterSaves')&&v2.includes('captureActiveCharacterSave')&&v2.includes('restoreCharacterSave'),'Each playable character must preserve its own equipment and loadout save');
 assert.ok(v2.includes('Choose this character’s combat path'),'Additional characters must allow a distinct job selection');
 assert.ok(worker.includes('buildV2AchievementSummary')&&worker.includes('achievementSummary'),'Achievements must be derived and returned by the authenticated Worker');
+assert.ok(worker.includes('SELECT slot FROM v2_character_roster')&&worker.includes('companions:(rosterRows.results||[]).length'),'Companion achievements must count unlocked server-owned roster slots, not training activity');
 assert.ok(achievements.includes('master-of-the-realms')&&achievements.includes('concordance-paragon')&&achievements.includes('prestigeTiers'),'The server achievement catalogue must include campaign, rank and prestige milestones');
 assert.ok(v2.includes('serverWorldState?.achievementSummary')&&v2.includes('gc-v2-achievement-track'),'The achievement UI must display server-verified progress with accessible progress indicators');
 assert.ok(source2d.includes("jobAnimation==='heavy'")&&source2d.includes("jobAnimation==='agile'")&&source2d.includes("jobAnimation==='arcane'"),'Each job must receive a distinct procedural animation treatment in the 2D field');
