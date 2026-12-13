@@ -267,7 +267,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
   try {
     db.exec("PRAGMA foreign_keys=ON;");
     const migrationDirectory = new URL("../worker/migrations/", import.meta.url);
-    const files = readdirSync(migrationDirectory).filter(name => /^\\d{4}_.+\\.sql$/.test(name)).sort();
+    const files = readdirSync(migrationDirectory).filter(name => /^\d{4}_.+\.sql$/.test(name)).sort();
     assert.deepEqual(files, [
       "0001_initial_schema.sql",
       "0002_expand_base_levels.sql",
