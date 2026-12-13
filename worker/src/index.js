@@ -3,7 +3,7 @@ import { getV2RankProgress, getV2RealmUnlocks, V2_REALM_GATES, V2_RANK_PROMOTION
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
-import { getV2CharacterUnlockStatus, normalizeV2CharacterIdentity, normalizeV2CharacterSnapshot } from './v2-character-roster.js';
+import { getV2CharacterUnlockStatus, isV2CharacterAppearanceValid, normalizeV2CharacterIdentity, normalizeV2CharacterSnapshot } from './v2-character-roster.js';
 import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear, getV2CompanionFacilityProfile } from './v2-companion-systems.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
@@ -546,7 +546,7 @@ export default {
     if(slot===3&&(!state.unlocks.thirdUnlocked||!state.roster.some(item=>item.slot===2)))return json({error:"Reach world rank 60 and unlock your second character before unlocking the third."},403,headers);
     const name=String(body?.name||"").trim();
     if(!name||name.length>24)return json({error:"Character names must be between 1 and 24 characters."},400,headers);
-    if(!["Human","Magical Creature"].includes(body?.kind))return json({error:"Choose a valid character kind."},400,headers);
+    if(!isV2CharacterAppearanceValid(body?.kind,body?.variant))return json({error:"Choose a valid human or magical-creature appearance."},400,headers);
     const primary=state.roster.find(item=>item.slot===1);
     const identity=normalizeV2CharacterIdentity({...body,branch:primary?.branch||"Unassigned"},slot);
     const now=Date.now(),equipment={selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},loadouts=[{name:"Field Loadout",items:{Armor:null,Weapon:null,Tool:null}}];
@@ -645,6 +645,7 @@ export default {
     const body=await request.json().catch(()=>({}));
     const slot=Number(body?.slot);
     if(!Number.isInteger(slot)||slot<2||slot>3)return json({error:"Choose a valid companion slot."},400,headers);
+    await getV2CharacterRoster(env,user);
     const rank=(await getV2WorldRank(env,user.id)).rank;
     const owned=await env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,slot).first();
     if(!owned)return json({error:"That character is not unlocked on this account."},403,headers);
@@ -721,10 +722,9 @@ export default {
     if(!ticketRow)return json({error:"Invalid or expired co-op ticket."},401,headers);
     const consumed=await env.DB.prepare("UPDATE v2_room_tickets SET consumed_at=? WHERE ticket_id=? AND consumed_at IS NULL AND expires_at>?").bind(now,ticket,now).run();
     if(!consumed?.meta?.changes)return json({error:"This co-op ticket has already been used."},409,headers);
-    const [user,account]=await Promise.all([
-      env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first(),
-      env.DB.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id=?").bind(ticketRow.user_id).first()
-    ]);
+    const user=await env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first();
+    await getV2CharacterRoster(env,{id:ticketRow.user_id,username:user?.username||"Commander"});
+    const account=await env.DB.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id=?").bind(ticketRow.user_id).first();
     const activeCompanionSlot=Math.max(1,Math.min(3,Number(account?.active_slot)||1));
     const activeCharacterRow=await env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first();
     let activeCharacter={};
