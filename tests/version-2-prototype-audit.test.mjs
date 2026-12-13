@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from '../worker/src/v2-exams.js';
-import { V2_WORLD_RANKS, getV2RankProgress, xpRequiredForWorldRank } from '../worker/src/v2-ranks.js';
+import { V2_WORLD_RANKS, V2_REALM_GATES, V2_RANK_PROMOTION_REWARDS, getV2RealmUnlocks, getV2RankProgress, xpRequiredForWorldRank } from '../worker/src/v2-ranks.js';
 import { V2_SEASON_SHOP, V2_CRAFT_RECIPES } from '../worker/src/v2-world.js';
 import { readFileSync } from 'node:fs';
 
@@ -184,6 +184,10 @@ console.log('Version 2 server-owned progression and crafting audit passed.');
 assert.equal(V2_WORLD_RANKS.length,60,'World rank registry must contain all sixty ranks');
 assert.deepEqual([V2_WORLD_RANKS[0].tier,V2_WORLD_RANKS[20].tier,V2_WORLD_RANKS[40].tier],['Easy','Medium','Hard'],'World rank tiers must begin at ranks 1, 21 and 41');
 assert.equal(getV2RankProgress(xpRequiredForWorldRank(21)).worldRank,21,'Rank 21 must unlock at its server XP threshold');
+assert.deepEqual(V2_REALM_GATES.map(x=>x.minRank),[1,6,21,26,31,36,41],'Realm progression gates must follow the campaign rank schedule');
+assert.equal(getV2RealmUnlocks(41).every(x=>x.unlocked),true,'Rank 41 must unlock all seven realms');
+assert.ok(V2_RANK_PROMOTION_REWARDS.some(x=>x.rank===60),'Rank 60 must have an ascendant promotion reward');
 assert.ok(worker.includes('getV2WorldRank(env,user.id)')&&worker.includes('getV2RankProgress(progress?.xp||0)'),'Mission, base and companion rank gates must use server-owned XP');
 assert.equal(worker.includes('rank=Number(progression.worldRank||save?.character?.rank)'),false,'Client save rank must never authorize world progression gates');
 assert.ok(v2.includes('authoritativeRank')&&v2.includes('progressPercent')&&v2.includes('xpToNextRank'),'World rank and XP progress must be synchronized from server state and shown in the UI');
+assert.ok(v2.includes('realmProgression')&&v2.includes('promotionRewards'),'The mission board must show server-returned realm unlocks and earned promotion rewards');
