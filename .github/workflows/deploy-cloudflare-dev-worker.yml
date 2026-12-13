@@ -115,7 +115,7 @@ jobs:
             fi
             echo "Verified development table: $table"
           }
-          for table in users v2_world_progress v2_world_resources v2_mission_attempts v2_mission_claims v2_operation_claims staff_case_evidence staff_member_leaves; do
+          for table in users v2_world_progress v2_rank_rewards v2_world_resources v2_mission_attempts v2_mission_claims v2_operation_claims staff_case_evidence staff_member_leaves; do
             verify_table "$table"
           done
 
