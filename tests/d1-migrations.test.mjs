@@ -307,7 +307,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     }
     const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
     for (const table of [
-      "users", "sessions", "player_saves", "v2_world_progress", "v2_world_resources",
+      "users", "sessions", "player_saves", "v2_world_progress", "v2_rank_rewards", "v2_world_resources",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
       "v2_season_shop_purchases", "v2_base_decorations", "v2_operation_claims",
       "staff_positions", "staff_personnel_cases", "staff_case_evidence",
