@@ -327,7 +327,7 @@ test('starter server crafting recipe unlocks at outpost level two in both UI and
 
 test('companion XP charm bonus is applied to the active companion mission reward',async()=>{
  const index=readFileSync(new URL('../worker/src/index.js',import.meta.url),'utf8');
- assert.match(index,/let rank=\(await getV2WorldRank\(env,user\.id\)\)\.rank,activeCompanionSlot=0/);
+ assert.match(index,/const activeRoster=await getV2CharacterRoster\(env,user\),activeCompanionSlot=activeRoster\.activeSlot>1\?activeRoster\.activeSlot:0/);
  assert.match(index,/activeCompanionXpBonus|companionXpBonus/);
  assert.match(index,/V2_COMPANION_GEAR\[id\]\?\.bonus\?\.xp/);
  assert.match(index,/Math\.ceil\(reward\.xp\*\(1\+companionXpBonus\)\)/);
