@@ -853,7 +853,7 @@
     const companion=(data.progression.companions||[]).find(item=>Number(item.slot)===slot);
     if(!companion)return {...data.character,slot:1,job:'Commander',level:1,xp:0};
     const xp=Math.max(0,Number(companion.xp)||0);
-    const level=Math.max(1,Math.min(100,1+Math.floor(xp/100))),jobMoves=V2_JOB_MOVES[companion.job]||V2_JOB_MOVES.Commander;
+    const level=Math.max(1,Math.min(100,1+Math.floor(xp/100))),jobKey=Object.keys(V2_JOB_MOVES).find(key=>key.toLowerCase()===String(companion.job||'').toLowerCase()),jobMoves=V2_JOB_MOVES[jobKey]||V2_JOB_MOVES.Commander;
     return {...companion,level,xp,moves:jobMoves.moves.filter((move,index)=>level>=(jobMoves.levels[index]||1))};
   }
   window.gcV2GetActiveCharacter=getActiveCharacter;
