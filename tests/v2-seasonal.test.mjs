@@ -118,3 +118,19 @@ test("all calendar helpers reject invalid dates rather than producing claim keys
   assert.throws(() => getV2HolidayEvents("not-a-date"), TypeError);
   assert.throws(() => getV2RecurringOperationPeriods("not-a-date"), TypeError);
 });
+
+
+test("monthly world event state is shared, time-bounded and starts with a clean contribution ledger",async()=>{
+  const {createV2WorldEventState,getV2SeasonalModifier}=await import("../worker/src/v2-seasonal.js");
+  const now=new Date("2026-12-13T12:00:00.000Z");
+  const modifier=getV2SeasonalModifier(now);
+  const state=createV2WorldEventState(modifier,now.getTime());
+  assert.equal(state.key,"2026-12");
+  assert.equal(state.missionId,modifier.event.missionId);
+  assert.equal(state.phase,"scouting");
+  assert.equal(state.progress,0);
+  assert.deepEqual(state.participants,[]);
+  assert.equal(state.startedAt,now.getTime());
+  assert.equal(state.endsAt,Date.UTC(2027,0,1));
+  assert.equal(createV2WorldEventState({},now.getTime()),null);
+});
