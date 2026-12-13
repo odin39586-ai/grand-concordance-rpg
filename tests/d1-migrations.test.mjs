@@ -296,7 +296,10 @@ test("rank promotion rewards are account-bound and cannot be awarded twice",()=>
     db.prepare("INSERT INTO v2_world_resources(user_id,updated_at) VALUES(?,?)").run("commander-a",1);
     award();
     award();
-    assert.deepEqual(db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").get("commander-a"),{wood:8,stone:5,essence:2});
+    const balance=db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").get("commander-a");
+    assert.equal(balance.wood,8);
+    assert.equal(balance.stone,5);
+    assert.equal(balance.essence,2);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_rank_rewards WHERE user_id=?").get("commander-a").count,1);
   }finally{db.close();}
 });
