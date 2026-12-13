@@ -195,8 +195,9 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Show the three difficulty-tier bases alongside the map and preserve their server-owned placement, upgrades up to level 12, facilities, resource production, storage, decorations and crafting integrations.
 - [x] Add unit tests for map layout, route network, rank gates, discovery, visit history and base markers.
 - [x] Add Playwright coverage for all seven map nodes and travel/discovery state.
-- [ ] Pass the Section 10 static audit, Worker build, Node tests and all Playwright browser tests.
-- [ ] Apply migration 0013 to the isolated development D1 database, verify the exploration table and deploy the development Worker.
+- [x] Pass Section 10 JavaScript syntax, static audit, Worker build and all Node regression/migration tests (development preflight run #171).
+- [ ] Pass all Playwright browser tests, including the Section 10 travel/discovery path.
+- [x] Apply migration 0013 to isolated development D1, verify the exploration table, deploy the development Worker and pass its health check (deployment run #171).
 - [ ] Validate realm travel, locked-realm denial, three base charters, facility upgrades, storage and production with a signed-in development account.
 - [ ] Review map readability, travel controls and base layout on physical desktop and mobile devices.
 - Production main, production Worker, production D1 and GitHub Pages backup must remain untouched until all release gates pass.
