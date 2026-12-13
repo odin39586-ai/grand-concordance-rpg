@@ -1180,11 +1180,22 @@ gcRenderEvents=function(){
    return '<article class="gc-calendar-event"><div class="gc-event-banner"><span>'+a.def[2]+'</span><div><div class="eyebrow">ACTIVE ANNUAL EVENT · '+a.def[1]+'</div><h3>'+a.def[1]+'</h3><p>'+a.def[5]+'</p><small>'+a.start.toLocaleDateString()+' – '+a.end.toLocaleDateString()+'</small></div></div>'+choose+objective+'<div class="gc-event-items"><strong>Five event-only rewards</strong>'+items.map((x,i)=>'<span>'+['✦','◈','❖','♡','⚑'][i]+' '+x+'</span>').join('')+'</div><button class="button button-gold" '+(!rec.difficulty||!progress.ready||rec.claimed?'disabled':'')+' onclick="gcCompleteEvent(\''+key+'\')">'+(rec.claimed?'Event mission completed':progress.ready?'Claim event rewards':'Objectives incomplete')+'</button></article>';
   }).join('');
  }
- const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][now.getMonth()];
- if(now.getDate()===1||!state.seasonalTheme)state.seasonalTheme=season;
- document.body.dataset.gcSeason=state.seasonalTheme;document.body.classList.toggle('gc-event-active',active.length>0);document.body.dataset.gcEvent=active.map(x=>x.def[0]).join(',');
+ gcApplyV2BackdropTheme(now);
+ document.body.classList.toggle('gc-event-active',active.length>0);document.body.dataset.gcEvent=active.map(x=>x.def[0]).join(',');
  saveState();
 };
+function gcApplyV2BackdropTheme(now=new Date()){
+ const branchMap={terrafort:'terrafort',naval:'naval',aerial:'aerial',vanguard:'vanguard'};
+ const branch=branchMap[String(state.character?.branchId||'').toLowerCase()]||branchMap[({ 'Terrafort Legion':'terrafort','Naval Defence':'naval','Aerial Defence':'aerial','Concordant Vanguard Corps':'vanguard' })[String(state.character?.branch||'')]||''];
+ const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][now.getMonth()];
+ const seasonal=!!branch&&now.getDate()>=16;
+ for(const id of Object.values(branchMap))document.body.classList.remove('gc-v2-branch-'+id);
+ document.body.classList.toggle('gc-v2-seasonal',seasonal);
+ if(branch&&!seasonal)document.body.classList.add('gc-v2-branch-'+branch);
+ document.body.dataset.gcSeason=season;
+ document.body.dataset.gcBackdrop=!branch?'unselected':seasonal?'seasonal':branch;
+ return {branch:branch||null,season,backdrop:document.body.dataset.gcBackdrop,seasonal};
+}
 function gcTrackDailyLogin(){
  gcEnsureState();const today=gcLocalDay();if(state.lastLoginDay===today)return;
  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);const ykey=yesterday.getFullYear()+'-'+String(yesterday.getMonth()+1).padStart(2,'0')+'-'+String(yesterday.getDate()).padStart(2,'0');
