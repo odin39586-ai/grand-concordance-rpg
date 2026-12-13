@@ -4,6 +4,7 @@ import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_S
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
 import { getV2CharacterUnlockStatus, isV2CharacterAppearanceValid, normalizeV2CharacterIdentity, normalizeV2CharacterLoadouts, normalizeV2CharacterSnapshot } from './v2-character-roster.js';
+import { buildV2MapState } from './v2-map.js';
 import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear, getV2CompanionFacilityProfile } from './v2-companion-systems.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
@@ -595,6 +596,10 @@ export default {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const now=Date.now();
+    const currentMapRealm=await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(user.id).first();
+    if(!currentMapRealm){
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_realm_exploration(user_id,realm_id,first_discovered_at,last_visited_at,visit_count,is_current) VALUES(?,'aether',?,?,1,1)").bind(user.id,now,now).run();
+    }
     await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
     let bases=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all();
     const storageCapacity=1000+(bases.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*250,0);
@@ -631,14 +636,35 @@ export default {
       env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all(),
       env.DB.prepare("SELECT tier,decoration_id,placed_at FROM v2_base_decorations WHERE user_id=? ORDER BY tier,placed_at").bind(user.id).all(),
       env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? ORDER BY slot").bind(user.id).all(),
-      env.DB.prepare("SELECT rank,reward_id,reward_json,awarded_at FROM v2_rank_rewards WHERE user_id=? ORDER BY rank").bind(user.id).all()
+      env.DB.prepare("SELECT rank,reward_id,reward_json,awarded_at FROM v2_rank_rewards WHERE user_id=? ORDER BY rank").bind(user.id).all(),
+      env.DB.prepare("SELECT realm_id,first_discovered_at,last_visited_at,visit_count,is_current FROM v2_realm_exploration WHERE user_id=? ORDER BY first_discovered_at").bind(user.id).all()
     ]);
     const rankProgress=getV2RankProgress(progress?.xp||0);
     const realmProgression=getV2RealmUnlocks(rankProgress.rank);
     const promotionRewards=(rankRewardRows.results||[]).map(row=>{let reward={};try{reward=JSON.parse(row.reward_json)}catch{}return {...reward,rank:row.rank,id:row.reward_id,awardedAt:row.awarded_at,claimed:true};});
-    return json({ok:true,progress:{...(progress||{xp:0,completed_count:0}),...rankProgress},realmProgression,promotionRewards,resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
+    return json({ok:true,progress:{...(progress||{xp:0,completed_count:0}),...rankProgress},realmProgression,map:buildV2MapState(rankProgress.rank,mapRows.results||[],refreshedBases.results||[]),promotionRewards,resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
    }
 
+   if (url.pathname === "/api/v2/world/map/travel" && request.method === "POST") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    const realmId=String(body?.realmId||"");
+    const realm=V2_REALM_GATES.find(item=>item.id===realmId);
+    if(!realm)return json({error:"Choose a valid realm destination."},400,headers);
+    const rank=(await getV2WorldRank(env,user.id)).rank;
+    if(rank<realm.minRank)return json({error:"This realm requires world rank "+realm.minRank+". Your current rank is "+rank+"."},403,headers);
+    const now=Date.now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE v2_realm_exploration SET is_current=0 WHERE user_id=? AND is_current=1").bind(user.id),
+      env.DB.prepare("INSERT INTO v2_realm_exploration(user_id,realm_id,first_discovered_at,last_visited_at,visit_count,is_current) VALUES(?,?,?,?,1,1) ON CONFLICT(user_id,realm_id) DO UPDATE SET last_visited_at=excluded.last_visited_at,visit_count=v2_realm_exploration.visit_count+1,is_current=1").bind(user.id,realmId,now,now)
+    ]);
+    const [rows,bases]=await Promise.all([
+      env.DB.prepare("SELECT realm_id,first_discovered_at,last_visited_at,visit_count,is_current FROM v2_realm_exploration WHERE user_id=? ORDER BY first_discovered_at").bind(user.id).all(),
+      env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all()
+    ]);
+    return json({ok:true,map:buildV2MapState(rank,rows.results||[],bases.results||[])},200,headers);
+   }
    if (["/api/v2/world/companion/gear/buy","/api/v2/world/companion/gear/equip","/api/v2/world/companion/train"].includes(url.pathname) && request.method === "POST") {
     const user=await sessionUser(request,env);
     if(!user)return json({error:"Please sign in again."},401,headers);
