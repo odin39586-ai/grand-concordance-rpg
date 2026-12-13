@@ -493,7 +493,9 @@ export default {
       if(result[0]?.meta?.changes){production.wood+=wood;production.stone+=stone;production.essence+=essence;}
     }
     const rankState=await getV2WorldRank(env,user.id);
-    const rankRewards=V2_RANK_PROMOTION_REWARDS.filter(reward=>reward.rank<=rankState.rank);
+    const existingRankRewards=await env.DB.prepare("SELECT rank FROM v2_rank_rewards WHERE user_id=?").bind(user.id).all();
+    const awardedRanks=new Set((existingRankRewards.results||[]).map(row=>Number(row.rank)));
+    const rankRewards=V2_RANK_PROMOTION_REWARDS.filter(reward=>reward.rank<=rankState.rank&&!awardedRanks.has(reward.rank));
     const rewardStatements=[];
     for(const reward of rankRewards){
       rewardStatements.push(
