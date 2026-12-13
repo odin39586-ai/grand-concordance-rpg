@@ -75,3 +75,13 @@ test("legacy persisted event snapshots normalize their phase clock and do not aw
   assert.equal(completed.phase,"reporting");
   assert.equal(completed.nextPhaseAt,0);
 });
+
+test("contributions and shared rewards stop at the monthly event deadline",()=>{
+  let event=base();
+  const afterEnd=event.endsAt+1;
+  assert.equal(recordV2WorldEventContribution(event,"late-player","report",1,afterEnd),event);
+  const expired=completeV2SharedWorldEvent(event,afterEnd);
+  assert.equal(expired.completed,false);
+  assert.equal(expired.phase,"closed");
+  assert.equal(getV2WorldEventContribution(expired,"late-player"),null);
+});
