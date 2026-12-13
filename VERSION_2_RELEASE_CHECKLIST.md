@@ -224,3 +224,16 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [ ] Add a shared live world-event state so all players in a co-op room see the same event phase and objective progress.
 - [ ] Add timed event phase transitions, contribution tracking and idempotent shared-event reward distribution.
 - [ ] Verify real-account party formation, event participation, reconnect and reward recovery; perform physical desktop/mobile review.
+
+
+## Section 6 — Equipment, crafting, rarity, bases and progression
+- [x] Twelve-level outpost charters and level-12 database constraint/migration with existing charter preservation.
+- [x] Eleven server-owned outpost upgrade costs and maximum-level enforcement.
+- [x] Server-owned hourly production progression from levels 6–12.
+- [x] Consistent account-wide storage capacity: 1,000 base plus 250 per outpost level above 1, shared by state, recurring rewards and event-claim endpoints.
+- [x] Twenty-three server-validated equipment recipes with facility-level gates, plus server-validated consumable recipes.
+- [x] Four advanced companion facility tiers (levels 9–12) and server-derived training XP/rest periods.
+- [x] Automated tests for facility thresholds, storage capacity, production rates, upgrade costs and recipe catalogue/facility gates.
+- [ ] Confirm the latest GitHub Actions run passes after the economy centralization.
+- [ ] Verify all three base charters, upgrade costs, production accrual, storage caps, recipe crafting and companion facilities with a signed-in development account; verify existing account data is preserved.
+- [ ] Balance late-game resource income and crafting costs from real play data.
