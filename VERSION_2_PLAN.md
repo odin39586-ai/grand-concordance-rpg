@@ -247,3 +247,14 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Corrected inconsistent storage-capacity formulas across the world-state and reward-claim endpoints. All endpoints now use the same 1,000 base capacity plus 250 per level above 1 for each owned outpost.
 - Added regression coverage for all production unlock thresholds (levels 6–12), all eleven upgrade costs, level-12 cap behavior, storage aggregation/clamping and all 23 equipment recipe definitions and advanced facility gates.
 - CI run for this final update is pending; real-account economy and existing-save verification remain release gates.
+
+
+## Section 12 — Achievements, balancing, regression testing and release candidate
+- Added a server-derived 13-achievement catalogue covering mission milestones, realm exploration, world-rank milestones, military bases, character/companion slots and equipment crafting.
+- Achievement progress is calculated from authenticated D1 records returned by the Worker world-state endpoint. Client-edited save values cannot award or inflate these achievements.
+- Added achievement points (10 per earned achievement) and five deterministic prestige tiers: Initiate, Bronze, Silver, Gold and Mythic.
+- Replaced the achievements panel's local-only checks with account-verified progress, point totals, prestige status and accessible progress indicators. Signed-out players are prompted to sign in for verification.
+- Added unit tests for first-account defaults, exact thresholds, rank/base/companion/equipment awards, prestige boundaries and hostile numeric input clamping.
+- Added static-audit and Playwright coverage and included the new module/tests in development CI and development deployment preflight.
+- Section 12 remains in progress: review and tune XP/material/crafting/combat rewards against the full 140-mission campaign; extend regression coverage; complete security, performance and accessibility audits; perform physical desktop/mobile checks; and prepare a release candidate only after all gates pass.
+- Production main, production Worker, production D1 and GitHub Pages backup remain unchanged.
