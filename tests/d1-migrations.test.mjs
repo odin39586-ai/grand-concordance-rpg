@@ -13,6 +13,7 @@ const staffInvestigationMigration = readFileSync(new URL("../worker/migrations/0
 const recurringOperationsMigration = readFileSync(new URL("../worker/migrations/0009_recurring_operations.sql", import.meta.url), "utf8");
 const advancedBaseMigration = readFileSync(new URL("../worker/migrations/0010_expand_base_levels_twelve.sql", import.meta.url), "utf8");
 const rankRewardsMigration = readFileSync(new URL("../worker/migrations/0011_v2_rank_rewards.sql", import.meta.url), "utf8");
+const characterRosterMigration = readFileSync(new URL("../worker/migrations/0012_character_roster.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -344,4 +345,25 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
   } finally {
     db.close();
   }
+});
+
+
+test("character roster migration is idempotent, account-bound and cascades with player deletion",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('player-a'),('player-b');");
+    db.exec(characterRosterMigration);
+    db.exec(characterRosterMigration);
+    db.prepare("INSERT INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)")
+      .run("player-a",1,'{"name":"Aster","job":"commander"}','{"selected":{"Weapon":"blade"}}','[{"name":"Field"}]',100);
+    db.prepare("INSERT INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)")
+      .run("player-a",2,'{"name":"Briar","job":"pathfinder"}','{}','[]',101);
+    db.prepare("INSERT INTO v2_character_accounts(user_id,active_slot,updated_at) VALUES(?,?,?)").run("player-a",2,101);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_character_roster WHERE user_id='player-a'").get().count,2);
+    assert.equal(db.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id='player-a'").get().active_slot,2);
+    assert.throws(()=>db.prepare("INSERT INTO v2_character_roster(user_id,slot,character_json,updated_at) VALUES(?,?,?,?)").run("player-a",4,"{}",102));
+    db.prepare("DELETE FROM users WHERE id='player-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_character_roster WHERE user_id='player-a'").get().count,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_character_accounts WHERE user_id='player-a'").get().count,0);
+  }finally{db.close();}
 });
