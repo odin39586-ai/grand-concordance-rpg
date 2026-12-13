@@ -305,7 +305,15 @@
   const legacyEquipmentMigrated=migrateLegacyEquipment();
   if(legacyEquipmentMigrated)window.gcV2RestoreLegacyInventory?.(data.legacyItems);
   function syncLegacyInventoryFromSave(){
-    let incoming=[];try{const live=window.gcV2GetLegacyInventory?.();if(Array.isArray(live)&&live.length)incoming=live;else{const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');incoming=Array.isArray(main.inventory)?main.inventory:[]}}catch{}
+    let incoming=[];
+    try{
+      const main=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
+      if(Array.isArray(main.inventory))incoming=main.inventory;
+      else{
+        const live=window.gcV2GetLegacyInventory?.();
+        if(Array.isArray(live))incoming=live;
+      }
+    }catch{}
     if(!incoming.length)return false;
     window.gcV2RestoreLegacyInventory?.(incoming);
     const previous=JSON.stringify(data.legacyItems||[]);data.legacyItems=incoming;
