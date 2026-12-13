@@ -4,10 +4,10 @@
 (() => {
   'use strict';
   const SAVE_KEY='grandConcordanceSave';
-  const API_BASE='https://gc-rpg.grandconcordance.workers.dev';
-  async function v2Request(path,body){
+  const API_BASE=location.hostname==='gc-rpg-dev.grandconcordance.workers.dev'?location.origin:'https://gc-rpg.grandconcordance.workers.dev';
+  async function v2Request(path,body,method){
     const token=localStorage.getItem('gcSessionToken')||'';
-    const response=await fetch(API_BASE+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const response=await fetch(API_BASE+path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
     let payload={};try{payload=await response.json()}catch{}
     if(!response.ok)throw new Error(payload.error||'The secure examination service is unavailable.');
     return payload;
@@ -272,6 +272,7 @@
     }catch{return defaultV2()}
   }
   let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,seasonShopState=null,operationBoardState=null,holidayBoardState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
+  let serverCharacterRoster=null;
   function migrateLegacyEquipment(){
     const mapped=data.equipment.legacyItems||[],known=new Set(mapped.map(item=>item.id));let changed=false;
     (data.legacyItems||[]).forEach((legacy,index)=>{
@@ -314,11 +315,32 @@
     render();
   }
   if(legacyEquipmentMigrated)persist();
+  async function refreshServerCharacterRoster(){
+    if(!localStorage.getItem('gcSessionToken'))return null;
+    const state=await v2Request('/api/v2/characters');
+    serverCharacterRoster=state;
+    const roster=Array.isArray(state.roster)?state.roster:[];
+    const primary=roster.find(item=>Number(item.slot)===1);
+    if(primary)data.character={...data.character,name:primary.name||data.character.name,kind:primary.kind||data.character.kind,variant:primary.variant||data.character.variant,branch:primary.branch||data.character.branch,specialty:primary.specialty||data.character.specialty,banner:{...data.character.banner,...(primary.banner||{})}};
+    data.progression.activeCharacterSlot=Number(state.activeSlot)||1;
+    data.progression.characters=roster.length;
+    data.progression.completedRealms=Array.isArray(state.unlocks?.completedRealms)?state.unlocks.completedRealms:[];
+    data.progression.companions=roster.filter(item=>Number(item.slot)>1).map(item=>({...item,kind:item.kind||'Human',equipment:item.equipment||defaultV2().equipment,level:Number(item.level)||1,xp:Number(item.xp)||0,gear:item.gear||{}}));
+    data.progression.characterSaves=Object.fromEntries(roster.map(item=>[String(item.slot),{identity:{slot:item.slot,name:item.name,kind:item.kind,variant:item.variant,branch:item.branch,specialty:item.specialty,job:item.job,banner:item.banner},equipment:item.equipment||{},loadouts:item.loadouts||[],savedAt:item.updatedAt||Date.now()}]));
+    const active=roster.find(item=>Number(item.slot)===data.progression.activeCharacterSlot);
+    if(active){
+      data.equipment={...defaultV2().equipment,...(active.equipment||{}),selected:{...defaultV2().equipment.selected,...(active.equipment?.selected||{})}};
+      data.loadouts=Array.isArray(active.loadouts)&&active.loadouts.length?active.loadouts:defaultV2().loadouts;
+    }
+    return state;
+  }
+
   async function refreshServerWorldState(){
     if(!localStorage.getItem('gcSessionToken'))return null;
     try{
       if(!pendingRewardRecoveryChecked&&window.gcV2RecoverPendingMissionReward){pendingRewardRecoveryChecked=true;Promise.resolve().then(()=>window.gcV2RecoverPendingMissionReward()).catch(error=>{pendingRewardRecoveryChecked=false;console.warn('Pending mission reward recovery will retry later:',error.message)})}
       serverWorldState=await v2Request('/api/v2/world/state');
+      try{await refreshServerCharacterRoster()}catch(error){console.warn('Account character roster could not be synchronized:',error.message)}
       const authoritativeRank=Number(serverWorldState?.progress?.worldRank);
       if(Number.isInteger(authoritativeRank)&&authoritativeRank>=1&&authoritativeRank<=60&&data.progression.worldRank!==authoritativeRank){data.progression.worldRank=authoritativeRank;persist()}
       let companionProgressChanged=false;
@@ -647,7 +669,7 @@
     $('v2-unlock-third')?.addEventListener('click',()=>unlockCompanion(3));
     $('v2-save-character')?.addEventListener('click',()=>{
       const kind=$('v2-kind').value,previousVariant=data.character.variant,nextVariant=kind==='Human'?$('v2-human').value:$('v2-creature').value;data.character={...data.character,name:$('v2-name').value.trim(),kind,variant:nextVariant,specialty:$('v2-specialty').value,banner:{color:$('v2-banner-color').value,insignia:$('v2-banner-insignia').value,pattern:$('v2-banner-pattern').value}};if(previousVariant!==nextVariant){data.equipment.selected={Armor:null,Weapon:null,Tool:null};ensureStarterGear();}
-      if(!data.character.name){alert('Enter a character name first.');return}persist();if(typeof window.gcV2UpdateLegacyCharacter==='function')window.gcV2UpdateLegacyCharacter(data.character);if(typeof window.gcV2Refresh2DPlayer==='function')window.gcV2Refresh2DPlayer();
+      if(!data.character.name){alert('Enter a character name first.');return}persist();if(localStorage.getItem('gcSessionToken'))v2Request('/api/v2/characters/save',{slot:1,identity:data.character},'PUT').then(refreshServerCharacterRoster).then(()=>persist()).catch(error=>console.warn('Primary character identity save is pending:',error.message));if(typeof window.gcV2UpdateLegacyCharacter==='function')window.gcV2UpdateLegacyCharacter(data.character);if(typeof window.gcV2Refresh2DPlayer==='function')window.gcV2Refresh2DPlayer();
     });
     for(const id of ['v2-banner-color','v2-banner-insignia','v2-banner-pattern'])$(id)?.addEventListener('change',()=>{
       const col=BANNER_COLORS.find(x=>x[0]===$('v2-banner-color').value)?.[1]||'#3475bd';
@@ -820,35 +842,39 @@
     return {...companion,level,xp,moves:jobMoves.moves.filter((move,index)=>level>=(jobMoves.levels[index]||1))};
   }
   window.gcV2GetActiveCharacter=getActiveCharacter;
-  function activateCharacter(slot){
+  async function activateCharacter(slot){
     const next=Math.max(1,Math.min(3,Number(slot)||1));
     if(next===Number(data.progression.activeCharacterSlot||1))return;
-    if(next>1&&!(data.progression.companions||[]).some(item=>Number(item.slot)===next))return;
-    captureActiveCharacterSave();
-    data.progression.activeCharacterSlot=next;
-    restoreCharacterSave(next);
-    persist();
-    window.gcV2Refresh2DPlayer?.();
+    if(!localStorage.getItem('gcSessionToken')){alert('Sign in to switch between your saved characters.');return}
+    const currentSlot=Number(data.progression.activeCharacterSlot)||1;
+    const currentIdentity=currentSlot===1?data.character:(data.progression.companions||[]).find(item=>Number(item.slot)===currentSlot);
+    try{
+      const result=await v2Request('/api/v2/characters/active',{slot:next,currentSnapshot:{identity:currentIdentity,equipment:data.equipment,loadouts:data.loadouts}},'PUT');
+      serverCharacterRoster=result;
+      await refreshServerCharacterRoster();
+      persist();
+      window.gcV2Refresh2DPlayer?.();
+      render();
+    }catch(error){alert(error.message||'Your active character could not be changed.');}
   }
-  function unlockCompanion(number){
-    const owned=new Set([data.character.variant,...(data.progression.companions||[]).map(x=>x.variant)]);
-    const options=[...HUMAN,...CREATURES].filter(x=>!owned.has(x));
-    if(!options.length)return;
+  async function unlockCompanion(number){
+    const options=[...HUMAN,...CREATURES].filter(x=>![data.character.variant,...(data.progression.companions||[]).map(item=>item.variant)].includes(x));
+    if(!options.length){alert('You have already used every available character appearance.');return}
     const variant=prompt('Choose an unused character type:\n'+options.join(', '),options[0]);
     if(!variant||!options.includes(variant))return;
-    const name=prompt('Name your companion:',number===2?'Second Companion':'Final Companion');
+    const name=prompt('Name your character:',number===2?'Second Character':'Third Character');
     if(!name)return;
     const defaultJob=number===2?'Vanguard':'Pathfinder';
-    const jobChoice=prompt('Choose this character’s combat path: Vanguard, Pathfinder, or Spellkeeper.',defaultJob);
-    const jobs={Vanguard:'Vanguard',Pathfinder:'Pathfinder',Spellkeeper:'Spellkeeper'};
+    const jobChoice=prompt('Choose this character’s combat path: Commander, Vanguard, Pathfinder, or Spellkeeper.',defaultJob);
+    const jobs={Commander:'Commander',Vanguard:'Vanguard',Pathfinder:'Pathfinder',Spellkeeper:'Spellkeeper'};
     const job=jobs[String(jobChoice||'').trim()];
     if(!job)return;
-    const companion={slot:number,name:name.trim().slice(0,24),branch:data.character.branch,variant,kind:CREATURES.includes(variant)?'Magical Creature':'Human',job,level:1,xp:0,equipment:{Armor:null,Weapon:null,Tool:null},moves:[...(V2_JOB_MOVES[job]?.moves||['Basic strike','Guard','Signature ability'])],specialty:data.character.specialty};
-    data.progression.companions.push(companion);
-    data.progression.characterSaves=data.progression.characterSaves||{};
-    data.progression.characterSaves[String(number)]={identity:cloneCharacterData(companion),equipment:cloneCharacterData(defaultV2().equipment),loadouts:cloneCharacterData(defaultV2().loadouts),savedAt:Date.now()};
-    data.progression.characters=data.progression.companions.length+1;
-    persist();
+    try{
+      await v2Request('/api/v2/characters/unlock',{slot:number,name:name.trim().slice(0,24),kind:CREATURES.includes(variant)?'Magical Creature':'Human',variant,job,specialty:data.character.specialty});
+      await refreshServerCharacterRoster();
+      persist();
+      render();
+    }catch(error){alert(error.message||'This character is not yet eligible to unlock.');}
   }
   async function startQuiz(type){
     if(type==='practice'&&data.corps.practiceAttempts>=3)return;
