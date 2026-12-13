@@ -141,7 +141,7 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Preserve the original 21 authored missions and their guardian encounters.
 - [x] Add 119 realm-specific missions (17 per realm) for a total of 140 playable campaign entries.
 - [x] Give each added mission a distinct title, brief, objectives, reveal, XP/material reward and five-node field trial.
-- [x] Add six field trial mechanics with unique five-node ordered solutions for the 119 new missions.
+- [x] Add six field trial mechanics with unique five-node ordered solutions for the 119 new missions.\n- [x] Add 119 named guardian encounters with three distinct server-owned attacks each; preserve the original 21 guardians for 140 total.\n- [x] Extend the co-op mission allowlist, shared guardian combat and party reward records to all 140 campaign missions.
 - [x] Register all 140 mission IDs in the server mission whitelist and validate every trial solution server-side.
 - [x] Expose all 140 assignments in the mission board and 2D mission selector.
 - [ ] Verify every extended mission can be started, completed and rewarded through the authenticated Worker using isolated development D1.
