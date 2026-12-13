@@ -399,6 +399,17 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('#gc-player-report-submit').click();
   await expect(page.locator('#gc-player-report-status')).toContainText('mock-player-report-1');
 
+  // Section 11 backdrop cadence: branch identity in the first half, season in the second.
+  const branchBackdrop=await page.evaluate(()=>gcApplyV2BackdropTheme(new Date(2026,11,15)));
+  expect(branchBackdrop.backdrop).toBe('terrafort');
+  await expect(page.locator('body')).toHaveClass(/gc-v2-branch-terrafort/);
+  const seasonalBackdrop=await page.evaluate(()=>gcApplyV2BackdropTheme(new Date(2026,11,16)));
+  expect(seasonalBackdrop.backdrop).toBe('seasonal');
+  expect(seasonalBackdrop.season).toBe('winter');
+  await expect(page.locator('body')).toHaveClass(/gc-v2-seasonal/);
+  await expect(page.locator('body')).not.toHaveClass(/gc-v2-branch-terrafort/);
+  await page.evaluate(()=>gcApplyV2BackdropTheme(new Date(2026,11,15)));
+
   // A second browser context represents a different device with no local save.
   await expect(page.locator('#saveStatus')).toContainText('online');
   expect(await page.evaluate(() => window.gcV2FlushSave())).toBe(true);
