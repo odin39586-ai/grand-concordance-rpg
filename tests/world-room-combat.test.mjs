@@ -215,3 +215,48 @@ test('signature ability cooldown survives disconnect and reconnect persistence',
   await room.persistPlayerPosition({playerId:'one',x:.5,y:.5,hp:100,downed:false,abilityCooldownUntil:readyAt});
   assert.equal(values.get('shared-world').playerStates.one.abilityCooldownUntil,readyAt);
 });
+
+test('monthly world event is initialized once for the matching mission and shared on reconnect',async()=>{
+  const seasonal=getV2SeasonalModifier(new Date());
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+  const {room,sockets,values}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:seasonal.event.missionId}));
+  const saved=values.get('shared-world');
+  assert.equal(saved.worldEvent.id,seasonal.event.id);
+  assert.equal(saved.worldEvent.key,seasonal.eventKey);
+  assert.equal(saved.worldEvent.phase,'scouting');
+  assert.equal(saved.worldEvent.completed,false);
+  assert.deepEqual(saved.worldEvent.participants,[]);
+  assert.ok(saved.worldEvent.nextPhaseAt>Date.now());
+  assert.equal(sockets[0].messages.some(message=>message.type==='shared_world_state'&&message.world.worldEvent?.id===seasonal.event.id),true);
+});
+
+test('monthly event phase advances on its Durable Object alarm and broadcasts to the room',async()=>{
+  const seasonal=getV2SeasonalModifier(new Date());
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+  const {room,sockets,values,alarms}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:seasonal.event.missionId}));
+  const saved=values.get('shared-world');
+  saved.worldEvent.nextPhaseAt=Date.now()-1;
+  await values.set('shared-world',saved);
+  await room.alarm();
+  assert.equal(values.get('shared-world').worldEvent.phase,'trial');
+  assert.ok(sockets[0].messages.some(message=>message.type==='shared_world_event_state'&&message.event.phase==='trial'));
+  assert.ok(alarms.some(value=>Number.isFinite(value)));
+});
+
+test('accepted shared event objectives record individual contribution instead of counting room presence',async()=>{
+  const seasonal=getV2SeasonalModifier(new Date());
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+  const {room,sockets,values}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:seasonal.event.missionId}));
+  const current=values.get('shared-world');
+  sockets[0].player.x=current.mission.targets.scout[0];
+  sockets[0].player.y=current.mission.targets.scout[1];
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'contact'}));
+  const event=values.get('shared-world').worldEvent;
+  assert.equal(event.contributions.one.actions.contact,1);
+  assert.equal(event.contributions.one.score,2);
+  assert.deepEqual(event.participants,['one']);
+  assert.equal(event.objectivePhase,'trial');
+});
