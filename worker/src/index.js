@@ -1,5 +1,5 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
-import { getV2RankProgress } from './v2-ranks.js';
+import { getV2RankProgress, getV2RealmUnlocks, V2_RANK_PROMOTION_REWARDS } from './v2-ranks.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
@@ -76,6 +76,7 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_exam_attempts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, exam_type TEXT NOT NULL CHECK(exam_type IN ('practice','official','academy')), questions_json TEXT NOT NULL, answer_key_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, submitted_at INTEGER, score INTEGER, passed INTEGER)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_exam_attempts_user_idx ON v2_exam_attempts(user_id,exam_type,expires_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, xp INTEGER NOT NULL DEFAULT 0, completed_count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_rank_rewards (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, rank INTEGER NOT NULL CHECK(rank BETWEEN 1 AND 60), reward_id TEXT NOT NULL, reward_json TEXT NOT NULL, awarded_at INTEGER NOT NULL, PRIMARY KEY(user_id,rank), UNIQUE(user_id,reward_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_companion_progress (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, slot INTEGER NOT NULL CHECK(slot BETWEEN 2 AND 3), xp INTEGER NOT NULL DEFAULT 0 CHECK(xp>=0), gear_json TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,slot))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_resources (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, wood INTEGER NOT NULL DEFAULT 0, stone INTEGER NOT NULL DEFAULT 0, essence INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_claims (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mission_id TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY(user_id,mission_id))").run();
@@ -491,7 +492,17 @@ export default {
       ]);
       if(result[0]?.meta?.changes){production.wood+=wood;production.stone+=stone;production.essence+=essence;}
     }
-    const [progress,resources,claims,equipment,refreshedBases,items,decorations,companionRows] = await Promise.all([
+    const rankState=await getV2WorldRank(env,user.id);
+    const rankRewards=V2_RANK_PROMOTION_REWARDS.filter(reward=>reward.rank<=rankState.rank);
+    const rewardStatements=[];
+    for(const reward of rankRewards){
+      rewardStatements.push(
+        env.DB.prepare("INSERT OR IGNORE INTO v2_rank_rewards(user_id,rank,reward_id,reward_json,awarded_at) VALUES(?,?,?,?,?)").bind(user.id,reward.rank,reward.id,JSON.stringify(reward),now),
+        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(?,wood+?),stone=MIN(?,stone+?),essence=MIN(?,essence+?),updated_at=? WHERE user_id=? AND changes()=1").bind(storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,user.id)
+      );
+    }
+    if(rewardStatements.length)await env.DB.batch(rewardStatements);
+    const [progress,resources,claims,equipment,refreshedBases,items,decorations,companionRows,rankRewardRows] = await Promise.all([
       env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
@@ -499,10 +510,13 @@ export default {
       env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all(),
       env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all(),
       env.DB.prepare("SELECT tier,decoration_id,placed_at FROM v2_base_decorations WHERE user_id=? ORDER BY tier,placed_at").bind(user.id).all(),
-      env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? ORDER BY slot").bind(user.id).all()
+      env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? ORDER BY slot").bind(user.id).all(),
+      env.DB.prepare("SELECT rank,reward_id,reward_json,awarded_at FROM v2_rank_rewards WHERE user_id=? ORDER BY rank").bind(user.id).all()
     ]);
     const rankProgress=getV2RankProgress(progress?.xp||0);
-    return json({ok:true,progress:{...(progress||{xp:0,completed_count:0}),...rankProgress},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
+    const realmProgression=getV2RealmUnlocks(rankProgress.rank);
+    const promotionRewards=(rankRewardRows.results||[]).map(row=>{let reward={};try{reward=JSON.parse(row.reward_json)}catch{}return {...reward,rank:row.rank,id:row.reward_id,awardedAt:row.awarded_at,claimed:true};});
+    return json({ok:true,progress:{...(progress||{xp:0,completed_count:0}),...rankProgress},realmProgression,promotionRewards,resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
    }
 
    if (["/api/v2/world/companion/gear/buy","/api/v2/world/companion/gear/equip","/api/v2/world/companion/train"].includes(url.pathname) && request.method === "POST") {
