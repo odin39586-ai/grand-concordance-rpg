@@ -256,5 +256,7 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Replaced the achievements panel's local-only checks with account-verified progress, point totals, prestige status and accessible progress indicators. Signed-out players are prompted to sign in for verification.
 - Added unit tests for first-account defaults, exact thresholds, rank/base/companion/equipment awards, prestige boundaries and hostile numeric input clamping.
 - Added static-audit and Playwright coverage and included the new module/tests in development CI and development deployment preflight.
+- Corrected legacy inventory migration precedence so the latest account save is read before a stale in-memory inventory snapshot; this preserves existing Version 1 items when entering Version 2 equipment.
+- Companion Commander achievement progress now counts unlocked server-owned character roster slots, not whether a companion has already trained.
 - Section 12 remains in progress: review and tune XP/material/crafting/combat rewards against the full 140-mission campaign; extend regression coverage; complete security, performance and accessibility audits; perform physical desktop/mobile checks; and prepare a release candidate only after all gates pass.
 - Production main, production Worker, production D1 and GitHub Pages backup remain unchanged.
