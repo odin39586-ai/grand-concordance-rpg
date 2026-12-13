@@ -53,3 +53,11 @@ test("only contributors to completed shared events qualify for the event reward"
   assert.deepEqual(getV2WorldEventBonusReward(event), { xp: 15, wood: 1, stone: 1, essence: 1 });
   assert.equal(recordV2WorldEventContribution(event, "player-b", "bossDamage"), event);
 });
+
+test("event phase closes exactly at its UTC monthly deadline",()=>{
+  const event=base();
+  const closed=advanceV2SharedWorldEvent(event,event.endsAt);
+  assert.equal(closed.phase,"closed");
+  assert.equal(closed.nextPhaseAt,0);
+  assert.equal(closed.closedAt,event.endsAt);
+});
