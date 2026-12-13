@@ -477,7 +477,7 @@ export default {
     for(const base of (bases.results||[])){
       const level=Number(base.level)||1,elapsedHours=Math.floor(Math.max(0,now-Number(base.updated_at||now))/3600000);
       if(level<6||elapsedHours<1)continue;
-      const wood=elapsedHours*(level>=9?2:1),essence=elapsedHours*(level>=7?1:0)+(level>=11?elapsedHours:0),stone=elapsedHours*(level>=8?1:0)+(level>=10?elapsedHours:0)+(level>=12?elapsedHours:0);
+      const wood=elapsedHours*((level>=9?2:1)+(level>=12?1:0)),essence=elapsedHours*((level>=7?1:0)+(level>=11?1:0)+(level>=12?1:0)),stone=elapsedHours*((level>=8?1:0)+(level>=10?1:0)+(level>=12?1:0));
       const tick=elapsedHours*3600000;
       const result=await env.DB.batch([
         env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(?,wood+?),stone=MIN(?,stone+?),essence=MIN(?,essence+?),updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND updated_at=? AND level>=6)").bind(storageCapacity,wood,storageCapacity,stone,storageCapacity,essence,now,user.id,user.id,base.tier,base.updated_at),
