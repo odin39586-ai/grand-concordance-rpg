@@ -100,6 +100,15 @@ CREATE TABLE IF NOT EXISTS v2_world_progress (
   completed_count INTEGER NOT NULL DEFAULT 0,
   updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS v2_rank_rewards (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rank INTEGER NOT NULL CHECK(rank BETWEEN 1 AND 60),
+  reward_id TEXT NOT NULL,
+  reward_json TEXT NOT NULL,
+  awarded_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id,rank),
+  UNIQUE(user_id,reward_id)
+);
 CREATE TABLE IF NOT EXISTS v2_world_resources (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   wood INTEGER NOT NULL DEFAULT 0,
