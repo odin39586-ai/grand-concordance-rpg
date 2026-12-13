@@ -896,7 +896,7 @@ export default {
     const activeRoster=await getV2CharacterRoster(env,user),activeCompanionSlot=activeRoster.activeSlot>1?activeRoster.activeSlot:0;
     const realmMinRank=V2_REALM_GATES.find(realm=>realm.id===mission.realm)?.minRank||1;
     if (rank<Math.max(mission.minRank,realmMinRank)) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
-    let partyBonus=null;
+    let partyBonus=null, sharedWorldEvent=null;
     const roomId=String(body?.roomId||"");
     if(roomId){
       if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room for party rewards."},400,headers);
@@ -909,6 +909,10 @@ export default {
       if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true)return json({error:"The party has not completed this shared mission yet."},403,headers);
       if(sharedWorld.mission.seasonal?.seasonKey&&sharedWorld.mission.seasonal.seasonKey!==seasonal.seasonKey)return json({error:"The party mission was started in a different seasonal campaign. Its rewards cannot be mixed with this attempt."},409,headers);
       if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
+      if(sharedWorld.worldEvent?.missionId===missionId&&sharedWorld.worldEvent.completed){
+        const contribution=getV2WorldEventContribution(sharedWorld.worldEvent,user.id);
+        if(contribution)sharedWorldEvent={state:sharedWorld.worldEvent,contribution,reward:getV2WorldEventBonusReward(sharedWorld.worldEvent)};
+      }
       partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
     }
     const baseReward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
@@ -931,6 +935,15 @@ export default {
     if(activeCompanionSlot){
       claimStatements.push(env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,updated_at) SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,slot) DO UPDATE SET xp=MIN(9999,v2_companion_progress.xp+excluded.xp),updated_at=excluded.updated_at").bind(user.id,activeCompanionSlot,Math.ceil(reward.xp*(1+companionXpBonus)),now));
     }
+    let eventRewardStatementIndex=-1;
+    if(sharedWorldEvent){
+      const eventClaimId="world-event:"+String(sharedWorldEvent.state.rewardClaimKey||sharedWorldEvent.state.key+":"+sharedWorldEvent.state.id);
+      const eventReward=sharedWorldEvent.reward;
+      claimStatements.push(env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims(user_id,mission_id,claimed_at) VALUES(?,?,?)").bind(user.id,eventClaimId,now));
+      eventRewardStatementIndex=claimStatements.length-1;
+      claimStatements.push(env.DB.prepare("INSERT INTO v2_world_resources(user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,eventReward.wood,storageCapacity,eventReward.stone,storageCapacity,eventReward.essence,now,storageCapacity,storageCapacity,storageCapacity));
+      claimStatements.push(env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,eventReward.xp,now));
+    }
     const results=await env.DB.batch(claimStatements);
     const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
     const progress=await env.DB.prepare("SELECT xp,completed_count FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
@@ -938,8 +951,9 @@ export default {
     const companionProgress=companionRow?normalizeV2CompanionProgress(companionRow):null;
     // A retry after a lost response must report the committed claim instead of
     // turning a successful reward into a permanent client-side error.
-    if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,resources,progress,companionProgress},200,headers);
-    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,seasonal,resources,progress,companionProgress},200,headers);
+    const eventRewardGranted=eventRewardStatementIndex>=0&&Boolean(results[eventRewardStatementIndex]?.meta?.changes);
+    if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,eventReward: eventRewardGranted?sharedWorldEvent.reward:null,eventRewardAlreadyClaimed:Boolean(sharedWorldEvent&&!eventRewardGranted),resources,progress,companionProgress},200,headers);
+    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,eventReward:eventRewardGranted?sharedWorldEvent.reward:null,seasonal,resources,progress,companionProgress},200,headers);
    }
    if (url.pathname === "/api/v2/world/season" && ["GET","POST"].includes(request.method)) {
     const user = await sessionUser(request,env);
