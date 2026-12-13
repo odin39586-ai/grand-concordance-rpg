@@ -36,9 +36,6 @@ export class WorldRoom {
     if (!playerId) return new Response("Unauthorized.", { status: 401 });
     const sockets = this.state.getWebSockets();
     const world = await this.getWorldState();
-    if (world.mission?.id && !world.mission.completed && Number(world.mission.stage) > 0 && !world.mission.participants?.includes(playerId)) {
-      return new Response("This party mission is already underway. Join before the next assignment.", { status: 409 });
-    }
     if (sockets.length >= 10) return new Response("This co-op room is full.", { status: 409 });
     if (sockets.some(socket => socket.deserializeAttachment()?.playerId === playerId)) {
       return new Response("This commander is already connected to the room.", { status: 409 });
@@ -48,6 +45,11 @@ export class WorldRoom {
     const client = pair[0];
     const server = pair[1];
     this.state.acceptWebSocket(server);
+    if(world.mission?.id&&!world.mission.completed&&!world.mission.participants.includes(playerId)){
+      world.mission.participants.push(playerId);
+      world.mission.updatedAt=Date.now();world.updatedAt=Date.now();
+      await this.state.storage.put("shared-world",world);
+    }
     const savedPosition = world.playerPositions?.[playerId];
     const savedCombat = world.playerStates?.[playerId] || {};
     const activeCombat = !!world.mission?.id && !world.mission.completed && Number(world.mission.stage)>=2;
