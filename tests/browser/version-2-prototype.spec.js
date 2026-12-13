@@ -221,7 +221,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       guardianMoveSets.add(authored.moves.join('|'));
     }
   }
-  expect(authoredNames.size).toBe(21);
+  expect(authoredNames.size).toBe(140);
   expect(guardianNames.size).toBe(21);
   expect(guardianMoveSets.size).toBe(21);
   await page.locator('#gc2d-realm-select').selectOption('verdant');
