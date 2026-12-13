@@ -594,15 +594,20 @@
     const species=String(activeCharacter?.variant||'').toLowerCase();
     const playerSpriteId=kind==='player'?getActiveCharacterSpriteId(activeCharacter):'';
     const playerIsCreature=kind==='player'&&!playerSpriteId.startsWith('human-');
+    const playerJob=String(activeCharacter?.job||'Commander').toLowerCase();
+    const jobAnimation=({commander:'standard',vanguard:'heavy',pathfinder:'agile',spellkeeper:'arcane'})[playerJob]||'standard';
+    const jobAura=({commander:'#e8d19a',vanguard:'#ff9b72',pathfinder:'#9edbff',spellkeeper:'#c2a7ff'})[playerJob]||accent;
     if(kind==='player'&&characterSpriteAtlas.complete&&characterSpriteAtlas.naturalWidth){
       const spriteIndex=playerSpriteId.startsWith('human-')?HUMAN_SPRITE_IDS.indexOf(playerSpriteId):HUMAN_SPRITE_IDS.length+CREATURE_SPRITE_IDS.indexOf(playerSpriteId);
       if(spriteIndex>=0){
-        const bob=moving?Math.sin(state.time*13)*2.8:Math.sin(state.time*2+x)*.9;
-        const wingBeat=playerIsCreature?Math.sin(state.time*11)*.055:Math.sin(state.time*7)*.012;
-        const lean=state.player.attack>0?Math.sin((1-Math.min(1,state.player.attack/.32))*Math.PI)*3:0;
+        const bob=moving?Math.sin(state.time*(jobAnimation==='agile'?15:jobAnimation==='heavy'?10:13))*(jobAnimation==='heavy'?2:2.8):(jobAnimation==='arcane'?Math.sin(state.time*2.7+x)*2.2:Math.sin(state.time*2+x)*.9);
+        const wingBeat=playerIsCreature?Math.sin(state.time*(jobAnimation==='agile'?14:11))*.055:(jobAnimation==='arcane'?Math.sin(state.time*3+x)*.025:jobAnimation==='agile'?Math.sin(state.time*9)*.018:Math.sin(state.time*7)*.012);
+        const attackPhase=1-Math.min(1,state.player.attack/.32);
+        const lean=state.player.attack>0?Math.sin(attackPhase*Math.PI)*(jobAnimation==='heavy'?6:jobAnimation==='agile'?2:jobAnimation==='arcane'?1:3):0;
         const col=spriteIndex%7,row=Math.floor(spriteIndex/7);
-        ctx.shadowColor=playerIsCreature?'#c9e7f3':accent;ctx.shadowBlur=playerIsCreature?13:9;
-        ctx.drawImage(characterSpriteAtlas,col*128,row*128,128,128,x-27-lean,y-35+bob,54*(1+wingBeat),70*(1-wingBeat*.45));
+        ctx.shadowColor=playerIsCreature?'#c9e7f3':jobAura;ctx.shadowBlur=playerIsCreature?13:jobAnimation==='arcane'?16:jobAnimation==='heavy'?12:9;
+        const spriteScale=jobAnimation==='heavy'&&state.player.attack>0?1.07:jobAnimation==='agile'&&moving?1.035:1;
+        ctx.drawImage(characterSpriteAtlas,col*128,row*128,128,128,x-27-lean,y-35+bob,54*(1+wingBeat)*spriteScale,70*(1-wingBeat*.45)/spriteScale);
         ctx.shadowBlur=0;
         ctx.restore();
         return;
@@ -1221,5 +1226,5 @@
   };
   window.gcV2Refresh2DPlayer=()=>updateHud();
   window.gcV2Restart2DFieldMission=()=>{reset();state.message='Co-op joined. The field assignment has been restarted so the party can share one objective sequence.';updateHud()};
-    window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,missionScript:{name:missionScript().name,kind:missionScript().kind,boss:missionScript().boss,moves:missionScript().moves.map(move=>move[0])},trial:{progress:state.trial?.progress||0,solved:!!state.trial?.solved,nodeCount:state.trial?.nodes?.length||0},branch:branchKind(),baseEffects:window.gcV2GetBaseBonuses?.()||{},worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},playerAppearance:{spriteId:getActiveCharacterSpriteId(),atlasLoaded:!!(characterSpriteAtlas.complete&&characterSpriteAtlas.naturalWidth)},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind),activeConsumables:{wardSeconds:Math.ceil(state.wardTimer),focusSeconds:Math.ceil(state.focusTimer)}});
+    window.gcV2Get2DFieldStatus=()=>({realm:state.realm,health:state.player.hp,sigils:state.sigils.filter(s=>s.found).length,enemiesRemaining:state.enemies.filter(e=>e.hp>0).length,bossActive:state.enemies.some(e=>e.boss&&e.hp>0),bossEnraged:state.enemies.some(e=>e.boss&&e.enraged),complete:state.complete,missionId:state.missionId,missionStep:state.missionStep,missionTitle:activeMission().title,missionScript:{name:missionScript().name,kind:missionScript().kind,boss:missionScript().boss,moves:missionScript().moves.map(move=>move[0])},trial:{progress:state.trial?.progress||0,solved:!!state.trial?.solved,nodeCount:state.trial?.nodes?.length||0},branch:branchKind(),baseEffects:window.gcV2GetBaseBonuses?.()||{},worldSize:{width:state.width,height:state.height},camera:{x:state.cameraX,y:state.cameraY},player:{x:state.player.x,y:state.player.y},playerAppearance:{spriteId:getActiveCharacterSpriteId(),job:String(window.gcV2GetActiveCharacter?.()?.job||'Commander'),animationStyle:({commander:'standard',vanguard:'heavy',pathfinder:'agile',spellkeeper:'arcane'})[String(window.gcV2GetActiveCharacter?.()?.job||'Commander').toLowerCase()]||'standard',atlasLoaded:!!(characterSpriteAtlas.complete&&characterSpriteAtlas.naturalWidth)},viewport:{width:state.viewportWidth,height:state.viewportHeight},hazards:state.hazards.map(h=>h.kind),activeConsumables:{wardSeconds:Math.ceil(state.wardTimer),focusSeconds:Math.ceil(state.focusTimer)}});
 })();
