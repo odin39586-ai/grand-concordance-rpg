@@ -132,3 +132,21 @@ export function getV2WorldEventBonusReward(eventState) {
     essence: 1
   };
 }
+
+
+export const V2_MONTHLY_WORLD_EVENT_MIN_RANK = 15;
+export function getV2MonthlyWorldEventRoomId(modifier) {
+  const key=String(modifier?.eventKey||"");
+  const match=/^(\\d{4})-(0[1-9]|1[0-2])$/.exec(key);
+  return match ? "concordance_m"+Number(match[2])+"-"+match[1] : "";
+}
+export function canJoinV2MonthlyWorldEvent(roomEventId, worldRank, modifier, now=Date.now()) {
+  const event=modifier?.event;
+  return Boolean(
+    getV2MonthlyWorldEventRoomId(modifier) &&
+    String(roomEventId||"")===getV2MonthlyWorldEventRoomId(modifier) &&
+    Number(worldRank)>=V2_MONTHLY_WORLD_EVENT_MIN_RANK &&
+    event && Number.isFinite(Number(event.startAt)) && Number.isFinite(Number(event.endAt)) &&
+    now>=Number(event.startAt) && now<Number(event.endAt)
+  );
+}
