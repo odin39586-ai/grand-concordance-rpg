@@ -11,8 +11,8 @@ import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
 import { V2_WORLD_MISSIONS } from '../worker/src/v2-world.js';
 import { V2_CAMPAIGN_MISSIONS } from '../worker/src/v2-campaign.js';
 
-test('all 21 authored missions have three distinct server-side guardian attacks',()=>{
-  assert.equal(Object.keys(MISSION_COMBAT).length,21);
+test('all 140 campaign missions have three distinct server-side guardian attacks',()=>{
+  assert.equal(Object.keys(MISSION_COMBAT).length,140);
   for(const [missionId,encounter] of Object.entries(MISSION_COMBAT)){
     assert.ok(encounter.boss,missionId+' needs a named guardian');
     assert.equal(encounter.moves.length,3,missionId+' needs three attacks');
