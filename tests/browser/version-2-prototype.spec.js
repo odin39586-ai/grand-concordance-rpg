@@ -18,7 +18,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let holidayClaimCount = 0;
   let holidayClaimed = false;
   let activeCharacterSlot=1;
-  let characterRoster=[{slot:1,name:'Aster',kind:'Human',variant:'Hybrid',branch:'Terrafort Legion',specialty:'Tactician',job:'commander',xp:0,level:1,equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},loadouts:[{name:'Field Loadout',items:{}}],gear:{}}];
+  let characterRoster=[{slot:1,name:'Aster',kind:'Human',variant:'Hybrid',branch:'Terrafort Legion',specialty:'Elemental Magic',job:'commander',xp:0,level:1,equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},loadouts:[{name:'Field Loadout',items:{}}],gear:{}}];
   const rosterUnlocks={worldRank:21,completedRealms:[],secondUnlocked:false,thirdUnlocked:false};
   const operationState={
     daily:{key:'2026-12-11',title:'Frontier Dispatch',objective:'Complete any one server-verified field mission before the UTC day ends.',progress:{missions:1,realms:1},completed:true,claimed:false,reward:{xp:30,wood:1,stone:1,essence:1}},
