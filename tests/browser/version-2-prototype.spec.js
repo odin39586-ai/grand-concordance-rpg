@@ -17,6 +17,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let weeklyOperationClaimCount = 0;
   let holidayClaimCount = 0;
   let holidayClaimed = false;
+  let activeCharacterSlot=1;
+  let characterRoster=[{slot:1,name:'Aster',kind:'Human',variant:'Hybrid',branch:'Terrafort Legion',specialty:'Tactician',job:'commander',xp:0,level:1,equipment:{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},loadouts:[{name:'Field Loadout',items:{}}],gear:{}}];
+  const rosterUnlocks={worldRank:21,completedRealms:[],secondUnlocked:false,thirdUnlocked:false};
   const operationState={
     daily:{key:'2026-12-11',title:'Frontier Dispatch',objective:'Complete any one server-verified field mission before the UTC day ends.',progress:{missions:1,realms:1},completed:true,claimed:false,reward:{xp:30,wood:1,stone:1,essence:1}},
     weekly:{key:'2026-W50',title:'Seven Realms Concordance Campaign',objective:'Complete five different field missions across at least three realms during this UTC week.',progress:{missions:5,realms:3},completed:true,claimed:false,reward:{xp:180,wood:5,stone:5,essence:5,keepsake:{id:'weekly-concordance-medallion',name:'Concordance Campaign Medallion'}}}
@@ -62,6 +65,17 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     else if (url.pathname === '/api/v2/world/mission/start') data = {ok:true,attempt:{id:'mock-authored-attempt-000000000000000000000000000000000000',stage:0,collect_count:0}};
     else if (url.pathname === '/api/v2/world/mission/objective') data = {ok:true,attempt:{id:body.attemptId,stage:1,collect_count:1}};
     else if (url.pathname === '/api/v2/world/mission/complete') data = {ok:true,missionId:body.missionId,reward:{xp:100,wood:2,stone:1,essence:1}};
+    else if(url.pathname==='/api/v2/characters'&&request.method()==='GET')data={ok:true,roster:characterRoster,activeSlot:activeCharacterSlot,unlocks:rosterUnlocks};
+    else if(url.pathname==='/api/v2/characters/unlock'&&request.method()==='POST')return route.fulfill({status:403,contentType:'application/json',headers,body:JSON.stringify({error:'Complete all 20 missions in each of the seven realms before unlocking your second character.'})});
+    else if(url.pathname==='/api/v2/characters/active'&&request.method()==='PUT'){
+      const current=characterRoster.find(item=>item.slot===activeCharacterSlot);
+      if(current&&body.currentSnapshot){current.equipment=body.currentSnapshot.equipment||current.equipment;current.loadouts=body.currentSnapshot.loadouts||current.loadouts;}
+      if(!characterRoster.some(item=>item.slot===Number(body.slot)))return route.fulfill({status:403,contentType:'application/json',headers,body:JSON.stringify({error:'That character has not been unlocked on this account.'})});
+      activeCharacterSlot=Number(body.slot);data={ok:true,roster:characterRoster,activeSlot:activeCharacterSlot,unlocks:rosterUnlocks};
+    }
+    else if(url.pathname==='/api/v2/characters/save'&&request.method()==='PUT'){
+      const primary=characterRoster.find(item=>item.slot===1);Object.assign(primary,body.identity||{});data={ok:true,roster:characterRoster,activeSlot:activeCharacterSlot,unlocks:rosterUnlocks};
+    }
     else if (url.pathname === '/api/v2/world/state') data = {ok:true,progress:{xp:3900,worldRank:21,rank:21,tier:'Medium',xpToNextRank:300,progressPercent:0,completed_count:0},realmProgression:[{id:'aether',name:'Aetherion Crown',minRank:1,tier:'Easy',unlocked:true,remainingRanks:0},{id:'verdant',name:'Verdant Reach',minRank:6,tier:'Easy',unlocked:true,remainingRanks:0},{id:'pyra',name:'Pyraxis Dominion',minRank:21,tier:'Medium',unlocked:true,remainingRanks:0},{id:'tide',name:'Tidemarch Expanse',minRank:26,tier:'Medium',unlocked:false,remainingRanks:5}],promotionRewards:[{id:'promotion-r20',rank:20,name:'Easy Tier Laurels',title:'Laurel of the First Watch',cosmetic:'easy-laurel-aura',claimed:true}],resources:baseResources,claims:[],equipment:ownedEquipment,bases:baseOutposts,decorations:baseDecorations};
     else if (url.pathname === '/api/v2/world/base/claim') {
       const base={tier:body.tier,realm_id:body.realmId,level:1,created_at:Date.now(),updated_at:Date.now()};
@@ -146,6 +160,13 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     window.addEventListener('error', e => console.log('WINDOW ERROR:', e.message, e.filename, e.lineno, e.colno, e.error?.stack));
   });
   await page.goto('/');
+  const jobAtlasResponse=await page.request.get('/assets/sprites/job-combat-atlas.svg');
+  expect(jobAtlasResponse.status()).toBe(200);
+  const jobAtlasText=await jobAtlasResponse.text();
+  expect(jobAtlasText).toContain('id="commander"');
+  expect(jobAtlasText).toContain('id="vanguard"');
+  expect(jobAtlasText).toContain('id="pathfinder"');
+  expect(jobAtlasText).toContain('id="spellkeeper"');
   await expect(page.locator('#gc-auth')).toBeVisible();
   await page.locator('#gc-username').fill(username);
   await page.locator('#gc-email').fill(username + '@example.test');
