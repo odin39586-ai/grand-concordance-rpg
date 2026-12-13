@@ -5,7 +5,7 @@ import { getV2MissionEnemyProfile } from './v2-enemy-director.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from './v2-character-jobs.js';
 import { getV2SeasonalModifier, createV2WorldEventState } from './v2-seasonal.js';
-import { initializeV2SharedWorldEvent, advanceV2SharedWorldEvent, recordV2WorldEventContribution, completeV2SharedWorldEvent } from './v2-world-events.js';
+import { initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2SharedWorldEvent, recordV2WorldEventContribution, completeV2SharedWorldEvent } from './v2-world-events.js';
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 export class WorldRoom {
   constructor(state, env) {
@@ -45,6 +45,7 @@ export class WorldRoom {
     const client = pair[0];
     const server = pair[1];
     this.state.acceptWebSocket(server);
+    if(world.worldEvent&&!world.worldEvent.completed&&Number(world.worldEvent.nextPhaseAt)>0)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
     if(world.mission?.id&&!world.mission.completed&&!world.mission.participants.includes(playerId)){
       world.mission.participants.push(playerId);
       world.mission.updatedAt=Date.now();world.updatedAt=Date.now();
@@ -126,6 +127,7 @@ export class WorldRoom {
     if (!world.playerPositions || typeof world.playerPositions !== "object" || Array.isArray(world.playerPositions)) world.playerPositions = {};
     if (!world.playerStates || typeof world.playerStates !== "object" || Array.isArray(world.playerStates)) world.playerStates = {};
     if (!world.boss) world.boss = { id: "realm-guardian", missionId: null, x: 0.5, y: 0.56, hp: 190, maxHp: 190, enraged: false, defeated: false };
+    if(world.worldEvent)world.worldEvent=normalizeV2SharedWorldEvent(world.worldEvent,Date.now(),world.mission?.completed===true&&world.mission?.id===world.worldEvent.missionId);
     return world;
   }
 
