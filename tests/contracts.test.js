@@ -633,7 +633,7 @@ test('unlocked companion jobs expose distinct signature moves and server-owned c
   const progression = await read('version2.js');
   const worker = await read('worker/src/world-room.js');
   const index = await read('worker/src/index.js');
-  for (const move of ['Seismic Cleave','Bulwark Guard','Ironheart Rally','Farshot Volley','Fleetstep Dodge','Marked Target','Arcane Lance','Aether Ward','Sevenfold Nova']) assert.ok(progression.includes(move),move);
+  for (const move of ['Measured Strike','Rallying Guard','Concordant Focus','United Front','Seismic Cleave','Bulwark Guard','Ironheart Rally','Quickshot','Farshot Volley','Fleetstep Dodge','Marked Horizon','Arcane Lance','Aether Ward','Sevenfold Nova','Concordant Constellation']) assert.ok(progression.includes(move),move);
   assert.ok(progression.includes('gcV2GetActiveCharacter'));
   assert.ok(worker.includes('v2JobProfile(player.job).damage'));
   assert.ok(worker.includes('v2JobProfile(player.job).move'));
