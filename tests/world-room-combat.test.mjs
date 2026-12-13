@@ -2,6 +2,8 @@ import { getV2SeasonalModifier } from '../worker/src/v2-seasonal.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldRoom } from '../worker/src/world-room.js';
+import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
+import { V2_WORLD_MISSIONS } from '../worker/src/v2-world.js';
 
 function fixture({players,world}={}) {
   const sockets=(players||[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]).map(player=>new MockSocket(player));
@@ -29,6 +31,20 @@ class MockSocket {
   serializeAttachment(player){this.player=structuredClone(player)}
   send(raw){this.messages.push(JSON.parse(raw))}
 }
+
+test('co-op accepts every expanded mission and initializes its unique guardian and server reward',async()=>{
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false},updatedAt:Date.now()};
+  const {room,sockets,values}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-20'}));
+  const saved=values.get('shared-world');
+  assert.equal(saved.mission.id,'frost-20');
+  assert.equal(saved.boss.name,MISSION_COMBAT['frost-20'].boss);
+  assert.equal(saved.boss.missionId,'frost-20');
+  assert.ok(saved.enemies.length>0);
+  assert.equal(saved.mission.targets.trialNodes.length,5);
+  assert.equal(V2_WORLD_MISSIONS['frost-20'].xp,272);
+  assert.equal(V2_WORLD_MISSIONS['frost-20'].wood,2);
+});
 
 test('movement is calculated by the room and ignores submitted world coordinates',async()=>{
   const {room,sockets}=fixture();
