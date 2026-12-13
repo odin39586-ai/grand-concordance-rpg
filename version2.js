@@ -94,13 +94,13 @@
     {id:'skyrend-cloudstep-boots',name:'Cloudstep Greaves',slot:'Armor',power:38,wood:5,stone:4,essence:4},
     {id:'umbral-nightglass-dagger',name:'Nightglass Dagger',slot:'Weapon',power:50,wood:2,stone:5,essence:8},
     {id:'frostbound-titanplate',name:'Titanwake Plate',slot:'Armor',power:56,wood:4,stone:8,essence:7},
-    {id:'verdant-heartwood-staff',name:'Heartwood Arcanist Staff',slot:'Weapon',power:62,wood:9,stone:5,essence:9},
-    {id:'pyraxis-embercrown',name:'Embercrown of the First Flame',slot:'Relic',power:68,wood:5,stone:9,essence:11},
-    {id:'tidemarch-abyssal-mail',name:'Abyssal Tidemarch Mail',slot:'Armor',power:66,wood:8,stone:10,essence:9},
-    {id:'skyrend-tempest-lance',name:'Tempestbound Lance',slot:'Weapon',power:72,wood:7,stone:8,essence:12},
-    {id:'umbral-eclipse-mantle',name:'Eclipse Mantle',slot:'Armor',power:74,wood:6,stone:9,essence:13},
-    {id:'frostbound-glacier-heart',name:'Glacierheart Relic',slot:'Relic',power:78,wood:7,stone:11,essence:12},
-    {id:'concordance-sevenfold-circlet',name:'Sevenfold Concordance Circlet',slot:'Relic',power:88,wood:10,stone:10,essence:16}
+    {id:'verdant-heartwood-staff',name:'Heartwood Arcanist Staff',slot:'Weapon',power:62,wood:9,stone:5,essence:9,minBaseLevel:9},
+    {id:'pyraxis-embercrown',name:'Embercrown of the First Flame',slot:'Relic',power:68,wood:5,stone:9,essence:11,minBaseLevel:10},
+    {id:'tidemarch-abyssal-mail',name:'Abyssal Tidemarch Mail',slot:'Armor',power:66,wood:8,stone:10,essence:9,minBaseLevel:10},
+    {id:'skyrend-tempest-lance',name:'Tempestbound Lance',slot:'Weapon',power:72,wood:7,stone:8,essence:12,minBaseLevel:11},
+    {id:'umbral-eclipse-mantle',name:'Eclipse Mantle',slot:'Armor',power:74,wood:6,stone:9,essence:13,minBaseLevel:11},
+    {id:'frostbound-glacier-heart',name:'Glacierheart Relic',slot:'Relic',power:78,wood:7,stone:11,essence:12,minBaseLevel:12},
+    {id:'concordance-sevenfold-circlet',name:'Sevenfold Concordance Circlet',slot:'Relic',power:88,wood:10,stone:10,essence:16,minBaseLevel:12}
   ];
   const SERVER_CONSUMABLES=[{id:'field-tonic',name:'Field Vitality Tonic',description:'Restores up to 35 vitality',wood:2,stone:0,essence:1,control:'H'},{id:'ward-draught',name:'Warden’s Ward Draught',description:'Reduces incoming damage by 35% for 12 seconds',wood:1,stone:2,essence:2,control:'J'},{id:'arcane-surge',name:'Sevenfold Arcane Surge',description:'Increases branch ability damage by 30% for 10 seconds',wood:0,stone:1,essence:3,control:'K'}];
   const BASE_DECORATIONS=[
