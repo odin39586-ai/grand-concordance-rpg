@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  V2_WORLD_EVENT_PHASES, initializeV2SharedWorldEvent, advanceV2SharedWorldEvent,
+  V2_WORLD_EVENT_PHASES, initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2SharedWorldEvent,
   recordV2WorldEventContribution, completeV2SharedWorldEvent,
   getV2WorldEventContribution, getV2WorldEventBonusReward
 } from "../worker/src/v2-world-events.js";
@@ -60,4 +60,18 @@ test("event phase closes exactly at its UTC monthly deadline",()=>{
   assert.equal(closed.phase,"closed");
   assert.equal(closed.nextPhaseAt,0);
   assert.equal(closed.closedAt,event.endsAt);
+});
+
+test("legacy persisted event snapshots normalize their phase clock and do not award room presence",()=>{
+  const legacy={key:"2026-12",id:"starlit-concordance",missionId:"aether-02",phase:"trial",progress:2,participants:["player-a"],startedAt:1000,endsAt:Date.now()+600000,reward:{xp:60}};
+  const normalized=normalizeV2SharedWorldEvent(legacy,5000,false);
+  assert.equal(normalized.phase,"trial");
+  assert.equal(normalized.phaseIndex,1);
+  assert.ok(normalized.nextPhaseAt>5000);
+  assert.deepEqual(normalized.participants,[]);
+  assert.deepEqual(normalized.contributions,{});
+  const completed=normalizeV2SharedWorldEvent({...legacy,phase:"completed"},5000,false);
+  assert.equal(completed.completed,true);
+  assert.equal(completed.phase,"reporting");
+  assert.equal(completed.nextPhaseAt,0);
 });
