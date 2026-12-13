@@ -1,6 +1,6 @@
 # Version 2 Release Checklist
 
-Last updated: 2026-12-11
+Last updated: 2026-12-13
 
 This checklist separates implemented code from work that has been tested, merged, migrated, deployed and verified. A checked code item is not a claim that the live game has been released.
 
@@ -71,7 +71,10 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Expand the seasonal field-report ladder from three to five server-claimed milestones, including a Seven Realms Reliquary and Concordance Warden Aura.
 - [x] Expand the seasonal exchange to five unique purchases per season (20 seasonal rewards total), retaining per-account, per-season purchase limits.
 - [x] Add four limited-time seasonal story festivals, each active for the first seven UTC days of its season and rewarding a unique keepsake after three distinct missions across two realms.
-- [ ] Complete CI/browser verification of daily and weekly operation claims, annual holiday claims, festival recovery, and the expanded seasonal exchange; verify reward idempotency against the isolated development D1 database.
+- [x] CI/browser verification of daily and weekly operation claims, annual holiday claims, festival recovery, and the expanded seasonal exchange (run #1690 passed; 10 Playwright tests passed).
+- [x] Deterministic UTC calendar tests cover winter/year rollover, monthly windows, seven-day festival boundaries, annual holiday windows/recovery, UTC daily resets, ISO-week rollover and invalid-date handling.
+- [x] SQLite transaction tests verify monthly, festival and annual holiday keepsake rewards are idempotent per account; recurring daily/weekly reward claims are also covered.
+- [ ] Verify reward claims and duplicate-claim protection against the isolated development D1 database.
 - [x] Add three annual one-off holiday story events (Founding of the Concordance, Remembrance of the First Watch and Long Night's Eve), with fixed UTC windows, distinct story objectives, account-owned keepsakes and post-window reward recovery.
 - [x] Expand the weekly Concordance campaign into three sequential server-verified stages: Frontier Scouting (1 mission / 1 realm), Cross-Realm Supply Lines (3 / 2), and Seven Realms Concordance (5 / 3), with stage progress displayed in the Events board.
 - [ ] Expand crafting tiers, companion facilities and economy balancing beyond the initial decoration catalogue.
