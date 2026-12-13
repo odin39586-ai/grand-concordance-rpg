@@ -25,8 +25,8 @@
 | 4 | Branch academies and commander relationships | Branch-specific academy onboarding gate, 10 lesson checklist, 80% graduation exam, commander style/approval prototype added; full branch-specific curriculum and commander event writing pending |
 | 5 | Starter equipment, inventory, and loadouts | Compatible starter gear and loadout selection prototype added; complete starter equipment screen and full item ownership/inventory integration pending |
 | 6 | Equipment catalog, crafting, rarity, and power progression | Procedural catalogue generator defines 120 armor, 120 weapons, and 120 tools per character type across six rarities; material-cost crafting and 10T power curve prototype added; authored item art and balance pending |
-| 7 | 60 world ranks and expanded realm progression | In progress: added a server-owned cumulative XP-to-rank curve for all 60 ranks, Easy/Medium/Hard tiers, server-verified rank gates, and a live XP progress display; full browser verification, legacy save reconciliation, and campaign pacing/balance remain pending |
-| 8 | 2D mission framework and 140–280 unique missions | 140 generated realm-prefixed briefing entries and reward odds exist; the first 2D field trial is being built; full authored, explorable missions remain pending |
+| 7 | 60 world ranks and expanded realm progression | Implemented, automated tests passed and isolated development deployment verified; real signed-in promotion reward verification and live economy balancing remain release checks |
+| 8 | 2D mission framework and 140–280 unique missions | 140 mission entries now span all seven realms (20 each), with 119 new realm-specific briefs, unique five-node puzzle permutations, six field mechanics, Worker allowlisting and 2D field integration; final CI/browser/development deployment verification pending |
 | 9 | Second and third characters | Unlock rules and companion records added (second after seven realm completions, third at rank 60); separate 2D sprite/animation sets, job systems, movesets, and per-character saves pending |
 | 10 | Interactive map and three player bases | Seven-realm atlas and one base slot per difficulty tier with material-cost upgrades added; storage, crafting production, decorations, and companion management pending |
 | 11 | Branch/seasonal backgrounds, monthly events, co-op world events | Four branch/season backdrop themes and monthly event preview added; timed asset orchestration, event shop/reward ladder, and real-time 10-player multiplayer pending |
@@ -39,7 +39,7 @@
 - Scout encounter and dialogue, a supply cache, three collectible realm sigils, and a completion condition.
 - Real-time branch-specific combat abilities for Terrafort, Naval Defence, Aerial Defence, and Concordant Vanguard; specialty bonuses affect damage, defence, healing, and interaction range.
 - Third mission in each realm spawns its named realm boss with a second, enraged combat phase and faster telegraphed attacks.
-- A first-pass mission loop now selects all 21 authored briefs, displays a live four-step quest journal, and tracks field contact, three traces, enemy defeat, supply cache, and final report. Objective mechanics are still generic and must be specialized mission by mission.
+- The mission board and 2D selector now expose all 140 assignments (20 per realm). The original 21 missions retain their individually authored puzzle and guardian scripts; the additional 119 missions each have a unique five-node puzzle order, six supported field mechanics, realm-specific brief/objectives, rewards, and server-validated solution fingerprints.
 - Responsive controls and status display.
 - Characters now have simple procedural movement animation, and attack effects use branch identity. These are placeholder vector sprites, not production sprite sheets, hand-authored frame animation, or finished creature art.
 
@@ -48,7 +48,7 @@
 - Field state is currently client-side. Server-authoritative mission attempts, objective/combat event verification, anti-replay protection, and server-issued rewards remain required.
 - Existing account save and Version 2 progression bridges are present, but a real signed-in cross-device save round-trip remains unverified.
 - Mission rewards, crafting, equipment ownership, and combat are not yet fully server-authoritative; production enemy AI, multiplayer, and anti-cheat remain incomplete.
-- The 60-rank progression, generated content catalog, and complete mission library are not fully integrated into the 2D field.
+- The 140-mission catalog and trial proofs are integrated; the additional 119 missions still share six core field-mechanic families and use the existing realm patrol loop. They do not add 119 bespoke boss encounters or production-quality hand-animated maps.
 
 ## Release gates
 - Run existing Version 1 unit/audit and Playwright regression tests.
@@ -76,7 +76,7 @@
 - New branch selections require academy graduation before navigating to the other game areas. Existing saves are not forcibly reset into the new academy.
 - The official Corps exam uses a 20-question pool and 90% threshold; practice uses 10 questions and a 70% prototype threshold. Practice is capped at three attempts; the official exam is capped at two.
 - Academy graduation uses 10 questions and an 80% threshold. Commander temperament changes the approval penalty on a failed attempt.
-- Mission catalogue entries are generated with realm-specific titles and reward odds. Completing all 20 entries for a realm records that realm as complete; these are still briefing/progression entries, not 140 finished playable 2D missions.
+- The 140-mission campaign is now integrated as playable 2D field assignments: the original 21 bespoke missions plus 119 additional realm-specific missions, each with a distinct five-node field trial and server-validated solution. The additional missions reuse six mechanic families and the existing patrol encounter loop; they are not 119 bespoke boss fights.
 - Equipment entries are generated by species and category, with rarity counts and crafting material requirements. These generated entries need authored art, tested balance, and server-side grant validation before release.
 - Monthly event selection is stable per calendar month, not yet coordinated by a live multiplayer server.
 
@@ -100,7 +100,7 @@
 
 ## Server-side progression and realm briefing iteration
 - Added an authenticated world-state endpoint backed by dedicated D1 tables for XP, completion count, resources, mission claims and owned equipment.
-- Added a server-owned allowlist of 21 realm missions with rank restrictions and fixed reward amounts. Reward claims are recorded once per account; duplicate claims are rejected.
+- Added a server-owned allowlist of 140 realm missions with rank restrictions and fixed XP/material reward amounts. Reward claims are recorded once per account; duplicate claims are rejected.
 - Added three server-owned crafting recipes. Material costs are validated and deducted server-side before equipment ownership is recorded.
 - Exposed browser API bridge methods for world-state reads, authored mission reward claims and crafting.
 - Added a visible realm briefing panel that presents each realm's first authored mission, story setup and four objectives.
