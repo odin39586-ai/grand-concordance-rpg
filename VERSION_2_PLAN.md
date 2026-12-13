@@ -25,7 +25,7 @@
 | 4 | Branch academies and commander relationships | Branch-specific academy onboarding gate, 10 lesson checklist, 80% graduation exam, commander style/approval prototype added; full branch-specific curriculum and commander event writing pending |
 | 5 | Starter equipment, inventory, and loadouts | Compatible starter gear and loadout selection prototype added; complete starter equipment screen and full item ownership/inventory integration pending |
 | 6 | Equipment catalog, crafting, rarity, and power progression | Procedural catalogue generator defines 120 armor, 120 weapons, and 120 tools per character type across six rarities; material-cost crafting and 10T power curve prototype added; authored item art and balance pending |
-| 7 | 60 world ranks and expanded realm progression | 60-rank tier model added (Easy 1–20, Medium 21–40, Hard 41–60); server-authoritative progression gates and paced campaign rewards pending |
+| 7 | 60 world ranks and expanded realm progression | In progress: added a server-owned cumulative XP-to-rank curve for all 60 ranks, Easy/Medium/Hard tiers, server-verified rank gates, and a live XP progress display; full browser verification, legacy save reconciliation, and campaign pacing/balance remain pending |
 | 8 | 2D mission framework and 140–280 unique missions | 140 generated realm-prefixed briefing entries and reward odds exist; the first 2D field trial is being built; full authored, explorable missions remain pending |
 | 9 | Second and third characters | Unlock rules and companion records added (second after seven realm completions, third at rank 60); separate 2D sprite/animation sets, job systems, movesets, and per-character saves pending |
 | 10 | Interactive map and three player bases | Seven-realm atlas and one base slot per difficulty tier with material-cost upgrades added; storage, crafting production, decorations, and companion management pending |
@@ -163,3 +163,13 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Connected monthly event room membership to a live co-op connection and added a player roster/leave control in the event interface.
 - The 2D field sends player presence at 10 updates per second and renders allied commanders in the local realm.
 - This is a live-presence/action relay foundation, not finished cooperative gameplay: enemy state, mission objectives, loot, party progression, reconnect handling, anti-cheat movement simulation, and load testing still need implementation.
+
+
+## Section 7 — 60 world ranks and expanded realm progression (development update)
+- Added a dedicated server-side rank progression module with exactly 60 ordered ranks and three 20-rank difficulty tiers.
+- World rank is derived from the authenticated account's server-owned `v2_world_progress.xp`; client-submitted save values no longer authorize mission, outpost or companion equipment rank gates.
+- Mission completion and existing server-claimed daily, weekly, seasonal and holiday XP rewards feed the same XP ledger; the rank is recalculated from the ledger on every world-state read.
+- Added rank 1–60 cumulative XP thresholds, bounded rank-60 cap, tier milestones at ranks 1/21/41, and named realm campaign milestones.
+- World state now returns authoritative rank, current/next threshold, XP-to-next-rank and progress percentage. The mission board synchronizes and displays this progress.
+- Added unit and static-audit coverage for all 60 ranks, threshold boundaries, tier transitions, maximum rank and server-owned rank gates.
+- Remaining: run full CI/browser tests, verify account/save compatibility and old progression reconciliation, balance the XP curve against all repeatable reward sources, and complete realm-specific campaign gates and promotion rewards.
