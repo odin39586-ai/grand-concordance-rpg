@@ -140,6 +140,8 @@ const realms=[["aether","Aetherion Crown",1,"Archivist Maelin","oathbound sentri
 const kinds=["sequence","trail","timing","hold","watchfire","chain","disable","shadow"];
 function campaignOrder(seed){let x=seed>>>0,a=[];for(let i=0;i<5;i++){x=(x*1664525+1013904223)>>>0;a.push((x>>>16)%5);}if(new Set(a).size===1)a[4]=(a[0]+1)%5;return a;}
 const mechanicNames={sequence:"Concordance seal sequence",trail:"Living trace pursuit",timing:"Pulse-window calibration",hold:"Ward-circle stabilization",watchfire:"Signal-fire relay",chain:"Conductor chain",disable:"Moving beacon shutdown",shadow:"True-shadow capture"};
+function campaignPermutation(index){const pool=[0,1,2,3,4],out=[];let value=index;for(let size=5;size>=1;size--){let factorial=1;for(let n=2;n<size;n++)factorial*=n;const choice=Math.floor(value/factorial);value%=factorial;out.push(pool.splice(choice,1)[0]);}return out;}
+const campaignFieldKinds=["sequence","trail","timing","chain","shadow","watchfire"];
 export const V2_CAMPAIGN_MISSIONS=Object.freeze([
   {
     "id": "aether-04",
@@ -5139,5 +5141,5 @@ export const V2_CAMPAIGN_MISSIONS=Object.freeze([
       "limit": 21
     }
   }
-].map(m=>Object.freeze({...m,objectives:Object.freeze(m.objectives),fieldPlan:Object.freeze({...m.fieldPlan,nodes:Object.freeze(m.fieldPlan.nodes),order:Object.freeze(m.fieldPlan.order)})})));
+].map((m,index)=>Object.freeze({...m,objectives:Object.freeze(m.objectives),fieldPlan:Object.freeze({...m.fieldPlan,kind:campaignFieldKinds[index%campaignFieldKinds.length],order:Object.freeze(campaignPermutation(index)),nodes:Object.freeze(m.fieldPlan.nodes)})})));
 export const V2_CAMPAIGN_PROOFS=Object.freeze(Object.fromEntries(V2_CAMPAIGN_MISSIONS.map(m=>[m.id,m.fieldPlan.order])));
