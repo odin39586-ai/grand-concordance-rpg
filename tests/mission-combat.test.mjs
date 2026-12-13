@@ -62,8 +62,9 @@ test("companion jobs have bounded server-owned combat and movement profiles",()=
   assert.equal(v2JobProfile("pathfinder").move,1.14);
   assert.equal(v2JobProfile("spellkeeper").range,1.08);
   for(const profile of Object.values(V2_CHARACTER_JOBS)){
-    for(const value of Object.values(profile))assert.ok(Number.isFinite(value)&&value>=.8&&value<=1.25);
+    for(const value of Object.values(profile).filter(value=>typeof value==='number'))assert.ok(Number.isFinite(value)&&value>=.8&&value<=1.25);
   }
+  assert.equal(new Set(Object.values(V2_CHARACTER_JOBS).map(profile=>profile.animation)).size,4,'Each job must have a distinct animation identity');
 });
 
 test("outpost decoration catalogue has unique, bounded server-owned recipes",()=>{
