@@ -345,6 +345,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('[data-season-buy="winter-froststar-banner"]')).toBeDisabled();
   await page.locator('#mainNav [data-view="field2d"]').click();
   await expect(page.locator('#view-field2d')).toHaveClass(/active/);
+  await expect.poll(()=>page.evaluate(()=>window.gcV2Get2DFieldStatus?.().playerAppearance?.jobAtlasLoaded)).toBe(true);
   await page.locator('#gc2d-realm-select').selectOption('pyra');
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().realm)).toBe('pyra');
   await page.locator('#gc2d-realm-select').selectOption('verdant');
