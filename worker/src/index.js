@@ -987,6 +987,9 @@ export default {
     const recipeId=String(body?.recipeId||"");
     const recipe=V2_CRAFT_RECIPES[recipeId];
     if (!recipe) return json({error:"Unknown equipment recipe."},400,headers);
+    const baseRow=await env.DB.prepare("SELECT MAX(level) AS level FROM v2_base_outposts WHERE user_id=?").bind(user.id).first();
+    const requiredBaseLevel=Number(recipe.minBaseLevel)||3;
+    if((Number(baseRow?.level)||0)<requiredBaseLevel)return json({error:"Build the Forge & Workshop and meet this recipe’s required facility level "+requiredBaseLevel+" first."},409,headers);
     const now=Date.now();
     await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
     const result=await env.DB.batch([
