@@ -160,7 +160,7 @@
   const missionScript=()=>MISSION_SCRIPTS[state.missionId]||MISSION_SCRIPTS['verdant-01'];
   function createMissionTrial(){
     const script=missionScript(),layout=missionLayout();
-    const spots=[[.22,.28],[.76,.3],[.5,.55],[.24,.7]];
+    const spots=[[.22,.28],[.76,.3],[.5,.55],[.24,.7],[.78,.76]];
     return {kind:script.kind,progress:0,solved:false,elapsed:0,started:state.time,selected:[],proof:[],nodes:script.nodes.map((label,i)=>({label,x:state.width*spots[i%spots.length][0],y:state.height*spots[i%spots.length][1],baseX:state.width*spots[i%spots.length][0],baseY:state.height*spots[i%spots.length][1],rotation:0,hold:0,active:false,lit:false,pair:script.pairs?.[i]??-1}))};
   }
   function trialPulseOpen(){const script=missionScript(),rate=script.rate||2,phase=(Math.sin(state.time*rate)+1)/2;return phase>(1-(script.window||.4))&&phase<.98;}
