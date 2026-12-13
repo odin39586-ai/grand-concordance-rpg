@@ -190,13 +190,13 @@
   ]
 };
   const campaignRealms=[["aether","Aetherion Crown",1,"Archivist Maelin","oathbound sentries","treaty seal","Crownwatch"],["verdant","Verdant Reach",6,"Scout Elowen","rootbound stalkers","heartwood trace","Elderbough"],["pyra","Pyraxis Dominion",21,"Forgewarden Kera","cinderbound raiders","emberglass shard","Heartforge"],["tide","Tidemarch Expanse",26,"Harbourmaster Neris","undertow raiders","tideglass marker","Nerathis"],["sky","Skyrend Heights",31,"Aerial Captain Vael","stormwing marauders","stormglass lens","Aurelion"],["umbra","Umbral Veil",36,"Lanternkeeper Sable","coldflame shades","nightglass fragment","Hollow Observatory"],["frost","Frostbound Marches",41,"Watch-Captain Haldor","rimebound colossi","frost sigil","Titanwake"]];
-  const campaignKinds=['sequence','trail','timing','hold','watchfire','chain','disable','shadow'];
+  const campaignKinds=['sequence','trail','timing','chain','shadow','watchfire'];
   const campaignMechanicNames={sequence:'Concordance seal sequence',trail:'Living trace pursuit',timing:'Pulse-window calibration',hold:'Ward-circle stabilization',watchfire:'Signal-fire relay',chain:'Conductor chain',disable:'Moving beacon shutdown',shadow:'True-shadow capture'};
-  function campaignOrder(seed){let x=seed>>>0,a=[];for(let i=0;i<5;i++){x=(x*1664525+1013904223)>>>0;a.push((x>>>16)%5);}if(new Set(a).size===1)a[4]=(a[0]+1)%5;return a;}
+  function campaignOrder(index){const pool=[0,1,2,3,4],out=[];let value=index;for(let size=5;size>=1;size--){let factorial=1;for(let n=2;n<size;n++)factorial*=n;const choice=Math.floor(value/factorial);value%=factorial;out.push(pool.splice(choice,1)[0]);}return out;}
   for(let ri=0;ri<campaignRealms.length;ri++){
     const [id,name,rank,npc,enemy,token,place]=campaignRealms[ri],realm=realms.find(item=>item.id===id);
     campaignNames[id].forEach((title,j)=>{
-      const n=j+4,seed=(ri+1)*7919+n*104729,order=campaignOrder(seed),kind=campaignKinds[(ri*3+j)%campaignKinds.length],mechanic=campaignMechanicNames[kind];
+      const n=j+4,seed=(ri+1)*7919+n*104729,order=campaignOrder(ri*17+j),kind=campaignKinds[(ri*3+j)%campaignKinds.length],mechanic=campaignMechanicNames[kind];
       const nodes=[`North ${token}`,`East ${token}`,`South ${token}`,`West ${token}`,`Heart ${token}`];
       realm.missions.push({id:`${id}-${String(n).padStart(2,'0')}`,title,act:`${j<6?'Act I':j<12?'Act II':'Act III'} · ${name} Campaign`,brief:`${npc} requests an expedition to ${place}. ${title} follows reports of ${enemy} disturbing the frontier and stealing a ${token}. Secure the route, recover the evidence, and learn how the disturbance connects to the weakening realm seals.`,objectives:[`Meet ${npc} at the ${place} field post`,`Investigate the ${enemy} trail and recover the ${token}`,`Complete the ${mechanic.toLowerCase()} field trial`,`Return the evidence to ${npc} and secure the frontier`],reveal:`The recovered ${token} bears the same seven-seal mark recorded in the Concordance Archive.`,xp:100+ri*18+j*4,reward:{wood:1+(j%3),stone:1+((j+1)%3),essence:1+((j+ri)%3)},fieldPlan:{kind,name:mechanic,prompt:`${mechanic}: complete the five field marks in the order revealed by ${npc}'s reconnaissance.`,nodes,order,rate:1.8+(seed%13)/10,window:.34+(seed%4)/100,hold:1.6+(seed%9)/10,limit:16+(seed%7)}});
     });
