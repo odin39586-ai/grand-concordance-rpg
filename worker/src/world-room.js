@@ -5,6 +5,7 @@ import { getV2MissionEnemyProfile } from './v2-enemy-director.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from './v2-character-jobs.js';
 import { getV2SeasonalModifier, createV2WorldEventState } from './v2-seasonal.js';
+import { initializeV2SharedWorldEvent, advanceV2SharedWorldEvent, recordV2WorldEventContribution, completeV2SharedWorldEvent } from './v2-world-events.js';
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 export class WorldRoom {
   constructor(state, env) {
@@ -189,8 +190,7 @@ export class WorldRoom {
       }
       if (world.mission.id !== missionId || world.mission.completed) {
         const seasonal=getV2SeasonalModifier(new Date(now));
-        world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?createV2WorldEventState(seasonal,now):null;
-        if(world.worldEvent)world.worldEvent.participants=[player.playerId];
+        world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
@@ -215,9 +215,10 @@ export class WorldRoom {
       world.boss = { id: missionId + "-guardian", missionId, name: MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
+        if(world.worldEvent?.nextPhaseAt)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
       }
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
-      if(world.worldEvent?.missionId===missionId&&!world.worldEvent.participants.includes(player.playerId))world.worldEvent.participants.push(player.playerId);
+      if(world.worldEvent?.missionId===missionId){world.worldEvent.participants=[...(world.worldEvent.participants||[])];}
       await this.state.storage.put("shared-world", world);
       await this.persistPlayerPosition(player);
       this.broadcast({ type: "shared_world_state", world });
@@ -269,6 +270,7 @@ export class WorldRoom {
         mission.relays[index] = true;
         if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
         mission.updatedAt = now; world.updatedAt = now;
+        if(world.worldEvent?.missionId===mission.id)world.worldEvent=recordV2WorldEventContribution(world.worldEvent,player.playerId,"relay",1,now);
         await this.state.storage.put("shared-world", world);
         this.broadcast({ type:"shared_world_state", world });
       }
@@ -306,11 +308,15 @@ export class WorldRoom {
       if (!accepted) return;
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
       const sharedEvent=world.worldEvent;
-      if(sharedEvent?.missionId===mission.id&&sharedEvent.phase!=="completed"){
+      if(sharedEvent?.missionId===mission.id){
         sharedEvent.progress=mission.stage;
-        sharedEvent.phase=mission.completed?"completed":mission.stage>=4?"reporting":mission.stage===3?"recovery":mission.stage===2?"encounter":mission.stage===1?"trial":"scouting";
-        sharedEvent.participants=mission.participants.slice();
-        if(mission.completed)sharedEvent.completedAt=now;
+        sharedEvent.objectivePhase=mission.completed?"completed":mission.stage>=4?"reporting":mission.stage===3?"recovery":mission.stage===2?"encounter":mission.stage===1?"trial":"scouting";
+        if(event==="contact"||event==="trial"||event==="collect"||event==="cache"||event==="report")sharedEvent=recordV2WorldEventContribution(sharedEvent,player.playerId,event,1,now);
+        if(mission.completed){
+          sharedEvent=completeV2SharedWorldEvent(sharedEvent,now,mission.stage);
+          sharedEvent.participants=[...new Set([...(sharedEvent.participants||[]),...Object.keys(sharedEvent.contributions||{})])];
+        }
+        world.worldEvent=sharedEvent;
       }
       if (mission.stage === 2 && !mission.completed) await this.state.storage.setAlarm(now + 350);
       mission.updatedAt = now;
@@ -377,6 +383,7 @@ export class WorldRoom {
       boss.enraged = guardianPhase.index > 0;
       boss.defeated = boss.hp === 0;
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
+      if(world.worldEvent?.missionId===world.mission.id)world.worldEvent=recordV2WorldEventContribution(world.worldEvent,player.playerId,"bossDamage",damage,now);
       world.updatedAt = now;
       player.lastBossStrikeAt = now;
       socket.serializeAttachment(player);
@@ -443,6 +450,7 @@ export class WorldRoom {
         }
       }
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
+      if(world.worldEvent?.missionId===mission.id)world.worldEvent=recordV2WorldEventContribution(world.worldEvent,player.playerId,isBoss?"bossDamage":"enemyDamage",damage,now);
       player.abilityCooldownUntil = now + Math.round(ability.cooldownMs * (1-Math.min(.12,Number(player.companionBonuses?.cooldown)||0)));
       socket.serializeAttachment(player);
       world.updatedAt = now;
@@ -487,8 +495,16 @@ export class WorldRoom {
   async alarm() {
     const world = await this.getWorldState();
     const mission = world.mission;
-    if (!mission?.id || mission.completed || mission.stage < 2) return;
-    const now = Date.now(), sockets = this.state.getWebSockets();
+    const now = Date.now();
+    if(world.worldEvent&&!world.worldEvent.completed){
+      const advanced=advanceV2SharedWorldEvent(world.worldEvent,now);
+      if(advanced!==world.worldEvent){world.worldEvent=advanced;world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_event_state",event:world.worldEvent});}
+    }
+    if (!mission?.id || mission.completed || mission.stage < 2) {
+      if(world.worldEvent&&!world.worldEvent.completed&&Number(world.worldEvent.nextPhaseAt)>now)await this.state.storage.setAlarm(Math.max(now+1000,Number(world.worldEvent.nextPhaseAt)));
+      return;
+    }
+    const sockets = this.state.getWebSockets();
     const live = sockets.map(socket=>({socket,player:socket.deserializeAttachment()})).filter(entry=>entry.player?.playerId);
     let changed=false;
     for(const [playerId,saved] of Object.entries(world.playerStates||{})){
