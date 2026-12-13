@@ -14,6 +14,7 @@ const recurringOperationsMigration = readFileSync(new URL("../worker/migrations/
 const advancedBaseMigration = readFileSync(new URL("../worker/migrations/0010_expand_base_levels_twelve.sql", import.meta.url), "utf8");
 const rankRewardsMigration = readFileSync(new URL("../worker/migrations/0011_v2_rank_rewards.sql", import.meta.url), "utf8");
 const characterRosterMigration = readFileSync(new URL("../worker/migrations/0012_character_roster.sql", import.meta.url), "utf8");
+const realmExplorationMigration = readFileSync(new URL("../worker/migrations/0013_realm_exploration.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -323,7 +324,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0009_recurring_operations.sql",
       "0010_expand_base_levels_twelve.sql",
       "0011_v2_rank_rewards.sql",
-      "0012_character_roster.sql"
+      "0012_character_roster.sql",
+      "0013_realm_exploration.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -334,7 +336,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
       "v2_season_shop_purchases", "v2_base_decorations", "v2_operation_claims",
       "staff_positions", "staff_personnel_cases", "staff_case_evidence",
-      "staff_member_leaves", "v2_character_roster", "v2_character_accounts"
+      "staff_member_leaves", "v2_character_roster", "v2_character_accounts", "v2_realm_exploration"
     ]) {
       assert.ok(tables.has(table), `Fresh database is missing ${table}`);
     }
@@ -343,6 +345,15 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     db.prepare("INSERT INTO v2_base_outposts(user_id,tier,realm_id,level,created_at,updated_at) VALUES(?,?,?,?,?,?)")
       .run("fresh-player","Easy","verdant",12,1,1);
     assert.equal(db.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").get("fresh-player").level, 12);
+    db.prepare("INSERT INTO v2_realm_exploration(user_id,realm_id,first_discovered_at,last_visited_at,visit_count,is_current) VALUES(?,?,?,?,?,?)")
+      .run("fresh-player","aether",1,1,1,1);
+    assert.throws(()=>db.prepare("INSERT INTO v2_realm_exploration(user_id,realm_id,first_discovered_at,last_visited_at,visit_count,is_current) VALUES(?,?,?,?,?,?)")
+      .run("fresh-player","verdant",2,2,1,1));
+    db.prepare("UPDATE v2_realm_exploration SET is_current=0 WHERE user_id=?").run("fresh-player");
+    db.prepare("INSERT INTO v2_realm_exploration(user_id,realm_id,first_discovered_at,last_visited_at,visit_count,is_current) VALUES(?,?,?,?,?,?)")
+      .run("fresh-player","verdant",2,2,1,1);
+    assert.equal(db.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").get("fresh-player").realm_id,"verdant");
+
   } finally {
     db.close();
   }
