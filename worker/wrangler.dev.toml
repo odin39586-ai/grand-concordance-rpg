@@ -23,6 +23,7 @@ run_worker_first = ["/api/*"]
 name = "WORLD_ROOMS"
 class_name = "WorldRoom"
 
-[[migrations]]
-tag = "v2-world-rooms"
-new_sqlite_classes = ["WorldRoom"]
+# Declarative export explicitly creates a SQLite-backed Durable Object namespace.
+[exports.WorldRoom]
+type = "durable-object"
+storage = "sqlite"
