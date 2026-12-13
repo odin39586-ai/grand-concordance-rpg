@@ -633,7 +633,7 @@ export default {
       );
     }
     if(rewardStatements.length)await env.DB.batch(rewardStatements);
-    const [progress,resources,claims,equipment,refreshedBases,items,decorations,companionRows,rankRewardRows,mapRows] = await Promise.all([
+    const [progress,resources,claims,equipment,refreshedBases,items,decorations,companionRows,rosterRows,rankRewardRows,mapRows] = await Promise.all([
       env.DB.prepare("SELECT xp,completed_count,updated_at FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT wood,stone,essence,updated_at FROM v2_world_resources WHERE user_id=?").bind(user.id).first(),
       env.DB.prepare("SELECT mission_id,claimed_at FROM v2_mission_claims WHERE user_id=? ORDER BY claimed_at").bind(user.id).all(),
@@ -642,12 +642,13 @@ export default {
       env.DB.prepare("SELECT item_id,quantity,updated_at FROM v2_inventory_items WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all(),
       env.DB.prepare("SELECT tier,decoration_id,placed_at FROM v2_base_decorations WHERE user_id=? ORDER BY tier,placed_at").bind(user.id).all(),
       env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? ORDER BY slot").bind(user.id).all(),
+      env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? ORDER BY slot").bind(user.id).all(),
       env.DB.prepare("SELECT rank,reward_id,reward_json,awarded_at FROM v2_rank_rewards WHERE user_id=? ORDER BY rank").bind(user.id).all(),
       env.DB.prepare("SELECT realm_id,first_discovered_at,last_visited_at,visit_count,is_current FROM v2_realm_exploration WHERE user_id=? ORDER BY first_discovered_at").bind(user.id).all()
     ]);
     const rankProgress=getV2RankProgress(progress?.xp||0);
     const realmProgression=getV2RealmUnlocks(rankProgress.rank);
-    const achievementSummary=buildV2AchievementSummary({missions:(claims.results||[]).length,realms:(mapRows.results||[]).length,rank:rankProgress.rank,bases:(refreshedBases.results||[]).length,companions:(companionRows.results||[]).length,equipment:(equipment.results||[]).length});
+    const achievementSummary=buildV2AchievementSummary({missions:(claims.results||[]).length,realms:(mapRows.results||[]).length,rank:rankProgress.rank,bases:(refreshedBases.results||[]).length,companions:(rosterRows.results||[]).length,equipment:(equipment.results||[]).length});
     const promotionRewards=(rankRewardRows.results||[]).map(row=>{let reward={};try{reward=JSON.parse(row.reward_json)}catch{}return {...reward,rank:row.rank,id:row.reward_id,awardedAt:row.awarded_at,claimed:true};});
     return json({ok:true,progress:{...(progress||{xp:0,completed_count:0}),...rankProgress},realmProgression,achievementSummary,map:buildV2MapState(rankProgress.rank,mapRows.results||[],refreshedBases.results||[]),promotionRewards,resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
    }
