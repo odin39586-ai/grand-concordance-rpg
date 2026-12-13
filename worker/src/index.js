@@ -1,5 +1,5 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
-import { getV2RankProgress, getV2RealmUnlocks, V2_RANK_PROMOTION_REWARDS } from './v2-ranks.js';
+import { getV2RankProgress, getV2RealmUnlocks, V2_REALM_GATES, V2_RANK_PROMOTION_REWARDS } from './v2-ranks.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
@@ -643,7 +643,7 @@ export default {
     const tier=String(body?.tier||"");
     const realmId=String(body?.realmId||"");
     const tierRanks={Easy:1,Medium:21,Hard:41};
-    const realmRanks={aether:1,verdant:6,pyra:21,tide:26,sky:31,umbra:36,frost:41};
+    const realmRanks=Object.fromEntries(V2_REALM_GATES.map(realm=>[realm.id,realm.minRank]));
     if (!Object.hasOwn(tierRanks,tier)||!Object.hasOwn(realmRanks,realmId)) return json({error:"Choose a valid outpost tier and realm."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     let rank=(await getV2WorldRank(env,user.id)).rank,activeCompanionSlot=0;
@@ -715,7 +715,8 @@ export default {
     if(!mission)return json({error:"Unknown Version 2 mission."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     const rank=(await getV2WorldRank(env,user.id)).rank;
-    if(rank<mission.minRank)return json({error:"Your world rank is not high enough for this mission."},403,headers);
+    const realmMinRank=V2_REALM_GATES.find(realm=>realm.id===mission.realm)?.minRank||1;
+    if(rank<Math.max(mission.minRank,realmMinRank))return json({error:"Your world rank is not high enough for this mission's realm."},403,headers);
     const now=Date.now();
     await env.DB.prepare("UPDATE v2_mission_attempts SET completed_at=? WHERE user_id=? AND mission_id=? AND completed_at IS NULL").bind(now,user.id,missionId).run();
     const attemptId=crypto.randomUUID();
@@ -769,7 +770,8 @@ export default {
       const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
       if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
     } catch {}
-    if (rank<mission.minRank) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
+    const realmMinRank=V2_REALM_GATES.find(realm=>realm.id===mission.realm)?.minRank||1;
+    if (rank<Math.max(mission.minRank,realmMinRank)) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
     let partyBonus=null;
     const roomId=String(body?.roomId||"");
     if(roomId){
