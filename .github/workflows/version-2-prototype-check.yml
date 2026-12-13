@@ -47,7 +47,7 @@ jobs:
         run: |
           node tests/version-1-audit.test.mjs
           node tests/version-2-prototype-audit.test.mjs
-          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs
+          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/v2-seasonal.test.mjs
           if [ -f tests/staff-command-room.test.mjs ] && [ -f tests/d1-migrations.test.mjs ]; then node --test tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs; fi
   browser:
     runs-on: ubuntu-24.04
