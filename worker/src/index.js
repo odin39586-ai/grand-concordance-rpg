@@ -80,7 +80,7 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_owned_equipment (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, recipe_id TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_inventory_items (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, item_id TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0), updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,item_id))").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_base_outposts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')), realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')), level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 8), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,tier))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_base_outposts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')), realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')), level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 12), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,tier))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_base_outposts_realm_idx ON v2_base_outposts(realm_id)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_attempts (id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,mission_id TEXT NOT NULL,stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 5),collect_count INTEGER NOT NULL DEFAULT 0 CHECK(collect_count BETWEEN 0 AND 3),started_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,completed_at INTEGER)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS v2_mission_attempts_user_idx ON v2_mission_attempts(user_id,mission_id,completed_at)").run();
@@ -472,12 +472,12 @@ export default {
     const now=Date.now();
     await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources (user_id,wood,stone,essence,updated_at) VALUES (?,0,0,0,?)").bind(user.id,now).run();
     let bases=await env.DB.prepare("SELECT tier,realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? ORDER BY tier").bind(user.id).all();
-    const storageCapacity=1000+(bases.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*200,0);
+    const storageCapacity=1000+(bases.results||[]).reduce((sum,base)=>sum+Math.max(0,(Number(base.level)||1)-1)*250,0);
     const production={wood:0,stone:0,essence:0};
     for(const base of (bases.results||[])){
       const level=Number(base.level)||1,elapsedHours=Math.floor(Math.max(0,now-Number(base.updated_at||now))/3600000);
       if(level<6||elapsedHours<1)continue;
-      const wood=elapsedHours,essence=level>=7?elapsedHours:0,stone=level>=8?elapsedHours:0;
+      const wood=elapsedHours*(level>=9?2:1),essence=elapsedHours*(level>=7?1:0)+(level>=11?elapsedHours:0),stone=elapsedHours*(level>=8?1:0)+(level>=10?elapsedHours:0)+(level>=12?elapsedHours:0);
       const tick=elapsedHours*3600000;
       const result=await env.DB.batch([
         env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(?,wood+?),stone=MIN(?,stone+?),essence=MIN(?,essence+?),updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM v2_base_outposts WHERE user_id=? AND tier=? AND updated_at=? AND level>=6)").bind(storageCapacity,wood,storageCapacity,stone,storageCapacity,essence,now,user.id,user.id,base.tier,base.updated_at),
@@ -670,8 +670,8 @@ export default {
     const current=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
     if(!current)return json({error:"Establish an outpost in this tier before upgrading it."},409,headers);
     const level=Number(current.level)||1;
-    if(level>=8)return json({error:"This outpost has reached its maximum level of 8."},409,headers);
-    const costs=[null,{wood:3,stone:2,essence:0},{wood:4,stone:3,essence:0},{wood:5,stone:4,essence:0},{wood:6,stone:5,essence:0},{wood:8,stone:6,essence:1},{wood:10,stone:7,essence:2},{wood:12,stone:9,essence:3}];
+    if(level>=12)return json({error:"This outpost has reached its maximum level of 12."},409,headers);
+    const costs=[null,{wood:3,stone:2,essence:0},{wood:4,stone:3,essence:0},{wood:5,stone:4,essence:0},{wood:6,stone:5,essence:0},{wood:8,stone:6,essence:1},{wood:10,stone:7,essence:2},{wood:12,stone:9,essence:3},{wood:15,stone:12,essence:5},{wood:18,stone:14,essence:7},{wood:20,stone:17,essence:9},{wood:24,stone:20,essence:12}];
     const cost=costs[level],now=Date.now();
     const result=await env.DB.batch([
       env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence),
