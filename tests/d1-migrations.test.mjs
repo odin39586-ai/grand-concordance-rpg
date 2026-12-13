@@ -221,3 +221,42 @@ test("recurring operations migration is idempotent, account-owned and prevents d
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_operation_claims").get().count,0);
   }finally{db.close();}
 });
+
+
+test("monthly, festival and annual holiday keepsakes grant resources and XP exactly once per account",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('player-a'),('player-b');");
+    db.exec("CREATE TABLE v2_mission_claims(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,mission_id TEXT NOT NULL,claimed_at INTEGER NOT NULL,PRIMARY KEY(user_id,mission_id));");
+    db.exec("CREATE TABLE v2_world_resources(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,wood INTEGER NOT NULL,stone INTEGER NOT NULL,essence INTEGER NOT NULL,updated_at INTEGER NOT NULL);");
+    db.exec("CREATE TABLE v2_world_progress(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,xp INTEGER NOT NULL,completed_count INTEGER NOT NULL,updated_at INTEGER NOT NULL);");
+    for(const id of ["player-a","player-b"]){
+      db.prepare("INSERT INTO v2_world_resources VALUES(?,?,?,?,?)").run(id,0,0,0,1);
+      db.prepare("INSERT INTO v2_world_progress VALUES(?,?,?,?)").run(id,0,0,1);
+    }
+    const claim=db.prepare("INSERT OR IGNORE INTO v2_mission_claims(user_id,mission_id,claimed_at) VALUES(?,?,?)");
+    const resources=db.prepare("UPDATE v2_world_resources SET wood=wood+?,stone=stone+?,essence=essence+?,updated_at=? WHERE user_id=? AND changes()=1");
+    const xp=db.prepare("UPDATE v2_world_progress SET xp=xp+?,updated_at=? WHERE user_id=? AND changes()=1");
+    const grant=(userId,key,reward,now)=>{
+      db.exec("BEGIN");
+      claim.run(userId,key,now);
+      resources.run(reward.wood,reward.stone,reward.essence,now,userId);
+      xp.run(reward.xp,now,userId);
+      db.exec("COMMIT");
+    };
+    const rewards=[
+      ["monthly-event:2026-12:starlit-concordance",{xp:60,wood:2,stone:1,essence:2}],
+      ["festival:2026-winter:long-night-lanterns",{xp:160,wood:3,stone:4,essence:5}],
+      ["holiday:2026-first-watch-remembrance:first-watch-remembrance",{xp:180,wood:4,stone:4,essence:4}]
+    ];
+    for(const [key,reward] of rewards){grant("player-a",key,reward,10);grant("player-a",key,reward,11);}
+    const expected=rewards.reduce((sum,[,reward])=>({xp:sum.xp+reward.xp,wood:sum.wood+reward.wood,stone:sum.stone+reward.stone,essence:sum.essence+reward.essence}),{xp:0,wood:0,stone:0,essence:0});
+    assert.deepEqual({...db.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id='player-a'").get()},{wood:expected.wood,stone:expected.stone,essence:expected.essence});
+    assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-a'").get().xp,expected.xp);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_mission_claims WHERE user_id='player-a'").get().count,3);
+    grant("player-b",rewards[0][0],rewards[0][1],12);
+    assert.equal(db.prepare("SELECT xp FROM v2_world_progress WHERE user_id='player-b'").get().xp,rewards[0][1].xp);
+    db.prepare("DELETE FROM users WHERE id='player-a'").run();
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_mission_claims WHERE user_id='player-a'").get().count,0);
+  }finally{db.close();}
+});
