@@ -31,6 +31,7 @@ export function initializeV2SharedWorldEvent(eventState, now = Date.now()) {
 
 export function advanceV2SharedWorldEvent(eventState, now = Date.now()) {
   if (!eventState || eventState.completed || eventState.phase === "closed") return eventState;
+  if (now >= Number(eventState.endsAt)) return { ...eventState, phase: "closed", closedAt: Number(eventState.endsAt), nextPhaseAt: 0 };
   const next = { ...eventState };
   let changed = false;
   while (Number(next.nextPhaseAt) > 0 && now >= Number(next.nextPhaseAt) && !next.completed) {
