@@ -141,16 +141,27 @@ Do not announce Version 2 as released until the required checks pass, migrations
 
 
 ## Section 9 — Additional playable characters and companion progression
-- [x] Preserve the second-character unlock milestone after seven realm completions and the third-character milestone at world rank 60 in the existing roster flow.
-- [x] Add four combat paths (Commander, Vanguard, Pathfinder and Spellkeeper), each with a distinct server combat profile and signature ability.
-- [x] Add four level-gated moves per combat path at character levels 1, 5, 10 and 20, with level 100 cap normalization.
-- [x] Add distinct procedural 2D animation treatments for standard, heavy, agile and arcane character jobs using the existing 35-design character atlas.
-- [x] Save per-character identity snapshots, equipment selections and loadouts when switching characters, and restore the selected character's saved setup.
-- [x] Add automated job-profile, ability uniqueness, move-unlock, character-level and save-normalization tests; add static audit coverage.
-- [ ] Move character unlock eligibility and active-character selection fully into authenticated Worker endpoints; prevent browser-edited progression flags from unlocking roster slots.
-- [ ] Verify companion XP/gear and per-character equipment/loadout persistence with a real signed-in account and cross-device cloud-save recovery.
-- [ ] Create bespoke job-specific sprite sheets and hand-authored frame animation sets; current job-specific movement/attack treatments are procedural, not separate frame sequences.
-- [ ] Review character animation, sprite readability and controls on physical desktop and mobile devices.
+- [x] Preserve the second-character milestone and enforce it on the Worker: all 20 reward-claimed campaign missions in each of the seven realms must be recorded (140 total).
+- [x] Enforce the third-character gate on the Worker: world rank 60 and an unlocked second character.
+- [x] Add account-bound D1 roster and active-slot tables in migration 0012; update the reference schema and dev deployment table checks.
+- [x] Add authenticated roster read, unlock, primary-identity save and active-character switch endpoints. The Worker validates eligibility, appearance and slot ownership.
+- [x] Store separate identity, equipment selection and loadout snapshots for each character; debounce active-character cloud saves and restore the selected character from the account roster.
+- [x] Use the server-owned active slot for mission reward companion XP, companion gear/training authorization and co-op combat job selection.
+- [x] Add four combat paths (Commander, Vanguard, Pathfinder, Spellkeeper), each with a server combat profile, signature ability and four moves gated at character levels 1, 5, 10 and 20; cap character levels at 100.
+- [x] Add a hand-authored 4-job × 4-pose SVG animation atlas (idle, run, attack, signature ability) and wire it into the 2D renderer for additional human characters. Magical-creature characters retain species artwork with job-based procedural movement styling.
+- [x] Route development sign-in and Version 2 API requests to the isolated development Worker when using the dev hostname.
+- [x] Pass roster unlock, rank gate, appearance, snapshot and loadout unit tests; migration and API contract tests; static audit and Worker build.
+- [x] Pass all 10 Playwright browser tests on the Section 9 build, including loading the job animation atlas (CI run #1856).
+- [x] Deploy to the isolated development Worker and verify D1 migration/table checks and Worker health (deployment run #154).
+- [ ] Use a separate signed-in development test account to verify unlock denial/eligibility, active-character switching, companion XP/gear, and cloud save recovery on a second browser/device.
+- [ ] Review animation, controls and character readability on physical desktop and mobile devices. Automated browser checks do not replace physical-device review.
+
+### Section 9 verification record — 2026-12-13
+- [x] Migration 0012 applied to the isolated development D1 database; both roster tables verified.
+- [x] Development Worker deployment run #154 completed successfully and health check passed.
+- [x] Static audit and Worker build passed; all 10 Playwright browser tests passed on run #1856.
+- [x] Production main, production Worker, production D1 and GitHub Pages backup remain untouched.
+- [ ] Real signed-in cross-device account validation and physical-device review remain release gates.
 
 ## Section 8 — 140-mission campaign
 - [x] Preserve the original 21 authored missions and their guardian encounters.
