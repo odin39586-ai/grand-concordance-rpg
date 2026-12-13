@@ -93,7 +93,14 @@
     {id:'tidemarch-pearlward',name:'Pearlward Reliquary',slot:'Relic',power:46,wood:4,stone:4,essence:7},
     {id:'skyrend-cloudstep-boots',name:'Cloudstep Greaves',slot:'Armor',power:38,wood:5,stone:4,essence:4},
     {id:'umbral-nightglass-dagger',name:'Nightglass Dagger',slot:'Weapon',power:50,wood:2,stone:5,essence:8},
-    {id:'frostbound-titanplate',name:'Titanwake Plate',slot:'Armor',power:56,wood:4,stone:8,essence:7}
+    {id:'frostbound-titanplate',name:'Titanwake Plate',slot:'Armor',power:56,wood:4,stone:8,essence:7},
+    {id:'verdant-heartwood-staff',name:'Heartwood Arcanist Staff',slot:'Weapon',power:62,wood:9,stone:5,essence:9},
+    {id:'pyraxis-embercrown',name:'Embercrown of the First Flame',slot:'Relic',power:68,wood:5,stone:9,essence:11},
+    {id:'tidemarch-abyssal-mail',name:'Abyssal Tidemarch Mail',slot:'Armor',power:66,wood:8,stone:10,essence:9},
+    {id:'skyrend-tempest-lance',name:'Tempestbound Lance',slot:'Weapon',power:72,wood:7,stone:8,essence:12},
+    {id:'umbral-eclipse-mantle',name:'Eclipse Mantle',slot:'Armor',power:74,wood:6,stone:9,essence:13},
+    {id:'frostbound-glacier-heart',name:'Glacierheart Relic',slot:'Relic',power:78,wood:7,stone:11,essence:12},
+    {id:'concordance-sevenfold-circlet',name:'Sevenfold Concordance Circlet',slot:'Relic',power:88,wood:10,stone:10,essence:16}
   ];
   const SERVER_CONSUMABLES=[{id:'field-tonic',name:'Field Vitality Tonic',description:'Restores up to 35 vitality',wood:2,stone:0,essence:1,control:'H'},{id:'ward-draught',name:'Warden’s Ward Draught',description:'Reduces incoming damage by 35% for 12 seconds',wood:1,stone:2,essence:2,control:'J'},{id:'arcane-surge',name:'Sevenfold Arcane Surge',description:'Increases branch ability damage by 30% for 10 seconds',wood:0,stone:1,essence:3,control:'K'}];
   const BASE_DECORATIONS=[
@@ -133,7 +140,11 @@
     {level:5,name:'Realm Gate',description:'A fast-travel anchor linking this outpost to the Concordance network.'},
     {level:6,name:'Resource Foundry',description:'Generates one wood per hour while this outpost is maintained.'},
     {level:7,name:'Essence Conservatory',description:'Generates one essence per hour in addition to the foundry supply.'},
-    {level:8,name:'Realm Stoneworks',description:'Generates one stone per hour and completes the outpost complex.'}
+    {level:8,name:'Realm Stoneworks',description:'Generates one stone per hour and completes the outpost complex.'},
+    {level:9,name:'Artificers’ Foundry',description:'Doubles wood production and unlocks advanced realm-forged weapon patterns.'},
+    {level:10,name:'Bastion Works',description:'Adds stone production and expands storage for large-scale construction.'},
+    {level:11,name:'Aetheric Conservatory',description:'Adds a second essence stream for high-tier relic and companion crafting.'},
+    {level:12,name:'Concordance Command Nexus',description:'Completes the outpost network and adds a final stream of wood, stone and essence.'}
   ];
   const MISSION_SEEDS=[
     ['The Missing Couriers','Find the lost messengers along an old trade road.','courier seal'],
@@ -494,13 +505,13 @@
       const serverBase=serverWorldState?.bases?.find(b=>b.tier===tier);
       const realmIndex=serverWorldState? (serverBase?REALM_IDS.indexOf(serverBase.realm_id):null):data.progression.baseByTier[tier];
       const level=serverWorldState?(serverBase?.level||0):(realmIndex===null?0:(data.progression.baseLevels[tier]||1)),required=[1,21,41][i];
-      const costs=[null,{wood:3,stone:2,essence:0},{wood:4,stone:3,essence:0},{wood:5,stone:4,essence:0},{wood:6,stone:5,essence:0},{wood:8,stone:6,essence:1},{wood:10,stone:7,essence:2},{wood:12,stone:9,essence:3}];
-      const cost=costs[Math.max(1,Math.min(7,level))]||costs[1],established=serverWorldState?!!serverBase:realmIndex!==null,canUpgrade=established&&level<8&&Number(materials.wood)>=cost.wood&&Number(materials.stone)>=cost.stone&&Number(materials.essence)>=cost.essence;
+      const costs=[null,{wood:3,stone:2,essence:0},{wood:4,stone:3,essence:0},{wood:5,stone:4,essence:0},{wood:6,stone:5,essence:0},{wood:8,stone:6,essence:1},{wood:10,stone:7,essence:2},{wood:12,stone:9,essence:3},{wood:15,stone:12,essence:5},{wood:18,stone:14,essence:7},{wood:20,stone:17,essence:9},{wood:24,stone:20,essence:12}];
+      const cost=costs[Math.max(1,Math.min(11,level))]||costs[1],established=serverWorldState?!!serverBase:realmIndex!==null,canUpgrade=established&&level<12&&Number(materials.wood)>=cost.wood&&Number(materials.stone)>=cost.stone&&Number(materials.essence)>=cost.essence;
       const facilities=BASE_FACILITIES.map(f=>'<div class="gc-v2-facility '+(level>=f.level?'unlocked':'locked')+'"><span>'+(level>=f.level?'✦':'◇')+'</span><div><strong>'+esc(f.name)+'</strong><small>'+esc(f.description)+'</small></div><em>'+(level>=f.level?'Operational':'Level '+f.level)+'</em></div>').join('');
       const costLabel=cost.wood+' wood · '+cost.stone+' stone'+(cost.essence?' · '+cost.essence+' essence':'');
       const ownedDecorations=(serverWorldState?.decorations||[]).filter(item=>item.tier===tier),ownedIds=new Set(ownedDecorations.map(item=>item.decoration_id));
       const decorationPanel=serverBase?'<div class="gc-v2-facilities"><h4>Outpost decorations</h4>'+BASE_DECORATIONS.map(item=>{const placed=ownedIds.has(item.id),affordable=Number(materials.wood)>=item.wood&&Number(materials.stone)>=item.stone&&Number(materials.essence)>=item.essence,decorationCost=item.wood+' wood · '+item.stone+' stone'+(item.essence?' · '+item.essence+' essence':'');return '<div class="gc-v2-facility '+(level>=item.level?'unlocked':'locked')+'"><span>'+(placed?'✦':'◇')+'</span><div><strong>'+esc(item.name)+'</strong><small>'+esc(item.description)+'</small><small>Level '+item.level+' · '+decorationCost+'</small></div><button class="button" data-base-decorate="'+item.id+'" data-base-tier="'+tier+'" '+(placed||level<item.level||!affordable?'disabled':'')+'>'+(placed?'Placed':'Place')+'</button></div>'}).join('')+'</div>':'';
-      return '<article class="gc-v2-panel gc-v2-base-card"><div class="eyebrow">'+tier.toUpperCase()+' OUTPOST</div><strong>Base level '+level+' / 8</strong><p class="muted">One permanent charter is permitted in this difficulty tier. Required world rank: '+required+'.</p><label>Choose realm<select data-base="'+tier+'" '+(serverBase?'disabled':'')+'><option value="">No base established</option>'+REALM_NAMES.map((name,j)=>'<option value="'+j+'" '+(realmIndex===j?'selected':'')+' '+(rank<Math.max(required,gates[j])?'disabled':'')+'>'+esc(name)+'</option>').join('')+'</select></label><div class="gc-v2-facilities">'+(realmIndex===null?'<p class="gc-v2-note">Establish an outpost to begin constructing its facilities.</p>':facilities)+'</div><small>'+(realmIndex===null?'No outpost yet':'Outpost established in '+REALM_NAMES[realmIndex])+'</small><button class="button" data-base-upgrade="'+tier+'" '+(canUpgrade?'':'disabled')+'>'+(level>=8?'Outpost fully developed':'Upgrade base · '+costLabel)+'</button>'+decorationPanel+'</article>';
+      return '<article class="gc-v2-panel gc-v2-base-card"><div class="eyebrow">'+tier.toUpperCase()+' OUTPOST</div><strong>Base level '+level+' / 12</strong><p class="muted">One permanent charter is permitted in this difficulty tier. Required world rank: '+required+'.</p><label>Choose realm<select data-base="'+tier+'" '+(serverBase?'disabled':'')+'><option value="">No base established</option>'+REALM_NAMES.map((name,j)=>'<option value="'+j+'" '+(realmIndex===j?'selected':'')+' '+(rank<Math.max(required,gates[j])?'disabled':'')+'>'+esc(name)+'</option>').join('')+'</select></label><div class="gc-v2-facilities">'+(realmIndex===null?'<p class="gc-v2-note">Establish an outpost to begin constructing its facilities.</p>':facilities)+'</div><small>'+(realmIndex===null?'No outpost yet':'Outpost established in '+REALM_NAMES[realmIndex])+'</small><button class="button" data-base-upgrade="'+tier+'" '+(canUpgrade?'':'disabled')+'>'+(level>=12?'Outpost fully developed':'Upgrade base · '+costLabel)+'</button>'+decorationPanel+'</article>';
     }).join('');
     const production=serverWorldState?.baseProduction||{wood:0,stone:0,essence:0},capacity=serverWorldState?.storageCapacity||1000;
     return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">Explore the seven territories. Rank requirements control access to increasingly dangerous regions.</p>'+atlas+'<h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+materials.wood+' · Stone: '+materials.stone+' · Essence: '+materials.essence+' · Storage capacity: '+capacity+'</p><p class="gc-v2-note">Production this visit · +'+production.wood+' wood · +'+production.stone+' stone · +'+production.essence+' essence. The Resource Foundry, Essence Conservatory and Realm Stoneworks generate supplies hourly once built.</p><div class="gc-v2-grid">'+bases+'</div></div>';
