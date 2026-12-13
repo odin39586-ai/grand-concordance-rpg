@@ -318,6 +318,8 @@
     try{
       if(!pendingRewardRecoveryChecked&&window.gcV2RecoverPendingMissionReward){pendingRewardRecoveryChecked=true;Promise.resolve().then(()=>window.gcV2RecoverPendingMissionReward()).catch(error=>{pendingRewardRecoveryChecked=false;console.warn('Pending mission reward recovery will retry later:',error.message)})}
       serverWorldState=await v2Request('/api/v2/world/state');
+      const authoritativeRank=Number(serverWorldState?.progress?.worldRank);
+      if(Number.isInteger(authoritativeRank)&&authoritativeRank>=1&&authoritativeRank<=60&&data.progression.worldRank!==authoritativeRank){data.progression.worldRank=authoritativeRank;persist()}
       let companionProgressChanged=false;
       for(const savedCompanion of (data.progression.companions||[])){
         const serverCompanion=(serverWorldState.companions||[]).find(item=>Number(item.slot)===Number(savedCompanion.slot));
@@ -477,10 +479,11 @@
   function renderMissions(){
     const rank=data.progression.worldRank;
     const tier=realmTier(rank);
+    const rankState=serverWorldState?.progress||{};
     const realms=window.GC_V2_WORLDS?.realms||[];
     let html='<div class="gc-v2-panel"><div class="eyebrow">THE SEVEN REALMS · 60 WORLD RANKS</div><h3>Mission board</h3>';
     html+='<div class="gc-v2-stats"><div><strong>'+rank+'/60</strong><span>World rank</span></div><div><strong>'+tier+'</strong><span>Current difficulty</span></div><div><strong>'+data.progression.completedMissions.length+'</strong><span>Missions completed</span></div><div><strong>21</strong><span>Authored field missions</span></div></div>';
-    html+='<p class="gc-v2-note">All 21 field missions have individual puzzle mechanics, objective sequences, guardian identities and server-owned reward definitions. Select an unlocked mission in the 2D Adventure field selector to play it. Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60.</p>';
+    html+='<p class="gc-v2-note">World experience: '+Number(rankState.xp||0).toLocaleString()+' XP · '+(rank===60?'Maximum world rank reached.':Number(rankState.xpToNextRank||0).toLocaleString()+' XP to rank '+(rank+1))+' · '+Number(rankState.progressPercent||0)+'% to next rank.</p><progress max="100" value="'+Number(rankState.progressPercent||0)+'" aria-label="Progress to next world rank"></progress><p class="gc-v2-note">Easy: ranks 1–20 · Medium: 21–40 · Hard: 41–60. New realms and higher-difficulty campaigns unlock as your server-verified world rank advances.</p>';
     for(let ri=0;ri<REALM_NAMES.length;ri++){
       const realmId=REALM_IDS[ri],realm=realms.find(item=>item.id===realmId),realmName=REALM_NAMES[ri],required=REALM_RANKS[ri],unlocked=rank>=required;
       const missions=Array.isArray(realm?.missions)?realm.missions:[];
