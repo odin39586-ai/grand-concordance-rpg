@@ -900,7 +900,7 @@ export default {
     const roomId=String(body?.roomId||"");
     if(roomId){
       if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room for party rewards."},400,headers);
-      const membership=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
+      const membership=await env.DB.prepare("SELECT room_id,event_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
       if(!membership)return json({error:"You must be a member of this co-op room to claim its party reward."},403,headers);
       const roomStub=env.WORLD_ROOMS.get(env.WORLD_ROOMS.idFromName(roomId));
       const roomResponse=await roomStub.fetch("https://world-room.internal/internal/state");
