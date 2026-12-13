@@ -198,7 +198,7 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - The server mission whitelist now includes all 140 missions. Realm rank requirements, mission attempts, ordered trial proof validation and server-issued XP/material rewards remain enforced by the Worker.
 - The mission board displays all 140 entries and the 2D field creates a mission-specific script for each added assignment. The original 21 guardian boss encounters remain intact; the 119 new assignments use the existing realm patrol/field encounter loop rather than claiming 119 additional bespoke bosses.
 - Rank XP pacing was raised to reflect the much larger campaign: rank 6 = 600 XP, rank 21 = 3,900 XP, rank 41 = 11,800 XP, rank 60 = 23,010 XP. Full economy balancing still requires playtesting.
-- Automated test and browser verification, development deployment, and live signed-in mission reward checks remain pending.
+- Automated test/browser verification and isolated development deployment passed; live signed-in mission reward checks and production art/accessibility/device gates remain pending.
 
 
 ### Section 8 verification record — 2026-12-13
