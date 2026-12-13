@@ -217,6 +217,7 @@ export class WorldRoom {
         await this.state.storage.put("shared-world", world);
       }
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
+      if(world.worldEvent?.missionId===missionId&&!world.worldEvent.participants.includes(player.playerId))world.worldEvent.participants.push(player.playerId);
       await this.state.storage.put("shared-world", world);
       await this.persistPlayerPosition(player);
       this.broadcast({ type: "shared_world_state", world });
