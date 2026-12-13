@@ -86,7 +86,7 @@ export class WorldRoom {
     const plans = [
       { scout:[.18,.36], sigils:[[.25,.25],[.77,.42],[.49,.57]], cache:[.84,.79], relays:[[.28,.32],[.72,.58]], enemies:[[.68,.64],[.34,.56]] },
       { scout:[.78,.22], sigils:[[.22,.68],[.51,.28],[.82,.57]], cache:[.17,.78], relays:[[.28,.32],[.72,.72]], enemies:[[.42,.48],[.72,.72]] },
-      { scout:[.5,.18], sigils:[[.18,.46],[.8,.24],[.64,.72]], cache:[.5,.84], relays:[[.35,.24],[.65,.68]], enemies:[] }
+      { scout:[.5,.18], sigils:[[.18,.46],[.8,.24],[.64,.72]], cache:[.5,.84], relays:[[.35,.24],[.65,.68]], enemies:[[.28,.62],[.76,.52]] }
     ];
     const [realmId, missionNumber] = String(missionId).split('-');
     const missionIndex = Math.max(0, Number(missionNumber) - 1);
