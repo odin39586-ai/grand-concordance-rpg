@@ -138,10 +138,10 @@ const names={
 };
 const realms=[["aether","Aetherion Crown",1,"Archivist Maelin","oathbound sentries","treaty seal","Crownwatch"],["verdant","Verdant Reach",6,"Scout Elowen","rootbound stalkers","heartwood trace","Elderbough"],["pyra","Pyraxis Dominion",21,"Forgewarden Kera","cinderbound raiders","emberglass shard","Heartforge"],["tide","Tidemarch Expanse",26,"Harbourmaster Neris","undertow raiders","tideglass marker","Nerathis"],["sky","Skyrend Heights",31,"Aerial Captain Vael","stormwing marauders","stormglass lens","Aurelion"],["umbra","Umbral Veil",36,"Lanternkeeper Sable","coldflame shades","nightglass fragment","Hollow Observatory"],["frost","Frostbound Marches",41,"Watch-Captain Haldor","rimebound colossi","frost sigil","Titanwake"]];
 const kinds=["sequence","trail","timing","hold","watchfire","chain","disable","shadow"];
-function campaignOrder(seed){let x=seed>>>0,a=[];for(let i=0;i<5;i++){x=(x*1664525+1013904223)>>>0;a.push((x>>>16)%5);}if(new Set(a).size===1)a[4]=(a[0]+1)%5;return a;}
 const mechanicNames={sequence:"Concordance seal sequence",trail:"Living trace pursuit",timing:"Pulse-window calibration",hold:"Ward-circle stabilization",watchfire:"Signal-fire relay",chain:"Conductor chain",disable:"Moving beacon shutdown",shadow:"True-shadow capture"};
 function campaignPermutation(index){const pool=[0,1,2,3,4],out=[];let value=index;for(let size=5;size>=1;size--){let factorial=1;for(let n=2;n<size;n++)factorial*=n;const choice=Math.floor(value/factorial);value%=factorial;out.push(pool.splice(choice,1)[0]);}return out;}
 const campaignFieldKinds=["sequence","trail","timing","chain","shadow","watchfire"];
+const campaignFieldNames={sequence:"Concordance seal sequence",trail:"Living trace pursuit",timing:"Pulse-window calibration",chain:"Conductor chain",shadow:"True-shadow capture",watchfire:"Signal-fire relay"};
 export const V2_CAMPAIGN_MISSIONS=Object.freeze([
   {
     "id": "aether-04",
@@ -5141,5 +5141,5 @@ export const V2_CAMPAIGN_MISSIONS=Object.freeze([
       "limit": 21
     }
   }
-].map((m,index)=>Object.freeze({...m,objectives:Object.freeze(m.objectives),fieldPlan:Object.freeze({...m.fieldPlan,kind:campaignFieldKinds[index%campaignFieldKinds.length],order:Object.freeze(campaignPermutation(index)),nodes:Object.freeze(m.fieldPlan.nodes)})})));
+].map((m,index)=>{const kind=campaignFieldKinds[index%campaignFieldKinds.length],name=campaignFieldNames[kind];const objectives=[m.objectives[0],m.objectives[1],`Complete the ${name.toLowerCase()} field trial`,m.objectives[3]];return Object.freeze({...m,objectives:Object.freeze(objectives),fieldPlan:Object.freeze({...m.fieldPlan,kind,name,prompt:`${name}: complete the five field marks in the order revealed by the ${m.realm} reconnaissance.`,order:Object.freeze(campaignPermutation(index)),nodes:Object.freeze(m.fieldPlan.nodes)})});}));
 export const V2_CAMPAIGN_PROOFS=Object.freeze(Object.fromEntries(V2_CAMPAIGN_MISSIONS.map(m=>[m.id,m.fieldPlan.order])));
