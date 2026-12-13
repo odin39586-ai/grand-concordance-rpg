@@ -12,6 +12,7 @@ import { getV2OutpostStorageCapacity, getV2OutpostUpgradeCost, getV2OutpostHourl
 import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPeriods, getV2SeasonalFestival, getV2HolidayEvents } from './v2-seasonal.js';
 import { WorldRoom } from './world-room.js';
 import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
+import { buildV2AchievementSummary } from './v2-achievements.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -646,8 +647,9 @@ export default {
     ]);
     const rankProgress=getV2RankProgress(progress?.xp||0);
     const realmProgression=getV2RealmUnlocks(rankProgress.rank);
+    const achievementSummary=buildV2AchievementSummary({missions:(claims.results||[]).length,realms:(mapRows.results||[]).length,rank:rankProgress.rank,bases:(refreshedBases.results||[]).length,companions:(companionRows.results||[]).length,equipment:(equipment.results||[]).length});
     const promotionRewards=(rankRewardRows.results||[]).map(row=>{let reward={};try{reward=JSON.parse(row.reward_json)}catch{}return {...reward,rank:row.rank,id:row.reward_id,awardedAt:row.awarded_at,claimed:true};});
-    return json({ok:true,progress:{...(progress||{xp:0,completed_count:0}),...rankProgress},realmProgression,map:buildV2MapState(rankProgress.rank,mapRows.results||[],refreshedBases.results||[]),promotionRewards,resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
+    return json({ok:true,progress:{...(progress||{xp:0,completed_count:0}),...rankProgress},realmProgression,achievementSummary,map:buildV2MapState(rankProgress.rank,mapRows.results||[],refreshedBases.results||[]),promotionRewards,resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
    }
 
    if (url.pathname === "/api/v2/world/map/travel" && request.method === "POST") {
