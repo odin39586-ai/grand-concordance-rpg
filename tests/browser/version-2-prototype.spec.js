@@ -304,7 +304,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('[data-map-travel="verdant"]').click();
   await expect(page.locator('.gc-v2-map-node.current')).toContainText('Verdant Reach');
   await expect(page.locator('[data-map-travel="verdant"]')).toBeDisabled();
-  await expect(page.locator('.gc-v2-map-shell')).toContainText('2/7 realms discovered');
+  await expect(page.locator('.gc-v2-map-shell + .gc-v2-note')).toContainText('2/7 realms discovered');
   await expect(page.locator('.gc-v2-base-card')).toHaveCount(3);
   await expect.poll(() => page.evaluate(() => window.gcV2GetServerBaseState()?.bases?.length)).toBe(0);
   await page.locator('[data-base="Easy"]').selectOption('0');
