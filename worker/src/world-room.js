@@ -7,6 +7,7 @@ import { normalizeV2CharacterJob, v2JobProfile, v2JobAbility } from './v2-charac
 import { getV2SeasonalModifier, createV2WorldEventState } from './v2-seasonal.js';
 import { initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2SharedWorldEvent, recordV2WorldEventContribution, completeV2SharedWorldEvent } from './v2-world-events.js';
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
+import { V2_REALM_GATES } from './v2-ranks.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -28,6 +29,7 @@ export class WorldRoom {
     const savedBranch = String(request.headers.get("X-Player-Branch") || "vanguard").toLowerCase();
     const branch = ["terrafort", "naval", "aerial", "vanguard"].includes(savedBranch) ? savedBranch : "vanguard";
     const job=normalizeV2CharacterJob(request.headers.get("X-Player-Job"));
+    const worldRank=Math.max(0,Math.min(60,Math.floor(Number(request.headers.get("X-Player-World-Rank"))||0)));
     let companionBonuses={};
     try {
       const gear=normalizeCompanionGear(JSON.parse(request.headers.get("X-Player-Gear")||"{}"));
@@ -62,6 +64,7 @@ export class WorldRoom {
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
       job,
+      worldRank,
       companionBonuses,
       joinedAt: Date.now(),
       lastMessageAt: 0,
@@ -188,6 +191,9 @@ export class WorldRoom {
       const missionId = String(message.missionId || "");
       if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)$/.test(missionId)) return;
       const world = await this.getWorldState();
+      const missionRealm=missionId.split("-")[0];
+      const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
+      if(Number(player.worldRank||0)<requiredRank){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,requiredRank,reason:"Your verified world rank does not unlock this realm mission."}));return;}
       if (world.mission.id && world.mission.id !== missionId && !world.mission.completed) {
         socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
         return;
