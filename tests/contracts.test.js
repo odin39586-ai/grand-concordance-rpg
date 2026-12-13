@@ -725,9 +725,11 @@ test('weekly campaign UI displays the server-verified three-stage progression',a
 
 test('playable character unlocks, active slots and loadout snapshots are server-authoritative',async()=>{
  const index=await read('worker/src/index.js');
+ const auth=await read('auth.js');
  const roster=await read('worker/src/v2-character-roster.js');
  const migration=await read('worker/migrations/0012_character_roster.sql');
  const ui=await read('version2.js');
+ assert.ok(auth.includes("location.hostname === 'gc-rpg-dev.grandconcordance.workers.dev' ? location.origin"),'Development sign-in must use the isolated development Worker.');
  assert.ok(index.includes('/api/v2/characters/unlock'));
  assert.ok(index.includes('/api/v2/characters/active'));
  assert.ok(index.includes('/api/v2/characters/save'));
