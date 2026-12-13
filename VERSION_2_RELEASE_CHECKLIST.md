@@ -135,3 +135,16 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Development deployment run #52 applied/verified the isolated D1 migration stack, deployed Worker `gc-rpg-dev`, and passed its health check.
 - [x] Production `main`, production Worker `gc-rpg`, production D1 and GitHub Pages backup remain unchanged.
 - [ ] Real signed-in account validation of promotion cache award display and rank-to-realm progression remains a release verification item.
+
+
+## Section 8 — 140-mission campaign
+- [x] Preserve the original 21 authored missions and their guardian encounters.
+- [x] Add 119 realm-specific missions (17 per realm) for a total of 140 playable campaign entries.
+- [x] Give each added mission a distinct title, brief, objectives, reveal, XP/material reward and five-node field trial.
+- [x] Add six field trial mechanics with unique five-node ordered solutions for the 119 new missions.
+- [x] Register all 140 mission IDs in the server mission whitelist and validate every trial solution server-side.
+- [x] Expose all 140 assignments in the mission board and 2D mission selector.
+- [ ] Verify every extended mission can be started, completed and rewarded through the authenticated Worker using isolated development D1.
+- [ ] Pass static audit, unit/regression/migration tests and the full Playwright browser suite on the final Section 8 commit.
+- [ ] Deploy the Section 8 build to the isolated development Worker and verify health.
+- [ ] Balance XP/material economy and perform signed-in mission playtests before production release.
