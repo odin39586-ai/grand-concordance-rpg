@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   V2_WORLD_EVENT_PHASES, initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2SharedWorldEvent,
   recordV2WorldEventContribution, completeV2SharedWorldEvent,
-  getV2WorldEventContribution, getV2WorldEventBonusReward
+  getV2WorldEventContribution, getV2WorldEventBonusReward,
+  getV2MonthlyWorldEventRoomId, canJoinV2MonthlyWorldEvent, V2_MONTHLY_WORLD_EVENT_MIN_RANK
 } from "../worker/src/v2-world-events.js";
 
 const base = () => initializeV2SharedWorldEvent({
@@ -84,4 +85,16 @@ test("contributions and shared rewards stop at the monthly event deadline",()=>{
   assert.equal(expired.completed,false);
   assert.equal(expired.phase,"closed");
   assert.equal(getV2WorldEventContribution(expired,"late-player"),null);
+});
+
+test("monthly event room access is restricted to the current UTC event and rank fifteen",()=>{
+  const modifier={eventKey:"2026-12",event:{startAt:Date.parse("2026-12-01T00:00:00Z"),endAt:Date.parse("2027-01-01T00:00:00Z")}};
+  const roomId="concordance_m12-2026";
+  assert.equal(V2_MONTHLY_WORLD_EVENT_MIN_RANK,15);
+  assert.equal(getV2MonthlyWorldEventRoomId(modifier),roomId);
+  assert.equal(canJoinV2MonthlyWorldEvent(roomId,15,modifier,Date.parse("2026-12-13T12:00:00Z")),true);
+  assert.equal(canJoinV2MonthlyWorldEvent(roomId,14,modifier,Date.parse("2026-12-13T12:00:00Z")),false);
+  assert.equal(canJoinV2MonthlyWorldEvent("concordance_m11-2026",60,modifier,Date.parse("2026-12-13T12:00:00Z")),false);
+  assert.equal(canJoinV2MonthlyWorldEvent(roomId,60,modifier,Date.parse("2027-01-01T00:00:00Z")),false);
+  assert.equal(getV2MonthlyWorldEventRoomId({eventKey:"2026-13"}),"");
 });
