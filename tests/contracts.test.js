@@ -721,3 +721,39 @@ test('weekly campaign UI displays the server-verified three-stage progression',a
  assert.match(ui,/item\.stages\|\|\[\]/);
  assert.match(ui,/esc\(stage\.title\)/);
 });
+
+
+test('playable character unlocks, active slots and loadout snapshots are server-authoritative',async()=>{
+ const index=await read('worker/src/index.js');
+ const roster=await read('worker/src/v2-character-roster.js');
+ const migration=await read('worker/migrations/0012_character_roster.sql');
+ const ui=await read('version2.js');
+ assert.ok(index.includes('/api/v2/characters/unlock'));
+ assert.ok(index.includes('/api/v2/characters/active'));
+ assert.ok(index.includes('/api/v2/characters/save'));
+ assert.ok(index.includes('getV2CharacterUnlockStatus'));
+ assert.ok(index.includes('v2_character_accounts'));
+ assert.ok(index.includes('v2_character_roster'));
+ assert.ok(index.includes('SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=?'));
+ assert.ok(index.includes('SELECT active_slot FROM v2_character_accounts'));
+ assert.ok(roster.includes('missionIds.filter(id => claimed.has(id))'));
+ assert.ok(roster.includes('rank >= 60 && secondUnlocked'));
+ assert.match(migration,/PRIMARY KEY\(user_id,slot\)/);
+ assert.match(migration,/active_slot INTEGER NOT NULL DEFAULT 1/);
+ assert.ok(ui.includes("v2Request('/api/v2/characters/unlock'"));
+ assert.ok(ui.includes("v2Request('/api/v2/characters/active'"));
+ assert.ok(ui.includes('refreshServerCharacterRoster'));
+});
+
+test('additional playable characters use a hand-authored 4-job by 4-pose SVG animation atlas',async()=>{
+ const atlas=await read('assets/sprites/job-combat-atlas.svg');
+ const field=await read('world2d.js');
+ assert.match(atlas,/width="512" height="512"/);
+ assert.match(atlas,/id="commander"/);
+ assert.match(atlas,/id="vanguard"/);
+ assert.match(atlas,/id="pathfinder"/);
+ assert.match(atlas,/id="spellkeeper"/);
+ assert.ok(field.includes("assets/sprites/job-combat-atlas.svg"));
+ assert.ok(field.includes('frame*128,row*128,128,128'));
+ assert.ok(field.includes("activeCharacter.slot)>1"));
+});
