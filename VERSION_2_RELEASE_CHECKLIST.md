@@ -228,6 +228,8 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [x] Add scheduled event-phase transitions (scouting, trial, encounter, recovery and reporting) driven by the Durable Object alarm.
 - [x] Track weighted individual objective/combat contributions and eligible contributors separately from simple room presence.
 - [x] Add an idempotent shared-event reward bonus to the authenticated mission-completion claim, with per-account deduplication through the existing server claim ledger.
+- [x] Enforce the monthly event's active UTC window and rank-15 eligibility on both room joining and room-ticket redemption; stale or fabricated event IDs are rejected server-side.
+- [x] Carry the authenticated account's server-derived world rank into the Durable Object session and enforce mission and realm rank gates again when a co-op mission starts.
 - [ ] Verify real-account party formation, event participation, reconnect and reward recovery; perform physical desktop/mobile review.
 
 
