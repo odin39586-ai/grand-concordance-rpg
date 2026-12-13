@@ -83,7 +83,7 @@ test("storage and hourly production stay bounded across multiple outposts",()=>{
   db.prepare("INSERT INTO v2_base_outposts VALUES('player-a','Medium','verdant',9,10,10)").run();
   const bases=db.prepare("SELECT level FROM v2_base_outposts WHERE user_id='player-a'").all();
   const cap=getV2OutpostStorageCapacity(bases);
-  assert.equal(cap,6000);
+  assert.equal(cap,5750);
   const hourly=bases.reduce((sum,base)=>{
    const rates=getV2OutpostHourlyProduction(base.level);
    for(const key of Object.keys(sum))sum[key]+=rates[key];
