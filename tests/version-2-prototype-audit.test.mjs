@@ -88,13 +88,14 @@ assert.ok(worker.includes('/api/v2/world/mission/start') && worker.includes('/ap
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS v2_mission_attempts'), 'Server mission attempt persistence schema is missing');
 assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS v2_mission_attempts'), 'Worker runtime must ensure mission attempt persistence exists');
 assert.ok(worker.includes('/api/v2/world/base/claim') && worker.includes('/api/v2/world/base/upgrade') && worker.includes('v2_base_outposts'), 'Authenticated server-owned base transactions are missing');
-assert.ok(worker.includes('tierRanks') && worker.includes('realmRanks') && worker.includes('const costs=[null,{wood:3,stone:2,essence:0}') && worker.includes('wood>=? AND stone>=? AND essence>=?'), 'Base rank gates or level-scaled atomic material costs are missing');
+const baseProgression=readFileSync('worker/src/v2-base-progression.js','utf8');
+assert.ok(worker.includes('tierRanks') && worker.includes('realmRanks') && baseProgression.includes('UPGRADE_COSTS=Object.freeze') && baseProgression.includes('getV2OutpostUpgradeCost') && worker.includes('wood>=? AND stone>=? AND essence>=?'), 'Base rank gates or centralized level-scaled atomic material costs are missing');
 assert.ok(schema.includes('level BETWEEN 1 AND 12'), 'Outpost schema must support all twelve facility levels');
 const baseMigration=readFileSync('worker/migrations/0002_expand_base_levels.sql','utf8');
 assert.ok(baseMigration.includes('CHECK(level BETWEEN 1 AND 8)') && baseMigration.includes('INSERT INTO v2_base_outposts_new'), 'Existing base records must be preserved by the level-eight D1 migration');
 const advancedBaseMigration=readFileSync('worker/migrations/0010_expand_base_levels_twelve.sql','utf8');
 assert.ok(advancedBaseMigration.includes('CHECK(level BETWEEN 1 AND 12)') && advancedBaseMigration.includes('MIN(level,12)') && advancedBaseMigration.includes('INSERT INTO v2_base_outposts_new'), 'Twelve-level base migration must preserve existing player outposts');
-assert.ok(worker.includes('level>=12') && worker.includes('requiredBaseLevel') && worker.includes('MAX(level) AS level'), 'Server must enforce level-twelve upgrades and facility-gated crafting');
+assert.ok(baseProgression.includes('V2_OUTPOST_MAX_LEVEL=12') && worker.includes('V2_OUTPOST_MAX_LEVEL') && worker.includes('requiredBaseLevel') && worker.includes('MAX(level) AS level'), 'Server must enforce level-twelve upgrades and facility-gated crafting');
 assert.ok(v2.includes("level:9,name:'Artificers’ Foundry'") && v2.includes("level:12,name:'Concordance Command Nexus'") && v2.includes('Base level \'+level+\' / 12'), 'Advanced outpost facilities and twelve-level UI are missing');
 for (const recipeId of ['verdant-heartwood-staff','pyraxis-embercrown','tidemarch-abyssal-mail','skyrend-tempest-lance','umbral-eclipse-mantle','frostbound-glacier-heart','concordance-sevenfold-circlet']) assert.ok(V2_CRAFT_RECIPES[recipeId] && v2.includes(recipeId), 'Missing masterwork recipe '+recipeId);
 assert.deepEqual(Object.keys(V2_SEASON_SHOP).sort(), ['autumn','spring','summer','winter'], 'All four seasonal shop rotations must exist');
