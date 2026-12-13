@@ -181,3 +181,11 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Added migration 0011 and base-schema support for the promotion ledger. Repeat world-state refreshes do not re-award a previously granted milestone.
 - XP thresholds were tuned against the 3,780 XP available across the 21 one-time authored missions plus repeatable daily/weekly, seasonal and holiday sources. The current cumulative curve uses `20 × step + floor(5 × step × (step − 1) / 4)`, reaching rank 6 at 125 XP, rank 21 at 875 XP, rank 41 at 2,750 XP and rank 60 at 5,457 XP. This lets the two starter realms support progression into the Medium tier without a multi-month daily-only grind; the rank 60 cap remains. Live-economy playtesting is still required.
 - Verification is not yet complete: the latest branch commit still requires a CI/browser run and isolated development D1 migration/reward test.
+
+
+### Section 7 verification result — 2026-12-13
+- Latest implementation commit: `9a2546e83f9ec92c2fbce94970b2834bd6125ae6`.
+- GitHub Actions run #1755 passed the static audit, Worker dry-run build, unit/regression/migration tests and full Playwright browser suite: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49167284779.
+- Development deployment run #52 applied and verified the isolated D1 migration stack, confirmed the `v2_rank_rewards` table, deployed `gc-rpg-dev`, and passed the development health check: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49167284783.
+- The earlier Section 6 starter crafting browser failure was fixed by aligning the Concordant Fieldblade II unlock to outpost level 2 in both the server recipe and UI; the full browser suite then passed.
+- Section 7 implementation and automated/development-environment verification are complete. A real signed-in account reward progression check remains a broader release verification item; production `main`, production Worker, production D1 and GitHub Pages backup remain untouched.
