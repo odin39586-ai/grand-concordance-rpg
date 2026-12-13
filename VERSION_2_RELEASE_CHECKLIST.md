@@ -29,6 +29,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Level 9–12 facility progression: Masterwork Forge, Aetheric Workshop, Concordant Armory and Sevenfold Foundry, with server-derived companion training XP and recovery improvements.
 - [x] Unit coverage for locked facility access, all seven facility thresholds, training rewards/cooldowns and the level-12 cap.
 - [x] SQLite transaction regression coverage for sequential outpost upgrades, exact material deductions, insufficient-resource rejection, level-12 cap, advanced crafting facility gates, storage aggregation and production caps.
+- [x] Include the Section 6 economy transaction suite in both the standard Version 2 CI workflow and isolated development deployment preflight.
 - [x] Verify twelve-level outpost migration preservation, upgrade-cost charging, underfunded-upgrade rejection, level-12 cap, advanced recipe facility gates, no-spend failures, multi-outpost storage aggregation and hourly production/storage caps with automated SQLite regression tests. CI and isolated development deployment workflows both run these tests.
 - [ ] Complete a real signed-in development-account playthrough of levels 9–12, including elapsed-time production claims, all 23 equipment recipes and consumable use; adjust resource rates/costs only after collecting actual play data.
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
