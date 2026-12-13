@@ -148,6 +148,15 @@
     'frost-02':{name:'Shiverdeep Crystal Lattice',kind:'lattice',prompt:'Tune the three crystals to the same resonance. Each crystal has a different starting phase and rotates one step at a time.',nodes:['Deep Crystal','Glacier Crystal','Vault Crystal'],targets:[2,2,2],boss:'The Glacial Lattice Keeper',moves:[['ice-quake','A ground quake fractures the cavern floor',.9,1.45,82,1.1],['shard-fan','A fan of ice shards cuts across the chamber',.7,1.25,112,1.15],['crystal-storm','A storm of crystal fragments bursts outward',1.15,1.8,124,1.35]]},
     'frost-03':{name:'Titanwake Unity Trial',kind:'unity',prompt:'Stand at each of the three gate marks, then return to the central seal. The vault opens only when every mark has felt your presence.',nodes:['Memory Gate','Courage Gate','Unity Gate','Central Seal'],order:[0,2,1,3],boss:'The Titanwake Warden',moves:[['titan-stomp','A titan stomp shakes the vault',1,1.5,96,1.2],['glacier-sweep','A glacier-wide sweep crosses the hall',.9,1.45,122,1.25],['last-gate-crush','The Warden crushes the central seal',1.2,1.9,138,1.45]]}
   };
+  // Attach the 119 extended-campaign puzzle scripts supplied by the authored realm
+  // catalogue. Their five-node ordered proofs are also validated by the Worker.
+  for(const realm of worlds){
+    for(const mission of (realm.missions||[])){
+      if(!mission.fieldPlan||MISSION_SCRIPTS[mission.id])continue;
+      const plan=mission.fieldPlan;
+      MISSION_SCRIPTS[mission.id]={name:plan.name,kind:plan.kind,prompt:plan.prompt,nodes:plan.nodes,order:plan.order,rate:plan.rate,window:plan.window,hold:plan.hold,limit:plan.limit,boss:null,moves:[]};
+    }
+  }
   const missionScript=()=>MISSION_SCRIPTS[state.missionId]||MISSION_SCRIPTS['verdant-01'];
   function createMissionTrial(){
     const script=missionScript(),layout=missionLayout();
@@ -342,7 +351,7 @@
     state.beacons=state.missionId.endsWith('-02')?relayPoints.map(([x,y],i)=>({x:state.width*x,y:state.height*y,active:false,label:labels[i]})):[ ];
     const bossStats=realmBossStats();
     const realmIndexForBoss=Math.max(0,worlds.findIndex(r=>r.id===state.realm)),bossShift=(((realmIndexForBoss*3+Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId)))%7)-3)*.012;
-    const patrolIndex=PATROL_SPRITE_INDEX[state.missionId]??0;
+    const patrolIndex=PATROL_SPRITE_INDEX[state.missionId]??((realmIndexForBoss*3+Math.max(0,missionsForRealm().findIndex(m=>m.id===state.missionId)))%21);
     state.enemies=state.missionId.endsWith('-03')?[]:layout.enemies.map(([x,y],i)=>({id:state.missionId+'-sentinel-'+(i+1),archetypeIndex:patrolIndex,style:patrolIndex%6,x:state.width*x,y:state.height*y,hp:i?38:65,maxHp:i?38:65,r:i?15:19,wind:0,cool:i?2.2:1.4,flash:0}));
     const guardianHp=Math.round(bossStats.hp*(state.missionId.endsWith('-01')?.72:state.missionId.endsWith('-02')?.84:1));
     state.enemies.push({id:state.missionId+'-guardian',name:missionScript().boss,x:state.width*(.5+bossShift),y:state.height*.56,hp:guardianHp,maxHp:guardianHp,r:27,wind:0,cool:bossStats.cooldown,flash:0,boss:true,enraged:false,phase:'opening',moveIndex:0,attackMove:null,windX:0,windY:1});
