@@ -360,6 +360,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect.poll(() => page.evaluate(() => window.gcV2Get2DFieldStatus?.().realm)).toBe('pyra');
   await page.locator('#gc2d-realm-select').selectOption('verdant');
   const coop = await page.evaluate(async () => await window.gcV2JoinWorldRoom('mock-room-00000000-0000-0000-0000-000000000000'));
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{message:{type:'shared_world_event_state',event:{missionId:'verdant-01',label:'Whisperbloom Awakening',phase:'encounter',progress:2,participants:['one','two']}}}})));
+  await expect(page.locator('#gc2d-status')).toContainText('Whisperbloom Awakening');
+  await expect(page.locator('#gc2d-status')).toContainText('2/5');
   expect(coop.playerCount).toBe(2);
   expect(await page.evaluate(() => localStorage.getItem('gcV2LastWorldRoomId'))).toBe('mock-room-00000000-0000-0000-0000-000000000000');
   expect(await page.evaluate(() => window.gcV2GetCoopPlayers()[0].username)).toBe('Allied Commander');
