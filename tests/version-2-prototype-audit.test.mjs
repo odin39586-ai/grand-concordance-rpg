@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from '../worker/src/v2-exams.js';
+import { V2_WORLD_RANKS, getV2RankProgress, xpRequiredForWorldRank } from '../worker/src/v2-ranks.js';
 import { V2_SEASON_SHOP, V2_CRAFT_RECIPES } from '../worker/src/v2-world.js';
 import { readFileSync } from 'node:fs';
 
@@ -179,3 +180,9 @@ assert.ok(worker.includes('wood>=? AND stone>=? AND essence>=?'),'Crafting must 
 assert.ok(worldWorker.includes('Object.freeze')&&worldWorker.includes('fieldblade-ii'),'Server-owned mission and recipe catalogues are missing');
 assert.ok(v2.includes('gcV2CompleteAuthoredMission')&&v2.includes('gcV2CraftAuthoredItem'),'Browser-to-server Version 2 progression bridge is missing');
 console.log('Version 2 server-owned progression and crafting audit passed.');
+
+assert.equal(V2_WORLD_RANKS.length,60,'World rank registry must contain all sixty ranks');
+assert.deepEqual([V2_WORLD_RANKS[0].tier,V2_WORLD_RANKS[20].tier,V2_WORLD_RANKS[40].tier],['Easy','Medium','Hard'],'World rank tiers must begin at ranks 1, 21 and 41');
+assert.equal(getV2RankProgress(xpRequiredForWorldRank(21)).worldRank,21,'Rank 21 must unlock at its server XP threshold');
+assert.ok(worker.includes('getV2WorldRank(env,user.id)')&&worker.includes('getV2RankProgress(progress?.xp||0)'),'Mission, base and companion rank gates must use server-owned XP');
+assert.ok(v2.includes('authoritativeRank')&&v2.includes('progressPercent')&&v2.includes('xpToNextRank'),'World rank and XP progress must be synchronized from server state and shown in the UI');
