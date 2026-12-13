@@ -530,7 +530,7 @@ test('all 21 assignments have bespoke executable mission scripts and unique puzz
 });
 
 
-test('all 21 missions spawn their own named guardian with three authored telegraphed attacks', async () => {
+test('all 140 missions spawn their own named guardian with three telegraphed attacks', async () => {
   const field = await read('world2d.js');
   const room = await read('worker/src/world-room.js');
   const block = field.slice(field.indexOf('const MISSION_SCRIPTS'),field.indexOf('const missionScript='));
@@ -543,7 +543,14 @@ test('all 21 missions spawn their own named guardian with three authored telegra
     assert.equal(moves.length,3,'Expected three unique attack beats for '+id);
     moveSets.add(moves.map(x=>x[1]).join('|'));
   }
-  assert.equal(moveSets.size,21,'Every mission must have a distinct guardian attack set');
+  assert.equal(moveSets.size,21,'The original bespoke guardian attack sets must remain distinct');
+  const campaign=await read('worker/src/v2-campaign.js');
+  const combat=await read('worker/src/mission-combat.js');
+  assert.match(field,/for\(const realm of worlds\)/);
+  assert.match(field,/name:mission\.title\+' — '\+plan\.name/);
+  assert.match(combat,/V2_CAMPAIGN_MISSIONS\.map\(mission=>\[mission\.id/);
+  assert.match(campaign,/V2_CAMPAIGN_MISSIONS=Object\.freeze/);
+  assert.match(room,/\(\?:0\[1-9\]\|1\[0-9\]\|20\)/);
   assert.match(field,/state\.enemies\.push\(\{id:state\.missionId\+'-guardian'/);
   assert.match(field,/attackMove=move/);
   assert.match(field,/e\.name\|\|activeRealm\(\)\.boss/);
@@ -559,7 +566,7 @@ test('co-op parties must solve the mission-specific field trial before collectin
   assert.match(field,/queueServerObjective\('trial',\{proof:state\.trial\.proof\.slice\(\)\}\)/);
   assert.match(field,/state\.coopMission\?\.trialSolved/);
   assert.match(field,/if\(mission\.trialSolved&&state\.trial\)state\.trial\.solved=true/);
-  assert.match(room,/trialNodes:\[\[\.22,\.28\],\[\.76,\.3\],\[\.5,\.55\],\[\.24,\.7\]\]/);
+  assert.match(room,/trialNodes:\[\[\.22,\.28\],\[\.76,\.3\],\[\.5,\.55\],\[\.24,\.7\],\[\.78,\.76\]\]/);
   assert.match(room,/event === "trial" && !mission\.trialSolved && validateV2TrialProof\(mission\.id,message\.proof\)/);
   assert.match(room,/event === "collect" && mission\.trialSolved/);
   assert.match(room,/import \{ validateV2TrialProof \} from '\.\/v2-trials\.js'/);
