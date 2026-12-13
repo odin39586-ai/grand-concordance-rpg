@@ -214,3 +214,13 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [ ] Validate travel, locked-realm denial, three base charters, upgrades and production using a real signed-in development account.
 - [ ] Review the map, travel controls and base layout on physical desktop and mobile devices.
 - Production main, production Worker, production D1 and GitHub Pages backup remain untouched.
+
+
+## Section 11 — Branch and seasonal presentation, monthly and co-op world events
+- [x] Apply the selected branch's distinct backdrop during days 1–15 after branch selection.
+- [x] Rotate to the matching seasonal world backdrop from day 16 through the end of each month (spring, summer, autumn and winter variants).
+- [x] Preserve the twelve UTC monthly scenarios, server-owned encounter modifiers, monthly reward claims, seasonal shop and reward ladder.
+- [x] Retain ten-player Durable Object co-op room presence and server-owned combat foundations.
+- [ ] Add a shared live world-event state so all players in a co-op room see the same event phase and objective progress.
+- [ ] Add timed event phase transitions, contribution tracking and idempotent shared-event reward distribution.
+- [ ] Verify real-account party formation, event participation, reconnect and reward recovery; perform physical desktop/mobile review.
