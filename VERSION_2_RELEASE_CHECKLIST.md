@@ -233,6 +233,22 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [ ] Verify real-account party formation, event participation, reconnect and reward recovery; perform physical desktop/mobile review.
 
 
+## Section 12 — Achievements, balancing, regression testing and release candidate
+- [x] Add 13 account-verified achievements covering mission completion, realm exploration, rank milestones, bases, companions and equipment.
+- [x] Derive achievement progress from authenticated server-side D1 records; do not trust client save values for achievement awards.
+- [x] Add achievement points and five prestige tiers (Initiate, Bronze, Silver, Gold and Mythic).
+- [x] Add responsive achievement progress indicators and accessible progressbar semantics.
+- [x] Add threshold, prestige-boundary and untrusted-input tests.
+- [x] Add browser and static-audit coverage and include the new tests in CI/development deployment preflight.
+- [ ] Complete a documented balance review of rank XP, all 140 mission rewards, combat difficulty, materials, crafting costs, base production and companion progression; tune only where evidence supports a change.
+- [ ] Expand regression coverage for cross-system reward interactions, account reset/save preservation, reconnect/recovery and multiplayer reward idempotency.
+- [ ] Complete security review (authorization boundaries, input validation, anti-cheat and abuse/rate-limit coverage).
+- [ ] Profile Worker and browser performance, including 2D rendering, large account saves and co-op room load.
+- [ ] Complete accessibility review (keyboard navigation, screen-reader labels, contrast, reduced motion and touch target sizing).
+- [ ] Complete physical desktop, tablet and mobile device testing.
+- [ ] Produce a release-candidate report with passing CI, verified development deployment, migration review, known limitations and rollback plan.
+- [ ] Keep production main, production Worker, production D1 and GitHub Pages backup unchanged until the release candidate is approved.
+
 ## Section 6 — Equipment, crafting, rarity, bases and progression
 - [x] Twelve-level outpost charters and level-12 database constraint/migration with existing charter preservation.
 - [x] Eleven server-owned outpost upgrade costs and maximum-level enforcement.
