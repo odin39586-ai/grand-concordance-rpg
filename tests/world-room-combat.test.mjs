@@ -1,4 +1,5 @@
-import { getV2SeasonalModifier } from '../worker/src/v2-seasonal.js';
+import { getV2SeasonalModifier, createV2WorldEventState } from '../worker/src/v2-seasonal.js';
+import { initializeV2SharedWorldEvent, getV2WorldEventContribution } from '../worker/src/v2-world-events.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldRoom } from '../worker/src/world-room.js';
@@ -6,7 +7,7 @@ import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
 import { V2_WORLD_MISSIONS } from '../worker/src/v2-world.js';
 
 function fixture({players,world}={}) {
-  const sockets=(players||[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]).map(player=>new MockSocket(player));
+  const sockets=(players||[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]).map(player=>new MockSocket({worldRank:60,...player}));
   const stored=structuredClone(world||{
     version:2,
     mission:{id:'aether-01',stage:2,collectCount:3,completed:false,participants:sockets.map(x=>x.player.playerId),targets:{},updatedAt:Date.now()},
@@ -259,4 +260,36 @@ test('accepted shared event objectives record individual contribution instead of
   assert.equal(event.contributions.one.score,2);
   assert.deepEqual(event.participants,['one']);
   assert.equal(event.objectivePhase,'trial');
+});
+
+test('co-op mission start enforces the authenticated world-rank and realm gate',async()=>{
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+  const {room,sockets,values}=fixture({players:[{playerId:'low-rank',username:'Low Rank',branch:'terrafort',worldRank:40,x:.5,y:.5,hp:100,maxHp:100,downed:false}],world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-20'}));
+  assert.equal(values.get('shared-world').mission.id,null);
+  assert.ok(sockets[0].messages.some(message=>message.type==='mission_start_rejected'&&message.requiredRank===41));
+});
+
+test('monthly shared event completion records the final contributor before closing rewards',async()=>{
+  const now=Date.now(),seasonal=getV2SeasonalModifier(new Date(now));
+  const worldEvent=initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now);
+  const world={
+    version:2,
+    mission:{id:seasonal.event.missionId,stage:4,collectCount:3,completed:false,participants:['one'],targets:{scout:[.5,.5]},updatedAt:now},
+    worldEvent,
+    enemies:[],
+    playerPositions:{},
+    playerStates:{},
+    boss:{id:seasonal.event.missionId+'-guardian',missionId:seasonal.event.missionId,x:.5,y:.5,hp:0,maxHp:100,defeated:true}
+  };
+  const {room,sockets,values}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'report'}));
+  const saved=values.get('shared-world');
+  assert.equal(saved.mission.completed,true);
+  assert.equal(saved.worldEvent.completed,true);
+  assert.equal(saved.worldEvent.phase,'reporting');
+  assert.equal(saved.worldEvent.objectivePhase,'completed');
+  assert.equal(getV2WorldEventContribution(saved.worldEvent,'one').score,3);
+  assert.deepEqual(saved.worldEvent.participants,['one']);
+  assert.ok(sockets[0].messages.some(message=>message.type==='shared_world_event_state'&&message.event.completed));
 });
