@@ -337,11 +337,11 @@
       try{operationBoardState=await v2Request('/api/v2/world/operations');applyRecurringOperationsStatus(operationBoardState);persist()}catch(error){console.warn('Recurring operation progress could not be synchronized:',error.message)}
       try{holidayBoardState=await v2Request('/api/v2/world/holidays');data.collection=data.collection||[];for(const holiday of (holidayBoardState.holidays||[])){if(!holiday.claimed)continue;const key='holiday-'+holiday.key+'-'+holiday.id;if(!data.collection.some(item=>item.key===key))data.collection.push({key,name:holiday.reward?.name||holiday.title,type:'Annual Holiday Keepsake',rarity:'Epic',description:holiday.story,registeredAt:new Date(holiday.claimedAt||Date.now()).toISOString()})}persist()}catch(error){console.warn('Annual holiday progress could not be synchronized:',error.message)}
       // Keep legacy local materials intact until a dedicated migration is verified; the outpost UI spends only the server ledger.
-      if(tab==='world'||tab==='equipment'||tab==='events'||tab==='companions')render();
+      if(tab==='missions'||tab==='world'||tab==='equipment'||tab==='events'||tab==='companions')render();
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
-  function setTab(next){tab=next;render();if(next==='world'||next==='equipment'||next==='events'||next==='companions')refreshServerWorldState()}
+  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions')refreshServerWorldState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function serverSeasonKey(date=new Date()){
     const month=date.getUTCMonth(),year=date.getUTCFullYear(),season=month===11||month<=1?'winter':month<=4?'spring':month<=7?'summer':'autumn';
