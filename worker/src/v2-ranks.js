@@ -4,7 +4,7 @@ export const V2_RANK_TIER_SIZE = 20;
 export function xpRequiredForWorldRank(rank) {
   const value=Math.max(1,Math.min(60,Math.floor(Number(rank)||1)));
   const step=value-1;
-  return step===0?0:45*step+5*step*(step-1);
+  return step===0?0:20*step+Math.floor(5*step*(step-1)/4);
 }
 export function getV2RankProgress(totalXp=0) {
   const xp=Math.max(0,Math.floor(Number(totalXp)||0));
