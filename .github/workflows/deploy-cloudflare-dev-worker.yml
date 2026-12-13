@@ -50,13 +50,15 @@ jobs:
           node --check worker/src/v2-character-roster.js
           node --check worker/src/v2-map.js
           node --check worker/src/v2-base-decorations.js
+          node --check worker/src/v2-base-progression.js
+          node --check worker/src/v2-companion-systems.js
           node --check worker/src/v2-seasonal.js
 
       - name: Run regression and migration tests
         run: |
           node tests/version-1-audit.test.mjs
           node tests/version-2-prototype-audit.test.mjs
-          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs tests/v2-ranks.test.mjs tests/v2-character-jobs.test.mjs tests/v2-character-roster.test.mjs tests/v2-map.test.mjs
+          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs tests/v2-ranks.test.mjs tests/v2-character-jobs.test.mjs tests/v2-character-roster.test.mjs tests/v2-map.test.mjs tests/v2-companion-facilities.test.mjs tests/v2-base-progression.test.mjs
 
       - name: Build development Worker without deploying
         run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/gc-rpg-dev-worker --config worker/wrangler.dev.toml
