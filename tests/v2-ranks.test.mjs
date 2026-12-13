@@ -8,6 +8,10 @@ test('the world rank registry contains sixty ordered ranks across three twenty-r
   assert.deepEqual(V2_WORLD_RANKS.slice(20,40).map(x=>x.tier),Array(20).fill('Medium'));
   assert.deepEqual(V2_WORLD_RANKS.slice(40,60).map(x=>x.tier),Array(20).fill('Hard'));
   assert.equal(V2_MAX_WORLD_RANK,60);
+  assert.equal(xpRequiredForWorldRank(6),125);
+  assert.equal(xpRequiredForWorldRank(21),875);
+  assert.equal(xpRequiredForWorldRank(41),2750);
+  assert.equal(xpRequiredForWorldRank(60),5457);
 });
 test('rank advancement follows cumulative XP thresholds and never skips a rank',()=>{
   for(let rank=1;rank<60;rank++){
