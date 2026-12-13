@@ -62,6 +62,9 @@
   const characterSpriteAtlas = new Image();
   characterSpriteAtlas.decoding = 'async';
   characterSpriteAtlas.src = 'assets/sprites/character-roster.svg';
+  const jobCombatAtlas = new Image();
+  jobCombatAtlas.decoding = 'async';
+  jobCombatAtlas.src = 'assets/sprites/job-combat-atlas.svg';
   const HUMAN_SPRITE_IDS = ['human-hybrid','human-mage','human-knight','human-ranger','human-scholar'];
   const CREATURE_SPRITE_IDS = ['dragon','ember-dragon','frost-dragon','verdant-dragon','storm-dragon','phoenix','moon-phoenix','griffon','hippogriff','kitsune','fox','wolf','dire-wolf','moon-stag','crystal-elk','thunder-roc','basilisk','wyvern','drake','serpent-wyrm','leviathan','siren','naga','faerie','dryad','golem','stoneborn-giant','unicorn','pegasus','manticore'];
   const CREATURE_VARIANT_IDS = {'Aetherwing Dragon':'dragon','Ember Dragon':'ember-dragon','Frost Dragon':'frost-dragon','Verdant Dragon':'verdant-dragon','Storm Dragon':'storm-dragon','Celestial Phoenix':'phoenix','Moon Phoenix':'moon-phoenix','Griffin':'griffon','Hippogriff':'hippogriff','Kitsune':'kitsune','Celestial Fox':'fox','Shadow Wolf':'wolf','Dire Wolf':'dire-wolf','Moon Stag':'moon-stag','Crystal Elk':'crystal-elk','Thunder Roc':'thunder-roc','Basilisk':'basilisk','Wyvern':'wyvern','Drake':'drake','Serpent Wyrm':'serpent-wyrm','Leviathan':'leviathan','Siren':'siren','Naga':'naga','Faerie':'faerie','Dryad':'dryad','Golem':'golem','Stoneborn Giant':'stoneborn-giant','Unicorn':'unicorn','Pegasus':'pegasus','Manticore':'manticore'};
@@ -597,6 +600,17 @@
     const playerJob=String(activeCharacter?.job||'Commander').toLowerCase();
     const jobAnimation=({commander:'standard',vanguard:'heavy',pathfinder:'agile',spellkeeper:'arcane'})[playerJob]||'standard';
     const jobAura=({commander:'#e8d19a',vanguard:'#ff9b72',pathfinder:'#9edbff',spellkeeper:'#c2a7ff'})[playerJob]||accent;
+    if(kind==='player'&&activeCharacter&&Number(activeCharacter.slot)>1&&!playerIsCreature&&jobCombatAtlas.complete&&jobCombatAtlas.naturalWidth){
+      const jobRows={commander:0,vanguard:1,pathfinder:2,spellkeeper:3};
+      const row=jobRows[playerJob]??0;
+      const frame=state.player.attack>0?2:state.focusTimer>0?3:moving?(Math.floor(state.time*8)%2?1:3):0;
+      const bob=moving?Math.sin(state.time*(playerJob==='pathfinder'?15:playerJob==='vanguard'?10:13))*2.4:Math.sin(state.time*2+x)*.8;
+      ctx.shadowColor=jobAura;ctx.shadowBlur=playerJob==='spellkeeper'?18:playerJob==='vanguard'?12:9;
+      ctx.drawImage(jobCombatAtlas,frame*128,row*128,128,128,x-27,y-35+bob,54,70);
+      ctx.shadowBlur=0;
+      ctx.restore();
+      return;
+    }
     if(kind==='player'&&characterSpriteAtlas.complete&&characterSpriteAtlas.naturalWidth){
       const spriteIndex=playerSpriteId.startsWith('human-')?HUMAN_SPRITE_IDS.indexOf(playerSpriteId):HUMAN_SPRITE_IDS.length+CREATURE_SPRITE_IDS.indexOf(playerSpriteId);
       if(spriteIndex>=0){
