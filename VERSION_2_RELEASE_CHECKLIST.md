@@ -7,7 +7,7 @@ This checklist separates implemented code from work that has been tested, merged
 ## Implemented in the Version 2 development branch
 
 - [x] 2D world renderer and seven realm environments.
-- [x] 21 individually authored field missions with distinct puzzle/objective flows, guardian identities and server-owned reward definitions.
+- [x] 140 playable campaign missions across seven realms: the original 21 bespoke field missions and 119 additional realm-specific missions with unique five-node trial permutations, six field mechanic families and server-owned reward definitions.
 - [x] Server-owned ordered solution fingerprints for all 21 authored field trials, checked by solo mission progression and co-op room state.
 - [x] Mission board showing realm rank gates, objectives, rewards and direct entry into playable field missions.
 - [x] Seven realm-specific guardian illustrations and seven realm-specific field-creature illustrations.
@@ -25,7 +25,7 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Commander, Vanguard, Pathfinder and Spellkeeper each have a distinct active signature ability with server-validated target range, damage, and cooldown; keyboard and mobile touch controls are wired.
 - [x] Twelve UTC-calendar seasonal scenarios with distinct monthly realm objectives, encounter modifiers, resource bonuses and one-time server-claimed unique rewards; four broader seasonal profiles remain layered beneath them.
 - [x] Rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
-- [x] Eight-level server-backed outposts, twelve server-purchased decorations per outpost, and sixteen server-validated equipment recipes.
+- [x] Twelve-level server-backed outposts, twelve server-purchased decorations per outpost, and twenty-three server-validated equipment recipes.
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
 - [x] Automated tests for mission/combat logic, staff permissions, D1 migration idempotence, seasonal shop catalogue/UI, player reports, mobile layout and simulated cross-device cloud-save recovery.
 
@@ -35,9 +35,9 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Return rank, XP thresholds, XP-to-next-rank and progress percentage in authenticated world state.
 - [x] Display server-verified rank and XP progress on the mission board.
 - [x] Add unit and static-audit coverage for all ranks, threshold boundaries, tier changes and rank cap.
-- [ ] Verify CI/browser suite on the latest Section 7 commit (pending).
+- [x] Verify Section 7 CI/browser suite on its development commit; all static, regression, migration and Playwright checks passed.
 - [x] Preserve existing server-owned XP-ledger progression; do not convert editable browser rank fields into XP. Accounts with no server-verifiable XP record start at rank 1 until they earn verified progression.
-- [x] Tune cumulative XP thresholds against the 3,780 XP available across the 21 one-time authored missions plus repeatable daily/weekly and seasonal/holiday sources: rank 6 = 125 XP, rank 21 = 875 XP, rank 41 = 2,750 XP, rank 60 = 5,457 XP. Rank 60 remains capped; live-economy playtesting remains a release gate.
+- [x] Tune cumulative XP thresholds against the 3,780 XP available across the 21 one-time authored missions plus repeatable daily/weekly and seasonal/holiday sources: rank 6 = 600 XP, rank 21 = 3,900 XP, rank 41 = 11,800 XP, rank 60 = 23,010 XP. Rank 60 remains capped; live-economy playtesting remains a release gate.
 - [x] Add idempotent server-awarded promotion caches, titles and cosmetic markers at milestone ranks, including tier laurels and the rank-60 ascendant reward.\n- [x] Expose all seven named realm gates and unlock status in authenticated world state; mission-start and outpost placement enforce server rank requirements.\n- [x] Apply migration 0011 and verify the rank reward ledger exists in isolated development D1; SQLite regression coverage confirms duplicate promotion claims cannot grant materials twice.\n- [ ] Verify earned promotion rewards on a real signed-in development account and confirm the displayed realm unlocks against that account's live XP.
 
 ## Staff Command Room work
