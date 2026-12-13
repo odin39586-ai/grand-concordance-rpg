@@ -88,7 +88,7 @@ export function advanceV2SharedWorldEvent(eventState, now = Date.now()) {
 }
 
 export function recordV2WorldEventContribution(eventState, playerId, action, amount = 1, now = Date.now()) {
-  if (!eventState || eventState.completed || !playerId || !Object.hasOwn(CONTRIBUTION_WEIGHTS, action)) return eventState;
+  if (!eventState || eventState.completed || eventState.phase === "closed" || now >= Number(eventState.endsAt) || !playerId || !Object.hasOwn(CONTRIBUTION_WEIGHTS, action)) return eventState;
   const value = Math.max(1, Math.min(10000, Math.floor(Number(amount) || 1)));
   const contributions = { ...(eventState.contributions || {}) };
   const current = contributions[playerId] || { score: 0, actions: {}, lastContributionAt: 0 };
@@ -105,6 +105,7 @@ export function recordV2WorldEventContribution(eventState, playerId, action, amo
 
 export function completeV2SharedWorldEvent(eventState, now = Date.now(), missionStage = 5) {
   if (!eventState) return eventState;
+  if (now >= Number(eventState.endsAt)) return { ...eventState, phase: "closed", nextPhaseAt: 0, closedAt: Number(eventState.endsAt), completed: false };
   return {
     ...eventState,
     completed: true,
