@@ -39,7 +39,7 @@
 - Scout encounter and dialogue, a supply cache, three collectible realm sigils, and a completion condition.
 - Real-time branch-specific combat abilities for Terrafort, Naval Defence, Aerial Defence, and Concordant Vanguard; specialty bonuses affect damage, defence, healing, and interaction range.
 - Third mission in each realm spawns its named realm boss with a second, enraged combat phase and faster telegraphed attacks.
-- The mission board and 2D selector now expose all 140 assignments (20 per realm). The original 21 missions retain their individually authored puzzle and guardian scripts; the additional 119 missions each have a unique five-node puzzle order, six supported field mechanics, realm-specific brief/objectives, rewards, and server-validated solution fingerprints.
+- The mission board and 2D selector now expose all 140 assignments (20 per realm). The original 21 missions retain their individually authored puzzle and guardian scripts; the additional 119 missions each have a unique five-node puzzle order, one of six supported field mechanics, a realm-specific brief/objectives and rewards, plus a named guardian with three unique attacks. All 140 guardians are registered in the Worker and co-op encounter system.
 - Responsive controls and status display.
 - Characters now have simple procedural movement animation, and attack effects use branch identity. These are placeholder vector sprites, not production sprite sheets, hand-authored frame animation, or finished creature art.
 
