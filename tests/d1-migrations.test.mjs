@@ -43,6 +43,25 @@ test("outpost migration preserves existing rows and expands the level constraint
   }
 });
 
+test("advanced outpost migration preserves level-eight charters and permits levels nine through twelve", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON;");
+    db.exec(readFileSync(new URL("../worker/migrations/0001_initial_schema.sql", import.meta.url), "utf8"));
+    db.exec(migration);
+    db.prepare("INSERT INTO users(id,username,email,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)")
+      .run("builder","Builder","builder@example.test","hash","salt",1);
+    db.prepare("INSERT INTO v2_base_outposts(user_id,tier,realm_id,level,created_at,updated_at) VALUES(?,?,?,?,?,?)")
+      .run("builder","Easy","verdant",8,100,200);
+    db.exec(advancedBaseMigration);
+    const preserved=db.prepare("SELECT realm_id,level,created_at,updated_at FROM v2_base_outposts WHERE user_id=? AND tier=?").get("builder","Easy");
+    assert.deepEqual({...preserved},{realm_id:"verdant",level:8,created_at:100,updated_at:200});
+    db.prepare("UPDATE v2_base_outposts SET level=12 WHERE user_id=? AND tier=?").run("builder","Easy");
+    assert.equal(db.prepare("SELECT level FROM v2_base_outposts WHERE user_id=? AND tier=?").get("builder","Easy").level,12);
+    assert.throws(()=>db.prepare("UPDATE v2_base_outposts SET level=13 WHERE user_id=? AND tier=?").run("builder","Easy"));
+  } finally { db.close(); }
+});
+
 test("staff migration creates the required staff tables and can be reapplied safely", () => {
   const db = new DatabaseSync(":memory:");
   try {
