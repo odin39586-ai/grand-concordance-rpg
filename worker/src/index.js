@@ -3,7 +3,7 @@ import { getV2RankProgress, getV2RealmUnlocks, V2_REALM_GATES, V2_RANK_PROMOTION
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
-import { getV2CharacterUnlockStatus, isV2CharacterAppearanceValid, normalizeV2CharacterIdentity, normalizeV2CharacterSnapshot } from './v2-character-roster.js';
+import { getV2CharacterUnlockStatus, isV2CharacterAppearanceValid, normalizeV2CharacterIdentity, normalizeV2CharacterLoadouts, normalizeV2CharacterSnapshot } from './v2-character-roster.js';
 import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear, getV2CompanionFacilityProfile } from './v2-companion-systems.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
@@ -75,7 +75,7 @@ async function getV2CharacterRoster(env,user){
   try{save=JSON.parse(saveRow?.save_json||"{}")}catch{}
   const v2=save?.version2||{},mainIdentity=normalizeV2CharacterIdentity(v2.character||save.character||{name:user.username,branch:"Unassigned"},1);
   const mainEquipment=normalizeV2CharacterSnapshot(v2.equipment||{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]})||{};
-  const mainLoadouts=normalizeV2CharacterSnapshot(v2.loadouts||[{name:"Field Loadout",items:{Armor:null,Weapon:null,Tool:null}}],30000)||[];
+  const mainLoadouts=normalizeV2CharacterLoadouts(v2.loadouts||[{name:"Field Loadout",items:{Armor:null,Weapon:null,Tool:null}}],30000)||[];
   await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,1,?,?,?,?)").bind(user.id,JSON.stringify(mainIdentity),JSON.stringify(mainEquipment),JSON.stringify(mainLoadouts),now).run();
   const rankState=await getV2WorldRank(env,user.id);
   const claims=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=?").bind(user.id).all();
@@ -86,7 +86,7 @@ async function getV2CharacterRoster(env,user){
     const legacy=legacyCompanions.find(item=>Number(item.slot)===2);
     if(legacy){
       const identity=normalizeV2CharacterIdentity(legacy,2),snap=legacySaves["2"]||{};
-      await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)").bind(user.id,2,JSON.stringify(identity),JSON.stringify(normalizeV2CharacterSnapshot(snap.equipment||legacy.equipment||{})||{}),JSON.stringify(normalizeV2CharacterSnapshot(snap.loadouts||[])||[]),now).run();
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)").bind(user.id,2,JSON.stringify(identity),JSON.stringify(normalizeV2CharacterSnapshot(snap.equipment||legacy.equipment||{})||{}),JSON.stringify(normalizeV2CharacterLoadouts(snap.loadouts||[])||[]),now).run();
     }
   }
   const slotTwo=await env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=2").bind(user.id).first();
@@ -94,7 +94,7 @@ async function getV2CharacterRoster(env,user){
     const legacy=legacyCompanions.find(item=>Number(item.slot)===3);
     if(legacy){
       const identity=normalizeV2CharacterIdentity(legacy,3),snap=legacySaves["3"]||{};
-      await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)").bind(user.id,3,JSON.stringify(identity),JSON.stringify(normalizeV2CharacterSnapshot(snap.equipment||legacy.equipment||{})||{}),JSON.stringify(normalizeV2CharacterSnapshot(snap.loadouts||[])||[]),now).run();
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)").bind(user.id,3,JSON.stringify(identity),JSON.stringify(normalizeV2CharacterSnapshot(snap.equipment||legacy.equipment||{})||{}),JSON.stringify(normalizeV2CharacterLoadouts(snap.loadouts||[])||[]),now).run();
     }
   }
   let rows=await env.DB.prepare("SELECT r.slot,r.character_json,r.equipment_json,r.loadouts_json,r.updated_at,p.xp,p.gear_json FROM v2_character_roster r LEFT JOIN v2_companion_progress p ON p.user_id=r.user_id AND p.slot=r.slot WHERE r.user_id=? ORDER BY r.slot").bind(user.id).all();
@@ -580,7 +580,7 @@ export default {
     const current=state.roster.find(item=>item.slot===state.activeSlot)||state.roster.find(item=>item.slot===1);
     const snapshot=body?.currentSnapshot&&typeof body.currentSnapshot==="object"?body.currentSnapshot:{};
     const equipment=normalizeV2CharacterSnapshot(snapshot.equipment||current?.equipment||{})||current?.equipment||{};
-    const loadouts=normalizeV2CharacterSnapshot(snapshot.loadouts||current?.loadouts||[],30000)||current?.loadouts||[];
+    const loadouts=normalizeV2CharacterLoadouts(snapshot.loadouts||current?.loadouts||[],30000)||current?.loadouts||[];
     const identity=normalizeV2CharacterIdentity(snapshot.identity||current||{},state.activeSlot,current||{});
     const now=Date.now();
     await env.DB.batch([
