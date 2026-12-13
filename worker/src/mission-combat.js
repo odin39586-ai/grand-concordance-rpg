@@ -1,5 +1,6 @@
+import { V2_CAMPAIGN_MISSIONS } from './v2-campaign.js';
 // Server-owned encounter scripts. Each authored mission keeps its own guardian moves.
-export const MISSION_COMBAT = {
+export const MISSION_COMBAT = Object.freeze({...{
   "aether-01": {
     "boss": "The Oathbound Scribe",
     "moves": [
@@ -672,4 +673,4 @@ export const MISSION_COMBAT = {
       }
     ]
   }
-};
+},...Object.fromEntries(V2_CAMPAIGN_MISSIONS.map(mission=>[mission.id,{boss:mission.boss,moves:mission.fieldPlan.moves.map(([id,name,windup,cooldown,range],index)=>({id,name,shape:["radial-pulse","targeted-crush","sweeping-arc"][index],windupMs:Math.round(windup*1000),cooldownMs:Math.round(cooldown*1000),damage:Math.max(7,Math.min(25,Math.round(11+index*3+mission.minRank/12))),range:Math.max(.8,Math.min(1.5,range/60))}))}]))});
