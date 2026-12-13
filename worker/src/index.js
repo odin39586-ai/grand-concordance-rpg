@@ -556,6 +556,20 @@ export default {
     const updated=await getV2CharacterRoster(env,user);
     return json({ok:true,...updated},201,headers);
    }
+
+   if(url.pathname==="/api/v2/characters/save"&&request.method==="PUT"){
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({}));
+    if(Number(body?.slot)!==1)return json({error:"Only your primary character identity can be edited here."},403,headers);
+    const state=await getV2CharacterRoster(env,user),primary=state.roster.find(item=>item.slot===1);
+    const identity=normalizeV2CharacterIdentity(body?.identity||{},1,primary||{});
+    if(!identity.name)return json({error:"Enter a character name first."},400,headers);
+    const now=Date.now();
+    await env.DB.prepare("UPDATE v2_character_roster SET character_json=?,updated_at=? WHERE user_id=? AND slot=1").bind(JSON.stringify(identity),now,user.id).run();
+    return json({ok:true,...await getV2CharacterRoster(env,user)},200,headers);
+   }
+
    if(url.pathname==="/api/v2/characters/active"&&request.method==="PUT"){
     const user=await sessionUser(request,env);
     if(!user)return json({error:"Please sign in again."},401,headers);
@@ -631,15 +645,9 @@ export default {
     const body=await request.json().catch(()=>({}));
     const slot=Number(body?.slot);
     if(!Number.isInteger(slot)||slot<2||slot>3)return json({error:"Choose a valid companion slot."},400,headers);
-    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
-    let save={},rank=1,owned=false;
-    try{
-      save=JSON.parse(saveRow?.save_json||"{}");
-      const progression=save?.version2?.progression||{};
-      rank=(await getV2WorldRank(env,user.id)).rank;
-      owned=(progression.companions||[]).some(item=>Number(item.slot)===slot);
-    }catch{}
-    if(!owned)return json({error:"That companion is not unlocked on this account."},403,headers);
+    const rank=(await getV2WorldRank(env,user.id)).rank;
+    const owned=await env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,slot).first();
+    if(!owned)return json({error:"That character is not unlocked on this account."},403,headers);
     const base=await env.DB.prepare("SELECT MAX(level) AS level FROM v2_base_outposts WHERE user_id=?").bind(user.id).first();
     const facility=getV2CompanionFacilityProfile(base?.level);
     if(!facility.unlocked)return json({error:"Upgrade one of your outposts to level 4 and build the Infirmary & Barracks before managing companion gear or training."},403,headers);
@@ -713,21 +721,17 @@ export default {
     if(!ticketRow)return json({error:"Invalid or expired co-op ticket."},401,headers);
     const consumed=await env.DB.prepare("UPDATE v2_room_tickets SET consumed_at=? WHERE ticket_id=? AND consumed_at IS NULL AND expires_at>?").bind(now,ticket,now).run();
     if(!consumed?.meta?.changes)return json({error:"This co-op ticket has already been used."},409,headers);
-    const [user,saveRow]=await Promise.all([
+    const [user,account]=await Promise.all([
       env.DB.prepare("SELECT username FROM users WHERE id=?").bind(ticketRow.user_id).first(),
-      env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(ticketRow.user_id).first()
+      env.DB.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id=?").bind(ticketRow.user_id).first()
     ]);
-    let savedBranch="vanguard",savedJob="commander",activeCompanionSlot=1;
-    try {
-      const save=JSON.parse(saveRow?.save_json||"{}");
-      const branch=String(save?.version2?.character?.branch||save?.character?.branch||"").toLowerCase();
-      savedBranch=branch.includes("terra")?"terrafort":branch.includes("naval")?"naval":branch.includes("aerial")?"aerial":branch.includes("vanguard")?"vanguard":"vanguard";
-      const progression=save?.version2?.progression||{};
-      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
-      activeCompanionSlot=slot;
-      const companion=(progression.companions||[]).find(item=>Number(item.slot)===slot);
-      savedJob=normalizeV2CharacterJob(companion?.job||"commander");
-    } catch {}
+    const activeCompanionSlot=Math.max(1,Math.min(3,Number(account?.active_slot)||1));
+    const activeCharacterRow=await env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first();
+    let activeCharacter={};
+    try{activeCharacter=JSON.parse(activeCharacterRow?.character_json||"{}")}catch{}
+    const branch=String(activeCharacter.branch||"").toLowerCase();
+    const savedBranch=branch.includes("terra")?"terrafort":branch.includes("naval")?"naval":branch.includes("aerial")?"aerial":branch.includes("vanguard")?"vanguard":"vanguard";
+    const savedJob=normalizeV2CharacterJob(activeCharacter.job||"commander");
     const companionRow=activeCompanionSlot>1?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first():null;
     const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
     const stub=env.WORLD_ROOMS.get(id);
@@ -749,14 +753,8 @@ export default {
     const tierRanks={Easy:1,Medium:21,Hard:41};
     const realmRanks=Object.fromEntries(V2_REALM_GATES.map(realm=>[realm.id,realm.minRank]));
     if (!Object.hasOwn(tierRanks,tier)||!Object.hasOwn(realmRanks,realmId)) return json({error:"Choose a valid outpost tier and realm."},400,headers);
-    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
-    let rank=(await getV2WorldRank(env,user.id)).rank,activeCompanionSlot=0;
-    try {
-      const save=JSON.parse(saveRow?.save_json||"{}");
-      const progression=save?.version2?.progression||{};
-      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
-      if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
-    } catch {}
+    const rank=(await getV2WorldRank(env,user.id)).rank;
+    const activeRoster=await getV2CharacterRoster(env,user),activeCompanionSlot=activeRoster.activeSlot>1?activeRoster.activeSlot:0;
     if (rank<Math.max(tierRanks[tier],realmRanks[realmId])) return json({error:"Your world rank is not high enough to establish this outpost."},403,headers);
     const existing=await env.DB.prepare("SELECT tier,realm_id,level FROM v2_base_outposts WHERE user_id=? AND tier=?").bind(user.id,tier).first();
     if(existing)return json({error:"You already established an outpost in this tier."},409,headers);
@@ -867,13 +865,8 @@ export default {
     const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
     if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
     const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
-    const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
-    let rank=(await getV2WorldRank(env,user.id)).rank,activeCompanionSlot=0;
-    try {
-      const save=JSON.parse(saveRow?.save_json||"{}"),progression=save?.version2?.progression||{};
-      const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
-      if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
-    } catch {}
+    const rank=(await getV2WorldRank(env,user.id)).rank;
+    const activeRoster=await getV2CharacterRoster(env,user),activeCompanionSlot=activeRoster.activeSlot>1?activeRoster.activeSlot:0;
     const realmMinRank=V2_REALM_GATES.find(realm=>realm.id===mission.realm)?.minRank||1;
     if (rank<Math.max(mission.minRank,realmMinRank)) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
     let partyBonus=null;
