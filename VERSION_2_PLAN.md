@@ -179,7 +179,7 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Added explicit server-returned unlock status for Aetherion Crown (rank 1), Verdant Reach (6), Pyraxis Dominion (21), Tidemarch Expanse (26), Skyrend Heights (31), Umbral Veil (36) and Frostbound Marches (41).
 - Added account-bound, idempotent milestone promotion rewards at ranks 5, 10, 15, 20, 21, 25, 30, 35, 40, 41, 45, 50, 55 and 60. Resource caches, earned titles and cosmetic markers are persisted in a dedicated D1 ledger and shown in the mission board.
 - Added migration 0011 and base-schema support for the promotion ledger. Repeat world-state refreshes do not re-award a previously granted milestone.
-- XP thresholds were tuned against the 3,780 XP available across the 21 one-time authored missions plus repeatable daily/weekly, seasonal and holiday sources. The current cumulative curve uses `20 × step + floor(5 × step × (step − 1) / 4)`, reaching rank 6 at 125 XP, rank 21 at 875 XP, rank 41 at 2,750 XP and rank 60 at 5,457 XP. This lets the two starter realms support progression into the Medium tier without a multi-month daily-only grind; the rank 60 cap remains. Live-economy playtesting is still required.
+- XP thresholds were tuned against the 3,780 XP available across the 21 one-time authored missions plus repeatable daily/weekly, seasonal and holiday sources. The current cumulative curve uses `20 × step + floor(5 × step × (step − 1) / 4)`, reaching rank 6 at 600 XP, rank 21 at 3,900 XP, rank 41 at 11,800 XP and rank 60 at 23,010 XP. This lets the two starter realms support progression into the Medium tier without a multi-month daily-only grind; the rank 60 cap remains. Live-economy playtesting is still required.
 - Verification is not yet complete: the latest branch commit still requires a CI/browser run and isolated development D1 migration/reward test.
 
 
@@ -189,3 +189,13 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Development deployment run #52 applied and verified the isolated D1 migration stack, confirmed the `v2_rank_rewards` table, deployed `gc-rpg-dev`, and passed the development health check: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49167284783.
 - The earlier Section 6 starter crafting browser failure was fixed by aligning the Concordant Fieldblade II unlock to outpost level 2 in both the server recipe and UI; the full browser suite then passed.
 - Section 7 implementation and automated/development-environment verification are complete. A real signed-in account reward progression check remains a broader release verification item; production `main`, production Worker, production D1 and GitHub Pages backup remain untouched.
+
+
+## Section 8 — 140-mission realm campaign (development update)
+- Preserved the original 21 individually authored missions and added 119 additional authored assignments: 17 new missions in each of the seven realms, for 20 missions per realm and 140 total.
+- Each new mission has its own title, realm-specific narrative brief, act placement, four-step objective text, reveal, material/XP reward and five-node field trial.
+- The extended trials use six supported field mechanics (ordered sequence, moving trail, timed pulse, conductor chain, true-shadow capture and watchfire relay). Each mission receives a unique five-node permutation; the Worker stores and validates the exact ordered solution proof.
+- The server mission whitelist now includes all 140 missions. Realm rank requirements, mission attempts, ordered trial proof validation and server-issued XP/material rewards remain enforced by the Worker.
+- The mission board displays all 140 entries and the 2D field creates a mission-specific script for each added assignment. The original 21 guardian boss encounters remain intact; the 119 new assignments use the existing realm patrol/field encounter loop rather than claiming 119 additional bespoke bosses.
+- Rank XP pacing was raised to reflect the much larger campaign: rank 6 = 600 XP, rank 21 = 3,900 XP, rank 41 = 11,800 XP, rank 60 = 23,010 XP. Full economy balancing still requires playtesting.
+- Automated test and browser verification, development deployment, and live signed-in mission reward checks remain pending.
