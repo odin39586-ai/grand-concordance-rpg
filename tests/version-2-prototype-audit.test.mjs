@@ -1,3 +1,4 @@
+import { V2_JOB_MOVESETS, V2_CHARACTER_JOBS, v2JobMoves, normalizeV2CharacterSave } from '../worker/src/v2-character-jobs.js';
 import assert from 'node:assert/strict';
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from '../worker/src/v2-exams.js';
 import { V2_WORLD_RANKS, V2_REALM_GATES, V2_RANK_PROMOTION_REWARDS, getV2RealmUnlocks, getV2RankProgress, xpRequiredForWorldRank } from '../worker/src/v2-ranks.js';
@@ -193,3 +194,15 @@ assert.ok(worker.includes('getV2WorldRank(env,user.id)')&&worker.includes('getV2
 assert.equal(worker.includes('rank=Number(progression.worldRank||save?.character?.rank)'),false,'Client save rank must never authorize world progression gates');
 assert.ok(v2.includes('authoritativeRank')&&v2.includes('progressPercent')&&v2.includes('xpToNextRank'),'World rank and XP progress must be synchronized from server state and shown in the UI');
 assert.ok(v2.includes('realmProgression')&&v2.includes('promotionRewards'),'The mission board must show server-returned realm unlocks and earned promotion rewards');
+
+
+assert.equal(Object.keys(V2_JOB_MOVESETS).length,4,'Four playable character combat paths must exist');
+assert.equal(new Set(Object.values(V2_CHARACTER_JOBS).map(job=>job.animation)).size,4,'Each character job must have its own animation style');
+for(const job of Object.keys(V2_JOB_MOVESETS)){
+  assert.equal(V2_JOB_MOVESETS[job].moves.length,4,job+' must have four progression moves');
+  assert.equal(v2JobMoves(job,20).every(move=>move.unlocked),true,job+' level 20 must unlock its complete move set');
+}
+assert.equal(normalizeV2CharacterSave({job:'Spellkeeper',xp:900},2).level,10,'Character-specific XP must derive a bounded level');
+assert.ok(v2.includes('characterSaves')&&v2.includes('captureActiveCharacterSave')&&v2.includes('restoreCharacterSave'),'Each playable character must preserve its own equipment and loadout save');
+assert.ok(v2.includes('Choose this character’s combat path'),'Additional characters must allow a distinct job selection');
+assert.ok(source2d.includes("jobAnimation==='heavy'")&&source2d.includes("jobAnimation==='agile'")&&source2d.includes("jobAnimation==='arcane'"),'Each job must receive a distinct procedural animation treatment in the 2D field');
