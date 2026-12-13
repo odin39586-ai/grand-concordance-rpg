@@ -541,7 +541,10 @@
   function renderWorld(){
     const rank=data.progression.worldRank;
     const gates=REALM_RANKS;
-    const atlas='<div class="gc-v2-map">'+REALM_NAMES.map((r,i)=>'<div class="gc-v2-map-point '+(rank>=gates[i]?'unlocked':'')+'"><span>✦</span><strong>'+esc(r)+'</strong><small>'+(rank>=gates[i]?'Discovered':'Rank '+gates[i]+' required')+'</small></div>').join('')+'</div>';
+    const mapState=serverWorldState?.map||{currentRealm:'aether',realms:REALM_IDS.map((id,i)=>({id,name:REALM_NAMES[i],minRank:gates[i],x:[50,50,76,84,25,20,50][i],y:[16,43,58,29,28,61,82][i],icon:['✧','❧','♨','≈','⚡','☾','❄'][i],landmark:['Solspire, the Concordance capital','Sylvaris, the Heartwood sanctuary','Cindervault, the living forge','Nerathis, the pearl harbour','Aurelion, the sky citadel','Noctharrow, the Veil archive','Glaciera, the northern watch'][i],unlocked:rank>=gates[i],discovered:false,current:id==='aether',travelAvailable:rank>=gates[i]&&id!=='aether'})),routes:[['aether','verdant'],['aether','sky'],['aether','tide'],['aether','pyra'],['aether','umbra'],['aether','frost'],['verdant','pyra'],['pyra','tide'],['tide','sky'],['sky','umbra'],['umbra','frost'],['frost','verdant']]};
+    const mapLookup=new Map(mapState.realms.map(realm=>[realm.id,realm]));
+    const routeSvg=(mapState.routes||[]).map(edge=>{const a=mapLookup.get(edge[0]),b=mapLookup.get(edge[1]);return a&&b?'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" />':''}).join('');
+    const atlas='<div class="gc-v2-map-shell" role="group" aria-label="Interactive map of the seven connected realms"><svg class="gc-v2-map-routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+routeSvg+'</svg>'+mapState.realms.map(realm=>'<article class="gc-v2-map-node '+(realm.unlocked?'unlocked':'locked')+(realm.current?' current':'')+'" style="left:'+realm.x+'%;top:'+realm.y+'%"><span class="gc-v2-map-icon">'+esc(realm.icon||'✦')+'</span><strong>'+esc(realm.name)+'</strong><small>'+esc(realm.landmark||'Frontier territory')+'</small><small>'+(realm.current?'Current destination':realm.unlocked?(realm.discovered?'Discovered · Rank '+realm.minRank:'Accessible · Rank '+realm.minRank):'Locked · Rank '+realm.minRank+' required')+'</small>'+(realm.outpostTier?'<em>'+esc(realm.outpostTier)+' outpost</em>':'')+'<button class="button" type="button" data-map-travel="'+esc(realm.id)+'" '+(realm.travelAvailable?'':'disabled')+'>'+(realm.current?'You are here':realm.unlocked?'Travel':'Rank '+realm.minRank+' required')+'</button></article>').join('')+'</div><p class="gc-v2-note">Current destination: <strong>'+esc(mapLookup.get(mapState.currentRealm)?.name||'Aetherion Crown')+'</strong> · '+Number(mapState.discoveredCount||0)+'/7 realms discovered · '+Number(mapState.unlockedCount||0)+'/7 currently accessible. Travel and discovery are saved to your account.</p>';
     const materials=serverWorldState?.resources||data.progression.materials;
     const bases=['Easy','Medium','Hard'].map((tier,i)=>{
       const serverBase=serverWorldState?.bases?.find(b=>b.tier===tier);
@@ -556,7 +559,7 @@
       return '<article class="gc-v2-panel gc-v2-base-card"><div class="eyebrow">'+tier.toUpperCase()+' OUTPOST</div><strong>Base level '+level+' / 12</strong><p class="muted">One permanent charter is permitted in this difficulty tier. Required world rank: '+required+'.</p><label>Choose realm<select data-base="'+tier+'" '+(serverBase?'disabled':'')+'><option value="">No base established</option>'+REALM_NAMES.map((name,j)=>'<option value="'+j+'" '+(realmIndex===j?'selected':'')+' '+(rank<Math.max(required,gates[j])?'disabled':'')+'>'+esc(name)+'</option>').join('')+'</select></label><div class="gc-v2-facilities">'+(realmIndex===null?'<p class="gc-v2-note">Establish an outpost to begin constructing its facilities.</p>':facilities)+'</div><small>'+(realmIndex===null?'No outpost yet':'Outpost established in '+REALM_NAMES[realmIndex])+'</small><button class="button" data-base-upgrade="'+tier+'" '+(canUpgrade?'':'disabled')+'>'+(level>=12?'Outpost fully developed':'Upgrade base · '+costLabel)+'</button>'+decorationPanel+'</article>';
     }).join('');
     const production=serverWorldState?.baseProduction||{wood:0,stone:0,essence:0},capacity=serverWorldState?.storageCapacity||1000;
-    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">Explore the seven territories. Rank requirements control access to increasingly dangerous regions.</p>'+atlas+'<h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+materials.wood+' · Stone: '+materials.stone+' · Essence: '+materials.essence+' · Storage capacity: '+capacity+'</p><p class="gc-v2-note">Production this visit · +'+production.wood+' wood · +'+production.stone+' stone · +'+production.essence+' essence. The Resource Foundry, Essence Conservatory and Realm Stoneworks generate supplies hourly once built.</p><div class="gc-v2-grid">'+bases+'</div></div>';
+    return '<div class="gc-v2-panel"><div class="eyebrow">STRATEGIC ATLAS</div><h3>The Seven Realms</h3><p class="muted">A connected continent of seven distinct territories. Select an unlocked destination to travel; restricted regions remain visible until your rank qualifies.</p>'+atlas+'<h3>Three Military Bases</h3><p class="muted">Establish one permanent base in each difficulty tier: a First Watch Outpost, a Middle Realm Citadel and a High Realm Stronghold. Each base has its own realm, facilities, decorations and upgrades.</p><h3>Military outposts and facilities</h3><p class="gc-v2-note">Materials · Wood: '+materials.wood+' · Stone: '+materials.stone+' · Essence: '+materials.essence+' · Storage capacity: '+capacity+'</p><p class="gc-v2-note">Production this visit · +'+production.wood+' wood · +'+production.stone+' stone · +'+production.essence+' essence. The Resource Foundry, Essence Conservatory and Realm Stoneworks generate supplies hourly once built.</p><div class="gc-v2-grid">'+bases+'</div></div>';
   }
   function renderEvents(){
     const now=new Date(),season=data.events.activeSeasonLabel||seasonFor(now);
@@ -781,6 +784,14 @@
       const tier=button.dataset.baseUpgrade;
       try{await window.gcV2UpgradeBase(tier);await refreshServerWorldState()}
       catch(error){alert(error.message||'The outpost could not be upgraded.')}
+    }));
+    root.querySelectorAll('[data-map-travel]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{
+        await v2Request('/api/v2/world/map/travel',{realmId:String(button.dataset.mapTravel||'')});
+        await refreshServerWorldState();
+        render();
+      }catch(error){alert(error.message||'Travel to that realm could not be completed.');button.disabled=false}
     }));
     root.querySelectorAll('[data-base-decorate]').forEach(button=>button.addEventListener('click',async()=>{
       button.disabled=true;
