@@ -11,6 +11,7 @@ const baseDecorationsMigration = readFileSync(new URL("../worker/migrations/0006
 const staffEvidenceMigration = readFileSync(new URL("../worker/migrations/0007_staff_case_evidence.sql", import.meta.url), "utf8");
 const staffInvestigationMigration = readFileSync(new URL("../worker/migrations/0008_staff_evidence_investigations.sql", import.meta.url), "utf8");
 const recurringOperationsMigration = readFileSync(new URL("../worker/migrations/0009_recurring_operations.sql", import.meta.url), "utf8");
+const advancedBaseMigration = readFileSync(new URL("../worker/migrations/0010_expand_base_levels_twelve.sql", import.meta.url), "utf8");
 
 test("outpost migration preserves existing rows and expands the level constraint to eight", () => {
   const db = new DatabaseSync(":memory:");
@@ -277,7 +278,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0006_base_decorations.sql",
       "0007_staff_case_evidence.sql",
       "0008_staff_evidence_investigations.sql",
-      "0009_recurring_operations.sql"
+      "0009_recurring_operations.sql",
+      "0010_expand_base_levels_twelve.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -295,8 +297,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     db.prepare("INSERT INTO users(id,username,email,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)")
       .run("fresh-player","FreshPlayer","fresh@example.test","hash","salt",1);
     db.prepare("INSERT INTO v2_base_outposts(user_id,tier,realm_id,level,created_at,updated_at) VALUES(?,?,?,?,?,?)")
-      .run("fresh-player","Easy","verdant",8,1,1);
-    assert.equal(db.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").get("fresh-player").level, 8);
+      .run("fresh-player","Easy","verdant",12,1,1);
+    assert.equal(db.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").get("fresh-player").level, 12);
   } finally {
     db.close();
   }
