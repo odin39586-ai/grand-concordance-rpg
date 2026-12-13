@@ -172,4 +172,12 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - Added rank 1–60 cumulative XP thresholds, bounded rank-60 cap, tier milestones at ranks 1/21/41, and named realm campaign milestones.
 - World state now returns authoritative rank, current/next threshold, XP-to-next-rank and progress percentage. The mission board synchronizes and displays this progress.
 - Added unit and static-audit coverage for all 60 ranks, threshold boundaries, tier transitions, maximum rank and server-owned rank gates.
-- Remaining: run full CI/browser tests, verify account/save compatibility and old progression reconciliation, balance the XP curve against all repeatable reward sources, and complete realm-specific campaign gates and promotion rewards.
+- Follow-up: run full CI/browser tests and verify promotion awards against isolated development D1. The server XP ledger remains the sole rank authority: existing ledger XP is retained; a browser-saved rank without server-verifiable XP is not converted into progression, preventing edited saves from granting arbitrary realm access. Daily/weekly, seasonal and holiday reward claims all feed the same cumulative XP ledger; final live-economy tuning remains a playtest gate.
+
+
+### Section 7 promotion and realm progression implementation
+- Added explicit server-returned unlock status for Aetherion Crown (rank 1), Verdant Reach (6), Pyraxis Dominion (21), Tidemarch Expanse (26), Skyrend Heights (31), Umbral Veil (36) and Frostbound Marches (41).
+- Added account-bound, idempotent milestone promotion rewards at ranks 5, 10, 15, 20, 21, 25, 30, 35, 40, 41, 45, 50, 55 and 60. Resource caches, earned titles and cosmetic markers are persisted in a dedicated D1 ledger and shown in the mission board.
+- Added migration 0011 and base-schema support for the promotion ledger. Repeat world-state refreshes do not re-award a previously granted milestone.
+- XP thresholds were reviewed against the current fixed mission rewards and repeatable daily/weekly, seasonal and holiday XP sources. The rank curve remains cumulative and rank 60 is capped; playtest-based economy tuning remains part of release verification.
+- Verification is not yet complete: the latest branch commit still requires a CI/browser run and isolated development D1 migration/reward test.
