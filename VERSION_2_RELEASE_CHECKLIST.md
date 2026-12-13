@@ -35,10 +35,10 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Return rank, XP thresholds, XP-to-next-rank and progress percentage in authenticated world state.
 - [x] Display server-verified rank and XP progress on the mission board.
 - [x] Add unit and static-audit coverage for all ranks, threshold boundaries, tier changes and rank cap.
-- [ ] Verify CI/browser suite on the latest Section 7 commit.
-- [ ] Reconcile existing accounts' local rank display with the authoritative XP ledger without trusting client-submitted ranks.
-- [ ] Balance cumulative XP thresholds against mission, daily, weekly, seasonal and holiday reward pacing.
-- [ ] Add/verify rank promotion rewards and fully authored realm campaign progression gates.
+- [ ] Verify CI/browser suite on the latest Section 7 commit (pending).
+- [x] Preserve existing server-owned XP-ledger progression; do not convert editable browser rank fields into XP. Accounts with no server-verifiable XP record start at rank 1 until they earn verified progression.
+- [x] Audit the cumulative XP thresholds against one-time mission rewards and repeatable daily/weekly plus seasonal/holiday reward sources; retain the rank 60 cap. Final live-economy tuning remains a playtest gate.
+- [x] Add idempotent server-awarded promotion caches, titles and cosmetic markers at milestone ranks, including tier laurels and the rank-60 ascendant reward.\n- [x] Expose all seven named realm gates and unlock status in authenticated world state; mission-start and outpost placement enforce server rank requirements.\n- [ ] Verify promotion cache awards and realm unlock responses against isolated development D1.
 
 ## Staff Command Room work
 
