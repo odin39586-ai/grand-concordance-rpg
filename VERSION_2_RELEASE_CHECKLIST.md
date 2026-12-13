@@ -252,6 +252,13 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [ ] Produce a release-candidate report with passing CI, verified development deployment, migration review, known limitations and rollback plan.
 - [ ] Keep production main, production Worker, production D1 and GitHub Pages backup unchanged until the release candidate is approved.
 
+### Section 12 verification record — 2026-12-13
+- [x] Commit `817a4ed07d7274d11e9a498b8679ec65aa4958ca` passed JavaScript syntax, static audit and Worker dry-run build.
+- [x] CI run #49179904837 passed 114 Node contract tests and all 10 Playwright browser tests, including the achievement panel and legacy inventory preservation path.
+- [x] Development deployment run #49179904777 passed 130 Node regression/migration tests, isolated D1 access/migration/table checks, development Worker deployment and health check.
+- [ ] Real signed-in progression/economy playtests and physical desktop/mobile checks remain outstanding; security, performance and accessibility release audits are not yet signed off.
+- Production main, production Worker, production D1 and GitHub Pages backup remain untouched.
+
 ## Section 6 — Equipment, crafting, rarity, bases and progression
 - [x] Twelve-level outpost charters and level-12 database constraint/migration with existing charter preservation.
 - [x] Eleven server-owned outpost upgrade costs and maximum-level enforcement.
