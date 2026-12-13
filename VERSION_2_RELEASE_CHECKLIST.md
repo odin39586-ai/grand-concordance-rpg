@@ -29,6 +29,17 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
 - [x] Automated tests for mission/combat logic, staff permissions, D1 migration idempotence, seasonal shop catalogue/UI, player reports, mobile layout and simulated cross-device cloud-save recovery.
 
+## Section 7 — 60 world ranks and expanded realm progression
+- [x] Add an authoritative 60-rank registry split into Easy (1–20), Medium (21–40) and Hard (41–60).
+- [x] Derive world rank from server-owned account XP rather than browser-submitted save rank for mission, outpost and companion gear gates.
+- [x] Return rank, XP thresholds, XP-to-next-rank and progress percentage in authenticated world state.
+- [x] Display server-verified rank and XP progress on the mission board.
+- [x] Add unit and static-audit coverage for all ranks, threshold boundaries, tier changes and rank cap.
+- [ ] Verify CI/browser suite on the latest Section 7 commit.
+- [ ] Reconcile existing accounts' local rank display with the authoritative XP ledger without trusting client-submitted ranks.
+- [ ] Balance cumulative XP thresholds against mission, daily, weekly, seasonal and holiday reward pacing.
+- [ ] Add/verify rank promotion rewards and fully authored realm campaign progression gates.
+
 ## Staff Command Room work
 
 - [x] Founder-only role model and requested executive/branch hierarchy implemented in the development PR.
