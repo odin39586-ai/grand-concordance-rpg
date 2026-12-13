@@ -24,7 +24,7 @@ export const V2_WORLD_MISSIONS = Object.freeze({
   'frost-03':{realm:'frost',minRank:41,xp:300,wood:4,stone:5,essence:8}
 });
 export const V2_CRAFT_RECIPES = Object.freeze({
-  'fieldblade-ii':{name:'Concordant Fieldblade II',slot:'weapon',wood:2,stone:2,essence:1,power:18},
+  'fieldblade-ii':{name:'Concordant Fieldblade II',slot:'weapon',wood:2,stone:2,essence:1,power:18,minBaseLevel:2},
   'warden-mantle':{name:'Warden’s Reinforced Mantle',slot:'armour',wood:3,stone:1,essence:2,power:16},
   'arcane-focus':{name:'Sevenfold Arcane Focus',slot:'relic',wood:1,stone:2,essence:3,power:24},
   'thornwake-bow':{name:'Thornwake Ranger Bow',slot:'weapon',wood:4,stone:3,essence:2,power:26},
