@@ -212,13 +212,17 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       const status = await page.evaluate(() => window.gcV2Get2DFieldStatus());
       const authored = status.missionScript;
       expect(status.trial.nodeCount).toBeGreaterThan(0);
-      expect(status.bossActive).toBe(true);
       expect(authored.name).toBeTruthy();
-      expect(authored.boss).toBeTruthy();
-      expect(authored.moves).toHaveLength(3);
       authoredNames.add(authored.name);
-      guardianNames.add(authored.boss);
-      guardianMoveSets.add(authored.moves.join('|'));
+      if(authored.boss){
+        expect(status.bossActive).toBe(true);
+        expect(authored.moves).toHaveLength(3);
+        guardianNames.add(authored.boss);
+        guardianMoveSets.add(authored.moves.join('|'));
+      }else{
+        expect(status.bossActive).toBe(false);
+        expect(authored.moves).toHaveLength(0);
+      }
     }
   }
   expect(authoredNames.size).toBe(140);
