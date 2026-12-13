@@ -54,7 +54,7 @@ jobs:
         run: |
           node tests/version-1-audit.test.mjs
           node tests/version-2-prototype-audit.test.mjs
-          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs tests/v2-ranks.test.mjs
+          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs tests/v2-ranks.test.mjs tests/v2-character-jobs.test.mjs
 
       - name: Build development Worker without deploying
         run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/gc-rpg-dev-worker --config worker/wrangler.dev.toml
