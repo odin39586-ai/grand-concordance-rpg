@@ -113,7 +113,7 @@ test("weekly operations use ISO weeks beginning Monday, including year rollover"
 });
 
 test("all calendar helpers reject invalid dates rather than producing claim keys", () => {
-  assert.throws(() => getV2SeasonalModifier("not-a-date"), RangeError);
+  assert.throws(() => getV2SeasonalModifier("not-a-date"), TypeError);
   assert.throws(() => getV2SeasonalFestival("not-a-date"), TypeError);
   assert.throws(() => getV2HolidayEvents("not-a-date"), TypeError);
   assert.throws(() => getV2RecurringOperationPeriods("not-a-date"), TypeError);
