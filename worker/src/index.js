@@ -630,11 +630,10 @@ export default {
     const realmRanks={aether:1,verdant:6,pyra:21,tide:26,sky:31,umbra:36,frost:41};
     if (!Object.hasOwn(tierRanks,tier)||!Object.hasOwn(realmRanks,realmId)) return json({error:"Choose a valid outpost tier and realm."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
-    let rank=1,activeCompanionSlot=0;
+    let rank=(await getV2WorldRank(env,user.id)).rank,activeCompanionSlot=0;
     try {
       const save=JSON.parse(saveRow?.save_json||"{}");
       const progression=save?.version2?.progression||{};
-      rank=Number(progression.worldRank||save?.character?.rank)||1;
       const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
       if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
     } catch {}
