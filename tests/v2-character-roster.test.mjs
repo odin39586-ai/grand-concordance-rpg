@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { V2_WORLD_MISSIONS } from "../worker/src/v2-world.js";
-import { getV2CharacterUnlockStatus, isV2CharacterAppearanceValid, normalizeV2CharacterIdentity, normalizeV2CharacterSnapshot } from "../worker/src/v2-character-roster.js";
+import { getV2CharacterUnlockStatus, isV2CharacterAppearanceValid, normalizeV2CharacterIdentity, normalizeV2CharacterLoadouts, normalizeV2CharacterSnapshot } from "../worker/src/v2-character-roster.js";
 
 const missionIdsByRealm=Object.fromEntries(["aether","verdant","pyra","tide","sky","umbra","frost"].map(realm=>[realm,Object.entries(V2_WORLD_MISSIONS).filter(([,mission])=>mission.realm===realm).map(([id])=>id)]));
 
@@ -35,4 +35,12 @@ test("character cloud snapshots reject arrays and oversized payloads",()=>{
   assert.deepEqual(normalizeV2CharacterSnapshot({selected:{Weapon:"fieldblade"}}),{selected:{Weapon:"fieldblade"}});
   assert.equal(normalizeV2CharacterSnapshot([]),null);
   assert.equal(normalizeV2CharacterSnapshot({value:"x".repeat(100)},20),null);
+});
+
+test("character loadout arrays round-trip with a bounded size and count",()=>{
+  const loadouts=[{name:"Field",items:{Weapon:"blade"}},{name:"Arcane",items:{Relic:"focus"}}];
+  assert.deepEqual(normalizeV2CharacterLoadouts(loadouts),loadouts);
+  assert.equal(normalizeV2CharacterLoadouts("not-an-array"),null);
+  assert.equal(normalizeV2CharacterLoadouts(Array.from({length:11},(_,i)=>({name:String(i)}))),null);
+  assert.equal(normalizeV2CharacterLoadouts([{name:"x".repeat(100)}],20),null);
 });
