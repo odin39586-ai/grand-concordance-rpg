@@ -11,7 +11,7 @@ const MAP_LAYOUT = Object.freeze({
   aether:{x:50,y:16,landmark:"Solspire, the Concordance capital",icon:"✧"},
   verdant:{x:50,y:43,landmark:"Sylvaris, the Heartwood sanctuary",icon:"❧"},
   pyra:{x:76,y:58,landmark:"Cindervault, the living forge",icon:"♨"},
-  tide:{x:84,y:29,landmark:"Nerathis, the pearl harbour",icon:"≈"},
+  tide:{x:76,y:29,landmark:"Nerathis, the pearl harbour",icon:"≈"},
   sky:{x:25,y:28,landmark:"Aurelion, the sky citadel",icon:"⚡"},
   umbra:{x:20,y:61,landmark:"Noctharrow, the Veil archive",icon:"☾"},
   frost:{x:50,y:82,landmark:"Glaciera, the northern watch",icon:"❄"}
