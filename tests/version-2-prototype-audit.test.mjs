@@ -52,7 +52,7 @@ assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D
 console.log('Version 2 prototype static audit passed.');
 
 const v2 = readFileSync('version2.js', 'utf8');
-assert.ok(v2.includes('140</strong><span>Authored field missions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must expose all 21 authored playable field missions');
+assert.ok(v2.includes('140</strong><span>Authored field missions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must expose all 140 playable campaign missions');
 assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.includes('Realm Gate'), 'Military base facility progression is missing');
 assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
 assert.ok(v2.includes('SERVER_RECIPES') && v2.includes('gcV2CraftAuthoredItem'), 'Server-owned equipment crafting UI is missing');
