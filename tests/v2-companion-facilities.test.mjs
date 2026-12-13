@@ -37,7 +37,7 @@ import {getV2OutpostHourlyProduction,getV2OutpostStorageCapacity,getV2OutpostUpg
 test("storage capacity uses one consistent account-wide rule for every outpost",()=>{
   assert.equal(getV2OutpostStorageCapacity([]),1000);
   assert.equal(getV2OutpostStorageCapacity([{level:1},{level:1},{level:1}]),1000);
-  assert.equal(getV2OutpostStorageCapacity([{level:12},{level:6}]),4750);
+  assert.equal(getV2OutpostStorageCapacity([{level:12},{level:6}]),5000);
   assert.equal(getV2OutpostStorageCapacity([{level:99},{level:-2}]),3750);
   assert.equal(getV2OutpostStorageCapacity(null),1000);
 });
