@@ -43,6 +43,8 @@ jobs:
           node --check worker/src/world-room.js
           node --check worker/src/v2-exams.js
           node --check worker/src/v2-world.js
+          node --check worker/src/v2-campaign.js
+          node --check worker/src/mission-combat.js
           node --check worker/src/v2-trials.js
           node --check worker/src/v2-character-jobs.js
           node --check worker/src/v2-base-decorations.js
@@ -52,7 +54,7 @@ jobs:
         run: |
           node tests/version-1-audit.test.mjs
           node tests/version-2-prototype-audit.test.mjs
-          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs
+          node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs tests/v2-ranks.test.mjs
 
       - name: Build development Worker without deploying
         run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/gc-rpg-dev-worker --config worker/wrangler.dev.toml
