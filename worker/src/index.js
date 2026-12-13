@@ -730,7 +730,7 @@ export default {
     const body=await request.json().catch(()=>({}));
     const roomId=String(body?.roomId||"");
     if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room."},400,headers);
-    const membership=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
+    const membership=await env.DB.prepare("SELECT room_id,event_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
     if(!membership)return json({error:"Join the event room before connecting."},403,headers);
     const now=Date.now(),ticket=crypto.randomUUID(),expiresAt=now+60_000;
     await env.DB.prepare("DELETE FROM v2_room_tickets WHERE expires_at<? OR consumed_at IS NOT NULL").bind(now-60_000).run();
@@ -910,7 +910,9 @@ export default {
       if(sharedWorld.mission.seasonal?.seasonKey&&sharedWorld.mission.seasonal.seasonKey!==seasonal.seasonKey)return json({error:"The party mission was started in a different seasonal campaign. Its rewards cannot be mixed with this attempt."},409,headers);
       if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
       if(sharedWorld.worldEvent?.missionId===missionId&&sharedWorld.worldEvent.completed){
-        const contribution=getV2WorldEventContribution(sharedWorld.worldEvent,user.id);
+        const [eventYear,eventMonth]=String(sharedWorld.worldEvent.key||"").split("-");
+        const expectedRoomEventId="concordance_m"+Number(eventMonth)+"-"+eventYear;
+        const contribution=membership.event_id===expectedRoomEventId?getV2WorldEventContribution(sharedWorld.worldEvent,user.id):null;
         if(contribution)sharedWorldEvent={state:sharedWorld.worldEvent,contribution,reward:getV2WorldEventBonusReward(sharedWorld.worldEvent)};
       }
       partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
