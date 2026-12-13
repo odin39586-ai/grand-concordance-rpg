@@ -1,4 +1,5 @@
 import { V2_EXAM_BANK, V2_ACADEMY_BANKS } from './v2-exams.js';
+import { getV2RankProgress } from './v2-ranks.js';
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
@@ -58,6 +59,11 @@ function shuffleV2(items) {
 async function getV2Progress(env, userId) {
   const row = await env.DB.prepare("SELECT * FROM v2_exam_progress WHERE user_id=?").bind(userId).first();
   return v2Progress(row);
+}
+async function getV2WorldRank(env,userId) {
+  await env.DB.prepare("INSERT OR IGNORE INTO v2_world_progress(user_id,xp,completed_count,updated_at) VALUES(?,0,0,?)").bind(userId,Date.now()).run();
+  const row=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(userId).first();
+  return getV2RankProgress(row?.xp||0);
 }
 async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
@@ -495,7 +501,8 @@ export default {
       env.DB.prepare("SELECT tier,decoration_id,placed_at FROM v2_base_decorations WHERE user_id=? ORDER BY tier,placed_at").bind(user.id).all(),
       env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? ORDER BY slot").bind(user.id).all()
     ]);
-    return json({ok:true,progress:progress||{xp:0,completed_count:0},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
+    const rankProgress=getV2RankProgress(progress?.xp||0);
+    return json({ok:true,progress:{...(progress||{xp:0,completed_count:0}),...rankProgress},resources:resources||{wood:0,stone:0,essence:0},claims:claims.results||[],equipment:equipment.results||[],bases:refreshedBases.results||[],items:items.results||[],decorations:decorations.results||[],companions:(companionRows.results||[]).map(normalizeV2CompanionProgress),baseProduction:production,storageCapacity},200,headers);
    }
 
    if (["/api/v2/world/companion/gear/buy","/api/v2/world/companion/gear/equip","/api/v2/world/companion/train"].includes(url.pathname) && request.method === "POST") {
@@ -509,7 +516,7 @@ export default {
     try{
       save=JSON.parse(saveRow?.save_json||"{}");
       const progression=save?.version2?.progression||{};
-      rank=Math.max(1,Number(progression.worldRank)||1);
+      rank=(await getV2WorldRank(env,user.id)).rank;
       owned=(progression.companions||[]).some(item=>Number(item.slot)===slot);
     }catch{}
     if(!owned)return json({error:"That companion is not unlocked on this account."},403,headers);
@@ -692,8 +699,7 @@ export default {
     const mission=V2_WORLD_MISSIONS[missionId];
     if(!mission)return json({error:"Unknown Version 2 mission."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
-    let rank=1;
-    try{const save=JSON.parse(saveRow?.save_json||"{}");rank=Number(save?.version2?.progression?.worldRank||save?.character?.rank)||1}catch{}
+    const rank=(await getV2WorldRank(env,user.id)).rank;
     if(rank<mission.minRank)return json({error:"Your world rank is not high enough for this mission."},403,headers);
     const now=Date.now();
     await env.DB.prepare("UPDATE v2_mission_attempts SET completed_at=? WHERE user_id=? AND mission_id=? AND completed_at IS NULL").bind(now,user.id,missionId).run();
@@ -742,10 +748,9 @@ export default {
     if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
     const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
-    let rank=1,activeCompanionSlot=0;
+    let rank=(await getV2WorldRank(env,user.id)).rank,activeCompanionSlot=0;
     try {
       const save=JSON.parse(saveRow?.save_json||"{}"),progression=save?.version2?.progression||{};
-      rank=Number(progression.worldRank||save?.character?.rank)||1;
       const slot=Math.max(1,Math.min(3,Number(progression.activeCharacterSlot)||1));
       if(slot>1&&(progression.companions||[]).some(companion=>Number(companion.slot)===slot))activeCompanionSlot=slot;
     } catch {}
