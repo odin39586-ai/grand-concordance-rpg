@@ -184,3 +184,19 @@ Do not announce Version 2 as released until the required checks pass, migrations
 - [ ] Real signed-in account validation of a mission completion, reward claim/recovery and co-op party payout remains a release gate.
 - [ ] Final XP/material economy tuning and production-quality bespoke animation/environment polish remain release gates.
 - Production Worker, production D1 and GitHub Pages backup remain untouched.
+
+
+## Section 10 — Interactive seven-realm map and three player bases
+- [x] Add account-bound realm exploration records for first discovery, visit history and current destination (migration 0013).
+- [x] Add a shared seven-realm map model with connected routes, named landmarks, map positions, realm rank gates and base markers.
+- [x] Include map state in the authenticated world-state response; initialize new accounts at Aetherion Crown.
+- [x] Add an authenticated travel endpoint that validates the destination against server-owned world rank before updating exploration records.
+- [x] Replace the simple strategic atlas tiles with a responsive interactive map; keep locked destinations visible with their required rank.
+- [x] Show the three difficulty-tier bases alongside the map and preserve their server-owned placement, upgrades up to level 12, facilities, resource production, storage, decorations and crafting integrations.
+- [x] Add unit tests for map layout, route network, rank gates, discovery, visit history and base markers.
+- [x] Add Playwright coverage for all seven map nodes and travel/discovery state.
+- [ ] Pass the Section 10 static audit, Worker build, Node tests and all Playwright browser tests.
+- [ ] Apply migration 0013 to the isolated development D1 database, verify the exploration table and deploy the development Worker.
+- [ ] Validate realm travel, locked-realm denial, three base charters, facility upgrades, storage and production with a signed-in development account.
+- [ ] Review map readability, travel controls and base layout on physical desktop and mobile devices.
+- Production main, production Worker, production D1 and GitHub Pages backup must remain untouched until all release gates pass.
