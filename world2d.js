@@ -92,7 +92,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0,hitUntil:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], abilityBursts:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, seasonalApplied:false, realmEchoSeen:false
+    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, worldEvent:null, seasonalApplied:false, realmEchoSeen:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -392,7 +392,8 @@
     $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
     $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
     const party=state.coopMission?.id===mission.id?' · Party objective '+(state.coopMission.completed?'complete':Math.min(5,Number(state.coopMission.stage||0))+'/5'):'';
-    $('gc2d-status').textContent=state.message+party+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
+    const worldEvent=state.worldEvent?.missionId===mission.id?' · Monthly event: '+state.worldEvent.label+' · '+state.worldEvent.phase+' ('+Math.min(5,Number(state.worldEvent.progress)||0)+'/5) · '+(state.worldEvent.participants?.length||0)+' contributors':'';
+    $('gc2d-status').textContent=state.message+party+worldEvent+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
   }
   function roundedRect(x,y,w,h,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
@@ -1125,6 +1126,8 @@
   window.addEventListener('gc-v2-room-update',event=>{
     const message=event.detail?.message;
     const world=message?.world;
+    if(world&&Object.hasOwn(world,'worldEvent'))state.worldEvent=world.worldEvent||null;
+    if(message?.type==='shared_world_event_state')state.worldEvent=message.event||null;
     const mission=message?.mission||world?.mission;
     if(message?.type==='movement_authority'&&message.player){
       state.player.x=clamp(Number(message.player.x)*state.width,22,state.width-22);
