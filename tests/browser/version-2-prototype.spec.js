@@ -14,6 +14,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let festivalClaimed = false;
   let dailyOperationClaimCount = 0;
   let weeklyOperationClaimCount = 0;
+  let holidayClaimCount = 0;
+  let holidayClaimed = false;
   const operationState={
     daily:{key:'2026-12-11',title:'Frontier Dispatch',objective:'Complete any one server-verified field mission before the UTC day ends.',progress:{missions:1,realms:1},completed:true,claimed:false,reward:{xp:30,wood:1,stone:1,essence:1}},
     weekly:{key:'2026-W50',title:'Seven Realms Concordance Campaign',objective:'Complete five different field missions across at least three realms during this UTC week.',progress:{missions:5,realms:3},completed:true,claimed:false,reward:{xp:180,wood:5,stone:5,essence:5,keepsake:{id:'weekly-concordance-medallion',name:'Concordance Campaign Medallion'}}}
@@ -97,6 +99,11 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
         if(type==='weekly'){weeklyOperationClaimCount++;operationState.weekly.claimed=true;operationState.weekly.claimedAt=Date.now();operationState.weekly.claimedReward=operationState.weekly.reward;}
         data={ok:true,operation:type,claimedAt:operationState[type]?.claimedAt,reward:operationState[type]?.reward,operations:operationState};
       }else data={ok:true,operations:operationState};
+    }
+    else if (url.pathname === '/api/v2/world/holidays') {
+      if(request.method()==='POST'){holidayClaimCount++;holidayClaimed=true;}
+      const event={id:'first-watch-remembrance',title:'Remembrance of the First Watch',year:2026,key:'2026-first-watch-remembrance',month:10,day:11,days:3,startAt:Date.parse('2026-11-11T00:00:00.000Z'),endAt:Date.parse('2026-11-14T00:00:00.000Z'),active:false,story:'Restore the first wardens’ memorial watchfires.',objective:'Complete three different field missions across at least three realms during the holiday.',requirements:{missions:3,realms:3},progress:{missions:3,realms:3},completed:true,claimed:holidayClaimed,claimedAt:holidayClaimed?Date.now():null,reward:{id:'first-watch-remembrance-medal',name:'First Watch Remembrance Medal',xp:180,wood:4,stone:4,essence:4}};
+      data={ok:true,holidays:[event]};
     }
     else if (url.pathname === '/api/v2/world/season/shop') {
       if(request.method()==='POST'){
@@ -297,6 +304,12 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect.poll(()=>weeklyOperationClaimCount).toBe(1);
   await expect.poll(async()=>await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.some(item=>item.key==='operation-weekly-2026-W50'))).toBe(true);
   await expect.poll(()=>monthlyEventClaimCount).toBe(1);
+  await expect(page.locator('.gc-v2-event').filter({hasText:'ANNUAL STORY HOLIDAYS'})).toContainText('Remembrance of the First Watch');
+  await expect(page.locator('[data-holiday-claim="first-watch-remembrance"]')).toBeEnabled();
+  await page.locator('[data-holiday-claim="first-watch-remembrance"]').click();
+  await expect.poll(()=>holidayClaimCount).toBe(1);
+  await expect(page.locator('[data-holiday-claim="first-watch-remembrance"]')).toBeDisabled();
+  await expect.poll(async()=>await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.some(item=>item.key==='holiday-2026-first-watch-remembrance-first-watch-remembrance'))).toBe(true);
   await expect.poll(async()=>await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.some(item=>item.key==='2026-12-starlit-concordance-banner'))).toBe(true);
   const monthlyKeepsake=await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')).version2.collection.find(item=>item.key==='2026-12-starlit-concordance-banner'));
   expect(monthlyKeepsake.name).toBe('Starlit Concordance Banner');
