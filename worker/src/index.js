@@ -648,7 +648,7 @@ export default {
     await getV2CharacterRoster(env,user);
     const rank=(await getV2WorldRank(env,user.id)).rank;
     const owned=await env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,slot).first();
-    if(!owned)return json({error:"That character is not unlocked on this account."},403,headers);
+    if(!owned)return json({error:"That companion is not unlocked on this account."},403,headers);
     const base=await env.DB.prepare("SELECT MAX(level) AS level FROM v2_base_outposts WHERE user_id=?").bind(user.id).first();
     const facility=getV2CompanionFacilityProfile(base?.level);
     if(!facility.unlocked)return json({error:"Upgrade one of your outposts to level 4 and build the Infirmary & Barracks before managing companion gear or training."},403,headers);
