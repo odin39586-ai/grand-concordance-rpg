@@ -26,7 +26,7 @@
 | 5 | Starter equipment, inventory, and loadouts | Compatible starter gear and loadout selection prototype added; complete starter equipment screen and full item ownership/inventory integration pending |
 | 6 | Equipment catalog, crafting, rarity, and power progression | Procedural catalogue generator defines 120 armor, 120 weapons, and 120 tools per character type across six rarities; material-cost crafting and 10T power curve prototype added; authored item art and balance pending |
 | 7 | 60 world ranks and expanded realm progression | Implemented, automated tests passed and isolated development deployment verified; real signed-in promotion reward verification and live economy balancing remain release checks |
-| 8 | 2D mission framework and 140–280 unique missions | 140 mission entries now span all seven realms (20 each), with 119 new realm-specific briefs, unique five-node puzzle permutations, six field mechanics, Worker allowlisting and 2D field integration; final CI/browser/development deployment verification pending |
+| 8 | 2D mission framework and 140–280 unique missions | Implemented: 140 playable mission entries (20 per realm), 119 new five-node trials, 119 additional named guardians with three server-owned attacks each, full Worker/co-op allowlisting and reward definitions; 107 automated tests, all 10 Playwright browser tests, static audits and isolated development deployment passed. Real signed-in reward playtesting and final art/map polish remain release gates |
 | 9 | Second and third characters | Unlock rules and companion records added (second after seven realm completions, third at rank 60); separate 2D sprite/animation sets, job systems, movesets, and per-character saves pending |
 | 10 | Interactive map and three player bases | Seven-realm atlas and one base slot per difficulty tier with material-cost upgrades added; storage, crafting production, decorations, and companion management pending |
 | 11 | Branch/seasonal backgrounds, monthly events, co-op world events | Four branch/season backdrop themes and monthly event preview added; timed asset orchestration, event shop/reward ladder, and real-time 10-player multiplayer pending |
@@ -199,3 +199,11 @@ The user changed the Version 2 target from third-person 3D to a 2D RPG. Developm
 - The mission board displays all 140 entries and the 2D field creates a mission-specific script for each added assignment. The original 21 guardian boss encounters remain intact; the 119 new assignments use the existing realm patrol/field encounter loop rather than claiming 119 additional bespoke bosses.
 - Rank XP pacing was raised to reflect the much larger campaign: rank 6 = 600 XP, rank 21 = 3,900 XP, rank 41 = 11,800 XP, rank 60 = 23,010 XP. Full economy balancing still requires playtesting.
 - Automated test and browser verification, development deployment, and live signed-in mission reward checks remain pending.
+
+
+### Section 8 verification record — 2026-12-13
+- Latest verified implementation branch: `version-2-2d-development`.
+- GitHub Actions run #1807 passed the static audit, Worker/static build, all 107 Node regression/contract/migration tests, and all 10 Playwright browser tests. The 2D browser test iterated all 140 missions and verified distinct mission scripts, guardians and three-move encounter sets: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49169014456.
+- Development deployment run #105 applied/verified the isolated D1 migration stack, deployed `gc-rpg-dev`, and passed the development Worker health check: https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49169029859.
+- Production `main`, production Worker `gc-rpg`, production D1 and GitHub Pages backup remain unchanged.
+- Outstanding release validation: real signed-in account testing of mission completion/reward claims, economy pacing in actual play, and the separate production-quality animated art/environment/accessibility/device review.
