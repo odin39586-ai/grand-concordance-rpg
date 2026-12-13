@@ -1,7 +1,8 @@
-// Server-side solution fingerprints for the 21 authored 2D field trials.
+// Server-side solution fingerprints for the 140 authored 2D field trials.
+import { V2_CAMPAIGN_PROOFS } from './v2-campaign.js';
 // The browser sends the sequence of successful interactions; the Worker verifies
 // the complete ordered fingerprint before advancing a mission attempt.
-export const V2_TRIAL_PROOFS = Object.freeze({
+export const V2_TRIAL_PROOFS = Object.freeze({...{
   "aether-01":[0,1,2],
   "aether-02":[0,1],
   "aether-03":[0,0,2,2,2],
@@ -23,7 +24,7 @@ export const V2_TRIAL_PROOFS = Object.freeze({
   "frost-01":[1,0,2],
   "frost-02":[0,0,1,1,2,2],
   "frost-03":[0,2,1,3]
-});
+},...V2_CAMPAIGN_PROOFS});
 export function validateV2TrialProof(missionId, proof) {
   const expected=V2_TRIAL_PROOFS[String(missionId||"")];
   if(!expected||!Array.isArray(proof)||proof.length!==expected.length)return false;
