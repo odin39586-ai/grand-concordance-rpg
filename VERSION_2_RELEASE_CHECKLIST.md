@@ -26,6 +26,9 @@ This checklist separates implemented code from work that has been tested, merged
 - [x] Twelve UTC-calendar seasonal scenarios with distinct monthly realm objectives, encounter modifiers, resource bonuses and one-time server-claimed unique rewards; four broader seasonal profiles remain layered beneath them.
 - [x] Rotating twelve-item seasonal exchange with server-recorded, one-time purchases.
 - [x] Twelve-level server-backed outposts, twelve server-purchased decorations per outpost, and twenty-three server-validated equipment recipes.
+- [x] Level 9–12 facility progression: Masterwork Forge, Aetheric Workshop, Concordant Armory and Sevenfold Foundry, with server-derived companion training XP and recovery improvements.
+- [x] Unit coverage for locked facility access, all seven facility thresholds, training rewards/cooldowns and the level-12 cap.
+- [ ] Verify the level 9–12 economy and crafting loop on a signed-in development account; tune material production/costs from real play data.
 - [x] Accessibility foundations: skip navigation, visible keyboard focus, reduced-motion support and touch controls sized for mobile use.
 - [x] Automated tests for mission/combat logic, staff permissions, D1 migration idempotence, seasonal shop catalogue/UI, player reports, mobile layout and simulated cross-device cloud-save recovery.
 
