@@ -273,6 +273,20 @@
   }
   let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,seasonShopState=null,operationBoardState=null,holidayBoardState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
   let serverCharacterRoster=null;
+  let characterSnapshotTimer=null;
+  function queueCharacterSnapshotSave(){
+    if(!localStorage.getItem('gcSessionToken')||!serverCharacterRoster)return;
+    clearTimeout(characterSnapshotTimer);
+    characterSnapshotTimer=setTimeout(async()=>{
+      const slot=Math.max(1,Math.min(3,Number(data.progression.activeCharacterSlot)||1));
+      const identity=slot===1?data.character:(data.progression.companions||[]).find(item=>Number(item.slot)===slot);
+      if(!identity)return;
+      try{
+        await v2Request('/api/v2/characters/active',{slot,currentSnapshot:{identity,equipment:data.equipment,loadouts:data.loadouts}},'PUT');
+      }catch(error){console.warn('Character cloud snapshot will retry after the next save:',error.message)}
+    },1000);
+  }
+
   function migrateLegacyEquipment(){
     const mapped=data.equipment.legacyItems||[],known=new Set(mapped.map(item=>item.id));let changed=false;
     (data.legacyItems||[]).forEach((legacy,index)=>{
@@ -311,6 +325,7 @@
       localStorage.setItem(SAVE_KEY,JSON.stringify(main));
     }catch{}
     if(typeof window.gcV2Save==='function')window.gcV2Save(data);
+    queueCharacterSnapshotSave();
     const status=$('gc-v2-save-status');if(status)status.textContent='Saved · '+new Date().toLocaleTimeString();
     render();
   }
