@@ -39,7 +39,14 @@ export const V2_CRAFT_RECIPES = Object.freeze({
   'tidemarch-pearlward':{name:'Pearlward Reliquary',slot:'relic',wood:4,stone:4,essence:7,power:46},
   'skyrend-cloudstep-boots':{name:'Cloudstep Greaves',slot:'armour',wood:5,stone:4,essence:4,power:38},
   'umbral-nightglass-dagger':{name:'Nightglass Dagger',slot:'weapon',wood:2,stone:5,essence:8,power:50},
-  'frostbound-titanplate':{name:'Titanwake Plate',slot:'armour',wood:4,stone:8,essence:7,power:56}
+  'frostbound-titanplate':{name:'Titanwake Plate',slot:'armour',wood:4,stone:8,essence:7,power:56},
+  'verdant-heartwood-staff':{name:'Heartwood Arcanist Staff',slot:'weapon',wood:9,stone:5,essence:9,power:62},
+  'pyraxis-embercrown':{name:'Embercrown of the First Flame',slot:'relic',wood:5,stone:9,essence:11,power:68},
+  'tidemarch-abyssal-mail':{name:'Abyssal Tidemarch Mail',slot:'armour',wood:8,stone:10,essence:9,power:66},
+  'skyrend-tempest-lance':{name:'Tempestbound Lance',slot:'weapon',wood:7,stone:8,essence:12,power:72},
+  'umbral-eclipse-mantle':{name:'Eclipse Mantle',slot:'armour',wood:6,stone:9,essence:13,power:74},
+  'frostbound-glacier-heart':{name:'Glacierheart Relic',slot:'relic',wood:7,stone:11,essence:12,power:78},
+  'concordance-sevenfold-circlet':{name:'Sevenfold Concordance Circlet',slot:'relic',wood:10,stone:10,essence:16,power:88}
 });
 
 export const V2_CONSUMABLE_RECIPES = Object.freeze({
