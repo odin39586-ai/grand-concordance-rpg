@@ -394,7 +394,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await page.locator('[data-v2-tab="achievements"]').click();
   await expect(page.locator('.gc-v2-prestige-summary')).toContainText('Initiate Prestige');
-  await expect(page.locator('.gc-v2-achievement')).toContainText('Seasoned Commander');
+  await expect(page.locator('.gc-v2-achievement').filter({hasText:'Seasoned Commander'})).toContainText('Earned');
   await expect(page.locator('.gc-v2-achievement-track[role="progressbar"]').first()).toHaveAttribute('aria-valuenow','1');
   await expect(page.locator('.gc-v2-achievement').filter({hasText:'Master of the Realms'})).toContainText('0/140');
   await page.locator('[data-v2-tab="equipment"]').click();
