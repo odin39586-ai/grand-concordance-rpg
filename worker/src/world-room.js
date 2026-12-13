@@ -1,4 +1,5 @@
 import { MISSION_COMBAT } from './mission-combat.js';
+import { V2_WORLD_MISSIONS } from './v2-world.js';
 import { getV2GuardianPhase, getV2GuardianMove } from './v2-encounter-director.js';
 import { getV2MissionEnemyProfile } from './v2-enemy-director.js';
 import { validateV2TrialProof } from './v2-trials.js';
@@ -90,11 +91,11 @@ export class WorldRoom {
     const [realmId, missionNumber] = String(missionId).split('-');
     const missionIndex = Math.max(0, Number(missionNumber) - 1);
     const realmIndex = { aether:0, verdant:1, pyra:2, tide:3, sky:4, umbra:5, frost:6 }[realmId] ?? 0;
-    const plan = plans[missionIndex] || plans[0];
+    const plan = plans[missionIndex % plans.length] || plans[0];
     const shift = (((realmIndex * 3 + missionIndex) % 7) - 3) * .012;
     const clamp = value => Math.max(.12, Math.min(.88, value));
     const relayPlans = [[[.28,.32],[.72,.58]],[[.2,.42],[.8,.66]],[[.35,.24],[.65,.68]],[[.22,.6],[.78,.34]],[[.32,.18],[.68,.72]],[[.18,.32],[.82,.62]],[[.38,.46],[.62,.24]]];
-    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:relayPlans[realmIndex]||relayPlans[0], trialNodes:[[.22,.28],[.76,.3],[.5,.55],[.24,.7]], enemies:plan.enemies.map(([x,y],i)=>[clamp(x+(i?shift:-shift)),y]) };
+    return { scout:[clamp(plan.scout[0]+shift),plan.scout[1]], sigils:plan.sigils.map(([x,y],i)=>[clamp(x+(i-1)*shift),y]), cache:[clamp(plan.cache[0]-shift),plan.cache[1]], relays:relayPlans[realmIndex]||relayPlans[0], trialNodes:[[.22,.28],[.76,.3],[.5,.55],[.24,.7],[.78,.76]], enemies:plan.enemies.map(([x,y],i)=>[clamp(x+(i?shift:-shift)),y]) };
   }
   missionFieldRules(missionId) {
     const rules = {
@@ -180,7 +181,7 @@ export class WorldRoom {
 
     if (message.type === "mission_start") {
       const missionId = String(message.missionId || "");
-      if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]$/.test(missionId)) return;
+      if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)$/.test(missionId)) return;
       const world = await this.getWorldState();
       if (world.mission.id && world.mission.id !== missionId && !world.mission.completed) {
         socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
@@ -209,7 +210,7 @@ export class WorldRoom {
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
       const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth);
-      world.boss = { id: missionId + "-guardian", missionId, name: missionId+"-guardian", x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
+      world.boss = { id: missionId + "-guardian", missionId, name: MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
       }
@@ -294,8 +295,8 @@ export class WorldRoom {
       else if (mission.stage === 3 && event === "cache" && near(targets.cache,.09)) { mission.stage = 4; accepted = true; }
       else if (mission.stage === 4 && event === "report" && near(targets.scout,.09)) {
         mission.stage = 5; mission.completed = true; accepted = true;
-        const rewardTable = {"aether-01":{xp:80,wood:2,stone:3,essence:1},"aether-02":{xp:90,wood:3,stone:2,essence:1},"aether-03":{xp:120,wood:2,stone:4,essence:3},"verdant-01":{xp:100,wood:3,stone:1,essence:2},"verdant-02":{xp:110,wood:2,stone:2,essence:3},"verdant-03":{xp:140,wood:4,stone:2,essence:4},"pyra-01":{xp:110,wood:2,stone:3,essence:2},"pyra-02":{xp:125,wood:3,stone:3,essence:3},"pyra-03":{xp:160,wood:4,stone:3,essence:5},"tide-01":{xp:95,wood:2,stone:2,essence:2},"tide-02":{xp:115,wood:2,stone:3,essence:3},"tide-03":{xp:150,wood:3,stone:4,essence:4},"sky-01":{xp:100,wood:3,stone:2,essence:2},"sky-02":{xp:120,wood:3,stone:3,essence:3},"sky-03":{xp:155,wood:4,stone:3,essence:4},"umbra-01":{xp:110,wood:2,stone:3,essence:3},"umbra-02":{xp:130,wood:2,stone:4,essence:4},"umbra-03":{xp:165,wood:3,stone:4,essence:5},"frost-01":{xp:105,wood:3,stone:2,essence:2},"frost-02":{xp:135,wood:3,stone:4,essence:4},"frost-03":{xp:175,wood:4,stone:4,essence:5}};
-        const reward = rewardTable[mission.id] || {xp:80,wood:1,stone:1,essence:1};
+        const missionReward=V2_WORLD_MISSIONS[mission.id]||{xp:80,wood:1,stone:1,essence:1};
+        const reward={xp:missionReward.xp,wood:missionReward.wood,stone:missionReward.stone,essence:missionReward.essence}
         mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),rewardPerCommander:{...reward},claimState:"pending"};
         await this.state.storage.deleteAlarm();
       }
