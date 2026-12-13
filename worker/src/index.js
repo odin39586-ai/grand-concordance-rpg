@@ -3,6 +3,7 @@ import { getV2RankProgress, getV2RealmUnlocks, V2_REALM_GATES, V2_RANK_PROMOTION
 import { V2_WORLD_MISSIONS, V2_CRAFT_RECIPES, V2_CONSUMABLE_RECIPES, V2_SEASON_SHOP } from './v2-world.js';
 import { validateV2TrialProof } from './v2-trials.js';
 import { normalizeV2CharacterJob } from './v2-character-jobs.js';
+import { getV2CharacterUnlockStatus, normalizeV2CharacterIdentity, normalizeV2CharacterSnapshot } from './v2-character-roster.js';
 import { normalizeV2CompanionProgress } from './v2-companions.js';
 import { V2_COMPANION_GEAR, V2_COMPANION_TRAINING, normalizeCompanionGear, getV2CompanionFacilityProfile } from './v2-companion-systems.js';
 import { getV2BaseDecoration } from './v2-base-decorations.js';
@@ -65,6 +66,58 @@ async function getV2WorldRank(env,userId) {
   const row=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(userId).first();
   return getV2RankProgress(row?.xp||0);
 }
+
+async function getV2CharacterRoster(env,user){
+  const now=Date.now();
+  await env.DB.prepare("INSERT OR IGNORE INTO v2_character_accounts(user_id,active_slot,updated_at) VALUES(?,1,?)").bind(user.id,now).run();
+  const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
+  let save={};
+  try{save=JSON.parse(saveRow?.save_json||"{}")}catch{}
+  const v2=save?.version2||{},mainIdentity=normalizeV2CharacterIdentity(v2.character||save.character||{name:user.username,branch:"Unassigned"},1);
+  const mainEquipment=normalizeV2CharacterSnapshot(v2.equipment||{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]})||{};
+  const mainLoadouts=normalizeV2CharacterSnapshot(v2.loadouts||[{name:"Field Loadout",items:{Armor:null,Weapon:null,Tool:null}}],30000)||[];
+  await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,1,?,?,?,?)").bind(user.id,JSON.stringify(mainIdentity),JSON.stringify(mainEquipment),JSON.stringify(mainLoadouts),now).run();
+  const rankState=await getV2WorldRank(env,user.id);
+  const claims=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=?").bind(user.id).all();
+  const unlocks=getV2CharacterUnlockStatus(rankState.rank,(claims.results||[]).map(row=>row.mission_id));
+  const legacyCompanions=Array.isArray(v2?.progression?.companions)?v2.progression.companions:[];
+  const legacySaves=v2?.progression?.characterSaves||{};
+  if(unlocks.secondUnlocked){
+    const legacy=legacyCompanions.find(item=>Number(item.slot)===2);
+    if(legacy){
+      const identity=normalizeV2CharacterIdentity(legacy,2),snap=legacySaves["2"]||{};
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)").bind(user.id,2,JSON.stringify(identity),JSON.stringify(normalizeV2CharacterSnapshot(snap.equipment||legacy.equipment||{})||{}),JSON.stringify(normalizeV2CharacterSnapshot(snap.loadouts||[])||[]),now).run();
+    }
+  }
+  const slotTwo=await env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=2").bind(user.id).first();
+  if(unlocks.thirdUnlocked&&slotTwo){
+    const legacy=legacyCompanions.find(item=>Number(item.slot)===3);
+    if(legacy){
+      const identity=normalizeV2CharacterIdentity(legacy,3),snap=legacySaves["3"]||{};
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)").bind(user.id,3,JSON.stringify(identity),JSON.stringify(normalizeV2CharacterSnapshot(snap.equipment||legacy.equipment||{})||{}),JSON.stringify(normalizeV2CharacterSnapshot(snap.loadouts||[])||[]),now).run();
+    }
+  }
+  let rows=await env.DB.prepare("SELECT r.slot,r.character_json,r.equipment_json,r.loadouts_json,r.updated_at,p.xp,p.gear_json FROM v2_character_roster r LEFT JOIN v2_companion_progress p ON p.user_id=r.user_id AND p.slot=r.slot WHERE r.user_id=? ORDER BY r.slot").bind(user.id).all();
+  for(const row of rows.results||[]){
+    if(Number(row.slot)>1)await env.DB.prepare("INSERT OR IGNORE INTO v2_companion_progress(user_id,slot,xp,gear_json,updated_at) VALUES(?,?,0,'{}',?)").bind(user.id,row.slot,now).run();
+  }
+  const refreshed=await env.DB.prepare("SELECT r.slot,r.character_json,r.equipment_json,r.loadouts_json,r.updated_at,p.xp,p.gear_json FROM v2_character_roster r LEFT JOIN v2_companion_progress p ON p.user_id=r.user_id AND p.slot=r.slot WHERE r.user_id=? ORDER BY r.slot").bind(user.id).all();
+  const account=await env.DB.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id=?").bind(user.id).first();
+  const available=new Set((refreshed.results||[]).map(row=>Number(row.slot)));
+  let activeSlot=Number(account?.active_slot)||1;
+  if(!available.has(activeSlot)){activeSlot=1;await env.DB.prepare("UPDATE v2_character_accounts SET active_slot=1,updated_at=? WHERE user_id=?").bind(now,user.id).run();}
+  const roster=(refreshed.results||[]).map(row=>{
+    let character={},equipment={},loadouts=[],gear={};
+    try{character=JSON.parse(row.character_json||"{}")}catch{}
+    try{equipment=JSON.parse(row.equipment_json||"{}")}catch{}
+    try{loadouts=JSON.parse(row.loadouts_json||"[]")}catch{}
+    try{gear=JSON.parse(row.gear_json||"{}")}catch{}
+    const xp=Math.max(0,Number(row.xp)||0),level=Number(row.slot)===1?1:Math.min(100,1+Math.floor(xp/100));
+    return {...character,slot:Number(row.slot),xp,level,equipment,loadouts,gear,updatedAt:Number(row.updated_at)||0};
+  });
+  return {roster,activeSlot,unlocks};
+}
+
 async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
@@ -78,6 +131,8 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_progress (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, xp INTEGER NOT NULL DEFAULT 0, completed_count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_rank_rewards (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, rank INTEGER NOT NULL CHECK(rank BETWEEN 1 AND 60), reward_id TEXT NOT NULL, reward_json TEXT NOT NULL, awarded_at INTEGER NOT NULL, PRIMARY KEY(user_id,rank), UNIQUE(user_id,reward_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_companion_progress (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, slot INTEGER NOT NULL CHECK(slot BETWEEN 2 AND 3), xp INTEGER NOT NULL DEFAULT 0 CHECK(xp>=0), gear_json TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,slot))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_character_roster (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 3), character_json TEXT NOT NULL, equipment_json TEXT NOT NULL DEFAULT '{}', loadouts_json TEXT NOT NULL DEFAULT '[]', updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,slot))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_character_accounts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, active_slot INTEGER NOT NULL DEFAULT 1 CHECK(active_slot BETWEEN 1 AND 3), updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_world_resources (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, wood INTEGER NOT NULL DEFAULT 0, stone INTEGER NOT NULL DEFAULT 0, essence INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_mission_claims (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mission_id TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY(user_id,mission_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_season_shop_purchases (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, season_key TEXT NOT NULL, item_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(user_id,season_key,item_id))").run();
@@ -473,6 +528,55 @@ export default {
     const updated=await getV2Progress(env,user.id);
     return json({ok:true,score:percent,correct:score,total:questions.length,passed,review,progress:updated},200,headers);
    }
+
+   if(url.pathname==="/api/v2/characters"&&request.method==="GET"){
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const state=await getV2CharacterRoster(env,user);
+    return json({ok:true,...state},200,headers);
+   }
+   if(url.pathname==="/api/v2/characters/unlock"&&request.method==="POST"){
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({})),slot=Number(body?.slot);
+    if(!Number.isInteger(slot)||![2,3].includes(slot))return json({error:"Choose the second or third character slot."},400,headers);
+    const state=await getV2CharacterRoster(env,user);
+    if(state.roster.some(item=>item.slot===slot))return json({error:"That character slot is already unlocked."},409,headers);
+    if(slot===2&&!state.unlocks.secondUnlocked)return json({error:"Complete all 20 missions in each of the seven realms before unlocking your second character."},403,headers);
+    if(slot===3&&(!state.unlocks.thirdUnlocked||!state.roster.some(item=>item.slot===2)))return json({error:"Reach world rank 60 and unlock your second character before unlocking the third."},403,headers);
+    const name=String(body?.name||"").trim();
+    if(!name||name.length>24)return json({error:"Character names must be between 1 and 24 characters."},400,headers);
+    if(!["Human","Magical Creature"].includes(body?.kind))return json({error:"Choose a valid character kind."},400,headers);
+    const primary=state.roster.find(item=>item.slot===1);
+    const identity=normalizeV2CharacterIdentity({...body,branch:primary?.branch||"Unassigned"},slot);
+    const now=Date.now(),equipment={selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]},loadouts=[{name:"Field Loadout",items:{Armor:null,Weapon:null,Tool:null}}];
+    const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)").bind(user.id,slot,JSON.stringify(identity),JSON.stringify(equipment),JSON.stringify(loadouts),now).run();
+    if(!inserted?.meta?.changes)return json({error:"That character slot could not be unlocked. Refresh your roster and try again."},409,headers);
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_companion_progress(user_id,slot,xp,gear_json,updated_at) VALUES(?,?,0,'{}',?)").bind(user.id,slot,now).run();
+    const updated=await getV2CharacterRoster(env,user);
+    return json({ok:true,...updated},201,headers);
+   }
+   if(url.pathname==="/api/v2/characters/active"&&request.method==="PUT"){
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const body=await request.json().catch(()=>({})),slot=Number(body?.slot);
+    if(!Number.isInteger(slot)||slot<1||slot>3)return json({error:"Choose a valid character slot."},400,headers);
+    const state=await getV2CharacterRoster(env,user),target=state.roster.find(item=>item.slot===slot);
+    if(!target)return json({error:"That character has not been unlocked on this account."},403,headers);
+    const current=state.roster.find(item=>item.slot===state.activeSlot)||state.roster.find(item=>item.slot===1);
+    const snapshot=body?.currentSnapshot&&typeof body.currentSnapshot==="object"?body.currentSnapshot:{};
+    const equipment=normalizeV2CharacterSnapshot(snapshot.equipment||current?.equipment||{})||current?.equipment||{};
+    const loadouts=normalizeV2CharacterSnapshot(snapshot.loadouts||current?.loadouts||[],30000)||current?.loadouts||[];
+    const identity=normalizeV2CharacterIdentity(snapshot.identity||current||{},state.activeSlot,current||{});
+    const now=Date.now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE v2_character_roster SET character_json=?,equipment_json=?,loadouts_json=?,updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(identity),JSON.stringify(equipment),JSON.stringify(loadouts),now,user.id,state.activeSlot),
+      env.DB.prepare("UPDATE v2_character_accounts SET active_slot=?,updated_at=? WHERE user_id=?").bind(slot,now,user.id)
+    ]);
+    const updated=await getV2CharacterRoster(env,user);
+    return json({ok:true,...updated},200,headers);
+   }
+
    if (url.pathname === "/api/v2/world/state" && request.method === "GET") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
