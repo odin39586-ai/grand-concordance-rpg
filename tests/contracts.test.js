@@ -229,11 +229,13 @@ test('co-op client sends one target strike per attack to match the server cooldo
 });
 
 
-test('new co-op members are blocked from joining after a shared mission has advanced', async () => {
+test('authenticated co-op event members can join an active shared mission', async () => {
   const room = await read('worker/src/world-room.js');
   const progression = await read('version2.js');
   const field = await read('world2d.js');
-  assert.match(room, /world\.mission\.stage\) > 0 && !world\.mission\.participants\?\.includes\(playerId\)/);
+  assert.doesNotMatch(room, /This party mission is already underway/);
+  assert.match(room, /world\.mission\?\.id&&!world\.mission\.completed&&!world\.mission\.participants\.includes\(playerId\)/);
+  assert.match(room, /world\.mission\.participants\.push\(playerId\)/);
   assert.match(progression, /window\.gcV2Restart2DFieldMission\?\.\(\)/);
   assert.match(progression, /type:'mission_start',missionId:String\(fieldStatus\.missionId\)/);
   assert.match(field, /gcV2Restart2DFieldMission=\(\)=>\{reset\(\)/);
