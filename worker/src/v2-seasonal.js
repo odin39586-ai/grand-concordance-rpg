@@ -22,6 +22,11 @@ const SEASONS = Object.freeze({
   winter:{season:"winter",label:"Everfrost",enemyHealth:1.12,enemySpeed:.92,enemyDamage:1.05,guardianHealth:1.12,guardianDamage:1.05,bonus:{wood:0,stone:0,essence:1}}
 });
 export function getV2MonthlyEvents(){return MONTHLY_EVENTS.map(event=>({...event,bonus:{...event.bonus},reward:{...event.reward}}));}
+export function createV2WorldEventState(modifier,startedAt=Date.now()){
+  const event=modifier?.event;
+  if(!event?.id||!event?.missionId||!Number.isFinite(Number(event.endAt)))return null;
+  return {key:String(modifier.eventKey||event.id),id:String(event.id),missionId:String(event.missionId),label:String(event.label||"Monthly Concordance Event"),realm:String(event.realm||"aether"),story:String(event.story||""),objective:String(event.objective||""),phase:"scouting",progress:0,participants:[],startedAt:Number(startedAt)||Date.now(),endsAt:Number(event.endAt),reward:{...(event.reward||{})}};
+}
 export function getV2SeasonalModifier(value=new Date()){
   const date=value instanceof Date?new Date(value.getTime()):new Date(value);
   if(!Number.isFinite(date.getTime()))throw new TypeError("A valid seasonal date is required.");
