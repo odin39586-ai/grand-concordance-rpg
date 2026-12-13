@@ -8,6 +8,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   let activeExamType = null;
   let baseOutposts = [];
   let baseDecorations = [];
+  let exploredRealmIds = ['aether'];
+  let currentRealmId = 'aether';
   let ownedEquipment = [];
   let baseResources = {wood:12,stone:12,essence:12};
   let monthlyEventClaimCount = 0;
@@ -76,7 +78,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     else if(url.pathname==='/api/v2/characters/save'&&request.method()==='PUT'){
       const primary=characterRoster.find(item=>item.slot===1);Object.assign(primary,body.identity||{});data={ok:true,roster:characterRoster,activeSlot:activeCharacterSlot,unlocks:rosterUnlocks};
     }
-    else if (url.pathname === '/api/v2/world/state') data = {ok:true,progress:{xp:3900,worldRank:21,rank:21,tier:'Medium',xpToNextRank:300,progressPercent:0,completed_count:0},realmProgression:[{id:'aether',name:'Aetherion Crown',minRank:1,tier:'Easy',unlocked:true,remainingRanks:0},{id:'verdant',name:'Verdant Reach',minRank:6,tier:'Easy',unlocked:true,remainingRanks:0},{id:'pyra',name:'Pyraxis Dominion',minRank:21,tier:'Medium',unlocked:true,remainingRanks:0},{id:'tide',name:'Tidemarch Expanse',minRank:26,tier:'Medium',unlocked:false,remainingRanks:5}],promotionRewards:[{id:'promotion-r20',rank:20,name:'Easy Tier Laurels',title:'Laurel of the First Watch',cosmetic:'easy-laurel-aura',claimed:true}],resources:baseResources,claims:[],equipment:ownedEquipment,bases:baseOutposts,decorations:baseDecorations};
+    else if (url.pathname === '/api/v2/world/state') data = {ok:true,progress:{xp:3900,worldRank:21,rank:21,tier:'Medium',xpToNextRank:300,progressPercent:0,completed_count:0},realmProgression:[{id:'aether',name:'Aetherion Crown',minRank:1,tier:'Easy',unlocked:true,remainingRanks:0},{id:'verdant',name:'Verdant Reach',minRank:6,tier:'Easy',unlocked:true,remainingRanks:0},{id:'pyra',name:'Pyraxis Dominion',minRank:21,tier:'Medium',unlocked:true,remainingRanks:0},{id:'tide',name:'Tidemarch Expanse',minRank:26,tier:'Medium',unlocked:false,remainingRanks:5}],map:{currentRealm:currentRealmId,rank:21,discoveredCount:exploredRealmIds.length,unlockedCount:3,routes:[['aether','verdant'],['aether','sky'],['aether','tide'],['aether','pyra'],['aether','umbra'],['aether','frost'],['verdant','pyra'],['pyra','tide'],['tide','sky'],['sky','umbra'],['umbra','frost'],['frost','verdant']],realms:[{id:'aether',name:'Aetherion Crown',minRank:1,x:50,y:16,icon:'✧',landmark:'Solspire',unlocked:true,discovered:exploredRealmIds.includes('aether'),current:currentRealmId==='aether',travelAvailable:currentRealmId!=='aether'},{id:'verdant',name:'Verdant Reach',minRank:6,x:50,y:43,icon:'❧',landmark:'Sylvaris',unlocked:true,discovered:exploredRealmIds.includes('verdant'),current:currentRealmId==='verdant',travelAvailable:currentRealmId!=='verdant'},{id:'pyra',name:'Pyraxis Dominion',minRank:21,x:76,y:58,icon:'♨',landmark:'Cindervault',unlocked:true,discovered:exploredRealmIds.includes('pyra'),current:currentRealmId==='pyra',travelAvailable:currentRealmId!=='pyra'},{id:'tide',name:'Tidemarch Expanse',minRank:26,x:76,y:29,icon:'≈',landmark:'Nerathis',unlocked:false,discovered:false,current:false,travelAvailable:false},{id:'sky',name:'Skyrend Heights',minRank:31,x:25,y:28,icon:'⚡',landmark:'Aurelion',unlocked:false,discovered:false,current:false,travelAvailable:false},{id:'umbra',name:'Umbral Veil',minRank:36,x:20,y:61,icon:'☾',landmark:'Noctharrow',unlocked:false,discovered:false,current:false,travelAvailable:false},{id:'frost',name:'Frostbound Marches',minRank:41,x:50,y:82,icon:'❄',landmark:'Glaciera',unlocked:false,discovered:false,current:false,travelAvailable:false}]},promotionRewards:[{id:'promotion-r20',rank:20,name:'Easy Tier Laurels',title:'Laurel of the First Watch',cosmetic:'easy-laurel-aura',claimed:true}],resources:baseResources,claims:[],equipment:ownedEquipment,bases:baseOutposts,decorations:baseDecorations};
+    else if (url.pathname === '/api/v2/world/map/travel') { const gates={aether:1,verdant:6,pyra:21,tide:26,sky:31,umbra:36,frost:41};if((gates[body.realmId]||99)>21)return route.fulfill({status:403,contentType:'application/json',headers,body:JSON.stringify({error:'Rank restricted.'})});currentRealmId=body.realmId;if(!exploredRealmIds.includes(currentRealmId))exploredRealmIds.push(currentRealmId);data={ok:true}; }
     else if (url.pathname === '/api/v2/world/base/claim') {
       const base={tier:body.tier,realm_id:body.realmId,level:1,created_at:Date.now(),updated_at:Date.now()};
       baseOutposts.push(base);data={ok:true,base};
@@ -295,6 +298,13 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
   await expect(page.locator('#v2-official')).toBeDisabled();
   await page.locator('[data-v2-tab="world"]').click();
+  await expect(page.locator('.gc-v2-map-shell')).toBeVisible();
+  await expect(page.locator('.gc-v2-map-node')).toHaveCount(7);
+  await expect(page.locator('[data-map-travel="verdant"]')).toBeEnabled();
+  await page.locator('[data-map-travel="verdant"]').click();
+  await expect(page.locator('.gc-v2-map-node.current')).toContainText('Verdant Reach');
+  await expect(page.locator('[data-map-travel="verdant"]')).toBeDisabled();
+  await expect(page.locator('.gc-v2-map-shell')).toContainText('2/7 realms discovered');
   await expect(page.locator('.gc-v2-base-card')).toHaveCount(3);
   await expect.poll(() => page.evaluate(() => window.gcV2GetServerBaseState()?.bases?.length)).toBe(0);
   await page.locator('[data-base="Easy"]').selectOption('0');
