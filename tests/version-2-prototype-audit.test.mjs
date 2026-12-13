@@ -52,7 +52,7 @@ assert.ok(styles.includes('.gc3d-stage') && styles.includes('#gc3d-canvas'), '3D
 console.log('Version 2 prototype static audit passed.');
 
 const v2 = readFileSync('version2.js', 'utf8');
-assert.ok(v2.includes('21</strong><span>Authored field missions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must expose all 21 authored playable field missions');
+assert.ok(v2.includes('140</strong><span>Authored field missions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must expose all 21 authored playable field missions');
 assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.includes('Realm Gate'), 'Military base facility progression is missing');
 assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
 assert.ok(v2.includes('SERVER_RECIPES') && v2.includes('gcV2CraftAuthoredItem'), 'Server-owned equipment crafting UI is missing');
@@ -166,7 +166,9 @@ assert.ok(html.includes('version2-content.js'), 'Authored realm content must loa
 assert.ok(html.includes('gc2d-realm-select'), 'The 2D field must expose a seven-realm selector');
 assert.ok(worldContent.includes('window.GC_V2_WORLDS'), 'Seven-realm world bible registry is missing');
 for (const id of ['aether','verdant','pyra','tide','sky','umbra','frost']) assert.ok(worldContent.includes("id:'"+id+"'"), 'Missing authored realm: '+id);
-assert.equal((worldContent.match(/id:'(?:aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]'/g)||[]).length,21,'Each realm must have three authored mission briefs');
+assert.ok(worldContent.includes('campaignNames')&&worldContent.includes('campaignOrder'),'The extended campaign catalogue generator is missing');
+assert.equal((worldContent.match(/id:'(?:aether|verdant|pyra|tide|sky|umbra|frost)-0[1-3]'/g)||[]).length,21,'The original 21 authored mission briefs must remain intact');
+assert.ok(worldContent.includes('realm.missions.push')&&worldContent.includes('campaignMechanicNames'),'The 119 extended mission briefs and mechanic scripts are missing');
 assert.ok(worldContent.includes('The Molten Covenant')&&worldContent.includes('The Titanwake Warden'),'Realm boss encounter briefs are incomplete');
 assert.ok(source.includes('const realm=activeRealm(),palette=realm?.palette'), '3D environment must use the selected realm palette');
 assert.ok(source.includes("scene?.dispose();buildScene()"), 'Changing realms must rebuild the environment');
