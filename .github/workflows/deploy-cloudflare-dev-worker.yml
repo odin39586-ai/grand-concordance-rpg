@@ -27,10 +27,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install browser test dependencies
-        run: |
-          npm install --no-audit --no-fund
-          npx playwright install --with-deps chromium
+      - name: Install Node.js dependencies
+        run: npm install --no-audit --no-fund
 
       - name: Validate JavaScript syntax
         run: |
