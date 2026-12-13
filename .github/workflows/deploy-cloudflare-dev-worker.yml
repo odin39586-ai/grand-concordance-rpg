@@ -1,6 +1,8 @@
 name: Deploy Grand Concordance Development Worker
 
 on:
+  push:
+    branches: [version-2-2d-development]
   workflow_dispatch:
 
 permissions:
