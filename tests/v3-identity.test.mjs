@@ -5,7 +5,8 @@ import {
   validateV3Username,
   validateV3CampaignSelection,
   buildV3IdentityState,
-  isV3FounderIdentity
+  isV3FounderIdentity,
+  validateV3OnboardingTransition
 } from "../worker/src/v3-identity.js";
 
 test("Light and Dark each expose three distinct starting branches", () => {
@@ -61,4 +62,15 @@ test("founder exception requires the exact configured email and exact username",
   assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "other@example.com" }).valid, false);
   assert.equal(validateV3Username("OJ_Founder2", { verifiedEmail: "odin39586@gmail.com" }).valid, false);
   assert.equal(validateV3Username("Other_Founder", { verifiedEmail: "odin39586@gmail.com" }).valid, false);
+});
+
+
+test("onboarding progresses in order and allows the optional commander tour to be skipped", () => {
+  assert.equal(validateV3OnboardingTransition("commander-introduction", "welcome-letter").valid, true);
+  assert.equal(validateV3OnboardingTransition("welcome-letter", "commander-tour").valid, true);
+  assert.equal(validateV3OnboardingTransition("welcome-letter", "academy").valid, true);
+  assert.equal(validateV3OnboardingTransition("commander-tour", "academy").valid, true);
+  assert.equal(validateV3OnboardingTransition("academy", "welcome-letter").valid, false);
+  assert.equal(validateV3OnboardingTransition("commander-introduction", "academy").valid, true);
+  assert.equal(validateV3OnboardingTransition("unknown", "academy").valid, false);
 });
