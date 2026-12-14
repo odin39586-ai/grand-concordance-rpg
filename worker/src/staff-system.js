@@ -53,8 +53,9 @@ async function currentUser(request,env){
   const hash=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   return await env.DB.prepare("SELECT users.id,users.username,users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_bans b WHERE b.user_id=users.id)").bind(hash,Date.now()).first();
 }
+import { isV3FounderIdentity } from "./v3-identity.js";
 function isFounderIdentity(user,adminEmail){
-  return Boolean(adminEmail&&user?.email&&String(user.email).trim().toLowerCase()===String(adminEmail).trim().toLowerCase());
+  return isV3FounderIdentity(user,adminEmail);
 }
 async function staffBadgeStatus(user,env){
   await ensureStaffTables(env.DB);
