@@ -153,12 +153,12 @@ jobs:
         with:
           node-version: 22
       - name: Install Wrangler for the local Cloudflare Worker runtime
-        run: npm install --no-save wrangler@4
+        run: npm install --prefix /tmp/wrangler wrangler@4
       - name: Apply all D1 migrations to an isolated local database
-        run: npx wrangler d1 migrations apply gc-rpg-db --local --persist-to .wrangler/state/v3 --config worker/wrangler.toml --force
+        run: /tmp/wrangler/node_modules/.bin/wrangler d1 migrations apply gc-rpg-db --local --persist-to /tmp/wrangler-state --config worker/wrangler.toml --force
       - name: Start the local Worker with the reserved founder address configured
         run: |
-          npx wrangler dev --local --persist-to .wrangler/state/v3 --config worker/wrangler.toml --ip 127.0.0.1 --port 8787 --var V3_VERIFIED_FOUNDER_EMAIL:odin39586@gmail.com > /tmp/v3-worker.log 2>&1 &
+          /tmp/wrangler/node_modules/.bin/wrangler dev --local --persist-to /tmp/wrangler-state --config worker/wrangler.toml --ip 127.0.0.1 --port 8787 --var V3_VERIFIED_FOUNDER_EMAIL:odin39586@gmail.com > /tmp/v3-worker.log 2>&1 &
           for i in $(seq 1 40); do
             if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8787/api/health; then
               exit 0
