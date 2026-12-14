@@ -634,7 +634,7 @@ function validateExpansionState(){
  state.stats=state.stats||{};state.stats.battles=Math.max(0,Number(state.stats.battles)||0);state.stats.wins=Math.max(0,Number(state.stats.wins)||0);state.studyReviewed=Array.isArray(state.studyReviewed)?state.studyReviewed:[];state.studyPracticeAttempts=Math.max(0,Number(state.studyPracticeAttempts)||0);if(!Number.isInteger(state.studyPracticeBest))state.studyPracticeBest=null;if(!state.character.commander)state.character.commander=null;
 }
 function initializeExpansion(){
- validateExpansionState();updateVanguardLockout();if(state.character.branchChosen&&!state.character.commander){assignBranchCommander()}startAfkMonitor();addExpansionPanels();renderExpansion();setupProfileActions();
+ validateExpansionState();updateVanguardLockout();gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();if(state.character.branchChosen&&!state.character.commander){assignBranchCommander()}startAfkMonitor();addExpansionPanels();renderExpansion();setupProfileActions();
  if(!state.character.characterCreated&&!state.character.name&&!state.character.race){beginCharacterCreation();return}
  if(!state.character.branchChosen){beginBranchSelection();return}
  cloudRequest('/api/v3/identity').then(async data=>{
