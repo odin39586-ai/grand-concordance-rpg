@@ -40,6 +40,8 @@ jobs:
       - name: Check Version 3 JavaScript syntax
         run: |
           node --check worker/src/index.js
+          node --check auth.js
+          node --check game.js
           node --check worker/src/v3-gathering.js
           node --check worker/src/v3-identity.js
       - name: Run Version 3 gathering tests
