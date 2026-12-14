@@ -277,7 +277,7 @@ export default {
       if (verificationToken.length >= 32 && verificationToken.length <= 256) {
         const verificationTokenHash = await hashToken(verificationToken);
         const verification = await env.DB.prepare("SELECT verified_at,expires_at,attempts,verification_token_hash FROM v3_email_verifications WHERE email=?").bind(email).first();
-        if (isV3EmailVerificationValid(verification,Date.now(),verificationTokenHash)) verifiedFounderEmail = email;
+        if (isV3EmailVerificationValid(verification,Date.now()) && constantTimeEqual(verification.verification_token_hash,verificationTokenHash)) verifiedFounderEmail = email;
       }
     }
     const usernameCheck = validateV3Username(username, { verifiedEmail: verifiedFounderEmail });
