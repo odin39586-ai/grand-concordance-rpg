@@ -70,3 +70,13 @@ export function validateV3OnboardingTransition(currentStage, nextStage) {
   if (next === current + 1 || (next === ONBOARDING_STAGES.length - 1 && current >= 1)) return { valid: true, stage: ONBOARDING_STAGES[next] };
   return { valid: false, error: "Complete the previous onboarding step first." };
 }
+
+/** A founder email code is usable only while unexpired, verified and within its attempt budget. */
+export function isV3EmailVerificationValid(row, now = Date.now()) {
+  return Boolean(
+    row &&
+    row.verified_at != null &&
+    Number(row.expires_at) > Number(now) &&
+    Number(row.attempts) < 5
+  );
+}
