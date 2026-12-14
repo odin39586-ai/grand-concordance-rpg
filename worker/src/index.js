@@ -14,6 +14,7 @@ import { WorldRoom } from './world-room.js';
 import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
 import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
+import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState } from './v3-identity.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -216,7 +217,8 @@ export default {
     const username = String(body.username||"").trim();
     const email = String(body.email||"").trim().toLowerCase();
     const password = String(body.password||"");
-    if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) return json({error:"Username must be 3–24 characters using letters, numbers, or underscores."},400,headers);
+    const usernameCheck = validateV3Username(username);
+    if (!usernameCheck.valid) return json({error:usernameCheck.error},400,headers);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400,headers);
     if (password.length<10 || password.length>128) return json({error:"Password must be 10–128 characters."},400,headers);
     const salt = randomToken();
@@ -248,6 +250,30 @@ export default {
     if(!user)return json({error:"Your session has expired or the account is restricted. Please sign in again."},401,headers);
     const staffBadge=await staffBadgeStatus(user,env);
     return json({user:{...user,role:await accountRole(user,env),staffRole:staffBadge.role,staffOnLeave:staffBadge.onLeave,staffLeaveEndsAt:staffBadge.leaveEndsAt}},200,headers);
+   }
+   if (url.pathname === "/api/v3/identity" && request.method === "GET") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const row = await env.DB.prepare("SELECT campaign,branch,onboarding_stage,selected_at FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+    return json({identity:buildV3IdentityState(row),campaigns:{light:["Terrafort Legion","Naval Defence","Aerial Defence"],dark:["Dreadmarch Covenant","Abyssal Dominion","Ebonwing Host"]}},200,headers);
+   }
+   if (url.pathname === "/api/v3/identity/selection" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const selection = validateV3CampaignSelection(body.campaign,body.branch);
+    if (!selection.valid) return json({error:selection.error},400,headers);
+    const existing = await env.DB.prepare("SELECT campaign,branch,onboarding_stage,selected_at FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+    if (existing) return json({error:"Your campaign and branch have already been selected. Use account reset to begin again.",identity:buildV3IdentityState(existing)},409,headers);
+    const now = Date.now();
+    try {
+      await env.DB.prepare("INSERT INTO v3_player_identity(user_id,campaign,branch,onboarding_stage,selected_at,updated_at) VALUES(?,?,?,'commander-introduction',?,?)").bind(user.id,selection.campaign,selection.branch,now,now).run();
+    } catch (error) {
+      const current = await env.DB.prepare("SELECT campaign,branch,onboarding_stage,selected_at FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+      if (current) return json({error:"Your campaign and branch have already been selected. Use account reset to begin again.",identity:buildV3IdentityState(current)},409,headers);
+      throw error;
+    }
+    return json({ok:true,identity:buildV3IdentityState({campaign:selection.campaign,branch:selection.branch,onboarding_stage:"commander-introduction",selected_at:now})},201,headers);
    }
    if (url.pathname === "/api/profile" && request.method === "GET") {
     const user = await sessionUser(request,env);
@@ -283,6 +309,7 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     await env.DB.batch([
       env.DB.prepare("DELETE FROM player_saves WHERE user_id=?").bind(user.id),
+      env.DB.prepare("DELETE FROM v3_player_identity WHERE user_id=?").bind(user.id),
       env.DB.prepare("DELETE FROM account_deletion_requests WHERE user_id=?").bind(user.id)
     ]);
     return json({ok:true,characterCreationRequired:true,resetAt:Date.now()},200,headers);
