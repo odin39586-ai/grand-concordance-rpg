@@ -307,7 +307,7 @@ const LINEAGE_STAT_PROFILES={
   'stoneborn-giant':[130,115,125,65,85],unicorn:[100,100,95,110,125],pegasus:[95,100,90,130,105],manticore:[115,125,110,100,90]
  }
 };
-const LINEAGE_STAT_LABELS=['Vitality','Power','Defence','Agility','Arcana'];
+const LINEAGE_STAT_LABELS=['Vitality','Power','Defence','Speed','Resource Efficiency'];
 function gcBalanceLineageProfile(profile,budget=525){
  const source=Array.isArray(profile)?profile.map(value=>Math.max(0,Number(value)||0)):[];
  const total=source.reduce((sum,value)=>sum+value,0);
