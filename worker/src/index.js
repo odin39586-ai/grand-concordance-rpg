@@ -14,7 +14,7 @@ import { WorldRoom } from './world-room.js';
 import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
 import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
-import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState } from './v3-identity.js';
+import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition } from './v3-identity.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -279,6 +279,20 @@ export default {
       throw error;
     }
     return json({ok:true,identity:buildV3IdentityState({campaign:selection.campaign,branch:selection.branch,onboarding_stage:"commander-introduction",selected_at:now})},201,headers);
+   }
+   if (url.pathname === "/api/v3/identity/stage" && request.method === "POST") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const body = await request.json().catch(()=>({}));
+    const current = await env.DB.prepare("SELECT campaign,branch,onboarding_stage,selected_at FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+    if (!current) return json({error:"Choose a campaign and branch before continuing onboarding."},409,headers);
+    const transition = validateV3OnboardingTransition(current.onboarding_stage,body.stage);
+    if (!transition.valid) return json({error:transition.error,identity:buildV3IdentityState(current)},409,headers);
+    const now = Date.now();
+    const update = await env.DB.prepare("UPDATE v3_player_identity SET onboarding_stage=?,updated_at=? WHERE user_id=? AND onboarding_stage=?").bind(transition.stage,now,user.id,current.onboarding_stage).run();
+    const latest = await env.DB.prepare("SELECT campaign,branch,onboarding_stage,selected_at FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+    if (!update.meta?.changes) return json({error:"Your onboarding state changed in another session. Refresh and continue.",identity:buildV3IdentityState(latest)},409,headers);
+    return json({ok:true,identity:buildV3IdentityState(latest)},200,headers);
    }
    if (url.pathname === "/api/profile" && request.method === "GET") {
     const user = await sessionUser(request,env);
