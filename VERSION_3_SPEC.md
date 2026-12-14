@@ -525,16 +525,16 @@ Phase 1 is actively being developed on `version-3-development`. The following im
 - A separate persistent Version 3 identity table and authenticated endpoints to read and select a Light/Dark campaign branch. Campaign/branch selection is server-validated, saved once, and cleared by account reset.
 - Three Light starting branches and three newly authored Dark branches: Dreadmarch Covenant, Abyssal Dominion and Ebonwing Host.
 - Separate Dark commander rosters and branch welcome-letter text; three additional procedural string-led branch music arrangements; and branch/season presentation hooks.
-- A registration gate with a calm blue animated layered backdrop, UTC seasonal colour themes from day 16 onward, reduced-motion handling, and username guidance. Music remains silent until branch selection.
+- A registration gate with an original animated SVG fantasy scene (dragon, fortress, clouds and magic), a calm blue base theme, UTC seasonal colour treatments from day 16 onward, reduced-motion handling, and username guidance. Music remains silent until branch selection.
+- A founder-email verification flow using short-lived, attempt-limited, hashed codes delivered through Resend. The client cannot self-assert verification; registration checks the server-side verified record. It requires deployment configuration for `V3_VERIFIED_FOUNDER_EMAIL`, `RESEND_API_KEY` and `MAIL_FROM`. These values are not configured or deployed as part of this branch work.
 - Character creation displays balanced, distinct starting attribute profiles for all five human variants and thirty creature lineages.
 - Banner patterns render as actual heraldic designs rather than printing the pattern name on the banner face. A character-specific emblem unlocks after character creation, and the banner chip can switch between the personal banner insignia and character emblem.
 - Authenticated onboarding-stage progression records the commander/welcome step, optional guided-tour choice, and Academy handoff. The optional tour is a non-blocking screen-guided panel with screen highlights; players can skip it. The Academy handoff remains mandatory.
-- Automated identity tests, JavaScript syntax checks for the account/game front end, and migration-schema checks passed in CI run [#49226858179](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49226858179) on commit `72309675f195f915371d5042b2def92fb570c728`.
+- Automated identity tests, JavaScript syntax checks for the account/game front end, and migration-schema checks passed in CI run [#49227186594](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49227186594) on commit `61226a58eabbbd3cd6cdb6fa543373e0c472e22b`.
 
 **Still required before Phase 1 can pass its exit gate:**
-- Original cinematic battle/realm preview artwork and finished seasonal visual assets; the current onboarding backdrop is an animated CSS scene, not finished cinematic artwork.
-- A real verified-email ownership flow for the founder-name exception. The server currently permits the exception only when deployment configuration explicitly sets `V3_VERIFIED_FOUNDER_EMAIL` to the verified address. Do not set this variable until email ownership has actually been verified.
-- Full end-to-end browser testing of registration, duplicate username races, character creation, campaign selection, commander presentation, audio controls, account reset, and seasonal presentation.
+- Full end-to-end browser testing of registration, duplicate username races, founder verification delivery/expiry/attempt limits, character creation, campaign selection, commander presentation, audio controls, account reset, and seasonal presentation.
 - Manual accessibility, responsive-device and regression checks against the existing Version 2 game.
+- Final art/audio quality review and confirmation that the animated SVG scene meets the desired cinematic presentation; it is an original animated placeholder scene, not a complete set of finished battle-preview and seasonal environment artworks.
 
 This is development-branch work only. It is not merged to `main`, not deployed to the development Worker, and not released to production. Do not mark Phase 1 Integrated, Released, or complete until its exit gate passes.
