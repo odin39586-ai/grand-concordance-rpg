@@ -60,7 +60,7 @@ export async function handleV3Gathering(request, env, url, user, headers) {
   if (url.pathname === "/api/v3/gathering/state" && request.method === "GET") {
     const now = Date.now();
     await env.DB.prepare("INSERT OR IGNORE INTO v3_gathering_tools(id,user_id,tool_type,rarity,durability,max_durability,created_at) VALUES(?,?,'axe',1,100,100,?), (?,?,'pickaxe',1,100,100,?), (?,?,'shovel',1,100,100,?), (?,?,'sickle',1,100,100,?)")
-      .bind(user.id, user.id, now, user.id + ":starter-pickaxe", user.id, now, user.id + ":starter-shovel", user.id, now, user.id + ":starter-sickle", user.id, now).run();
+      .bind(user.id + ":starter-axe", user.id, now, user.id + ":starter-pickaxe", user.id, now, user.id + ":starter-shovel", user.id, now, user.id + ":starter-sickle", user.id, now).run();
     const tools = await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? ORDER BY tool_type,rarity DESC").bind(user.id).all();
     const realm = await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(user.id).first();
     const materials = await env.DB.prepare("SELECT material_id,grade,quantity FROM v3_gathering_materials WHERE user_id=? AND quantity>0 ORDER BY material_id,grade").bind(user.id).all();
