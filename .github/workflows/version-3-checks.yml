@@ -77,6 +77,21 @@ jobs:
           else:
               raise SystemExit("Case-insensitive username duplicate was accepted")
           PY
+      - name: Validate founder email verification migration
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY);")
+          db.executescript(Path("worker/migrations/0017_v3_email_verification.sql").read_text())
+          columns = {row[1] for row in db.execute("PRAGMA table_info(v3_email_verifications)")}
+          required = {"email", "code_hash", "expires_at", "attempts", "last_sent_at", "verified_at"}
+          missing = required - columns
+          if missing:
+              raise SystemExit(f"Missing verification fields: {sorted(missing)}")
+          print("Founder email verification schema validated.")
+          PY
       - name: Validate gathering migration SQL
         run: |
           python - <<'PY'
