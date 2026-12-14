@@ -76,12 +76,15 @@ test("onboarding progresses in order and allows the optional commander tour to b
   assert.equal(validateV3OnboardingTransition("unknown", "academy").valid, false);
 });
 
-test("founder email verification expires and respects the five-attempt ceiling", () => {
+test("founder email verification is expiring, attempt-limited and bound to a private registration ticket", () => {
   const now = 1_800_000_000_000;
-  assert.equal(isV3EmailVerificationValid({verified_at:now-1000,expires_at:now+1000,attempts:0},now),true);
-  assert.equal(isV3EmailVerificationValid({verified_at:now-1000,expires_at:now,attempts:0},now),false);
-  assert.equal(isV3EmailVerificationValid({verified_at:now-1000,expires_at:now-1,attempts:0},now),false);
-  assert.equal(isV3EmailVerificationValid({verified_at:now-1000,expires_at:now+1000,attempts:5},now),false);
-  assert.equal(isV3EmailVerificationValid({verified_at:null,expires_at:now+1000,attempts:0},now),false);
-  assert.equal(isV3EmailVerificationValid(null,now),false);
+  const row = {verified_at:now-1000,expires_at:now+1000,attempts:0,verification_token_hash:"private-ticket-hash"};
+  assert.equal(isV3EmailVerificationValid(row,now,"private-ticket-hash"),true);
+  assert.equal(isV3EmailVerificationValid(row,now,""),false);
+  assert.equal(isV3EmailVerificationValid(row,now,"attacker-ticket"),false);
+  assert.equal(isV3EmailVerificationValid({...row,expires_at:now},now,"private-ticket-hash"),false);
+  assert.equal(isV3EmailVerificationValid({...row,expires_at:now-1},now,"private-ticket-hash"),false);
+  assert.equal(isV3EmailVerificationValid({...row,attempts:5},now,"private-ticket-hash"),false);
+  assert.equal(isV3EmailVerificationValid({...row,verified_at:null},now,"private-ticket-hash"),false);
+  assert.equal(isV3EmailVerificationValid(null,now,"private-ticket-hash"),false);
 });
