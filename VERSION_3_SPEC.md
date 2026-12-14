@@ -517,3 +517,14 @@ A phase is not complete merely because its specification or code exists. Record 
 
 ## Initial implementation status note
 The first Version 3 gathering backend slice has been committed to `version-3-development`: tool categories, a starter resource-node catalogue, material-grade rules, authenticated gathering endpoints, database tables and isolated automated checks. This is an initial implementation only; it is not yet a complete player-facing gathering feature, integrated crafting economy, or production release. Track it under Phase 7 and continue to verify subsequent commits and tests before changing its status.
+
+## Phase 1 initial implementation status note
+Phase 1 development has started on `version-3-development`:
+- Added server-side username validation with a 3–24 character limit, letters/digits and at most one internal underscore; reserved staff/founder impersonation terms are rejected.
+- The existing database username uniqueness constraint remains the final case-insensitive uniqueness guard.
+- Added a separate persistent Version 3 identity table and authenticated endpoints to read and choose a Light/Dark campaign branch.
+- Added three distinct Light branches and three newly authored Dark branches: Dreadmarch Covenant, Abyssal Dominion and Ebonwing Host.
+- Campaign/branch selection is server-validated, saved once, and cleared by the account reset endpoint.
+- Hardened founder identity matching so a matching email alone cannot grant founder privileges; the reserved `OJ_Founder` username must also match.
+- Added automated identity tests and migration-schema validation. CI run [#49225659474](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49225659474) passed.
+- This is backend groundwork only. Player-facing campaign selection, verified-email ownership, character-to-campaign onboarding integration, cinematic/seasonal registration visuals, branch-specific commander/welcome-letter flow, and end-to-end tests remain in progress. Do not mark Phase 1 tested, integrated, or complete yet.
