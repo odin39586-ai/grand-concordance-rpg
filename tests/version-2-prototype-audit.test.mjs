@@ -81,7 +81,7 @@ assert.ok(worldEvents.includes('V2_WORLD_EVENT_PHASES') && worldEvents.includes(
 assert.ok(worker.includes('getV2WorldEventContribution') && worker.includes('world-event:') && worker.includes('eventRewardStatementIndex') && worker.includes('INSERT OR IGNORE INTO v2_mission_claims'), 'Shared event reward must be contribution-gated and idempotent per account');
 assert.ok(source2d.includes('shared_world_event_state') && source2d.includes('Monthly event:'), '2D field must display synchronized shared event phase and contributor state');
 
-assert.ok(wrangler.includes('name = "WORLD_ROOMS"') && wrangler.includes('class_name = "WorldRoom"') && wrangler.includes('new_classes = ["WorldRoom"]'), 'Co-op Durable Object binding or migration is missing');
+assert.ok(wrangler.includes('name = "WORLD_ROOMS"') && wrangler.includes('class_name = "WorldRoom"') && wrangler.includes('new_sqlite_classes = ["WorldRoom"]'), 'Co-op Durable Object binding or migration is missing');
 assert.ok(worldWorker.includes("'verdant-01':{realm:'verdant',minRank:1"), 'The starting Verdant Reach mission must be available to new commanders');
 const examBank = readFileSync('worker/src/v2-exams.js', 'utf8');
 const assetsIgnore = readFileSync('.assetsignore', 'utf8');
