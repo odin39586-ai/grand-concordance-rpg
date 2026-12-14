@@ -48,6 +48,7 @@ jobs:
         run: |
           npm run test:v3:gathering
           npm run test:v3:identity
+          npm run test:v3:presentation
       - name: Validate identity migration SQL
         run: |
           python - <<'PY'
