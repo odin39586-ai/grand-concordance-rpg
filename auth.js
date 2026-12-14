@@ -113,14 +113,16 @@
   const founderSend = gate.querySelector("#gc-founder-send");
   const founderConfirm = gate.querySelector("#gc-founder-confirm");
   let founderVerified = false;
+  let founderVerificationToken = "";
   const setStatus = (message) => { status.textContent = message; };
   const refreshFounderPanel = () => {
     const visible = mode === "register" && username.value.trim() === "OJ_Founder";
     founderPanel.hidden = !visible;
-    if (!visible) { founderVerified = false; founderCode.value = ""; founderStatus.textContent = ""; }
+    if (!visible) { founderVerified = false; founderVerificationToken = ""; founderCode.value = ""; founderStatus.textContent = ""; }
   };
   const clearFounderVerification = () => {
     founderVerified = false;
+    founderVerificationToken = "";
     founderCode.value = "";
     founderStatus.textContent = "";
   };
@@ -168,9 +170,11 @@
     founderConfirm.disabled = true; founderStatus.textContent = "Verifying email ownership…";
     try {
       const data = await request("/api/v3/identity/founder-verification/confirm", {email:mail,code});
-      founderVerified = !!data.verified; founderStatus.textContent = founderVerified ? "Email verified. You can now create the founder account." : "Email verification could not be confirmed.";
+      founderVerificationToken = typeof data.verificationToken === "string" ? data.verificationToken : "";
+      founderVerified = !!data.verified && founderVerificationToken.length >= 32;
+      founderStatus.textContent = founderVerified ? "Email verified. You can now create the founder account." : "Email verification could not be confirmed. Please request a new code.";
       validateUsernameLocally();
-    } catch (error) { founderVerified = false; founderStatus.textContent = error.message; }
+    } catch (error) { founderVerified = false; founderVerificationToken = ""; founderStatus.textContent = error.message; }
     finally { founderConfirm.disabled = false; }
   });
   const enterGame = async (token) => {
@@ -213,7 +217,7 @@
     setStatus("Connecting to the account service…");
     try {
       const data = await request(mode === "register" ? "/api/register" : "/api/login",
-        mode === "register" ? {username:username.value.trim(),email:mail,password:pass} : {email:mail,password:pass});
+        mode === "register" ? {username:username.value.trim(),email:mail,password:pass,founderVerificationToken} : {email:mail,password:pass});
       await enterGame(data.token);
     } catch (error) {
       setStatus(error.message + " If the service has not been deployed yet, the administrator must finish the Cloudflare setup.");
