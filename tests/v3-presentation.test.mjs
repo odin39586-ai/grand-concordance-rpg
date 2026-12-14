@@ -107,7 +107,7 @@ test("seasonal visuals and music refresh at UTC midnight after a tab resumes", (
 test("all seven branches have their own animated environmental treatment", () => {
   assert.match(game, /function gcEnsureAmbientBackdrop/);
   assert.match(game, /gcEnsureAmbientBackdrop\(\)/);
-  assert.match(game, /classList\.toggle\('gc-v2-branch-'\+branch,!!branch\)/);
+  assert.match(game, /if\(branch\)document\.body\.classList\.add\('gc-v2-branch-'\+branch\)/);
   for (const branch of ["terrafort","naval","aerial","vanguard","dreadmarch","abyssal","ebonwing"]) {
     assert.ok(css.includes("body.gc-v2-branch-" + branch + " #gc-ambient-backdrop"), "missing animated branch scene " + branch);
   }
