@@ -6,6 +6,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const auth = readFileSync(new URL("../auth.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+const sprites = readFileSync(new URL("../assets/sprites/character-roster.svg", import.meta.url), "utf8");
 
 test("presentation controls live in the dedicated Settings screen", () => {
   assert.match(html, /data-view="settings"/);
@@ -46,4 +47,13 @@ test("account onboarding keeps the original moving fantasy scene layers", () => 
     assert.ok(auth.includes(layer), "missing animated onboarding layer " + layer);
   }
   assert.match(css, /gc-auth-airship/);
+});
+
+test("character preview atlas contains five human and thirty creature silhouettes", () => {
+  const ids = [...sprites.matchAll(/<g id="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, 35);
+  assert.deepEqual(ids.slice(0,5), ["human-hybrid","human-mage","human-knight","human-ranger","human-scholar"]);
+  assert.equal(new Set(ids).size, 35);
+  assert.match(css, /background-size:700% 500%/);
+  assert.match(game, /previewArt\.dataset\.spriteId/);
 });
