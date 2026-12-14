@@ -426,3 +426,57 @@ body.gc-reduced-motion .gc-auth-airship,body.gc-reduced-motion .gc-auth-warship,
 .gc-banner-preview[data-shape="Shield"]{clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);border-radius:12px}
 .gc-banner-preview[data-shape="Rounded"]{clip-path:none;border-radius:28px 28px 40px 40px}
 .gc-banner-preview[data-shape="Swallowtail"]{clip-path:polygon(0 0,100% 0,100% 100%,72% 82%,50% 100%,28% 82%,0 100%);border-radius:10px}
+
+/* Living branch and seasonal environment backdrop */
+#gc-ambient-backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:.58;contain:paint;transition:opacity .8s ease}
+#gc-ambient-backdrop>div{position:absolute;inset:-4%;pointer-events:none}
+.app-shell{position:relative;z-index:1}
+.gc-ambient-horizon{background:linear-gradient(180deg,transparent 48%,#07101c22 72%,#07101c66 100%);animation:gc-horizon-drift 38s ease-in-out infinite alternate}
+.gc-ambient-light{background:radial-gradient(ellipse at 78% 8%,#d8eaff20,transparent 40%),radial-gradient(ellipse at 18% 68%,#8bb8d422,transparent 34%);mix-blend-mode:screen;animation:gc-light-breathe 14s ease-in-out infinite alternate}
+.gc-ambient-particles{opacity:.35;background-image:radial-gradient(circle,#e8f3ff 0 1px,transparent 2px),radial-gradient(circle,#f2d59a 0 1.5px,transparent 2.5px);background-size:137px 153px,211px 227px;background-position:0 0,44px 70px;animation:gc-particle-float 42s linear infinite}
+.gc-ambient-landmarks{opacity:.18;background-repeat:no-repeat;background-position:50% 100%;background-size:100% 58%;background-image:linear-gradient(160deg,transparent 0 47%,#0a1727 48% 100%);animation:gc-landmark-pan 65s ease-in-out infinite alternate}
+body.gc-v2-branch-terrafort #gc-ambient-backdrop .gc-ambient-horizon{background:linear-gradient(180deg,transparent 42%,#274b3522 65%,#071a17aa 100%),linear-gradient(165deg,transparent 0 62%,#668c5a30 63% 68%,transparent 69%)}
+body.gc-v2-branch-terrafort #gc-ambient-backdrop .gc-ambient-light{background:radial-gradient(ellipse at 72% 15%,#b8d78b38,transparent 38%),linear-gradient(115deg,transparent 42%,#d6e9a018 52%,transparent 65%)}
+body.gc-v2-branch-terrafort #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(ellipse 3px 6px at 50% 50%,#b8d78b99 0 45%,transparent 70%),radial-gradient(circle,#f0d89b 0 1px,transparent 2px);background-size:73px 91px,173px 181px;animation:gc-leaf-drift 26s linear infinite}
+body.gc-v2-branch-naval #gc-ambient-backdrop .gc-ambient-horizon{background:repeating-linear-gradient(168deg,transparent 0 26px,#69b6d01c 27px 29px,transparent 30px 54px),linear-gradient(180deg,transparent 45%,#0b354a55 72%,#061827aa 100%);animation:gc-wave-roll 19s ease-in-out infinite alternate}
+body.gc-v2-branch-naval #gc-ambient-backdrop .gc-ambient-light{background:radial-gradient(ellipse at 72% 34%,#75d8e633,transparent 40%),radial-gradient(ellipse at 20% 72%,#277b9b22,transparent 45%)}
+body.gc-v2-branch-naval #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(circle,#9ce9f4aa 0 1px,transparent 2px),radial-gradient(circle,#d9f7ff66 0 2px,transparent 3px);background-size:89px 103px,181px 197px;animation:gc-bubble-rise 24s linear infinite}
+body.gc-v2-branch-aerial #gc-ambient-backdrop .gc-ambient-horizon{background:radial-gradient(ellipse at 18% 40%,#e0edfa20 0 9%,transparent 24%),radial-gradient(ellipse at 75% 56%,#d6e6f522 0 11%,transparent 27%),linear-gradient(180deg,transparent 40%,#a6c2df14 70%,transparent 100%);animation:gc-cloud-sail 48s ease-in-out infinite alternate}
+body.gc-v2-branch-aerial #gc-ambient-backdrop .gc-ambient-light{background:linear-gradient(112deg,transparent 28%,#d5eaff18 48%,transparent 66%),radial-gradient(ellipse at 80% 12%,#d8edff3a,transparent 34%)}
+body.gc-v2-branch-aerial #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(ellipse 12px 2px at 50% 50%,#e4f2ff88 0 45%,transparent 80%);background-size:137px 83px;animation:gc-wind-stream 30s linear infinite}
+body.gc-v2-branch-vanguard #gc-ambient-backdrop .gc-ambient-horizon{background:repeating-conic-gradient(from 12deg at 72% 30%,transparent 0 14deg,#c2a5f51a 15deg 15.5deg,transparent 16deg 30deg);mask-image:radial-gradient(ellipse at 72% 30%,#000 0 35%,transparent 68%);animation:gc-sigil-turn 90s linear infinite}
+body.gc-v2-branch-vanguard #gc-ambient-backdrop .gc-ambient-light{background:radial-gradient(circle at 72% 30%,#b59be83b,transparent 38%),radial-gradient(circle at 28% 78%,#e3c7ff16,transparent 32%)}
+body.gc-v2-branch-vanguard #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(circle,#dfc6ff99 0 1px,transparent 2px),radial-gradient(circle,#a7b8ff88 0 1px,transparent 2px);background-size:113px 131px,197px 211px;animation:gc-particle-float 33s linear infinite}
+body.gc-v2-branch-dreadmarch #gc-ambient-backdrop .gc-ambient-horizon{background:linear-gradient(180deg,transparent 40%,#6e28332a 66%,#190d19bb 100%),radial-gradient(ellipse at 72% 70%,#a842382e,transparent 45%)}
+body.gc-v2-branch-dreadmarch #gc-ambient-backdrop .gc-ambient-light{background:radial-gradient(ellipse at 78% 36%,#dc65423c,transparent 38%),linear-gradient(125deg,transparent 35%,#a8473218 52%,transparent 70%)}
+body.gc-v2-branch-dreadmarch #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(circle,#ffb06a 0 1.5px,transparent 2.5px),radial-gradient(circle,#b94c43 0 1px,transparent 2px);background-size:89px 107px,167px 193px;animation:gc-ember-rise 17s linear infinite}
+body.gc-v2-branch-abyssal #gc-ambient-backdrop .gc-ambient-horizon{background:repeating-linear-gradient(175deg,transparent 0 34px,#3ca6bd18 35px 37px,transparent 38px 68px),linear-gradient(180deg,#061c2a22 40%,#073d5355 75%,#061827bb 100%);animation:gc-wave-roll 27s ease-in-out infinite alternate}
+body.gc-v2-branch-abyssal #gc-ambient-backdrop .gc-ambient-light{background:radial-gradient(ellipse at 62% 18%,#47c7d944,transparent 32%),radial-gradient(ellipse at 28% 74%,#236f9b33,transparent 42%)}
+body.gc-v2-branch-abyssal #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(circle,#a3f1edaa 0 1px,transparent 2px),radial-gradient(circle,#73cce7aa 0 2px,transparent 3px);background-size:97px 111px,173px 191px;animation:gc-bubble-rise 31s linear infinite}
+body.gc-v2-branch-ebonwing #gc-ambient-backdrop .gc-ambient-horizon{background:repeating-linear-gradient(132deg,transparent 0 55px,#7c73b31b 56px 58px,transparent 59px 112px),linear-gradient(180deg,transparent 42%,#1a193d66 74%,#0a0b1dba 100%)}
+body.gc-v2-branch-ebonwing #gc-ambient-backdrop .gc-ambient-light{background:radial-gradient(ellipse at 78% 28%,#8678d744,transparent 38%),radial-gradient(ellipse at 18% 70%,#3b3a7622,transparent 42%)}
+body.gc-v2-branch-ebonwing #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(ellipse 2px 8px at 50% 50%,#b6a8e799 0 45%,transparent 80%),radial-gradient(circle,#e1d7ff77 0 1px,transparent 2px);background-size:103px 127px,197px 211px;animation:gc-feather-fall 34s linear infinite}
+body.gc-v2-seasonal #gc-ambient-backdrop .gc-ambient-light{background:radial-gradient(ellipse at 74% 14%,#e9d7aa30,transparent 38%),linear-gradient(120deg,transparent 34%,#e6c88d14 52%,transparent 70%)}
+body.gc-v2-seasonal[data-gc-season="spring"] #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(ellipse 3px 5px at 50% 50%,#f5b5c899 0 45%,transparent 75%),radial-gradient(circle,#c7e3a8 0 1.5px,transparent 2.5px);background-size:81px 97px,149px 163px;animation:gc-petal-fall 22s linear infinite}
+body.gc-v2-seasonal[data-gc-season="summer"] #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(circle,#ffe5a6aa 0 1px,transparent 2px),radial-gradient(circle,#fff5cf77 0 2px,transparent 3px);background-size:113px 127px,193px 211px;animation:gc-sun-glint 18s ease-in-out infinite}
+body.gc-v2-seasonal[data-gc-season="autumn"] #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(ellipse 4px 7px at 50% 50%,#d78c4daa 0 45%,transparent 78%),radial-gradient(ellipse 3px 5px at 50% 50%,#a94d39aa 0 45%,transparent 78%);background-size:83px 101px,157px 179px;animation:gc-leaf-drift 27s linear infinite}
+body.gc-v2-seasonal[data-gc-season="winter"] #gc-ambient-backdrop .gc-ambient-particles{background-image:radial-gradient(circle,#f3f8ffbb 0 1.5px,transparent 2.5px),radial-gradient(circle,#cce7ff88 0 2px,transparent 3px);background-size:71px 83px,139px 157px;animation:gc-snow-fall 24s linear infinite}
+body.gc-effects-off #gc-ambient-backdrop{opacity:.12}
+body.gc-effects-off #gc-ambient-backdrop>div{animation:none!important}
+body.gc-reduced-motion #gc-ambient-backdrop>div{animation:none!important}
+@keyframes gc-horizon-drift{from{transform:translate3d(-1%,0,0)}to{transform:translate3d(1%,0,0)}}
+@keyframes gc-light-breathe{from{opacity:.4;transform:scale(1)}to{opacity:.9;transform:scale(1.06)}}
+@keyframes gc-particle-float{from{transform:translate3d(0,2%,0)}to{transform:translate3d(-2%,-3%,0)}}
+@keyframes gc-landmark-pan{from{transform:translateX(-1%)}to{transform:translateX(1%)}}
+@keyframes gc-leaf-drift{from{transform:translate3d(-2%,-2%,0) rotate(-3deg)}to{transform:translate3d(3%,4%,0) rotate(4deg)}}
+@keyframes gc-wave-roll{from{background-position:0 0,0 0}to{background-position:0 48px,0 0}}
+@keyframes gc-bubble-rise{from{transform:translateY(3%)}to{transform:translateY(-6%)}}
+@keyframes gc-cloud-sail{from{transform:translateX(-2%)}to{transform:translateX(3%)}}
+@keyframes gc-wind-stream{from{transform:translateX(-5%)}to{transform:translateX(5%)}}
+@keyframes gc-sigil-turn{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes gc-ember-rise{from{transform:translate3d(0,6%,0)}to{transform:translate3d(-2%,-8%,0)}}
+@keyframes gc-feather-fall{from{transform:translate3d(2%,-4%,0) rotate(-2deg)}to{transform:translate3d(-3%,5%,0) rotate(3deg)}}
+@keyframes gc-petal-fall{from{transform:translate3d(1%,-5%,0) rotate(-4deg)}to{transform:translate3d(-2%,7%,0) rotate(5deg)}}
+@keyframes gc-sun-glint{0%,100%{opacity:.3}50%{opacity:.8}}
+@keyframes gc-snow-fall{from{transform:translateY(-4%)}to{transform:translateY(8%)}}
+@media(prefers-reduced-motion:reduce){#gc-ambient-backdrop>div{animation:none!important}}
