@@ -1177,12 +1177,18 @@ function gcCurrentMusicProfile(now=new Date()){
  const track={...base,root:base.root*Math.pow(2,mood.semitones/12),tempo:Math.max(420,Math.round(base.tempo*mood.tempo)),lead:base.lead*mood.lead,pad:base.pad*mood.pad,melodyRange:Math.max(8,Math.round(base.melodyRange*mood.range))};
  return {key:branchId+(seasonal?':'+season:''),branchId,season,seasonal,track};
 }
+function gcPrepareAudioContext(){
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass){toast('This browser does not support optional game audio.');return false}
+ try{
+  if(!gcAudioContext)gcAudioContext=new AudioContextClass();
+  if(gcAudioContext.state==='suspended')gcAudioContext.resume().catch(()=>{});
+  return true;
+ }catch(error){return false}
+}
 function gcStartAmbientAudio(){
  if(!state.presentation?.sound||!state.character?.branchChosen||!gcCurrentMusicBranch())return;
- const AudioContextClass=window.AudioContext||window.webkitAudioContext;
- if(!AudioContextClass){toast('This browser does not support optional game audio.');state.presentation.sound=false;gcUpdatePresentationControls();return}
- if(!gcAudioContext)gcAudioContext=new AudioContextClass();
- if(gcAudioContext.state==='suspended')gcAudioContext.resume();
+ if(!gcPrepareAudioContext()){state.presentation.sound=false;gcUpdatePresentationControls();return}
  const profile=gcCurrentMusicProfile();
  if(!profile)return;
  const musicKey=profile.key,track=profile.track;
@@ -1268,9 +1274,16 @@ function gcPlayUiSound(){
 }
 function gcToggleAudio(){
  gcEnsureState();
- state.presentation.sound=!state.presentation.sound;
- if(state.presentation.sound){if(state.character?.branchChosen)gcStartAmbientAudio()}
- else gcStopAmbientAudio();
+ if(state.presentation.sound&&gcAudioContext?.state==='suspended'){
+  gcPrepareAudioContext();
+  if(state.character?.branchChosen)gcStartAmbientAudio();
+ }else{
+  state.presentation.sound=!state.presentation.sound;
+  if(state.presentation.sound){
+   if(gcPrepareAudioContext()&&state.character?.branchChosen)gcStartAmbientAudio();
+   else if(!gcAudioContext&&state.character?.branchChosen)state.presentation.sound=false;
+  }else gcStopAmbientAudio();
+ }
  saveState();gcUpdatePresentationControls();
 }
 function gcToggleEffects(){
@@ -1284,7 +1297,7 @@ function gcToggleReducedMotion(){
 function gcUpdatePresentationControls(){
  gcSyncBranchMusic();
  const audio=document.getElementById('gc-audio-toggle'),effects=document.getElementById('gc-effects-toggle'),motion=document.getElementById('gc-motion-toggle');
- if(audio){audio.textContent='Sound: '+(state.presentation.sound?(gcAudioContext?'On':'On · choose branch'):'Off');audio.setAttribute('aria-pressed',String(!!state.presentation.sound))}
+ if(audio){const audioLabel=!state.presentation.sound?'Off':!state.character?.branchChosen?'On · after branch':!gcAudioContext||gcAudioContext.state==='suspended'?'On · tap to resume':'On';audio.textContent='Sound: '+audioLabel;audio.setAttribute('aria-pressed',String(!!state.presentation.sound))}
  if(effects){effects.textContent='Effects: '+(state.presentation.effects?'On':'Off');effects.setAttribute('aria-pressed',String(!!state.presentation.effects))}
  if(motion){motion.textContent='Reduced motion: '+(state.presentation.reducedMotion?'On':'Off');motion.setAttribute('aria-pressed',String(!!state.presentation.reducedMotion))}
  document.body.classList.toggle('gc-effects-off',!state.presentation.effects);
