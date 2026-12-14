@@ -1,0 +1,94 @@
+import { test, expect } from '@playwright/test';
+
+async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}) {
+  const user = {id:'v3-browser-test-user',username:'V3BrowserTest',email:'v3-browser-test@example.test',role:'player',staffRole:'',staffOnLeave:false};
+  let identity = {...identityState};
+  const calls = {selection:[],stages:[]};
+  await page.addInitScript(() => {
+    localStorage.setItem('gcSessionToken','mock-v3-session-token');
+    localStorage.removeItem('grandConcordanceSave');
+  });
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const headers = {
+      'access-control-allow-origin':'http://127.0.0.1:4173',
+      'access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS',
+      'access-control-allow-headers':'authorization,content-type,x-staff-access-code'
+    };
+    if (request.method()==='OPTIONS') return route.fulfill({status:204,headers});
+    let body={};try{body=request.postDataJSON()||{}}catch{}
+    let data={ok:true};
+    if(url.pathname==='/api/me') data={ok:true,user};
+    else if(url.pathname==='/api/profile') data={ok:true,user,profile:{},stats:{}};
+    else if(url.pathname==='/api/save'&&request.method()==='GET') data={ok:true,save:null};
+    else if(url.pathname==='/api/save') data={ok:true};
+    else if(url.pathname==='/api/v3/identity') data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
+    else if(url.pathname==='/api/v3/identity/selection'){
+      calls.selection.push(body);
+      identity={selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
+      return route.fulfill({status:201,headers,contentType:'application/json',body:JSON.stringify({ok:true,identity})});
+    } else if(url.pathname==='/api/v3/identity/stage'){
+      calls.stages.push(body.stage);
+      identity={...identity,stage:body.stage};
+      return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,identity})});
+    }
+    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
+  });
+  await page.goto('/');
+  await expect(page.locator('.app-shell')).toBeVisible();
+  return {user,calls,getIdentity:()=>identity};
+}
+
+test('new account gate presents the animated blue fantasy preview before sign-in', async ({page}) => {
+  await page.goto('/');
+  await expect(page.locator('#gc-auth')).toBeVisible();
+  await expect(page.locator('.app-shell')).toBeHidden();
+  for(const layer of ['.gc-auth-dragon','.gc-auth-airship','.gc-auth-warship','.gc-auth-soldiers','.gc-auth-spell']) {
+    await expect(page.locator(layer)).toHaveCount(1);
+  }
+  await expect(page.locator('#gc-username')).toBeVisible();
+  await expect(page.locator('#gc-email')).toBeVisible();
+});
+
+test('Settings keeps sound off before branch selection and saves reduced-motion preference', async ({page}) => {
+  await signInWithMockAccount(page);
+  await page.locator('[data-view="settings"]').click();
+  await expect(page.locator('#view-settings')).toBeVisible();
+  await page.locator('#gc-audio-toggle').click();
+  await expect(page.locator('#gc-audio-toggle')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#gc-settings-audio-note')).toContainText('remain silent until you choose');
+  await page.locator('#gc-motion-toggle').click();
+  await expect(page.locator('#gc-motion-toggle')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('body')).toHaveClass(/gc-reduced-motion/);
+});
+
+test('character creation, Dark branch selection and optional tour reach the mandatory Academy handoff', async ({page}) => {
+  const mock=await signInWithMockAccount(page);
+  await expect(page.locator('#view-character-creation')).toBeVisible();
+  await page.locator('#gc-character-kind').selectOption('Creature');
+  await page.locator('#gc-creature-species').selectOption('leviathan');
+  await expect(page.locator('#gc-lineage-stat-total b')).toHaveText('525');
+  await page.locator('#gc-character-kind').selectOption('Human');
+  await page.locator('#gc-human-variant').selectOption('Knight');
+  await expect(page.locator('#gc-lineage-stat-total b')).toHaveText('525');
+  await page.locator('input[name="name"]').fill('Aster V3');
+  await page.locator('#gc-banner-pattern').selectOption('Radiant rays');
+  await expect(page.locator('#gc-banner-preview')).toHaveAttribute('data-pattern','Radiant rays');
+  await page.locator('#gc-character-form button[type="submit"]').click();
+  await expect(page.locator('#gc-branch-choice')).toBeVisible();
+  await page.locator('[data-campaign="dark"]').click();
+  await page.locator('[data-selected-branch="dreadmarch"]').click();
+  await expect(page.locator('#gc-commander-welcome')).toBeVisible();
+  await expect.poll(()=>mock.calls.selection.length).toBe(1);
+  expect(mock.calls.selection[0]).toEqual({campaign:'dark',branch:'Dreadmarch Covenant'});
+  await page.locator('#gc-commander-continue').click();
+  await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
+  await page.locator('#gc-tutorial-yes').click();
+  await expect(page.locator('#gc-tour-guide')).toBeVisible();
+  await page.evaluate(()=>{window.gcV2RequireAcademy=()=>{window.__v3AcademyRequested=true}});
+  await page.locator('#gc-tour-skip').click();
+  await expect.poll(()=>mock.getIdentity().stage).toBe('academy');
+  await expect.poll(()=>mock.calls.stages).toEqual(['welcome-letter','commander-tour','academy']);
+  await expect.poll(()=>page.evaluate(()=>window.__v3AcademyRequested)).toBe(true);
+});
