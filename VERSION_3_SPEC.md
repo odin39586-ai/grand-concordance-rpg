@@ -78,18 +78,46 @@ Conquer the Seven Realms. Create three genuinely new dark military branches with
 - Commander tour is optional and guides through real screens, not blocking popups. Core Academy tutorial remains mandatory.
 - Welcome letter is a designed scroll scene, not a generic modal.
 
+## Character evolution and awakening
+- Every character, including standard companion characters and main characters, can undergo exactly three difficult evolution stages. Each evolution changes the character's physical appearance in a visible, distinctive way and should feel like a meaningful achievement.
+- Main characters follow the same three evolution stages. After reaching the third/final evolution, a main character may undertake a further **Awakening** transformation that creates an exceptional final appearance and grants a carefully balanced advancement. Awakening is exclusive to main characters; standard companions cannot awaken.
+- Awakening is deliberately very difficult and requires character-specific awakening materials for each character type/lineage, alongside challenging quests or boss achievements. Materials and requirements must be visible before players commit resources.
+- Any 7-star character may be awakened, subject to the main-character rule: a 7-star companion remains ineligible, while a 7-star character designated/owned as a main character can awaken.
+- Seven-star weapons, armour, pets and tools may each have their own rare, item-appropriate evolution/awakening-style advancement and visual transformation. These are **item awakenings**, not character awakenings, and do not change the rule that only main characters can undergo character Awakening. Define unique materials and balanced effects for each eligible 7-star item type.
+- Evolution and awakening must not be purchasable shortcuts; progression is earned through play. Server validates eligibility, material ownership, costs and one-time stage transitions.
+
 ## Academy
 - In-world academy teaches world lore, faction and branch history.
 - Ten mandatory playable quests teach movement, interaction, combat, objectives, loot, equipment, healing, tools, squad/party basics and mission reporting.
 - Final exam is a practical playable assessment; server verifies objective evidence before unlocking the main world.
 
+## Guilds, ranks and delegated responsibilities
+- Players may create or join guilds. Creating a guild requires a substantial, configurable payment of the game's standard **Gold** currency; the exact cost and any upkeep are balancing decisions to set before implementation. Show all costs clearly before confirmation.
+- Guild hierarchy has two ordered divisions. Enlisted ranks, lowest to highest: **Entry Men, Guardsmen, Senior Guardsmen, Sentinel, Senior Sentinel, Master Sentinel, Guild's Chief Sentinel** (highest enlisted rank).
+- Officer ranks, lowest to highest: **Commander Junior Grade, Commander, Commander Senior Grade, Chief Commander, Assistant Company Commander, Company Commander, Guild High Commander, Guild Nobel, Guild Archon, Guild Warden** (highest guild rank).
+- Guilds have a limited number of positions at each rank. Position caps scale with guild size/level and are configurable; no guild may promote unlimited members into senior ranks. Publish the cap and promotion requirements.
+- The four highest-ranking guild members form the senior leadership group. They can appoint eligible members to specific guild responsibilities, assign duties and review completion. The Guild Warden retains final authority and the system must define delegation and succession rules so leadership cannot become permanently stuck if an officer leaves.
+- Ranks and appointments must carry real gameplay responsibilities, not just titles. Build duty systems such as recruitment and member onboarding, training and readiness checks, mission/raid scheduling, supplies and treasury management, crafting/resource contributions, defence and patrol coordination, event participation, and guild diplomacy/communications.
+- Give each duty an in-game workflow, permissions, objectives, deadlines or recurring schedule, contribution tracking and clear completion status. Examples: quartermasters manage approved guild supply allocations; training officers organize drills; mission officers schedule operations; sentinels coordinate patrols and defence.
+- Guild health responds to performance: neglected duties can reduce readiness, morale, supply reserves, defensive strength or event preparation; completed duties improve those measures and unlock guild benefits. Consequences should be gradual, understandable and recoverable—not a punishment for one inactive member or a single missed task.
+- Protect the guild from abuse: server-authoritative permissions, transaction/audit logs for treasury and resource actions, approval thresholds for high-value spending, member-visible records, leadership transfer rules, inactivity safeguards and an appeal/report path. Rank alone must not permit arbitrary theft or destructive actions.
+- Guild progression, shared facilities, guild missions, company competitions and alliance features can build on these systems. Keep individual player progression viable for players who prefer solo play.
+
 ## Command post and progression-gated rooms
-- Command Center offers a room-navigation interface and a fully visualized explorable command-post scene.
+- Remove the previous system in which players freely chose where to place a base. Replace it with a personal **3D realm housing and customization system**: players visit an available realm, choose a location/background within its permitted plots, select a house, establish resource farms and decorate the surrounding property.
+- Housing realms, house styles, backgrounds, farms and decorations should be fantasy-themed, discoverable/unlockable and compatible with the player's faction/branch identity. Farms produce crafting materials on balanced timers with storage limits and meaningful upkeep/collection interactions; they must not become an unattended infinite resource exploit.
+- Command Center offers a room-navigation interface and a fully visualized explorable command-post scene. The personal housing realm is separate from the military command post and does not replace branch headquarters.
 - Light headquarters: bright fortified castle-like post with animated birds, flags, foliage, personnel and clickable buildings.
 - Dark headquarters: visually distinct stronghold with its own architecture and atmosphere.
 - Buildings lead to functional destinations: hospital/infirmary, supplies, training, armory, crafting, research, command and base construction.
 - Rooms unlock progressively; crafting/base systems remain unavailable until rank, quest and material requirements are met.
 - Add character-specific food, healing supplies and equipment with meaningful costs and trade-offs (e.g. dragon food may cost more than human rations).
+
+## Military fleets, vehicles and mounts
+- Military fleets and vehicles are the game's transportation and operational mobility system, and must remain grounded in the fantasy setting (sailing ships, magical/arcane-powered vessels, airships, siege engines, wagons and other fantasy-appropriate craft; no futuristic science-fiction vehicles or technology aesthetic).
+- Vehicle construction and ownership are branch-restricted: players may build and operate the fleet/vehicle types assigned to their chosen branch. The specialist fourth branch on each side is the exception and may build/operate all approved branch vehicle types.
+- Each branch receives distinct vehicle blueprints, roles, upgrades, crew requirements, resource costs and missions. Naval branches focus on ships and sea-going craft; land branches on ground transport and siege craft; aerial branches on fantasy flying vessels. The exact roster must be authored per branch.
+- Mounts are cosmetic companions/appearances only. They do not replace military fleets/vehicles as the transportation system and provide no travel-speed, combat or progression advantage.
 
 ## Exploration and tactical battles
 - Players physically control their character in compact explorable mission zones using keyboard, supported controllers and mobile touch controls.
@@ -100,7 +128,10 @@ Conquer the Seven Realms. Create three genuinely new dark military branches with
 - Mission outcomes and rewards are derived and validated by the server.
 
 ## Collection banners, gacha and limited-time releases
-- Replace the single-character-only progression model with an account-owned collection/roster. Players can collect and use multiple characters, weapons, tools, armour pieces and pets; the active battle team is assembled from owned eligible units.
+- The player's original character(s) created at the start remain the account's **main characters** and are never replaced by banner pulls. Players may own up to **three main characters**. Banner characters are companions only; they join the roster and can be commanded in battle, but cannot replace a main character.
+- Standard main-story and branch-story battles require the player to field at least one of their own main characters and allow up to **four total characters** in the battle party (main character(s) plus companions).
+- World events and other explicitly designated large encounters use parties of up to **six characters**. The battle rules must clearly show which party size applies before entry.
+- Build an account-owned collection/roster for companions, weapons, tools, armour pieces and pets. The active team is assembled from owned eligible units, subject to the mandatory-main-character and party-size rules.
 - Build three summon banner tiers: **Classic**, **Supreme** and **Master**. Each tier has separate category banners for **Characters, Weapons, Tools, Armour and Pets** (15 category/tier banner combinations).
 - Classic banner: 1–3 star rewards; costs 5 Classic Banner Gems per roll.
 - Supreme banner: 3–5 star featured pool; costs 15 Supreme Banner Gems per roll. A 100-roll pity counter guarantees one random 6-star reward. Track pity server-side and display progress clearly.
@@ -108,14 +139,20 @@ Conquer the Seven Realms. Create three genuinely new dark military branches with
 - Banner gems are distinct currencies for their corresponding banner tier. They are classified as 6-star-quality resources and are unavailable before World Rank 5.
 - Banner gems are earned through conversion/exchange using the game's premium in-game currency, Diamonds, at deliberately high, clearly displayed exchange costs; also through world events, final bosses and special monthly events. They must not be easy to accumulate. No real-money purchase is assumed by this specification.
 - Star rarity mapping: 1-star Common; 2-star Uncommon; 3-star Rare; 4-star Epic; 5-star Legendary; 6-star rarity name is **provisionally Mythic** pending final naming; 7-star Special.
-- 7-star characters, weapons, tools, armour and pets are limited releases only: available when explicitly released by the game owner or through designated special monthly events. They are not part of the ordinary permanent pool.
+- All banner tiers and category banners operate on scheduled limited availability/rotation windows; they are not permanently open. Clearly publish each banner's opening and closing times so players can save gems between appearances.
+- 7-star characters, weapons, tools, armour and pets are limited releases only: available when explicitly released by the game owner or through designated named events (for example, the Christmas Event). They are not part of the ordinary permanent pool.
 - Limited-time featured characters, weapons, tools and pets have unique original 3D showcase displays. Permanent collection content uses the game's regular 2D presentation unless separately approved.
 - Banner screens must show featured items, start/end times, eligible categories, exact costs, rarity pools, published probability/rate information, and pity rules before a roll. Never imply an item is guaranteed unless the stated guarantee applies.
 - All rolls, currency balances, exchanges, pity counters, duplicate handling, collection ownership, event eligibility and rewards are server-authoritative, transactional and protected against replay/double-spend exploits.
 - Define transparent duplicate compensation so repeated pulls remain useful; show the conversion before a roll. Do not silently delete or reroll duplicates.
 - Keep banner rotations and limited releases configurable and auditable. Expired limited items remain visible in collection records but cannot be newly obtained unless explicitly rerun.
-- Prevent pay-to-win imbalance: rarity alone must not make a unit mandatory; balance power, team roles, upgrade paths and accessible gameplay acquisition routes.
+- Prevent pay-to-win imbalance: rarity alone must not make a unit mandatory; balance power, team roles, upgrade paths and accessible gameplay acquisition routes. The gacha is an optional, rotating collection opportunity—not the sole way to obtain ordinary useful equipment or companions. Players must be able to find, craft, earn or otherwise grind for meaningful weapons, tools, armour and companions through gameplay. Banner rotations give players time to save tier-specific gems between availability windows. **Seven-star items remain the exception and are obtainable only through the gacha/explicit limited-release system**, never ordinary world drops or crafting.
 - Provide accessible, non-animated/static previews and reduced-motion options for the 3D limited-item displays.
+
+## Seasonal and named world events
+- Retain the existing seasonal and monthly event content, but do not use the generic label **Monthly Event** as the event's player-facing name. Each event is titled by its actual theme or celebration (for example, **Christmas Event** for December); apply the same naming principle to all other events.
+- Events may feature unique story missions, realm transformations, bosses, activities, limited banners, rewards, cosmetics, music and decorations. Clearly publish schedules, eligibility, reward rules and expiry times.
+- Keep 7-star releases exclusive to explicitly announced owner releases or these designated named events; never silently add them to permanent pools.
 
 ## Security and anti-cheat
 - Server owns faction/branch, XP/ranks, unlocks, character stats, skills, inventory, currencies, mission/battle outcomes, rewards, cooldowns and event claims.
@@ -147,3 +184,13 @@ G. Release validation: automated tests, migrations, security, accessibility, per
 - Exact seasonal calendar mapping and commissioned/original music assets.
 - Final name for 6-star rarity (currently provisionally Mythic).
 - Exact banner probability tables, banner-gem-to-Diamond exchange rates, banner rotation schedule and duplicate compensation values; these require balancing and clear disclosure before implementation/release.
+
+
+## Additional systems approved for Version 3 planning
+- **Living Seven Realms:** realm states can change through campaign/world outcomes (prosperous, damaged, occupied, liberated, corrupted). World status affects available missions, settlements, enemies and resources. Light and Dark campaign actions should create visible consequences in shared world-state presentation, while keeping faction-specific progression fair.
+- **Guild alliances and company identity:** guilds can develop custom emblems/banners, shared headquarters/facilities, alliance relationships, cooperative operations and seasonal company competitions, built on the rank/duty permissions above.
+- **World bosses:** large cooperative encounters with multi-stage objectives, telegraphed attacks, participation/contribution-based reward bands and server-validated results. Rewards must not unfairly exclude lower-power participants.
+- **Companion bonds:** pets can follow the player, develop visible bond levels/personality interactions and provide balanced exploration, tracking or support utility. Combat benefits must be capped and server-authoritative.
+- **Player arena:** optional competitive tactical battles with matchmaking, seasonal rankings, fair team rules and rewards that do not create pay-to-win advantages.
+- **Exploration discoveries and codex:** hidden dungeons, ancient ruins, secret quests, rare materials, lore, creature records, character biographies, weapon histories, boss records and location discoveries. Collection rewards are optional and should not gate core story completion.
+- **Guilds, housing, realm changes, fleets and world bosses must share coherent resource/economy rules** and be designed to avoid runaway resource generation or mandatory daily chores.
