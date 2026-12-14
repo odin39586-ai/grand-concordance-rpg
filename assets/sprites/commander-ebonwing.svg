@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 160" role="img" aria-label="Ebonwing Host commander portrait">
+<defs>
+ <linearGradient id="violetArmor" x2="0" y2="1"><stop stop-color="#77719a"/><stop offset="1" stop-color="#17172c"/></linearGradient>
+ <linearGradient id="feathers" x2="1" y2="1"><stop stop-color="#4b3d75"/><stop offset="1" stop-color="#101326"/></linearGradient>
+ <radialGradient id="moonGlow"><stop stop-color="#b6a6ed" stop-opacity=".7"/><stop offset="1" stop-color="#50437e" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="128" height="160" rx="16" fill="#101326"/>
+<circle cx="64" cy="59" r="60" fill="url(#moonGlow)" opacity=".65"/>
+<path d="M36 73 2 44 17 106 5 145 47 137 64 130 82 137 123 145 111 105 126 44 92 73 64 85Z" fill="url(#feathers)" stroke="#8276b2" stroke-width="2"/>
+<path d="M38 82 23 130 49 143 64 129 80 143 105 130 90 82Z" fill="url(#violetArmor)" stroke="#aaa0d0" stroke-width="2"/>
+<path d="M48 89 64 100 80 89 88 125 64 139 40 125Z" fill="#292944" stroke="#9e93cb" stroke-width="2"/>
+<path d="M64 104 73 115 64 130 55 115Z" fill="#c3b8f2"/>
+<path d="M43 48 27 20 53 34 64 5 76 34 101 20 85 49" fill="#282440" stroke="#a99bd5" stroke-width="3" stroke-linejoin="round"/>
+<path d="M43 43Q64 25 85 43L81 75Q64 95 47 75Z" fill="url(#violetArmor)" stroke="#c1b7e2" stroke-width="2"/>
+<path d="M48 58 61 62 54 67Z M80 58 67 62 74 67Z" fill="#d8c8ff"/>
+<path d="M55 78 64 82 73 78" fill="none" stroke="#d3c8f3" stroke-width="2"/>
+<path d="M15 73 32 93M113 73 96 93" stroke="#b4a8de" stroke-width="3"/>
+<path d="M64 112 72 124 64 136 56 124Z" fill="#8577c7"/>
+<ellipse cx="64" cy="151" rx="38" ry="5" fill="#050612" opacity=".55"/>
+</svg>
