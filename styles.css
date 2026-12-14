@@ -349,3 +349,16 @@ body.gc-v2-seasonal[data-gc-season="winter"]{background:radial-gradient(ellipse 
 .gc-lineage-stat i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#6f9fc8,#e1c48a)}
 .gc-lineage-stat b{font-size:10px;color:#f0d69c;text-align:right;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.gc-lineage-stat i{transition:none}}
+
+#gc-auth[data-seasonal="true"][data-season="spring"]{background:linear-gradient(180deg,#355f79,#1a4055 48%,#10263a)}
+#gc-auth[data-seasonal="true"][data-season="summer"]{background:linear-gradient(180deg,#477b9a,#244f73 48%,#132d4c)}
+#gc-auth[data-seasonal="true"][data-season="autumn"]{background:linear-gradient(180deg,#544a60,#342e4a 48%,#171c31)}
+#gc-auth[data-seasonal="true"][data-season="winter"]{background:linear-gradient(180deg,#9ab6d1,#466b91 48%,#182b48)}
+#gc-auth[data-seasonal="true"]:before{animation-duration:24s}
+body.gc-v2-branch-dreadmarch .hero-banner{background:linear-gradient(90deg,#160f1d,#392332cc 55%,#231a2c),radial-gradient(circle at 80% 40%,#a64b4b55,transparent 35%)}
+body.gc-v2-branch-abyssal .hero-banner{background:linear-gradient(90deg,#091b2c,#103a50dd 55%,#0b263d),radial-gradient(circle at 80% 40%,#3c9baf55,transparent 35%)}
+body.gc-v2-branch-ebonwing .hero-banner{background:linear-gradient(90deg,#111222,#252344dd 55%,#15182f),radial-gradient(circle at 80% 40%,#7565b955,transparent 35%)}
+body.gc-v2-seasonal[data-gc-season="spring"] .hero-banner{background:linear-gradient(90deg,#17352f,#2e5a49cc 55%,#1a3b35)}
+body.gc-v2-seasonal[data-gc-season="summer"] .hero-banner{background:linear-gradient(90deg,#25466c,#4275a1cc 55%,#244b70)}
+body.gc-v2-seasonal[data-gc-season="autumn"] .hero-banner{background:linear-gradient(90deg,#3b2930,#70463dcc 55%,#34252f)}
+body.gc-v2-seasonal[data-gc-season="winter"] .hero-banner{background:linear-gradient(90deg,#243d5a,#527596cc 55%,#1c334e)}
