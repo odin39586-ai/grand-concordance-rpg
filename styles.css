@@ -480,3 +480,6 @@ body.gc-reduced-motion #gc-ambient-backdrop>div{animation:none!important}
 @keyframes gc-sun-glint{0%,100%{opacity:.3}50%{opacity:.8}}
 @keyframes gc-snow-fall{from{transform:translateY(-4%)}to{transform:translateY(8%)}}
 @media(prefers-reduced-motion:reduce){#gc-ambient-backdrop>div{animation:none!important}}
+
+body[data-gc-backdrop="unselected"] #gc-ambient-backdrop{opacity:.2}
+body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{opacity:.12}
