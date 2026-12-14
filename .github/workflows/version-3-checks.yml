@@ -6,6 +6,10 @@ on:
     paths:
       - "worker/src/**"
       - "worker/migrations/**"
+      - "auth.js"
+      - "game.js"
+      - "index.html"
+      - "styles.css"
       - "tests/v3-*.test.mjs"
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
