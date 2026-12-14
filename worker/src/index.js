@@ -14,7 +14,7 @@ import { WorldRoom } from './world-room.js';
 import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
 import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
-import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition } from './v3-identity.js';
+import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition, isV3EmailVerificationValid } from './v3-identity.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -252,7 +252,8 @@ export default {
     if (!row || Number(row.expires_at)<Date.now() || Number(row.attempts)>=5) return json({error:"The verification code is invalid or expired."},400,headers);
     const supplied = await hashV3EmailCode(email,code);
     if (!constantTimeEqual(supplied,row.code_hash)) {
-      await env.DB.prepare("UPDATE v3_email_verifications SET attempts=attempts+1 WHERE email=?").bind(email).run();
+      const attempt = await env.DB.prepare("UPDATE v3_email_verifications SET attempts=attempts+1 WHERE email=? AND attempts<5 AND expires_at>? AND verified_at IS NULL").bind(email,Date.now()).run();
+      if (!attempt.meta?.changes) return json({error:"The verification code is invalid or expired."},400,headers);
       return json({error:"The verification code is invalid or expired."},400,headers);
     }
     const now = Date.now();
@@ -269,8 +270,8 @@ export default {
     let verifiedFounderEmail = "";
     const configuredFounderEmail = String(env.V3_VERIFIED_FOUNDER_EMAIL || "").trim().toLowerCase();
     if (username === "OJ_Founder" && configuredFounderEmail && email === configuredFounderEmail) {
-      const verification = await env.DB.prepare("SELECT verified_at FROM v3_email_verifications WHERE email=?").bind(email).first();
-      if (verification?.verified_at) verifiedFounderEmail = email;
+      const verification = await env.DB.prepare("SELECT verified_at,expires_at,attempts FROM v3_email_verifications WHERE email=?").bind(email).first();
+      if (isV3EmailVerificationValid(verification,Date.now())) verifiedFounderEmail = email;
     }
     const usernameCheck = validateV3Username(username, { verifiedEmail: verifiedFounderEmail });
     if (!usernameCheck.valid) return json({error:usernameCheck.error},400,headers);
