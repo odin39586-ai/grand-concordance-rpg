@@ -377,7 +377,7 @@ function beginBranchSelection(){
    const saved=await cloudRequest('/api/v3/identity/selection',{method:'POST',body:JSON.stringify({campaign,branch:branch.name})});
    state.character.campaign=campaign;state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.v3Identity=saved.identity;
    state.activity.unshift('Joined the '+campaign.toUpperCase()+' campaign and enlisted in the '+branch.name+'.');
-   saveState();overlay.remove();renderAll();assignBranchCommander();
+   saveState();overlay.remove();gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();renderAll();assignBranchCommander();
    await persistV3OnboardingStage('welcome-letter');showCommanderWelcome(()=>{beginTutorialChoice()});
   }catch(error){
    toast(error.message||'Your campaign selection could not be saved. Please try again.');
@@ -518,6 +518,7 @@ function setupProfileActions(){
    state.characterCreationRequired=true;
    state.activity.unshift('Account progress was reset. Character setup restarted.');
     state.presentation={sound:false,effects:true};
+   gcApplyV2BackdropTheme(new Date());
    battle=null;
    saveState();
    renderAll();
