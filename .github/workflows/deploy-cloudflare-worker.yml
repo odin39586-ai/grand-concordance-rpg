@@ -16,6 +16,7 @@ on:
       - "assets/**"
       - "world3d.js"
       - "worker/**"
+      - "tests/version-2-prototype-audit.test.mjs"
       - ".github/workflows/deploy-cloudflare-worker.yml"
   workflow_dispatch:
 
