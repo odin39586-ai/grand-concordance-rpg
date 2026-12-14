@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  V3_CAMPAIGNS,
+  validateV3Username,
+  validateV3CampaignSelection,
+  buildV3IdentityState
+} from "../worker/src/v3-identity.js";
+
+test("Light and Dark each expose three distinct starting branches", () => {
+  assert.equal(V3_CAMPAIGNS.light.branches.length, 3);
+  assert.equal(V3_CAMPAIGNS.dark.branches.length, 3);
+  assert.equal(new Set([...V3_CAMPAIGNS.light.branches, ...V3_CAMPAIGNS.dark.branches]).size, 6);
+});
+
+test("username rules accept ordinary usernames and enforce length and underscore placement", () => {
+  assert.equal(validateV3Username("Odin_395").valid, true);
+  for (const value of ["_Odin", "Odin_", "Od__in", "ab", "a".repeat(25), "bad name", "name-1"]) {
+    assert.equal(validateV3Username(value).valid, false, String(value));
+  }
+});
+
+test("reserved staff and founder impersonation terms are blocked across case and separators", () => {
+  for (const value of ["Founder", "f_o_u_n_d_e_r", "ADMIN", "a-d-m-i-n", "StaffMember", "moderator"]) {
+    assert.equal(validateV3Username(value).valid, false, value);
+  }
+});
+
+test("founder exception requires the exact username and verified email context", () => {
+  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "odin39586@gmail.com" }).valid, true);
+  assert.equal(validateV3Username("OJ_Founder").valid, false);
+  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "other@example.com" }).valid, false);
+  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "odin39586@gmail.com" }).username, "OJ_Founder");
+});
+
+test("campaign selection only accepts a branch from the selected side", () => {
+  assert.deepEqual(validateV3CampaignSelection("light", "Terrafort Legion"), { valid: true, campaign: "light", branch: "Terrafort Legion" });
+  assert.equal(validateV3CampaignSelection("dark", "Terrafort Legion").valid, false);
+  assert.equal(validateV3CampaignSelection("neutral", "Aerial Defence").valid, false);
+  assert.equal(validateV3CampaignSelection("dark", "Dreadmarch Covenant").valid, true);
+});
+
+test("identity state has a safe unselected default and maps persisted rows", () => {
+  assert.deepEqual(buildV3IdentityState(), { selected: false, campaign: null, branch: null, stage: "campaign-selection", selectedAt: null });
+  assert.deepEqual(buildV3IdentityState({ campaign: "dark", branch: "Ebonwing Host", onboarding_stage: "academy", selected_at: 123 }), {
+    selected: true, campaign: "dark", branch: "Ebonwing Host", stage: "academy", selectedAt: 123
+  });
+});
