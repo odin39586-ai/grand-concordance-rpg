@@ -108,3 +108,20 @@ jobs:
               raise SystemExit(f"Missing gathering tables: {sorted(missing)}")
           print("Version 3 gathering migration schema validated.")
           PY
+
+  v3-browser-onboarding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: version-3-development
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test dependencies
+        run: npm install
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Test the Version 3 onboarding journey in a real browser
+        run: npx playwright test tests/browser/v3-onboarding.spec.js
