@@ -37,6 +37,13 @@
     <div id="gc-auth-fields">
       <label for="gc-username">Username</label><input id="gc-username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9]+(_[A-Za-z0-9]+)?" placeholder="3–24 letters or numbers; optional underscore"><p class="fine" id="gc-username-help">Use 3–24 letters and numbers, with at most one underscore between characters.</p>
       <label for="gc-email">Email address</label><input id="gc-email" type="email" autocomplete="email" placeholder="you@example.com">
+      <div id="gc-founder-verification" hidden>
+        <p class="fine">The reserved founder username requires verified ownership of the approved email address.</p>
+        <div class="auth-actions"><button type="button" class="secondary" id="gc-founder-send">Send verification code</button></div>
+        <label for="gc-founder-code">Six-digit email code</label><input id="gc-founder-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000">
+        <div class="auth-actions"><button type="button" class="secondary" id="gc-founder-confirm">Verify email</button></div>
+        <p class="fine" id="gc-founder-status" role="status" aria-live="polite"></p>
+      </div>
       <label for="gc-password">Password</label><input id="gc-password" type="password" autocomplete="current-password" minlength="10" placeholder="At least 10 characters">
     </div>
     <div class="auth-actions"><button id="gc-submit">Create account</button><button class="secondary" id="gc-toggle">I already have an account</button></div>
@@ -51,21 +58,41 @@
   const username = gate.querySelector("#gc-username");
   const email = gate.querySelector("#gc-email");
   const password = gate.querySelector("#gc-password");
+  const founderPanel = gate.querySelector("#gc-founder-verification");
+  const founderCode = gate.querySelector("#gc-founder-code");
+  const founderStatus = gate.querySelector("#gc-founder-status");
+  const founderSend = gate.querySelector("#gc-founder-send");
+  const founderConfirm = gate.querySelector("#gc-founder-confirm");
+  let founderVerified = false;
   const setStatus = (message) => { status.textContent = message; };
+  const refreshFounderPanel = () => {
+    const visible = mode === "register" && username.value.trim() === "OJ_Founder";
+    founderPanel.hidden = !visible;
+    if (!visible) { founderVerified = false; founderCode.value = ""; founderStatus.textContent = ""; }
+  };
+  const clearFounderVerification = () => {
+    founderVerified = false;
+    founderCode.value = "";
+    founderStatus.textContent = "";
+  };
   const validateUsernameLocally = () => {
     const value = username.value.normalize("NFKC").trim();
     const compact = value.toLowerCase().replace(/[^a-z0-9]/g, "");
     const reserved = ["founder","admin","administrator","staff","moderator","support"];
+    const founderException = value === "OJ_Founder" &&
+      email.value.trim().toLowerCase() === "odin39586@gmail.com" && founderVerified;
     const valid = /^[A-Za-z0-9]+(?:_[A-Za-z0-9]+)?$/.test(value) &&
       value.length >= 3 && value.length <= 24 &&
-      !reserved.some(term => compact.includes(term));
+      (founderException || !reserved.some(term => compact.includes(term)));
     const help = gate.querySelector("#gc-username-help");
     if (help) help.textContent = valid
       ? "Username format looks good. Availability is confirmed securely when you create the account."
       : "Use 3–24 letters and numbers, at most one underscore between characters, and no staff or founder terms.";
     return valid;
   };
-  username.addEventListener("blur", () => { if (mode === "register" && username.value.trim()) validateUsernameLocally(); });
+  username.addEventListener("blur", () => { refreshFounderPanel(); if (mode === "register" && username.value.trim()) validateUsernameLocally(); });
+  username.addEventListener("input", () => { clearFounderVerification(); refreshFounderPanel(); });
+  email.addEventListener("input", clearFounderVerification);
   const request = async (path, body, token) => {
     const response = await fetch(API_BASE + path, {
       method: body ? "POST" : "GET",
@@ -76,6 +103,27 @@
     if (!response.ok) throw new Error(data.error || "The account service could not complete that request.");
     return data;
   };
+  founderSend.addEventListener("click", async () => {
+    const mail = email.value.trim().toLowerCase();
+    if (mail !== "odin39586@gmail.com") { founderStatus.textContent = "The reserved founder username requires the approved email address."; return; }
+    founderSend.disabled = true; founderStatus.textContent = "Sending a verification code…";
+    try {
+      const data = await request("/api/v3/identity/founder-verification/start", {email:mail});
+      founderStatus.textContent = data.message || "Check your email for the code.";
+    } catch (error) { founderStatus.textContent = error.message; }
+    finally { founderSend.disabled = false; }
+  });
+  founderConfirm.addEventListener("click", async () => {
+    const mail = email.value.trim().toLowerCase(), code = founderCode.value.trim();
+    if (mail !== "odin39586@gmail.com" || !/^\\d{6}$/.test(code)) { founderStatus.textContent = "Enter the approved email and six-digit code."; return; }
+    founderConfirm.disabled = true; founderStatus.textContent = "Verifying email ownership…";
+    try {
+      const data = await request("/api/v3/identity/founder-verification/confirm", {email:mail,code});
+      founderVerified = !!data.verified; founderStatus.textContent = founderVerified ? "Email verified. You can now create the founder account." : "Email verification could not be confirmed.";
+      validateUsernameLocally();
+    } catch (error) { founderVerified = false; founderStatus.textContent = error.message; }
+    finally { founderConfirm.disabled = false; }
+  });
   const enterGame = async (token) => {
     try {
       await request("/api/me", null, token);
@@ -103,6 +151,7 @@
     username.previousElementSibling.style.display = mode === "register" ? "" : "none";
     email.previousElementSibling.textContent = "Email address";
     password.autocomplete = mode === "register" ? "new-password" : "current-password";
+    clearFounderVerification();refreshFounderPanel();
     setStatus("");
   });
   submit.addEventListener("click", async () => {
