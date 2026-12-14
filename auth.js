@@ -115,7 +115,7 @@
   });
   founderConfirm.addEventListener("click", async () => {
     const mail = email.value.trim().toLowerCase(), code = founderCode.value.trim();
-    if (mail !== "odin39586@gmail.com" || !/^\\d{6}$/.test(code)) { founderStatus.textContent = "Enter the approved email and six-digit code."; return; }
+    if (mail !== "odin39586@gmail.com" || !/^\d{6}$/.test(code)) { founderStatus.textContent = "Enter the approved email and six-digit code."; return; }
     founderConfirm.disabled = true; founderStatus.textContent = "Verifying email ownership…";
     try {
       const data = await request("/api/v3/identity/founder-verification/confirm", {email:mail,code});
