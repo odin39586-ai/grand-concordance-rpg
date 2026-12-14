@@ -366,3 +366,11 @@ body.gc-v2-seasonal[data-gc-season="winter"] .hero-banner{background:linear-grad
 body.gc-v2-seasonal.gc-v2-branch-dreadmarch .hero-banner{background:linear-gradient(90deg,#342b36,#63404acc 55%,#302333),radial-gradient(circle at 82% 42%,#c36c4b55,transparent 32%)}
 body.gc-v2-seasonal.gc-v2-branch-abyssal .hero-banner{background:linear-gradient(90deg,#203d50,#37677dcc 55%,#1d3549),radial-gradient(circle at 82% 42%,#66b7c655,transparent 32%)}
 body.gc-v2-seasonal.gc-v2-branch-ebonwing .hero-banner{background:linear-gradient(90deg,#2c2b43,#504d70cc 55%,#26283f),radial-gradient(circle at 82% 42%,#9a8bd355,transparent 32%)}
+
+.gc-tour-guide{position:fixed;right:24px;bottom:24px;z-index:30;width:min(360px,calc(100vw - 32px));padding:19px 20px;background:#101d30f5;border:1px solid #b89a65;border-radius:12px;box-shadow:0 18px 50px #020711bb;backdrop-filter:blur(14px)}
+.gc-tour-guide h3{font:600 18px Cinzel,serif;color:#f0d69c;margin:8px 0}
+.gc-tour-guide p{font-size:12px;line-height:1.65;color:#c0ccda;margin:0 0 14px}
+.gc-tour-actions{display:flex;justify-content:space-between;gap:10px}
+.gc-tour-highlight{outline:2px solid #e2c17f!important;outline-offset:5px;box-shadow:0 0 0 8px #e2c17f22!important;border-radius:10px}
+@media(max-width:600px){.gc-tour-guide{right:12px;bottom:12px;width:calc(100vw - 24px)}}
+@media(prefers-reduced-motion:reduce){.gc-tour-highlight{scroll-behavior:auto}}
