@@ -354,6 +354,12 @@ function beginCharacterCreation(){
 }
 function updateVanguardLockout(){const c=state.character;if(!c.vanguardExamPassed&&Number(c.rank)<=47)c.vanguardLocked=true}
 async function persistV3OnboardingStage(stage){
+ if(!state.v3Identity?.selected){
+  const current=await cloudRequest('/api/v3/identity');
+  state.v3Identity=current.identity;
+  if(!current.identity?.selected)return null;
+ }
+ if(state.v3Identity.stage===stage)return state.v3Identity;
  const result=await cloudRequest('/api/v3/identity/stage',{method:'POST',body:JSON.stringify({stage})});
  state.v3Identity=result.identity;
  return result.identity;
@@ -617,7 +623,16 @@ function initializeExpansion(){
  validateExpansionState();updateVanguardLockout();if(state.character.branchChosen&&!state.character.commander){assignBranchCommander()}startAfkMonitor();addExpansionPanels();renderExpansion();setupProfileActions();
  if(!state.character.characterCreated&&!state.character.name&&!state.character.race){beginCharacterCreation();return}
  if(!state.character.branchChosen){beginBranchSelection();return}
- if(state.tutorialCompleted===undefined)beginTutorialChoice();
+ cloudRequest('/api/v3/identity').then(async data=>{
+  const identity=data.identity;
+  if(identity?.selected){
+   state.v3Identity=identity;
+   if(identity.stage==='academy'){
+    state.tutorialCompleted=true;saveState();
+    window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);
+   }else await resumeV3Onboarding(identity);
+  }else if(state.tutorialCompleted===undefined)beginTutorialChoice();
+ }).catch(()=>{if(state.tutorialCompleted===undefined)beginTutorialChoice()});
 }
 const oldRenderAll=renderAll;
 renderAll=function(){oldRenderAll();renderExpansion()};
