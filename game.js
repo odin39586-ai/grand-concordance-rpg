@@ -568,6 +568,11 @@ function initializeExpansion(){
 const oldRenderAll=renderAll;
 renderAll=function(){oldRenderAll();renderExpansion()};
 
+function characterEmblemFor(character){
+ const human={Hybrid:'✦',Mage:'✧',Knight:'⚔',Ranger:'➶',Scholar:'❖'};
+ const creature={dragon:'♜','ember-dragon':'♨','frost-dragon':'❄','verdant-dragon':'❧','storm-dragon':'⚡',phoenix:'✺','moon-phoenix':'☾',griffon:'⚜',hippogriff:'ϟ',kitsune:'✧',fox:'✧',wolf:'☾','dire-wolf':'⚔','moon-stag':'❧','crystal-elk':'◈','thunder-roc':'⚡',basilisk:'◉',wyvern:'♢',drake:'♜','serpent-wyrm':'∿',leviathan:'≋',siren:'♫',naga:'≈',faerie:'✧',dryad:'❀',golem:'⬡','stoneborn-giant':'⛰',unicorn:'♡',pegasus:'翼',manticore:'✹'};
+ return character?.kind==='Creature'?(creature[character.species]||'✧'):(human[character?.humanVariant||character?.variant]||'✦');
+}
 function updatePlayerBanner(){
  const chip=document.getElementById('playerBannerChip');
  if(!chip)return;
@@ -575,9 +580,22 @@ function updatePlayerBanner(){
  if(!state.character.name||!banner){chip.hidden=true;return}
  const colors={Red:'#b53c42',Blue:'#3475bd',Green:'#39865d',Yellow:'#c39a36',Purple:'#7754a5',Gray:'#aeb9c7',Black:'#303641',White:'#e6dfc9',Pink:'#c36e8d',Teal:'#328f91'};
  const marks={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
+ if(state.character.characterCreated&&!state.character.characterEmblemUnlocked){
+  state.character.characterEmblemUnlocked=true;
+  state.character.characterEmblem=characterEmblemFor(state.character);
+  state.character.activeEmblem='banner';
+  saveState();
+ }
+ const characterEmblem=state.character.characterEmblem||characterEmblemFor(state.character);
+ const usingCharacter=state.character.activeEmblem==='character';
  chip.style.setProperty('--banner',colors[banner.color]||'#3475bd');
- chip.querySelector('span').textContent=marks[banner.insignia]||'✦';
- chip.querySelector('small').textContent=(banner.color||'Blue')+' · '+(banner.pattern||'Chevron');
+ chip.querySelector('span').textContent=usingCharacter?characterEmblem:(marks[banner.insignia]||'✦');
+ chip.querySelector('small').textContent=(usingCharacter?'Character emblem · ':'Banner emblem · ')+(banner.color||'Blue')+' · '+(banner.pattern||'Chevron');
+ chip.title=state.character.characterEmblemUnlocked?'Select to switch between your banner and character emblem':'Personal banner';
+ chip.setAttribute('role',state.character.characterEmblemUnlocked?'button':'img');
+ chip.tabIndex=state.character.characterEmblemUnlocked?0:-1;
+ chip.onclick=()=>{if(!state.character.characterEmblemUnlocked)return;state.character.activeEmblem=usingCharacter?'banner':'character';saveState();updatePlayerBanner()};
+ chip.onkeydown=event=>{if((event.key==='Enter'||event.key===' ')&&state.character.characterEmblemUnlocked){event.preventDefault();chip.click()}};
  chip.hidden=false;
 }
 function renderAll(){updatePlayerBanner();renderDashboard();renderWorld();renderCareer();renderQuests();renderMagic();renderCombat();renderInventory()}renderAll();
