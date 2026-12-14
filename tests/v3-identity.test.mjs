@@ -6,7 +6,8 @@ import {
   validateV3CampaignSelection,
   buildV3IdentityState,
   isV3FounderIdentity,
-  validateV3OnboardingTransition
+  validateV3OnboardingTransition,
+  isV3EmailVerificationValid
 } from "../worker/src/v3-identity.js";
 
 test("Light and Dark each expose three distinct starting branches", () => {
@@ -73,4 +74,14 @@ test("onboarding progresses in order and allows the optional commander tour to b
   assert.equal(validateV3OnboardingTransition("academy", "welcome-letter").valid, false);
   assert.equal(validateV3OnboardingTransition("commander-introduction", "academy").valid, false);
   assert.equal(validateV3OnboardingTransition("unknown", "academy").valid, false);
+});
+
+test("founder email verification expires and respects the five-attempt ceiling", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isV3EmailVerificationValid({verified_at:now-1000,expires_at:now+1000,attempts:0},now),true);
+  assert.equal(isV3EmailVerificationValid({verified_at:now-1000,expires_at:now,attempts:0},now),false);
+  assert.equal(isV3EmailVerificationValid({verified_at:now-1000,expires_at:now-1,attempts:0},now),false);
+  assert.equal(isV3EmailVerificationValid({verified_at:now-1000,expires_at:now+1000,attempts:5},now),false);
+  assert.equal(isV3EmailVerificationValid({verified_at:null,expires_at:now+1000,attempts:0},now),false);
+  assert.equal(isV3EmailVerificationValid(null,now),false);
 });
