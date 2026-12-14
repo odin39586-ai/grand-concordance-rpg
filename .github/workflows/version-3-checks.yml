@@ -11,6 +11,7 @@ on:
       - "index.html"
       - "styles.css"
       - "tests/v3-*.test.mjs"
+      - "tests/browser/**"
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   pull_request:
