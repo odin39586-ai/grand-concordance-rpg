@@ -50,3 +50,12 @@ export function buildV3IdentityState(row = null) {
     selectedAt: row.selected_at == null ? null : Number(row.selected_at)
   };
 }
+
+export function isV3FounderIdentity(user, adminEmail) {
+  return Boolean(
+    user?.username === "OJ_Founder" &&
+    user?.email &&
+    adminEmail &&
+    String(user.email).trim().toLowerCase() === String(adminEmail).trim().toLowerCase()
+  );
+}
