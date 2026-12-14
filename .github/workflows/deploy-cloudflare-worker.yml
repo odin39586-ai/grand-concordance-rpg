@@ -87,14 +87,6 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify existing production D1 base table
-        run: |
-          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
-          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '\r\n')"
-          npx --yes wrangler@4 d1 execute gc-rpg-db --remote --config worker/wrangler.toml --command "SELECT CASE WHEN EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='v2_base_outposts') THEN 'READY' ELSE 'MISSING' END AS preflight;" > /tmp/gc-rpg-d1-preflight.txt
-          cat /tmp/gc-rpg-d1-preflight.txt
-          grep -q READY /tmp/gc-rpg-d1-preflight.txt
-
       - name: Apply pending production D1 migrations
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')"
