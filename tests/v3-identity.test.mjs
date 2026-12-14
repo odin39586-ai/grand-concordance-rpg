@@ -54,3 +54,11 @@ test("founder privileges require both the reserved username and configured found
   assert.equal(isV3FounderIdentity({ username: "OJ_Founder", email: "other@example.com" }, "odin39586@gmail.com"), false);
   assert.equal(isV3FounderIdentity({ username: "OJ_Founder", email: "odin39586@gmail.com" }, ""), false);
 });
+
+
+test("founder exception requires the exact configured email and exact username", () => {
+  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "odin39586@gmail.com" }).valid, true);
+  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "other@example.com" }).valid, false);
+  assert.equal(validateV3Username("OJ_Founder2", { verifiedEmail: "odin39586@gmail.com" }).valid, false);
+  assert.equal(validateV3Username("Other_Founder", { verifiedEmail: "odin39586@gmail.com" }).valid, false);
+});
