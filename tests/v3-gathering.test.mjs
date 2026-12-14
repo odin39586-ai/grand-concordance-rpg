@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getV3GatheringNodes, getV3GatheringToolTypes, getV3MaterialGrade, validateV3Harvest } from "../worker/src/v3-gathering.js";
+
+test("gathering exposes distinct tool categories", () => {
+  assert.deepEqual(getV3GatheringToolTypes().map(tool => tool.id).sort(), ["axe", "pickaxe", "shovel", "sickle"]);
+});
+
+test("node catalogue is filtered by realm", () => {
+  assert.ok(getV3GatheringNodes("aether").every(node => node.realm === "aether"));
+  assert.equal(getV3GatheringNodes("unknown").length, 0);
+});
+
+test("tool rarity caps material grade while node quality remains authoritative", () => {
+  assert.equal(getV3MaterialGrade(1, "common"), "common");
+  assert.equal(getV3MaterialGrade(2, "rare"), "uncommon");
+  assert.equal(getV3MaterialGrade(7, "special"), "special");
+  assert.equal(getV3MaterialGrade(7, "common"), "common");
+});
+
+test("harvest validation rejects wrong tool, insufficient rarity, wrong realm and broken tools", () => {
+  const node = getV3GatheringNodes("pyra")[0];
+  assert.equal(validateV3Harvest({ node, tool: { tool_type: "axe", rarity: 5, durability: 5 }, currentRealm: "pyra", requestId: "harvest_request_001" }).ok, false);
+  assert.equal(validateV3Harvest({ node, tool: { tool_type: "pickaxe", rarity: 1, durability: 5 }, currentRealm: "pyra", requestId: "harvest_request_002" }).ok, false);
+  assert.equal(validateV3Harvest({ node, tool: { tool_type: "pickaxe", rarity: 3, durability: 0 }, currentRealm: "pyra", requestId: "harvest_request_003" }).ok, false);
+  assert.equal(validateV3Harvest({ node, tool: { tool_type: "pickaxe", rarity: 3, durability: 5 }, currentRealm: "aether", requestId: "harvest_request_004" }).ok, false);
+});
+
+test("valid tool can harvest matching node", () => {
+  const node = getV3GatheringNodes("aether")[0];
+  const result = validateV3Harvest({ node, tool: { id: "axe", tool_type: "axe", rarity: 1, durability: 10 }, currentRealm: "aether", requestId: "harvest_request_005" });
+  assert.equal(result.ok, true);
+  assert.equal(result.grade, "common");
+});
