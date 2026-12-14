@@ -543,9 +543,9 @@ Phase 1 is actively being developed on `version-3-development`. The following im
 - Version 3 automated checks include identity rules, founder-code expiry/attempt limits and browser-bound tickets, gathering backend tests, presentation/settings regression checks, JavaScript syntax checks, and database migration checks. The Playwright onboarding suite passed all four browser tests in CI run [#49229681293](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49229681293). The latest combined CI run [#49230023000](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49230023000) is validating the UTC refresh and latest presentation changes, along with Version 1/2 regression tests.
 
 **Still required before Phase 1 can pass its exit gate:**
-- Live end-to-end integration against the actual Worker and D1 database. The current Playwright journey uses mocked API responses; it verifies browser behaviour but does not prove live server/database integration.
+- The local Worker/D1 integration path is passing. A separate Cloudflare-hosted staging verification is intentionally deferred so no Version 3 deployment or Version 2 replacement happens before the final release authorization.
 - Actual founder email delivery verification after the email-service configuration is safely added to the Version 3 deployment environment. Do not paste secrets into chat.
-- Manual accessibility and responsive-device checks, plus the separate Version 1/2 browser regression job now running in CI.
+- Manual accessibility and responsive-device checks, final visual/audio quality review, and the combined Version 1/2/3 browser regression suite's latest pass.
 - Final art/audio quality review. The moving onboarding scene and procedural string arrangements are functional prototypes, not a complete set of finished cinematic battle-preview artworks or recorded orchestral tracks.
 - Specialist branches are intentionally excluded from initial account entry. Their rank-47/442-hour server-enforced offer flow is scheduled for Phase 4, when the rank progression system exists.
 
