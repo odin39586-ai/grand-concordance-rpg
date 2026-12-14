@@ -74,7 +74,9 @@ test('character creation, Dark branch selection and optional tour reach the mand
   await expect(page.locator('.gc-lineage-stat-total b')).toHaveText('525');
   await page.locator('input[name="name"]').fill('Aster V3');
   await page.locator('#gc-banner-pattern').selectOption('Radiant rays');
+  await page.locator('#gc-banner-shape').selectOption('Swallowtail');
   await expect(page.locator('#gc-banner-preview')).toHaveAttribute('data-pattern','Radiant rays');
+  await expect(page.locator('#gc-banner-preview')).toHaveAttribute('data-shape','Swallowtail');
   await page.locator('#gc-character-form button[type="submit"]').click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="dark"]').click();
