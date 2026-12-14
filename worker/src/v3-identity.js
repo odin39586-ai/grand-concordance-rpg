@@ -59,3 +59,14 @@ export function isV3FounderIdentity(user, adminEmail) {
     String(user.email).trim().toLowerCase() === String(adminEmail).trim().toLowerCase()
   );
 }
+
+const ONBOARDING_STAGES = Object.freeze(["commander-introduction", "welcome-letter", "commander-tour", "academy"]);
+
+export function validateV3OnboardingTransition(currentStage, nextStage) {
+  const current = ONBOARDING_STAGES.indexOf(String(currentStage || ""));
+  const next = ONBOARDING_STAGES.indexOf(String(nextStage || ""));
+  if (current < 0 || next < 0) return { valid: false, error: "That onboarding step is not available." };
+  if (next <= current) return { valid: false, error: "Onboarding steps cannot be repeated or moved backwards." };
+  if (next === current + 1 || next === ONBOARDING_STAGES.length - 1) return { valid: true, stage: ONBOARDING_STAGES[next] };
+  return { valid: false, error: "Complete the previous onboarding step first." };
+}
