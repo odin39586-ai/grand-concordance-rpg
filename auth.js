@@ -51,6 +51,30 @@
       <path d="M490 295 L555 270 L525 310Z"/>
       <path d="M285 342 L245 390 L320 370Z"/>
     </g>
+    <g class="gc-auth-airship" fill="#d7e6f2" stroke="#172d47" stroke-width="5" opacity=".72">
+      <path d="M930 260 Q1030 215 1135 260 L1100 280 H965Z"/>
+      <path d="M985 260V205H1080V260M1015 205V180H1050V205" fill="#a9c5dc"/>
+      <path d="M1032 180L1050 155L1068 180Z" fill="#d9c18c" stroke="none"/>
+      <path d="M955 280L920 300L1115 300L1090 280Z" fill="#516f8e"/>
+      <path d="M1038 280V300" stroke="#d9c18c" stroke-width="4"/>
+    </g>
+    <g class="gc-auth-warship" fill="#152b43" stroke="#b9cfe0" stroke-width="3" opacity=".8">
+      <path d="M80 615L335 615L295 655H125Z"/>
+      <path d="M195 615V490M260 615V520" fill="none" stroke-width="7"/>
+      <path d="M190 500L105 585H190Z" fill="#d9e6ef"/>
+      <path d="M205 505L285 585H205Z" fill="#c5d7e7"/>
+      <path d="M255 530L310 590H255Z" fill="#d9e6ef"/>
+      <path d="M130 655L150 670H280L295 655Z" fill="#b58e61" stroke="none"/>
+    </g>
+    <g class="gc-auth-soldiers" fill="#0a1c31" opacity=".82">
+      <path d="M575 670l12-35 12 35h-7v32h-10v-32zM615 675l10-29 10 29h-6v27h-9v-27zM660 671l12-34 12 34h-7v31h-10v-31z"/>
+      <path d="M585 644l-12-18 7-4 14 15M625 650l15-18 6 5-14 19M670 643l-10-20 8-4 12 19" fill="none" stroke="#d9c18c" stroke-width="5"/>
+    </g>
+    <g class="gc-auth-spell" fill="none" stroke="#f1d59b" stroke-width="5" stroke-linecap="round" opacity=".8">
+      <path d="M730 520Q780 430 860 460T980 400"/>
+      <path d="M755 540Q820 470 900 500" stroke="#9bc7ef" stroke-width="3"/>
+      <circle cx="855" cy="460" r="32" stroke-dasharray="7 12"/>
+    </g>
     <g class="gc-auth-glow"><circle cx="720" cy="430" r="170" fill="url(#gc-auth-magic)"/><circle cx="1190" cy="360" r="110" fill="url(#gc-auth-magic)"/></g>
     <g fill="#f4d99c" opacity=".72"><circle class="gc-auth-spark spark-one" cx="650" cy="350" r="4"/><circle class="gc-auth-spark spark-two" cx="760" cy="290" r="3"/><circle class="gc-auth-spark spark-three" cx="1110" cy="460" r="4"/><circle class="gc-auth-spark spark-four" cx="550" cy="500" r="2"/></g>
     <path d="M0 700 Q230 610 430 720 T850 700 T1250 690 T1600 720 V900 H0Z" fill="#0b1a2d" opacity=".82"/>
