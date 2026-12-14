@@ -343,7 +343,7 @@ This section organizes the complete approved Version 3 scope into dependency-ord
 - Character creation presentation, human and mythical lineage choices, silhouette previews, balanced visible stat comparisons and profile emblems.
 - Banner editor with shapes, colours, symbols and rendered patterns; character-specific emblem unlock after creation.
 - Light/Dark campaign choice and three starting branches per side, with distinct branch identity, commanders, letters, backgrounds and music.
-- Specialist-branch unlock offer and server-enforced expiry only after its exact unlock rank, offer duration and timezone rules are finalized.
+- Keep specialist branches out of initial character creation. The rank-gated specialist offer and expiry system is implemented in Phase 4 alongside server-authoritative progression.
 - Settings-based sound controls, autoplay compliance, crossfades, branch identity, reset audio clearing, seasonal audio and accessible fallbacks.
 **Exit gate:** New accounts can complete the full identity and faction journey; invalid identity cases are rejected server-side; audio and visual preferences behave correctly.
 
@@ -375,6 +375,7 @@ This section organizes the complete approved Version 3 scope into dependency-ord
 - Distinct Light and Dark campaign narratives and distinct branch missions, commanders, bases, music and visual identity.
 - Preserve the existing World Rank 1–60 storyline; expand progression to World Rank 100.
 - Branch-specific rank ladders, exams, rewards, achievements and Commander Profile systems.
+- Server-authoritative specialist-branch offers and lockouts: use the requested World Rank 47 cutoff and a configurable 442-hour offer window measured in UTC; a missed/expired offer locks that specialist branch until account reset. The Light specialist remains Concordant Vanguard Corps; author a genuinely distinct Dark specialist branch and finalize any side-specific gate differences before release.
 - Easy, Medium and Hard with genuinely separate storylines, missions and realm scenarios.
 - Ranks 61–100 through endgame missions, dungeons, quests and other repeatable activities.
 - Illustrated scroll welcome letter, commander portrait introduction and optional screen-guided tour.
