@@ -420,3 +420,9 @@ body.gc-v2-seasonal.gc-v2-branch-ebonwing .hero-banner{background:linear-gradien
 @keyframes gc-spell-pulse{0%,100%{opacity:.35;transform:scale(.94) rotate(-4deg)}50%{opacity:1;transform:scale(1.06) rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){.gc-auth-airship,.gc-auth-warship,.gc-auth-soldiers,.gc-auth-spell{animation:none}}
 body.gc-reduced-motion .gc-auth-airship,body.gc-reduced-motion .gc-auth-warship,body.gc-reduced-motion .gc-auth-soldiers,body.gc-reduced-motion .gc-auth-spell{animation:none}
+
+.gc-banner-preview[data-shape="Standard"]{clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);border-radius:12px 12px 22px 22px}
+.gc-banner-preview[data-shape="Pennant"]{clip-path:polygon(0 0,100% 0,100% 100%,0 82%);border-radius:10px}
+.gc-banner-preview[data-shape="Shield"]{clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);border-radius:12px}
+.gc-banner-preview[data-shape="Rounded"]{clip-path:none;border-radius:28px 28px 40px 40px}
+.gc-banner-preview[data-shape="Swallowtail"]{clip-path:polygon(0 0,100% 0,100% 100%,72% 82%,50% 100%,28% 82%,0 100%);border-radius:10px}
