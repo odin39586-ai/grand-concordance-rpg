@@ -4,7 +4,8 @@ import {
   V3_CAMPAIGNS,
   validateV3Username,
   validateV3CampaignSelection,
-  buildV3IdentityState
+  buildV3IdentityState,
+  isV3FounderIdentity
 } from "../worker/src/v3-identity.js";
 
 test("Light and Dark each expose three distinct starting branches", () => {
@@ -45,4 +46,11 @@ test("identity state has a safe unselected default and maps persisted rows", () 
   assert.deepEqual(buildV3IdentityState({ campaign: "dark", branch: "Ebonwing Host", onboarding_stage: "academy", selected_at: 123 }), {
     selected: true, campaign: "dark", branch: "Ebonwing Host", stage: "academy", selectedAt: 123
   });
+});
+
+test("founder privileges require both the reserved username and configured founder email", () => {
+  assert.equal(isV3FounderIdentity({ username: "OJ_Founder", email: "odin39586@gmail.com" }, "odin39586@gmail.com"), true);
+  assert.equal(isV3FounderIdentity({ username: "Odin", email: "odin39586@gmail.com" }, "odin39586@gmail.com"), false);
+  assert.equal(isV3FounderIdentity({ username: "OJ_Founder", email: "other@example.com" }, "odin39586@gmail.com"), false);
+  assert.equal(isV3FounderIdentity({ username: "OJ_Founder", email: "odin39586@gmail.com" }, ""), false);
 });
