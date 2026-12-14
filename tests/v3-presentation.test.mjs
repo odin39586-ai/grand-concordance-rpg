@@ -92,3 +92,10 @@ test("account reset stops music and clears the saved sound preference", () => {
   assert.match(game, /gcStopAmbientAudio\(\);\s*gcApplyV2BackdropTheme\(new Date\(\)\);/);
   assert.match(game, /state\.presentation=\{sound:false,effects:true,reducedMotion:false\}/);
 });
+
+test("seasonal visuals and music refresh at UTC midnight after a tab resumes", () => {
+  assert.match(game, /gcBackdropRefreshTimer=setTimeout/);
+  assert.match(game, /document\.addEventListener\('visibilitychange'/);
+  assert.match(auth, /scheduleAuthSeasonalRefresh/);
+  assert.match(auth, /nextUtcMidnight/);
+});
