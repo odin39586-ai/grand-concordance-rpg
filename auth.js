@@ -29,7 +29,32 @@
   document.head.appendChild(style);
   const gate = document.createElement("section");
   gate.id = "gc-auth";
-  gate.innerHTML = `<div class="auth-card">
+  gate.innerHTML = `<svg class="gc-auth-scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="gc-auth-sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a9c9e5" stop-opacity=".3"/><stop offset="1" stop-color="#18314d" stop-opacity=".05"/></linearGradient>
+      <linearGradient id="gc-auth-castle" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d5e4ef" stop-opacity=".68"/><stop offset="1" stop-color="#7899b7" stop-opacity=".25"/></linearGradient>
+      <radialGradient id="gc-auth-magic"><stop stop-color="#f5dca3" stop-opacity=".8"/><stop offset="1" stop-color="#f5dca3" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1440" height="900" fill="url(#gc-auth-sky)"/>
+    <g class="gc-auth-clouds" fill="#dceafa" opacity=".16"><path d="M-80 240 Q40 150 170 225 Q250 120 350 220 Q470 190 520 270 L-80 300Z"/><path d="M850 190 Q950 105 1060 190 Q1150 90 1260 180 Q1380 130 1510 230 L1510 290 850 270Z"/></g>
+    <path d="M0 590 L180 390 320 520 500 330 720 560 930 360 1120 540 1290 390 1440 560 1440 900 0 900Z" fill="#102944" opacity=".48"/>
+    <g class="gc-auth-fortress" fill="url(#gc-auth-castle)" opacity=".6">
+      <path d="M870 610V430H925V385H960V430H1000V350H1042V430H1095V390H1132V430H1195V610Z"/>
+      <path d="M900 430V390H920V430M1005 350V310H1028V350M1100 390V350H1124V390" fill="none" stroke="#e4eef7" stroke-width="8"/>
+      <path d="M950 610V520Q1035 435 1120 520V610Z" fill="#18314b" opacity=".7"/>
+      <path d="M975 480V452H990V480M1080 480V452H1095V480" fill="#f1d59b" opacity=".55"/>
+    </g>
+    <g class="gc-auth-dragon" fill="#09192d" opacity=".72">
+      <path d="M250 310 Q330 260 410 300 Q465 290 500 250 Q485 320 430 340 Q390 385 315 355 Q280 350 250 310Z"/>
+      <path class="gc-auth-wing" d="M355 305 Q310 210 235 185 Q265 265 290 330 Q330 360 355 305Z"/>
+      <path d="M420 312 Q500 220 570 220 Q535 280 465 340Z"/>
+      <path d="M490 295 L555 270 L525 310Z"/>
+      <path d="M285 342 L245 390 L320 370Z"/>
+    </g>
+    <g class="gc-auth-glow"><circle cx="720" cy="430" r="170" fill="url(#gc-auth-magic)"/><circle cx="1190" cy="360" r="110" fill="url(#gc-auth-magic)"/></g>
+    <g fill="#f4d99c" opacity=".72"><circle class="gc-auth-spark spark-one" cx="650" cy="350" r="4"/><circle class="gc-auth-spark spark-two" cx="760" cy="290" r="3"/><circle class="gc-auth-spark spark-three" cx="1110" cy="460" r="4"/><circle class="gc-auth-spark spark-four" cx="550" cy="500" r="2"/></g>
+    <path d="M0 700 Q230 610 430 720 T850 700 T1250 690 T1600 720 V900 H0Z" fill="#0b1a2d" opacity=".82"/>
+  </svg><div class="auth-card">
     <div class="eyebrow">THE SEVEN REALMS · ACCOUNT ACCESS</div>
     <div class="fine">A living view of the realms · Your journey begins here</div>
     <h1>The Grand Concordance</h1>
