@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
+const auth = readFileSync(new URL("../auth.js", import.meta.url), "utf8");
+const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+
+test("presentation controls live in the dedicated Settings screen", () => {
+  assert.match(html, /data-view="settings"/);
+  assert.match(html, /id="view-settings"/);
+  for (const id of ["gc-audio-toggle", "gc-effects-toggle", "gc-motion-toggle"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing settings control " + id);
+  }
+  assert.doesNotMatch(html.slice(html.indexOf('<div class="top-actions">'), html.indexOf("</div>", html.indexOf('<div class="top-actions">'))), /gc-audio-toggle|gc-effects-toggle/);
+});
+
+test("music cannot start before a player chooses a campaign branch", () => {
+  assert.match(game, /function gcStartAmbientAudio\(\)\{\s*if\(!state\.presentation\?\.sound\|\|!state\.character\?\.branchChosen\|\|!gcCurrentMusicBranch\(\)\)return/);
+  assert.match(game, /function gcStopAmbientAudio\(\)/);
+});
+
+test("seasonal music follows the UTC second-half-of-month rule", () => {
+  assert.match(game, /now\.getUTCMonth\(\),day=now\.getUTCDate\(\)/);
+  assert.match(game, /const seasonal=day>=16/);
+  for (const season of ["spring", "summer", "autumn", "winter"]) assert.ok(game.includes(season + ":{"));
+  assert.match(game, /currentProfile\.key!==musicKey/);
+});
+
+test("branch and seasonal transitions crossfade instead of cutting the previous track", () => {
+  assert.match(game, /linearRampToValueAtTime\(\.0001,now\+2\.8\)/);
+  assert.match(game, /linearRampToValueAtTime\(\.78,now\+2\.8\)/);
+  assert.match(game, /gcRetiringAudio/);
+});
+
+test("reduced-motion preference is saved and disables decorative motion", () => {
+  assert.match(game, /state\.presentation\.reducedMotion=!state\.presentation\.reducedMotion/);
+  assert.match(game, /gc-reduced-motion/);
+  assert.match(css, /body\.gc-reduced-motion/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
+test("account onboarding keeps the original moving fantasy scene layers", () => {
+  for (const layer of ["gc-auth-dragon", "gc-auth-airship", "gc-auth-warship", "gc-auth-soldiers", "gc-auth-spell"]) {
+    assert.ok(auth.includes(layer), "missing animated onboarding layer " + layer);
+  }
+  assert.match(css, /gc-auth-airship/);
+});
