@@ -1274,7 +1274,7 @@ function gcPlayUiSound(){
 }
 function gcToggleAudio(){
  gcEnsureState();
- if(state.presentation.sound&&gcAudioContext?.state==='suspended'){
+ if(state.presentation.sound&&(!gcAudioContext||gcAudioContext.state==='suspended')){
   gcPrepareAudioContext();
   if(state.character?.branchChosen)gcStartAmbientAudio();
  }else{
