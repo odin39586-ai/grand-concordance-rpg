@@ -409,3 +409,14 @@ body.gc-v2-seasonal.gc-v2-branch-ebonwing .hero-banner{background:linear-gradien
 
 .gc-lineage-stat-total{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;padding-top:9px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
 .gc-lineage-stat-total b{font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums}
+
+.gc-auth-airship{transform-origin:1030px 250px;animation:gc-airship-drift 28s ease-in-out infinite alternate}
+.gc-auth-warship{transform-origin:205px 635px;animation:gc-warship-sail 34s ease-in-out infinite alternate}
+.gc-auth-soldiers{animation:gc-soldier-march 5s ease-in-out infinite alternate}
+.gc-auth-spell{transform-origin:855px 460px;animation:gc-spell-pulse 4.5s ease-in-out infinite}
+@keyframes gc-airship-drift{from{transform:translate3d(30px,12px,0)}to{transform:translate3d(-42px,-26px,0)}}
+@keyframes gc-warship-sail{from{transform:translate3d(-18px,0,0)}to{transform:translate3d(34px,-5px,0)}}
+@keyframes gc-soldier-march{from{transform:translateY(1px)}to{transform:translateY(-3px)}}
+@keyframes gc-spell-pulse{0%,100%{opacity:.35;transform:scale(.94) rotate(-4deg)}50%{opacity:1;transform:scale(1.06) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.gc-auth-airship,.gc-auth-warship,.gc-auth-soldiers,.gc-auth-spell{animation:none}}
+body.gc-reduced-motion .gc-auth-airship,body.gc-reduced-motion .gc-auth-warship,body.gc-reduced-motion .gc-auth-soldiers,body.gc-reduced-motion .gc-auth-spell{animation:none}
