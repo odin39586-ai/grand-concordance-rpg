@@ -1,0 +1,56 @@
+name: Version 3 Development Checks
+
+on:
+  push:
+    branches: [version-3-development]
+    paths:
+      - "worker/src/**"
+      - "worker/migrations/**"
+      - "tests/v3-*.test.mjs"
+      - "package.json"
+      - ".github/workflows/version-3-checks.yml"
+  pull_request:
+    branches: [version-3-development]
+    paths:
+      - "worker/src/**"
+      - "worker/migrations/**"
+      - "tests/v3-*.test.mjs"
+      - "package.json"
+      - ".github/workflows/version-3-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  v3-gathering:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: version-3-development
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Version 3 JavaScript syntax
+        run: |
+          node --check worker/src/index.js
+          node --check worker/src/v3-gathering.js
+      - name: Run Version 3 gathering tests
+        run: npm run test:v3:gathering
+      - name: Validate gathering migration SQL
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY);")
+          db.executescript(Path("worker/migrations/0014_v3_gathering.sql").read_text())
+          names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          required = {"v3_gathering_tools", "v3_gathering_materials", "v3_gathering_node_claims", "v3_gathering_harvest_requests"}
+          missing = required - names
+          if missing:
+              raise SystemExit(f"Missing gathering tables: {sorted(missing)}")
+          print("Version 3 gathering migration schema validated.")
+          PY
