@@ -229,7 +229,7 @@ export default {
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6,"0");
     const codeHash = await hashV3EmailCode(email,code);
     const expiresAt = now + 10 * 60 * 1000;
-    await env.DB.prepare("INSERT INTO v3_email_verifications(email,code_hash,expires_at,attempts,created_at,last_sent_at,verified_at) VALUES(?,?,?,0,?,?,NULL) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,created_at=excluded.created_at,last_sent_at=excluded.last_sent_at,verified_at=NULL").bind(email,codeHash,expiresAt,now,now).run();
+    await env.DB.prepare("INSERT INTO v3_email_verifications(email,code_hash,expires_at,attempts,created_at,last_sent_at,verified_at,verification_token_hash) VALUES(?,?,?,0,?,?,NULL,NULL) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,created_at=excluded.created_at,last_sent_at=excluded.last_sent_at,verified_at=NULL,verification_token_hash=NULL").bind(email,codeHash,expiresAt,now,now).run();
     const sent = await fetch("https://api.resend.com/emails",{
       method:"POST",
       headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
@@ -257,8 +257,11 @@ export default {
       return json({error:"The verification code is invalid or expired."},400,headers);
     }
     const now = Date.now();
-    await env.DB.prepare("UPDATE v3_email_verifications SET verified_at=? WHERE email=?").bind(now,email).run();
-    return json({ok:true,verified:true,message:"Email ownership verified. You may now register the reserved founder username."},200,headers);
+    const verificationToken = randomToken();
+    const verificationTokenHash = await hashToken(verificationToken);
+    const confirmed = await env.DB.prepare("UPDATE v3_email_verifications SET verified_at=?,verification_token_hash=? WHERE email=? AND expires_at>? AND attempts<5 AND verified_at IS NULL").bind(now,verificationTokenHash,email,now).run();
+    if (!confirmed.meta?.changes) return json({error:"The verification code is invalid or expired."},400,headers);
+    return json({ok:true,verified:true,verificationToken,message:"Email ownership verified. You may now register the reserved founder username."},200,headers);
    }
    if (url.pathname === "/api/register" && request.method === "POST") {
     const body = await request.json();
@@ -270,8 +273,12 @@ export default {
     let verifiedFounderEmail = "";
     const configuredFounderEmail = String(env.V3_VERIFIED_FOUNDER_EMAIL || "").trim().toLowerCase();
     if (username === "OJ_Founder" && configuredFounderEmail && email === configuredFounderEmail) {
-      const verification = await env.DB.prepare("SELECT verified_at,expires_at,attempts FROM v3_email_verifications WHERE email=?").bind(email).first();
-      if (isV3EmailVerificationValid(verification,Date.now())) verifiedFounderEmail = email;
+      const verificationToken = String(body.founderVerificationToken||"");
+      if (verificationToken.length >= 32 && verificationToken.length <= 256) {
+        const verificationTokenHash = await hashToken(verificationToken);
+        const verification = await env.DB.prepare("SELECT verified_at,expires_at,attempts,verification_token_hash FROM v3_email_verifications WHERE email=?").bind(email).first();
+        if (isV3EmailVerificationValid(verification,Date.now(),verificationTokenHash)) verifiedFounderEmail = email;
+      }
     }
     const usernameCheck = validateV3Username(username, { verifiedEmail: verifiedFounderEmail });
     if (!usernameCheck.valid) return json({error:usernameCheck.error},400,headers);
