@@ -1424,6 +1424,14 @@ gcRenderEvents=function(){
  document.body.classList.toggle('gc-event-active',active.length>0);document.body.dataset.gcEvent=active.map(x=>x.def[0]).join(',');
  saveState();
 };
+function gcEnsureAmbientBackdrop(){
+ if(!document.body||document.getElementById('gc-ambient-backdrop'))return;
+ const backdrop=document.createElement('div');
+ backdrop.id='gc-ambient-backdrop';
+ backdrop.setAttribute('aria-hidden','true');
+ backdrop.innerHTML='<div class="gc-ambient-horizon"></div><div class="gc-ambient-light"></div><div class="gc-ambient-particles"></div><div class="gc-ambient-landmarks"></div>';
+ document.body.insertBefore(backdrop,document.body.firstChild);
+}
 function gcApplyV2BackdropTheme(now=new Date()){
  const branchMap={terrafort:'terrafort',naval:'naval',aerial:'aerial',vanguard:'vanguard',dreadmarch:'dreadmarch',abyssal:'abyssal',ebonwing:'ebonwing'};
  const branch=branchMap[String(state.character?.branchId||'').toLowerCase()]||branchMap[({ 'Terrafort Legion':'terrafort','Naval Defence':'naval','Aerial Defence':'aerial','Concordant Vanguard Corps':'vanguard' })[String(state.character?.branch||'')]||''];
