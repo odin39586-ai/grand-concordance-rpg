@@ -138,7 +138,7 @@ async function finishWelcomeAndTutorial(page) {
 }
 
 test('human account can enter the game, study, complete an event, use the shop, and view profile data', async ({ page }) => {
-  await mockAccountService(page, 'human-smoke');
+  await mockAccountService(page, 'human_smoke');
   await createCharacterAndBranch(page, { name: 'Aster', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
 
@@ -235,7 +235,7 @@ test('human account can enter the game, study, complete an event, use the shop, 
 });
 
 test('Vanguard Corps is hidden from ordinary branch selection and uses its separate qualification pathway', async ({ page }) => {
-  await mockAccountService(page, 'dragon-smoke');
+  await mockAccountService(page, 'dragon_smoke');
   await page.locator('#gc-character-form input[name="name"]').fill('Ember');
   await page.locator('#gc-character-kind').selectOption('Creature');
   await expect(page.locator('#gc-creature-fields')).toBeVisible();
@@ -270,7 +270,7 @@ test('Vanguard Corps is hidden from ordinary branch selection and uses its separ
 });
 
 test('Vanguard Corps qualification disappears after two failed official attempts', async ({ page }) => {
-  await mockAccountService(page, 'vanguard-lockout-smoke');
+  await mockAccountService(page, 'vanguard-lockout_smoke');
   await createCharacterAndBranch(page, { name: 'Ashen', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
   await page.locator('#mainNav [data-view="v2systems"]').click();
@@ -330,7 +330,7 @@ test('branch academy applies commander-specific feedback and restores approval a
 });
 
 test('rank gates, hidden relics, hard-mode survival, and presentation controls behave correctly', async ({ page }) => {
-  await mockAccountService(page, 'systems-smoke');
+  await mockAccountService(page, 'systems_smoke');
   await createCharacterAndBranch(page, { name: 'Sentinel', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
 
@@ -386,7 +386,7 @@ const sampleStaffUsers = [
 ];
 
 test('administrator sees staff controls but moderators cannot target staff or assign roles', async ({ page }) => {
-  await mockAccountService(page, 'admin-smoke', 'admin', sampleStaffUsers);
+  await mockAccountService(page, 'admin_smoke', 'admin', sampleStaffUsers);
   await createCharacterAndBranch(page, { name: 'Warden', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
   await page.evaluate(async () => { showView('command'); await loadStaffPanel(); });
@@ -403,7 +403,7 @@ test('administrator sees staff controls but moderators cannot target staff or as
 });
 
 test('moderator can act on players but has no role or other-staff controls', async ({ page }) => {
-  await mockAccountService(page, 'moderator-smoke', 'moderator', sampleStaffUsers);
+  await mockAccountService(page, 'moderator_smoke', 'moderator', sampleStaffUsers);
   await createCharacterAndBranch(page, { name: 'SentinelTwo', kind: 'Human', branch: 'naval' });
   await finishWelcomeAndTutorial(page);
   await page.evaluate(async () => { showView('command'); await loadStaffPanel(); });
@@ -420,7 +420,7 @@ test('moderator can act on players but has no role or other-staff controls', asy
 
 
 test('Glaciera final battle gates the Eclipse ending and unlocks dispatches only after victory', async ({ page }) => {
-  await mockAccountService(page, 'final-battle-smoke');
+  await mockAccountService(page, 'final-battle_smoke');
   await createCharacterAndBranch(page, { name: 'Concordant', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
   await page.evaluate(() => {
@@ -455,7 +455,7 @@ test('Glaciera final battle gates the Eclipse ending and unlocks dispatches only
 });
 
 test('profile cosmetics, clan identity, and online world-event teams are available', async ({ page }) => {
-  await mockAccountService(page, 'cosmetics-smoke');
+  await mockAccountService(page, 'cosmetics_smoke');
   await createCharacterAndBranch(page, { name: 'Cinder', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
   await page.evaluate(() => {
