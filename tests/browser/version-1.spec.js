@@ -366,16 +366,16 @@ test('rank gates, hidden relics, hard-mode survival, and presentation controls b
   expect(survival.hard.hunger).toBe(95);
   expect(survival.hard.health).toBe(100);
 
-  const presentation = await page.evaluate(() => {
-    gcToggleEffects();
-    const effectsOff = document.body.classList.contains('gc-effects-off');
-    gcToggleEffects();
-    gcToggleAudio();
-    const soundOn = state.presentation.sound;
-    gcToggleAudio();
-    return { effectsOff, soundOn, soundOff: !state.presentation.sound };
-  });
-  expect(presentation).toEqual({ effectsOff: true, soundOn: true, soundOff: true });
+  await page.evaluate(() => showView('settings'));
+  await page.locator('#gc-effects-toggle').click();
+  await expect(page.locator('body')).toHaveClass(/gc-effects-off/);
+  await expect(page.locator('#gc-effects-toggle')).toHaveAttribute('aria-pressed','false');
+  await page.locator('#gc-effects-toggle').click();
+  await expect(page.locator('body')).not.toHaveClass(/gc-effects-off/);
+  await page.locator('#gc-audio-toggle').click();
+  await expect(page.locator('#gc-audio-toggle')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#gc-audio-toggle').click();
+  await expect(page.locator('#gc-audio-toggle')).toHaveAttribute('aria-pressed','false');
 });
 
 
