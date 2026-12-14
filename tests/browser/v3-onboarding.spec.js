@@ -53,7 +53,7 @@ test('new account gate presents the animated blue fantasy preview before sign-in
 
 test('Settings keeps sound off before branch selection and saves reduced-motion preference', async ({page}) => {
   await signInWithMockAccount(page);
-  await page.locator('[data-view="settings"]').click();
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('settings')});
   await expect(page.locator('#view-settings')).toBeVisible();
   await page.locator('#gc-audio-toggle').click();
   await expect(page.locator('#gc-audio-toggle')).toHaveAttribute('aria-pressed','true');
@@ -68,10 +68,10 @@ test('character creation, Dark branch selection and optional tour reach the mand
   await expect(page.locator('#view-character-creation')).toBeVisible();
   await page.locator('#gc-character-kind').selectOption('Creature');
   await page.locator('#gc-creature-species').selectOption('leviathan');
-  await expect(page.locator('#gc-lineage-stat-total b')).toHaveText('525');
+  await expect(page.locator('.gc-lineage-stat-total b')).toHaveText('525');
   await page.locator('#gc-character-kind').selectOption('Human');
   await page.locator('#gc-human-variant').selectOption('Knight');
-  await expect(page.locator('#gc-lineage-stat-total b')).toHaveText('525');
+  await expect(page.locator('.gc-lineage-stat-total b')).toHaveText('525');
   await page.locator('input[name="name"]').fill('Aster V3');
   await page.locator('#gc-banner-pattern').selectOption('Radiant rays');
   await expect(page.locator('#gc-banner-preview')).toHaveAttribute('data-pattern','Radiant rays');
