@@ -362,3 +362,7 @@ body.gc-v2-seasonal[data-gc-season="spring"] .hero-banner{background:linear-grad
 body.gc-v2-seasonal[data-gc-season="summer"] .hero-banner{background:linear-gradient(90deg,#25466c,#4275a1cc 55%,#244b70)}
 body.gc-v2-seasonal[data-gc-season="autumn"] .hero-banner{background:linear-gradient(90deg,#3b2930,#70463dcc 55%,#34252f)}
 body.gc-v2-seasonal[data-gc-season="winter"] .hero-banner{background:linear-gradient(90deg,#243d5a,#527596cc 55%,#1c334e)}
+
+body.gc-v2-seasonal.gc-v2-branch-dreadmarch .hero-banner{background:linear-gradient(90deg,#342b36,#63404acc 55%,#302333),radial-gradient(circle at 82% 42%,#c36c4b55,transparent 32%)}
+body.gc-v2-seasonal.gc-v2-branch-abyssal .hero-banner{background:linear-gradient(90deg,#203d50,#37677dcc 55%,#1d3549),radial-gradient(circle at 82% 42%,#66b7c655,transparent 32%)}
+body.gc-v2-seasonal.gc-v2-branch-ebonwing .hero-banner{background:linear-gradient(90deg,#2c2b43,#504d70cc 55%,#26283f),radial-gradient(circle at 82% 42%,#9a8bd355,transparent 32%)}
