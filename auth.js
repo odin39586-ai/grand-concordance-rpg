@@ -181,6 +181,7 @@
     try {
       await request("/api/me", null, token);
       localStorage.setItem(tokenKey, token);
+      if (authSeasonTimer) clearTimeout(authSeasonTimer);
       gate.remove();
       app.hidden = false;
       window.dispatchEvent(new Event("gc-authenticated"));
