@@ -87,3 +87,8 @@ test("lineage comparison exposes the requested five starting attributes", () => 
   assert.match(game, /LINEAGE_STAT_LABELS=\['Vitality','Power','Defence','Speed','Resource Efficiency'\]/);
   assert.match(game, /gcBalanceLineageProfile\(rawProfile\)/);
 });
+
+test("account reset stops music and clears the saved sound preference", () => {
+  assert.match(game, /gcStopAmbientAudio\(\);\s*gcApplyV2BackdropTheme\(new Date\(\)\);/);
+  assert.match(game, /state\.presentation=\{sound:false,effects:true,reducedMotion:false\}/);
+});
