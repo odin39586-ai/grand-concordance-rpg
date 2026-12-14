@@ -111,6 +111,6 @@ test("all seven branches have their own animated environmental treatment", () =>
     assert.ok(css.includes("body.gc-v2-branch-" + branch + " #gc-ambient-backdrop"), "missing animated branch scene " + branch);
   }
   for (const season of ["spring","summer","autumn","winter"]) {
-    assert.ok(css.includes('data-gc-season="' + season + '" #gc-ambient-backdrop'), "missing seasonal scene " + season);
+    assert.ok(css.includes('data-gc-season="' + season + '"] #gc-ambient-backdrop'), "missing seasonal scene " + season);
   }
 });
