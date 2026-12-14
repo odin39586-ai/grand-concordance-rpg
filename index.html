@@ -29,6 +29,7 @@
           <button class="nav-item" data-view="field2d"><span>✦</span> 2D Adventure</button>
           <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
           <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
+          <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
         </nav>
         <div class="sidebar-bottom"><div class="local-tag">ONLINE ACCOUNT BUILD</div><p>Your progress syncs to your account online.</p><button class="text-button" id="resetButton">Account & profile</button></div>
       </aside>
@@ -63,6 +64,19 @@
         <section class="view" id="view-combat"><div class="page-heading"><div class="eyebrow">TACTICAL TRAINING GROUNDS</div><h2>Combat Arena</h2><p class="muted">Test your abilities against a training opponent. Combat is turn-based.</p></div><div id="combatArea" class="combat-area panel"></div></section>
         <section class="view" id="view-inventory"><div class="page-heading"><div class="eyebrow">QUARTERMASTER'S STORES</div><h2>Inventory</h2><p class="muted">Review your equipment, field supplies, and collected artifacts.</p></div><div class="inventory-summary stat-grid" id="inventoryStats"></div><div class="panel"><div class="panel-heading"><div><div class="eyebrow">PERSONAL STORES</div><h3>Items carried</h3></div></div><div id="inventoryList" class="inventory-list"></div></div></section>
         <section class="view" id="view-guilds"><div class="page-heading"><div class="eyebrow">ALLIANCES & FELLOWSHIP</div><h2>Guilds & Alliances</h2><p class="muted">The alliance network is reserved for a future online multiplayer update.</p></div><div class="panel future-panel"><div class="future-icon">♜</div><h3>Online alliances are coming</h3><p>Guild creation, invitations, shared objectives, competitions, and live leaderboards require an online service and player accounts. This offline version keeps the foundations separate so multiplayer can be added without replacing your single-player progress.</p><span class="pill">Planned development stage</span></div></section>
+        <section class="view gc-settings-view" id="view-settings" aria-label="Game settings">
+          <div class="page-heading"><div class="eyebrow">PERSONAL PREFERENCES</div><h2>Settings</h2><p class="muted">Control your game audio, visual effects, and motion preferences. Changes are saved to your account.</p></div>
+          <div class="panel gc-settings-panel">
+            <div class="panel-heading"><div><div class="eyebrow">AUDIO & PRESENTATION</div><h3>Game experience</h3></div></div>
+            <p class="muted">Branch music begins only after you choose your campaign and branch. From the 16th day of each UTC month, seasonal arrangements take over while retaining your branch's musical identity.</p>
+            <div id="gc-presentation-settings" class="gc-presentation-settings" aria-live="polite">
+              <div class="gc-settings-control"><div><strong>Music and sound effects</strong><small>Optional evolving string-led branch music and interface sounds.</small></div><button type="button" class="button button-quiet" id="gc-audio-toggle" aria-pressed="false">Sound: Off</button></div>
+              <div class="gc-settings-control"><div><strong>Visual effects</strong><small>Lighting, ambient effects, and decorative motion details.</small></div><button type="button" class="button button-quiet" id="gc-effects-toggle" aria-pressed="true">Effects: On</button></div>
+              <div class="gc-settings-control"><div><strong>Reduced motion</strong><small>Limits animated transitions and decorative movement for comfort and accessibility.</small></div><button type="button" class="button button-quiet" id="gc-motion-toggle" aria-pressed="false">Reduced motion: Off</button></div>
+            </div>
+            <p class="gc-settings-note" id="gc-settings-audio-note">Sound is off until you turn it on. Your branch must be selected before music can play.</p>
+          </div>
+        </section>
         <section class="view" id="view-profile">
           <div class="page-heading"><div class="eyebrow">PERSONAL SERVICE RECORD</div><h2>Commander Profile</h2><p class="muted">Your identity, achievements, military standing, and account controls.</p></div>
           <div class="panel profile-hero-panel">
