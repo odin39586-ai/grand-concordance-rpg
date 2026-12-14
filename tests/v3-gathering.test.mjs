@@ -32,3 +32,10 @@ test("valid tool can harvest matching node", () => {
   assert.equal(result.ok, true);
   assert.equal(result.grade, "common");
 });
+
+test("harvest request identifiers must be unique-format opaque IDs", () => {
+  const node = getV3GatheringNodes("aether")[0];
+  const result = validateV3Harvest({ node, tool: { tool_type: "axe", rarity: 1, durability: 5 }, currentRealm: "aether", requestId: "short" });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 400);
+});
