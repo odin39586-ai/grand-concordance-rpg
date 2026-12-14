@@ -1,5 +1,12 @@
 # The Grand Concordance RPG — Version 3
 
+## Version 3 standby, testing and release policy
+- All Version 3 implementation remains staged on Version 3 development branches while the 17 planned phases (Phase 0 through Phase 16) are completed and verified.
+- Do not merge Version 3 into `main`, replace the Version 2 product, deploy Version 3 to the production Worker, or update the public backup as Version 3 until the user explicitly authorizes the final release after Phase 17's release-readiness gate passes.
+- The existing Version 2 production game remains the live product during development. The user has explicitly authorized using the game and test accounts for development testing and fixes. Keep production and local/CI test data clearly separated, preserve recoverable source history, and never claim a deployment that has not been verified.
+- Each phase should receive a substantial development and verification session, with 20 minutes as the user's requested minimum target where active tools and task scope allow. Do not pad work merely to satisfy a timer. ChatGPT cannot continue executing independently while the user is away; progress must be committed so the next session resumes from the latest verified state.
+- At the end of each phase, report implemented work, test results, remaining blockers and the next step. A phase is not complete merely because its code has been committed.
+
 Status: approved development direction. This is a major new version built on the released Version 2 foundation. Version 2 remains the stable production release. Version 3 work belongs on `version-3-development` and must not be deployed to production until its release gates pass.
 
 ## Core vision
