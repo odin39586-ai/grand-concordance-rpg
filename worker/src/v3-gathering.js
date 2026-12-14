@@ -15,7 +15,9 @@ const NODES = Object.freeze([
   { id: "tide-saltwind-driftwood", realm: "tide", name: "Saltwind Driftwood", tool: "axe", material: "wood", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
   { id: "sky-thunderstep-ore", realm: "sky", name: "Thunderstep Storm-Iron", tool: "pickaxe", material: "ore", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },
   { id: "umbra-gloamwood-bark", realm: "umbra", name: "Gloamwood Bark", tool: "axe", material: "wood", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
-  { id: "frost-shiverdeep-crystal", realm: "frost", name: "Shiverdeep Crystal", tool: "pickaxe", material: "crystal", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 }
+  { id: "frost-shiverdeep-crystal", realm: "frost", name: "Shiverdeep Crystal", tool: "pickaxe", material: "crystal", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
+  { id: "pyra-crownfire-ore", realm: "pyra", name: "Crownfire Ore", tool: "pickaxe", material: "ore", grade: "supreme", minimumRarity: 6, amount: 1, cooldownMs: 1800000 },
+  { id: "frost-worldroot-heartwood", realm: "frost", name: "Worldroot Heartwood", tool: "axe", material: "wood", grade: "special", minimumRarity: 7, amount: 1, cooldownMs: 3600000 }
 ]);
 
 const GRADE_BY_RARITY = Object.freeze([
