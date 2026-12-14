@@ -39,3 +39,10 @@ test("harvest request identifiers must be unique-format opaque IDs", () => {
   assert.equal(result.ok, false);
   assert.equal(result.status, 400);
 });
+
+test("top-tier tools unlock supreme and special resource grades", () => {
+  const supremeNode = getV3GatheringNodes("pyra").find(node => node.id === "pyra-crownfire-ore");
+  const specialNode = getV3GatheringNodes("frost").find(node => node.id === "frost-worldroot-heartwood");
+  assert.equal(validateV3Harvest({ node: supremeNode, tool: { tool_type: "pickaxe", rarity: 6, durability: 10 }, currentRealm: "pyra", requestId: "supreme_harvest_001" }).grade, "supreme");
+  assert.equal(validateV3Harvest({ node: specialNode, tool: { tool_type: "axe", rarity: 7, durability: 10 }, currentRealm: "frost", requestId: "special_harvest_001" }).grade, "special");
+});
