@@ -55,6 +55,22 @@ jobs:
               raise SystemExit("Missing v3_player_identity table")
           print("Version 3 identity migration schema validated.")
           PY
+      - name: Validate case-insensitive username uniqueness migration
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT NOT NULL);")
+          db.executescript(Path("worker/migrations/0016_v3_username_uniqueness.sql").read_text())
+          db.execute("INSERT INTO users VALUES ('one','Concordant')")
+          try:
+              db.execute("INSERT INTO users VALUES ('two','concordant')")
+          except sqlite3.IntegrityError:
+              print("Case-insensitive username uniqueness validated.")
+          else:
+              raise SystemExit("Case-insensitive username duplicate was accepted")
+          PY
       - name: Validate gathering migration SQL
         run: |
           python - <<'PY'
