@@ -576,7 +576,7 @@ function setupProfileActions(){
    state.character.branchChosen=false;
    state.characterCreationRequired=true;
    state.activity.unshift('Account progress was reset. Character setup restarted.');
-    state.presentation={sound:false,effects:true};
+    state.presentation={sound:false,effects:true,reducedMotion:false};
    gcApplyV2BackdropTheme(new Date());
    battle=null;
    saveState();
@@ -1054,9 +1054,10 @@ gcAddPanels=function(){
 const gcBaseEnsureStateV10=gcEnsureState;
 gcEnsureState=function(){
  gcBaseEnsureStateV10();
- state.presentation=state.presentation||{sound:false,effects:true};
+ state.presentation=state.presentation||{sound:false,effects:true,reducedMotion:false};
  if(typeof state.presentation.sound!=='boolean')state.presentation.sound=false;
  if(typeof state.presentation.effects!=='boolean')state.presentation.effects=true;
+ if(typeof state.presentation.reducedMotion!=='boolean')state.presentation.reducedMotion=false;
  state.endgameRecords=state.endgameRecords||{};
  state.endgameRelics=Array.isArray(state.endgameRelics)?state.endgameRelics:[];
  state.endgameDispatchCount=Math.max(0,Number(state.endgameDispatchCount)||0);
@@ -1220,29 +1221,35 @@ function gcToggleEffects(){
  gcEnsureState();state.presentation.effects=!state.presentation.effects;
  saveState();gcUpdatePresentationControls();
 }
+function gcToggleReducedMotion(){
+ gcEnsureState();state.presentation.reducedMotion=!state.presentation.reducedMotion;
+ saveState();gcUpdatePresentationControls();
+}
 function gcUpdatePresentationControls(){
  gcSyncBranchMusic();
- const audio=document.getElementById('gc-audio-toggle'),effects=document.getElementById('gc-effects-toggle');
+ const audio=document.getElementById('gc-audio-toggle'),effects=document.getElementById('gc-effects-toggle'),motion=document.getElementById('gc-motion-toggle');
  if(audio){audio.textContent='Sound: '+(state.presentation.sound?(gcAudioContext?'On':'On · choose branch'):'Off');audio.setAttribute('aria-pressed',String(!!state.presentation.sound))}
  if(effects){effects.textContent='Effects: '+(state.presentation.effects?'On':'Off');effects.setAttribute('aria-pressed',String(!!state.presentation.effects))}
+ if(motion){motion.textContent='Reduced motion: '+(state.presentation.reducedMotion?'On':'Off');motion.setAttribute('aria-pressed',String(!!state.presentation.reducedMotion))}
  document.body.classList.toggle('gc-effects-off',!state.presentation.effects);
+ document.body.classList.toggle('gc-reduced-motion',!!state.presentation.reducedMotion);
+ const note=document.getElementById('gc-settings-audio-note');
+ if(note)note.textContent=!state.character?.branchChosen?'Sound preference saved. Music will remain silent until you choose a campaign and branch.':state.presentation.sound?'Sound is enabled. Your current branch identity determines the music.':'Sound is off. No music or interface sounds will play.';
 }
 function gcInstallPresentationControls(){
  gcEnsureState();
- const actions=document.querySelector('.top-actions');
- if(actions&&!document.getElementById('gc-audio-toggle')){
-  const profile=document.getElementById('profileButton');
-  const wrap=document.createElement('div');wrap.className='gc-presentation-controls';
-  wrap.innerHTML='<button type="button" class="button button-quiet gc-control-button" id="gc-audio-toggle" aria-pressed="false">Sound: Off</button><button type="button" class="button button-quiet gc-control-button" id="gc-effects-toggle" aria-pressed="true">Effects: On</button>';
-  actions.insertBefore(wrap,profile||null);
-  wrap.querySelector('#gc-audio-toggle').addEventListener('click',gcToggleAudio);
-  wrap.querySelector('#gc-effects-toggle').addEventListener('click',gcToggleEffects);
+ const settings=document.getElementById('gc-presentation-settings');
+ if(settings){
+  const audio=settings.querySelector('#gc-audio-toggle'),effects=settings.querySelector('#gc-effects-toggle'),motion=settings.querySelector('#gc-motion-toggle');
+  if(audio&&!audio.dataset.bound){audio.dataset.bound='true';audio.addEventListener('click',gcToggleAudio)}
+  if(effects&&!effects.dataset.bound){effects.dataset.bound='true';effects.addEventListener('click',gcToggleEffects)}
+  if(motion&&!motion.dataset.bound){motion.dataset.bound='true';motion.addEventListener('click',gcToggleReducedMotion)}
  }
  gcUpdatePresentationControls();
  if(!gcUiSoundListenerInstalled){
   gcUiSoundListenerInstalled=true;
   document.addEventListener('click',event=>{
-   if(event.target.closest('#gc-audio-toggle,#gc-effects-toggle'))return;
+   if(event.target.closest('#gc-audio-toggle,#gc-effects-toggle,#gc-motion-toggle'))return;
    if(event.target.closest('button,.nav-item,[data-go]'))gcPlayUiSound();
   },true);
  }
