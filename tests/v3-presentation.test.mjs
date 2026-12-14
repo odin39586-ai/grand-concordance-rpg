@@ -65,3 +65,25 @@ test("banner editor offers multiple rendered silhouettes", () => {
     assert.ok(css.includes('data-shape="' + shape + '"'), "missing rendered banner shape " + shape);
   }
 });
+
+test("audio preference requires an explicit gesture and cannot play before branch selection", () => {
+  const toggleStart = game.indexOf("function gcToggleAudio()");
+  const toggleEnd = game.indexOf("\nfunction gcToggleEffects()", toggleStart);
+  const toggle = game.slice(toggleStart, toggleEnd);
+  assert.match(toggle, /gcPrepareAudioContext\(\)/);
+  assert.match(toggle, /state\.character\?\.branchChosen/);
+  assert.match(game, /if\(!state\.presentation\?\.sound\|\|!state\.character\?\.branchChosen\|\|!gcCurrentMusicBranch\(\)\)return/);
+});
+
+test("onboarding seasonal treatment uses UTC date and begins on day sixteen", () => {
+  assert.match(auth, /getUTCDate\(\)\s*>=\s*16/);
+  assert.match(auth, /getUTCMonth\(\)/);
+  for (const season of ["spring", "summer", "autumn", "winter"]) {
+    assert.ok(css.includes('data-season="' + season + '"'), "missing seasonal onboarding theme " + season);
+  }
+});
+
+test("lineage comparison exposes the requested five starting attributes", () => {
+  assert.match(game, /LINEAGE_STAT_LABELS=\['Vitality','Power','Defence','Speed','Resource Efficiency'\]/);
+  assert.match(game, /gcBalanceLineageProfile\(rawProfile\)/);
+});
