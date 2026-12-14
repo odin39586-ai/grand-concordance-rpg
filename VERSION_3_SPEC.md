@@ -547,6 +547,6 @@ Phase 1 is actively being developed on `version-3-development`. The following im
 - Actual founder email delivery verification after the email-service configuration is safely added to the Version 3 deployment environment. Do not paste secrets into chat.
 - Manual accessibility and responsive-device checks, plus the separate Version 1/2 browser regression job now running in CI.
 - Final art/audio quality review. The moving onboarding scene and procedural string arrangements are functional prototypes, not a complete set of finished cinematic battle-preview artworks or recorded orchestral tracks.
-- Complete the specialist-branch unlock integration when its progression gate and offer policy are finalized; the current account-entry implementation only provides the six starting branches.
+- Specialist branches are intentionally excluded from initial account entry. Their rank-47/442-hour server-enforced offer flow is scheduled for Phase 4, when the rank progression system exists.
 
 This is development-branch work only. It is not merged to `main`, not deployed to the development Worker, and not released to production. Do not mark Phase 1 Integrated, Released, or complete until its exit gate passes.
