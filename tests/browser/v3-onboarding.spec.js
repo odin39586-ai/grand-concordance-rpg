@@ -81,6 +81,7 @@ test('character creation, Dark branch selection and optional tour reach the mand
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="dark"]').click();
   await page.locator('[data-selected-branch="dreadmarch"]').click();
+  await expect(page.locator('#gc-ambient-backdrop')).toHaveCount(1);
   await expect(page.locator('#gc-commander-welcome')).toBeVisible();
   await expect.poll(()=>mock.calls.selection.length).toBe(1);
   expect(mock.calls.selection[0]).toEqual({campaign:'dark',branch:'Dreadmarch Covenant'});
