@@ -221,7 +221,7 @@ export default {
     const body = await request.json().catch(()=>({}));
     const email = String(body.email||"").trim().toLowerCase();
     const configuredEmail = String(env.V3_VERIFIED_FOUNDER_EMAIL||"").trim().toLowerCase();
-    if (!configuredEmail || email !== configuredEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({error:"This address is not configured for founder-name verification."},400,headers);
+    if (!configuredEmail || email !== configuredEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({error:"This address is not configured for founder-name verification."},400,headers);
     if (!env.RESEND_API_KEY || !env.MAIL_FROM) return json({error:"Email verification is not configured on the game service yet."},503,headers);
     const now = Date.now();
     const previous = await env.DB.prepare("SELECT last_sent_at FROM v3_email_verifications WHERE email=?").bind(email).first();
@@ -247,7 +247,7 @@ export default {
     const email = String(body.email||"").trim().toLowerCase();
     const code = String(body.code||"").trim();
     const configuredEmail = String(env.V3_VERIFIED_FOUNDER_EMAIL||"").trim().toLowerCase();
-    if (!configuredEmail || email !== configuredEmail || !/^\\d{6}$/.test(code)) return json({error:"The verification code is invalid or expired."},400,headers);
+    if (!configuredEmail || email !== configuredEmail || !/^\d{6}$/.test(code)) return json({error:"The verification code is invalid or expired."},400,headers);
     const row = await env.DB.prepare("SELECT code_hash,expires_at,attempts,verified_at FROM v3_email_verifications WHERE email=?").bind(email).first();
     if (!row || Number(row.expires_at)<Date.now() || Number(row.attempts)>=5) return json({error:"The verification code is invalid or expired."},400,headers);
     const supplied = await hashV3EmailCode(email,code);
