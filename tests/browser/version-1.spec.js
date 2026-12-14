@@ -280,7 +280,7 @@ test('Vanguard Corps is hidden from ordinary branch selection and uses its separ
 });
 
 test('Vanguard Corps qualification disappears after two failed official attempts', async ({ page }) => {
-  await mockAccountService(page, 'vanguard-lockout_smoke');
+  await mockAccountService(page, 'vanguardlockout');
   await createCharacterAndBranch(page, { name: 'Ashen', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
   await page.locator('#mainNav [data-view="v2systems"]').click();
@@ -312,7 +312,7 @@ test('Vanguard Corps qualification disappears after two failed official attempts
 });
 
 test('branch academy applies commander-specific feedback and restores approval after graduation', async ({ page }) => {
-  await mockAccountService(page, 'academy-commander-feedback');
+  await mockAccountService(page, 'academy_commander');
   await createCharacterAndBranch(page, { name: 'Aster', kind: 'Human', branch: 'terrafort' });
   await page.locator('#gc-commander-continue').click();
   await page.locator('#gc-tutorial-no').click();
@@ -396,7 +396,7 @@ const sampleStaffUsers = [
 ];
 
 test('administrator sees staff controls but moderators cannot target staff or assign roles', async ({ page }) => {
-  await mockAccountService(page, 'admin_smoke', 'admin', sampleStaffUsers);
+  await mockAccountService(page, 'operations_lead', 'admin', sampleStaffUsers);
   await createCharacterAndBranch(page, { name: 'Warden', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
   await page.evaluate(async () => { showView('command'); await loadStaffPanel(); });
@@ -413,7 +413,7 @@ test('administrator sees staff controls but moderators cannot target staff or as
 });
 
 test('moderator can act on players but has no role or other-staff controls', async ({ page }) => {
-  await mockAccountService(page, 'moderator_smoke', 'moderator', sampleStaffUsers);
+  await mockAccountService(page, 'community_guard', 'moderator', sampleStaffUsers);
   await createCharacterAndBranch(page, { name: 'SentinelTwo', kind: 'Human', branch: 'naval' });
   await finishWelcomeAndTutorial(page);
   await page.evaluate(async () => { showView('command'); await loadStaffPanel(); });
@@ -430,7 +430,7 @@ test('moderator can act on players but has no role or other-staff controls', asy
 
 
 test('Glaciera final battle gates the Eclipse ending and unlocks dispatches only after victory', async ({ page }) => {
-  await mockAccountService(page, 'final-battle_smoke');
+  await mockAccountService(page, 'finalbattle_smoke');
   await createCharacterAndBranch(page, { name: 'Concordant', kind: 'Human', branch: 'terrafort' });
   await finishWelcomeAndTutorial(page);
   await page.evaluate(() => {
