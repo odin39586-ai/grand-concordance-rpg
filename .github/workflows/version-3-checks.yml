@@ -160,7 +160,7 @@ jobs:
         run: |
           npx wrangler dev --local --persist-to .wrangler/state/v3 --config worker/wrangler.toml --ip 127.0.0.1 --port 8787 --var V3_VERIFIED_FOUNDER_EMAIL:odin39586@gmail.com > /tmp/v3-worker.log 2>&1 &
           for i in $(seq 1 40); do
-            if curl -fsS http://127.0.0.1:8787/api/health; then
+            if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8787/api/health; then
               exit 0
             fi
             sleep 2
