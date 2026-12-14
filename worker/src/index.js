@@ -217,7 +217,12 @@ export default {
     const username = String(body.username||"").trim();
     const email = String(body.email||"").trim().toLowerCase();
     const password = String(body.password||"");
-    const usernameCheck = validateV3Username(username);
+    // The founder-name exception is enabled only when deployment configuration explicitly
+    // identifies this exact, verified address. The client cannot assert verification.
+    const verifiedFounderEmail = String(env.V3_VERIFIED_FOUNDER_EMAIL || "").trim().toLowerCase();
+    const usernameCheck = validateV3Username(username, {
+      verifiedEmail: verifiedFounderEmail && email === verifiedFounderEmail ? email : ""
+    });
     if (!usernameCheck.valid) return json({error:usernameCheck.error},400,headers);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400,headers);
     if (password.length<10 || password.length>128) return json({error:"Password must be 10–128 characters."},400,headers);
