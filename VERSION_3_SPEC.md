@@ -313,3 +313,207 @@ These systems are approved for design and planning. They are requirements for im
 - Design shared world state and offline progression before implementing systems that depend on them (territory warfare, invasions, guild operations, realm economy and world bosses).
 - Define persistence, conflict resolution, catch-up limits, economy sinks, audit records and recovery behaviour before enabling offline simulation on production data.
 - Keep all systems modular and testable. Add automated tests for faction fairness, world-state transitions, offline catch-up, PvP isolation, crafting ownership, guild permissions, character-specific story isolation and exploit resistance.
+
+
+## Version 3 phased development plan
+
+This section organizes the complete approved Version 3 scope into dependency-ordered development phases. It is the master implementation sequence and does not replace or remove the detailed requirements above. Version 2 remains the production game throughout development. All Version 3 implementation stays on `version-3-development` until the final release gates are satisfied.
+
+### Phase 0 — Project foundation, architecture and safety
+**Goal:** Establish the technical foundations so later systems can be added without destabilizing Version 2.
+- Audit the current repository, development Worker, development D1 database, existing Version 2 modules and shared infrastructure before each major implementation area.
+- Keep production and development Workers, databases, migrations, secrets and deployment workflows isolated.
+- Define modular Version 3 service boundaries, database ownership, API contracts, versioned migrations, observability and rollback/recovery.
+- Establish server-authoritative identity, session, permission, inventory, currency, progression, combat and world-state patterns.
+- Add automated syntax, migration, unit, integration, security and regression checks; maintain a Version 3 feature and release checklist.
+- Define accessibility, responsive input, reduced-motion, low-bandwidth and performance budgets as cross-cutting acceptance requirements.
+**Exit gate:** Development environment and migration process are verified; baseline regression checks pass; no Version 3 change is deployed to production.
+
+### Phase 1 — Account identity, onboarding and faction entry
+**Goal:** Build the first complete player journey.
+- Unique case-insensitive usernames, registration validation, impersonation protections and the authenticated founder-name exception.
+- Calm blue account-creation backdrop with smoothly moving cinematic battle previews; seasonal onboarding visuals and music on the specified UTC calendar.
+- Character creation presentation, human and mythical lineage choices, silhouette previews, balanced visible stat comparisons and profile emblems.
+- Banner editor with shapes, colours, symbols and rendered patterns; character-specific emblem unlock after creation.
+- Light/Dark campaign choice and three starting branches per side, with distinct branch identity, commanders, letters, backgrounds and music.
+- Specialist-branch unlock offer and server-enforced expiry only after its exact unlock rank, offer duration and timezone rules are finalized.
+- Settings-based sound controls, autoplay compliance, crossfades, branch identity, reset audio clearing, seasonal audio and accessible fallbacks.
+**Exit gate:** New accounts can complete the full identity and faction journey; invalid identity cases are rejected server-side; audio and visual preferences behave correctly.
+
+### Phase 2 — Character roster, lineage and personal progression
+**Goal:** Make the player's characters meaningful and mechanically distinct.
+- Up to three player-owned main characters; preserve the rule that a main character must participate in standard main-story/branch battles.
+- Character lineage/species stat profiles, balanced starting choices and rank-locked advanced lineages.
+- Three physical evolutions for every character; main-character-only Awakening after the final evolution.
+- Character-specific awakening materials, quests, bosses, visible requirements and server-validated advancement.
+- Character personal campaigns, origins, ambitions, fears, relationships, decisions and unique dialogue.
+- Character relationships, friendship/rivalry progression, duo dialogue and bounded duo abilities.
+- Individual character skill trees, abilities, equipment, armour, food and personal progression.
+**Exit gate:** Character ownership, lineage, evolution, awakening eligibility and personal-story state are persistent and server-validated.
+
+### Phase 3 — Core playable world, movement and battle engine
+**Goal:** Deliver the repeatable moment-to-moment game.
+- Responsive 2D explorable mission zones with keyboard, controller and mobile touch controls.
+- Character movement, interaction, traversal, environmental puzzles, objective discovery, combat, extraction and mission reporting.
+- Turn-driven tactical squad encounters with lineups, turn order, target selection, abilities, cooldowns, buffs, debuffs, status effects and enemy telegraphs.
+- Server-validated battle outcomes, loot, mission rewards, recovery and multiplayer combat authority.
+- Standard party rules: one or more main characters required, up to four total party members; designated world events may support six.
+- Accessibility options, readable combat effects, reduced motion and responsive layouts.
+**Exit gate:** A complete mission can be entered, explored, fought, completed or failed, extracted from and recorded without trusting client-reported outcomes.
+
+### Phase 4 — Academy, campaigns, missions and rank progression
+**Goal:** Deliver the structured story and long-term military progression.
+- Ten mandatory playable Academy quests covering lore, history, movement, interactions, combat, objectives, loot, equipment, healing, tools, parties and mission reporting.
+- Practical final exam; main-world access is granted only after server-verified evidence.
+- Distinct Light and Dark campaign narratives and distinct branch missions, commanders, bases, music and visual identity.
+- Preserve the existing World Rank 1–60 storyline; expand progression to World Rank 100.
+- Branch-specific rank ladders, exams, rewards, achievements and Commander Profile systems.
+- Easy, Medium and Hard with genuinely separate storylines, missions and realm scenarios.
+- Ranks 61–100 through endgame missions, dungeons, quests and other repeatable activities.
+- Illustrated scroll welcome letter, commander portrait introduction and optional screen-guided tour.
+**Exit gate:** Academy completion, rank progression, branch exams and campaign rewards are validated and regression-tested.
+
+### Phase 5 — Seven Realms exploration, secrets and archaeology
+**Goal:** Make the shared continent worth exploring beyond mission markers.
+- Seven discoverable realms with distinct geography, ecology, settlements, hazards, landmarks and points of interest.
+- Hidden caves, secret passages, underground lakes, lost cities, ancient temples, forgotten kingdoms and concealed dungeons.
+- Archaeology and excavation puzzles, ancient artifacts, ruins, lost-civilization mysteries and secret quests.
+- Explorer's journal/codex recording discovered places, creatures, materials, bosses, weapons, legends and biographies.
+- Discovery rewards, recipes, lore records, decorative trophies and optional collection milestones.
+- Exploration parties, route planning, field camps, supplies, rest, repairs, companion interactions and extraction.
+**Exit gate:** Exploration discoveries persist, unlock the correct content and cannot be fabricated by client requests.
+
+### Phase 6 — Shared-world simulation and realm consequences
+**Goal:** Make the Seven Realms a persistent world shared by both campaigns.
+- Shared world state with faction control/access differences that do not permanently lock out progression.
+- Realm and settlement stability, military readiness, economy, supplies, morale, threat, influence and environmental state.
+- Bounded server-time offline simulation, deterministic updates, catch-up caps and return-from-absence world reports.
+- Player/community actions drive major occupation, liberation, corruption and restoration through explicit thresholds or authored events.
+- Territory campaigns, defensive positions, supply caravans, naval expeditions, reconnaissance, sieges and outpost support.
+- World invasions, cooperative operations, settlement defence, rescues, supply missions and staged world bosses.
+- Weather and environmental conditions affect visibility, terrain, travel, creatures and resource availability fairly.
+**Exit gate:** Offline catch-up, conflict resolution, world-state transitions, recovery and player-visible cause/effect reports pass simulation and exploit tests before live use.
+
+### Phase 7 — Active resource gathering and tool progression
+**Goal:** Make gathering a physical, satisfying activity with meaningful tool progression.
+- Axes, pickaxes, shovels, sickles, fishing tools, mining hammers, herbalist shears and prospecting instruments.
+- Resource nodes and appropriate environments across all Seven Realms; visible requirements, expected grades, hazards and node state.
+- Seven tool rarities, with rarity setting the maximum material grade and the node's own quality limiting the result.
+- Poor/common through sound, fine, rare, exceptional, supreme and special material grades.
+- Supreme and special materials from eligible rare nodes, including event or ancient groves; a high-star tool cannot turn an ordinary node into a rare one.
+- Gathering animations, node damage/progress, sound, inventory feedback, durability, maintenance and repair.
+- Gathering skills and professions improve efficiency or discovery but cannot bypass tool-grade limits.
+- Regional ecology, node depletion/regrowth, event schedules, storage limits, anti-monopoly rules and server-side ownership/range/timing validation.
+- Starter tools, tool upgrades and repair routes that keep lower rarities useful and make high tiers aspirational.
+**Exit gate:** All tool families and rarity tiers pass node eligibility, grade, durability, inventory, replay, rate-limit and anti-cheat tests. Player-facing gathering UX is complete.
+
+### Phase 8 — Crafting, professions and the resource economy
+**Goal:** Give every gathered material useful, balanced purposes.
+- Personal professions: Blacksmith, Enchanter, Alchemist, Artificer, Leatherworker, Herbalist, Shipwright and Architect.
+- Refining processes such as smelting, seasoning, drying, cutting, distilling and enchanting.
+- Recipe data records inputs, outputs, material grades, stations, skill requirements and costs.
+- Craft and maintain weapons, armour, tools, consumables, food, healing supplies, ammunition and species-appropriate provisions.
+- Materials support housing, farms, decorations, military fleets, vehicles, guild workshops, settlement restoration, research and selected progression.
+- Guild-led advanced crafting and shared workshops alongside viable solo crafting.
+- Player trading and permitted market systems with transaction logs, ownership rules and anti-duplication protections.
+- Balance sources, sinks, storage, repair costs, passive production and vendor interactions; avoid mandatory repetitive grinding and infinite resource loops.
+**Exit gate:** Every material family has documented sinks and acquisition routes; crafting, trading and inventory changes are atomic, auditable and exploit-resistant.
+
+### Phase 9 — Command posts, housing, farms and settlements
+**Goal:** Make player and guild development visible in the world.
+- Distinct Light castle-like and Dark fortress command posts with animated personnel, flags, wildlife, foliage and interactive buildings.
+- Explorable command-post mode and traditional room-navigation mode.
+- Hospital, supplies, training, armory, crafting, research, command and construction buildings with progressive unlocks.
+- Replace old free base placement with personal housing in permitted plots across selected realms.
+- Houses, farms, gardens, decorations, storage, irrigation, greenhouses, habitats and processing stations.
+- Farm timers, storage limits, meaningful interaction and bounded production.
+- Player and guild settlement construction with markets, libraries, workshops, hospitals, barracks, defences, docks and shipyards.
+- Settlement upgrades visibly change the environment, attract NPCs, expand services and unlock missions.
+**Exit gate:** Housing, farms, command posts and settlement projects persist correctly, consume the intended resources and respect permissions and storage caps.
+
+### Phase 10 — Fleets, vehicles, mounts and transportation
+**Goal:** Give branches distinct ways to travel and conduct operations.
+- Fantasy sailing ships, underwater vessels where appropriate, magical/arcane-powered ships, airships, wagons and siege engines.
+- Branch-restricted vehicle construction and operation; specialist branches may use approved types across branches.
+- Branch-specific blueprints, crew, roles, upgrades, costs, facilities and mission use.
+- Shipwright and other profession integration with wood, metal, cloth, rope and crystals.
+- Cosmetic-only mounts; no movement-speed, combat or progression advantage.
+**Exit gate:** Vehicle ownership, branch permissions, crew, costs, upgrades and mission effects are server-validated and balanced.
+
+### Phase 11 — Companions, collection banners and item advancement
+**Goal:** Add an optional collection system without replacing player-created main characters.
+- Character, weapon, tool, armour and pet categories across Classic, Supreme and Master banner tiers.
+- Separate tier-specific banner gems, costs, disclosed probabilities, featured pools, expiry times and server-controlled pity.
+- Supreme 100-roll pity for a random 6-star reward; finalize carry-over/reset and exact probability rules before implementation.
+- 7-star items and characters remain limited-time owner releases or named event rewards; never ordinary permanent drops or routine crafting.
+- Duplicate compensation disclosed before rolling; ownership, currencies, rolls, pity and eligibility handled atomically server-side.
+- Companions remain companions and cannot replace main characters; ordinary equipment remains earnable through play.
+- Three evolutions for all characters; only eligible main characters can undergo character Awakening. Seven-star weapons, armour, tools and pets may have item-specific advancements.
+- Unique original 3D showcases for approved limited-time featured rewards, with reduced-motion/static alternatives.
+**Exit gate:** Collection rules, probability disclosures, pity, duplicate handling, limited-item eligibility, ownership and spending protections pass audit and abuse tests.
+
+### Phase 12 — Guilds, social systems and community responsibilities
+**Goal:** Make guild membership meaningful and manageable.
+- Guild creation costs, enlisted and officer hierarchy, position caps and published eligibility.
+- Four highest-ranking eligible members form senior leadership; Guild Warden retains final authority with succession and inactivity safeguards.
+- Recruitment, onboarding, training, mission scheduling, supplies, treasury, crafting, defence, event coordination and diplomacy duties.
+- Duty assignment, objectives, deadlines, recurring schedules, contribution records and visible completion status.
+- Shared workshops, guild projects, facilities, missions, competitions, alliances and member-visible treasury records.
+- High-value spending approval, permission boundaries, leadership transfer, appeals, reporting and anti-abuse systems.
+- Character relationships, companion bonds, optional reputation and social recognition.
+**Exit gate:** Guild permissions, rank caps, treasury, delegated duties, succession and contribution records are tested against unauthorized actions and exploit cases.
+
+### Phase 13 — Optional PvP, faction warfare and tournaments
+**Goal:** Add competitive play without harming exploration or story play.
+- Clearly marked, opt-in arena PvP and designated faction-warfare territories.
+- Separate matchmaking, queues, practice, seasonal ladders, rewards and rulesets.
+- Normalized or bounded loadouts, PvP-specific tuning and server-authoritative outcomes.
+- Anti-collusion, disconnect recovery, appeals and safeguards against pay-to-win.
+- Tournaments for duels, four-character teams, six-character encounters, guilds, branches and factions.
+- Prestige and cosmetic rewards rather than exclusive power advantages.
+**Exit gate:** PvP cannot leak into protected non-PvP spaces; matchmaking, reward fairness, disconnect recovery and anti-collusion tests pass.
+
+### Phase 14 — Seasonal events, world spectacles and ongoing content
+**Goal:** Give the world memorable changes and reasons to return.
+- Seasonal UTC calendar with Spring restorative, Summer joyful, Autumn eerie/spooky and Winter festive orchestration and visuals.
+- Moving seasonal backdrops on account/character/banner pages and branch/faction-specific first-half-month presentation.
+- Named limited-time events, event-only resource nodes and 7-star releases under the established restrictions.
+- Magical storms, eclipses, realm crises, invasions, festivals, seasonal bosses and cooperative community goals.
+- Event storylines, rewards, leaderboards where fair, event codex records and transparent start/end times.
+- World disasters and realm consequences must be bounded, recoverable and explained to players.
+**Exit gate:** Event schedules, timezones, rewards, expiry, re-entry and world-state effects are server-controlled and tested.
+
+### Phase 15 — Visual, audio, animation and interaction polish
+**Goal:** Make the entire game feel cohesive, responsive and memorable.
+- Finished original animated character, creature, enemy, boss, NPC, environment, weapon, vehicle and building artwork.
+- Distinct realm environments, lighting, shadows, particles, weather, magic effects, battle previews and cinematic transitions.
+- Branch and faction identity in backgrounds, music, architecture, uniforms, banners and effects.
+- Diverse evolving string-led fantasy music, distinct branch themes, seasonal arrangements, sound effects and adaptive crossfades.
+- Responsive interfaces, controller and touch support, readable text, clear feedback, reduced motion, static alternatives and low-bandwidth fallbacks.
+- Explorer's photo mode, trophy displays and polished codex/journal presentation.
+**Exit gate:** Asset coverage, audio behavior, accessibility, responsive layout, performance and device compatibility meet defined quality budgets.
+
+### Phase 16 — Full integration, security, balance and release readiness
+**Goal:** Verify the complete Version 3 product before any public release.
+- Integrate all phase systems without removing working Version 2 functionality.
+- Full end-to-end tests for registration, onboarding, Academy, campaigns, ranks, combat, multiplayer, gathering, crafting, housing, guilds, world simulation, collection, events and PvP.
+- Security review of authentication, authorization, economy, inventory, trading, rewards, rate limits, request replay, automation and client/server trust boundaries.
+- Performance/load tests, database query/index review, migration rehearsal, backups and recovery tests.
+- Accessibility checks, reduced-motion checks, keyboard/controller/mobile input testing and supported-device/browser testing.
+- Economy and progression balance review; exploit, duplication, griefing, collusion and unfair-lockout testing.
+- Production deployment rehearsal, monitoring/health checks, rollback plan, release notes and separate verification of Worker and GitHub Pages backup.
+**Exit gate:** Every critical feature has passing automated and manual evidence; no release-blocking security, data-loss, migration, gameplay or accessibility defects remain; production deployment and live smoke tests succeed.
+
+## Cross-phase tracking and completion rules
+For every phase, maintain an implementation checklist with these states:
+- **Planned:** documented but no implementation committed.
+- **In progress:** code or assets are actively being developed.
+- **Implemented:** code/assets exist in the development branch.
+- **Tested:** relevant automated and manual checks passed.
+- **Integrated:** dependencies and end-to-end flows work together in development.
+- **Released:** approved production deployment completed and verified.
+
+A phase is not complete merely because its specification or code exists. Record its tests, outstanding defects, dependencies and evidence. Run relevant regression checks after each phase. Do not skip a phase's exit gate to accelerate the schedule, and do not deploy an incomplete Version 3 prototype as the finished game.
+
+## Initial implementation status note
+The first Version 3 gathering backend slice has been committed to `version-3-development`: tool categories, a starter resource-node catalogue, material-grade rules, authenticated gathering endpoints, database tables and isolated automated checks. This is an initial implementation only; it is not yet a complete player-facing gathering feature, integrated crafting economy, or production release. Track it under Phase 7 and continue to verify subsequent commits and tests before changing its status.
