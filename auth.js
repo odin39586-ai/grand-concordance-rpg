@@ -7,8 +7,14 @@
   app.hidden = true;
   const style = document.createElement("style");
   style.textContent = `
-    #gc-auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#293b56,#0b1220 65%);color:#e9edf4;font-family:Inter,system-ui,sans-serif}
-    #gc-auth .auth-card{width:min(100%,460px);padding:30px;background:#121e30;border:1px solid #66583f;border-radius:14px;box-shadow:0 18px 50px #02071188}
+    #gc-auth{min-height:100vh;display:grid;place-items:center;padding:24px;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#244b78 0%,#18365b 38%,#101e36 72%,#0b1425 100%);color:#e9edf4;font-family:Inter,system-ui,sans-serif}
+    #gc-auth:before,#gc-auth:after{content:"";position:absolute;inset:-12%;z-index:-1;pointer-events:none}
+    #gc-auth:before{background:radial-gradient(ellipse at 18% 24%,#9dc8ee55 0 7%,transparent 27%),radial-gradient(ellipse at 78% 18%,#f0d69c44 0 5%,transparent 22%),linear-gradient(165deg,transparent 0 48%,#102744 48.2% 61%,transparent 61.2%),linear-gradient(195deg,transparent 0 56%,#0b1a31 56.2% 73%,transparent 73.2%);animation:gc-cinematic-pan 34s ease-in-out infinite alternate}
+    #gc-auth:after{background:radial-gradient(ellipse at 52% 60%,#7fb5e322,transparent 40%),linear-gradient(90deg,transparent,#a8c8e10b 48%,transparent);animation:gc-cinematic-light 16s ease-in-out infinite alternate}
+    @keyframes gc-cinematic-pan{from{transform:translate3d(-2%,0,0) scale(1)}to{transform:translate3d(2%,-1.5%,0) scale(1.06)}}
+    @keyframes gc-cinematic-light{from{opacity:.35;filter:blur(0)}to{opacity:.9;filter:blur(8px)}}
+    @media(prefers-reduced-motion:reduce){#gc-auth:before,#gc-auth:after{animation:none}}
+    #gc-auth .auth-card{width:min(100%,460px);padding:30px;background:#101d30eF;border:1px solid #8ca9c777;border-radius:14px;box-shadow:0 18px 50px #02071199;backdrop-filter:blur(12px)}
     #gc-auth h1{font:600 25px Georgia,serif;color:#f0d69c;margin:8px 0}
     #gc-auth p{color:#aab8c8;line-height:1.6;font-size:13px}
     #gc-auth label{display:block;color:#c8d2df;font-size:12px;margin:14px 0 6px}
@@ -25,10 +31,11 @@
   gate.id = "gc-auth";
   gate.innerHTML = `<div class="auth-card">
     <div class="eyebrow">THE SEVEN REALMS · ACCOUNT ACCESS</div>
+    <div class="fine">A living view of the realms · Your journey begins here</div>
     <h1>The Grand Concordance</h1>
     <p>Sign in to access your Commander profile. New players can create an account using a username, email address, and password.</p>
     <div id="gc-auth-fields">
-      <label for="gc-username">Username</label><input id="gc-username" autocomplete="username" maxlength="24" placeholder="Choose a username">
+      <label for="gc-username">Username</label><input id="gc-username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9]+(_[A-Za-z0-9]+)?" placeholder="3–24 letters or numbers; optional underscore"><p class="fine" id="gc-username-help">Use 3–24 letters and numbers, with at most one underscore between characters.</p>
       <label for="gc-email">Email address</label><input id="gc-email" type="email" autocomplete="email" placeholder="you@example.com">
       <label for="gc-password">Password</label><input id="gc-password" type="password" autocomplete="current-password" minlength="10" placeholder="At least 10 characters">
     </div>
@@ -45,6 +52,20 @@
   const email = gate.querySelector("#gc-email");
   const password = gate.querySelector("#gc-password");
   const setStatus = (message) => { status.textContent = message; };
+  const validateUsernameLocally = () => {
+    const value = username.value.normalize("NFKC").trim();
+    const compact = value.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const reserved = ["founder","admin","administrator","staff","moderator","support"];
+    const valid = /^[A-Za-z0-9]+(?:_[A-Za-z0-9]+)?$/.test(value) &&
+      value.length >= 3 && value.length <= 24 &&
+      !reserved.some(term => compact.includes(term));
+    const help = gate.querySelector("#gc-username-help");
+    if (help) help.textContent = valid
+      ? "Username format looks good. Availability is confirmed securely when you create the account."
+      : "Use 3–24 letters and numbers, at most one underscore between characters, and no staff or founder terms.";
+    return valid;
+  };
+  username.addEventListener("blur", () => { if (mode === "register" && username.value.trim()) validateUsernameLocally(); });
   const request = async (path, body, token) => {
     const response = await fetch(API_BASE + path, {
       method: body ? "POST" : "GET",
@@ -84,6 +105,7 @@
     const mail = email.value.trim();
     const pass = password.value;
     if (!mail || !pass || (mode === "register" && !username.value.trim())) return setStatus("Please complete all required fields.");
+    if (mode === "register" && !validateUsernameLocally()) return setStatus("Please choose a username that follows the displayed rules.");
     if (mode === "register" && pass.length < 10) return setStatus("Use a password with at least 10 characters.");
     submit.disabled = true;
     setStatus("Connecting to the account service…");
