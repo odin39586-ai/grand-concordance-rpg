@@ -1267,7 +1267,8 @@ function gcApplyV2BackdropTheme(now=new Date()){
  const seasonal=!!branch&&utcDay>=16;
  for(const id of Object.values(branchMap))document.body.classList.remove('gc-v2-branch-'+id);
  document.body.classList.toggle('gc-v2-seasonal',seasonal);
- if(branch&&!seasonal)document.body.classList.add('gc-v2-branch-'+branch);
+ if(branch)document.body.classList.add('gc-v2-branch-'+branch);
+ document.body.dataset.gcBranch=branch||'unselected';
  document.body.dataset.gcSeason=season;
  document.body.dataset.gcBackdrop=!branch?'unselected':seasonal?'seasonal':branch;
  return {branch:branch||null,season,backdrop:document.body.dataset.gcBackdrop,seasonal};
