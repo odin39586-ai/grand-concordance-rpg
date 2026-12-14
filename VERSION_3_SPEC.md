@@ -518,13 +518,23 @@ A phase is not complete merely because its specification or code exists. Record 
 ## Initial implementation status note
 The first Version 3 gathering backend slice has been committed to `version-3-development`: tool categories, a starter resource-node catalogue, material-grade rules, authenticated gathering endpoints, database tables and isolated automated checks. This is an initial implementation only; it is not yet a complete player-facing gathering feature, integrated crafting economy, or production release. Track it under Phase 7 and continue to verify subsequent commits and tests before changing its status.
 
-## Phase 1 initial implementation status note
-Phase 1 development has started on `version-3-development`:
-- Added server-side username validation with a 3–24 character limit, letters/digits and at most one internal underscore; reserved staff/founder impersonation terms are rejected.
-- The existing database username uniqueness constraint remains the final case-insensitive uniqueness guard.
-- Added a separate persistent Version 3 identity table and authenticated endpoints to read and choose a Light/Dark campaign branch.
-- Added three distinct Light branches and three newly authored Dark branches: Dreadmarch Covenant, Abyssal Dominion and Ebonwing Host.
-- Campaign/branch selection is server-validated, saved once, and cleared by the account reset endpoint.
-- Hardened founder identity matching so a matching email alone cannot grant founder privileges; the reserved `OJ_Founder` username must also match.
-- Added automated identity tests and migration-schema validation. CI run [#49225659474](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49225659474) passed.
-- This is backend groundwork only. Player-facing campaign selection, verified-email ownership, character-to-campaign onboarding integration, cinematic/seasonal registration visuals, branch-specific commander/welcome-letter flow, and end-to-end tests remain in progress. Do not mark Phase 1 tested, integrated, or complete yet.
+## Phase 1 implementation status note
+Phase 1 is actively being developed on `version-3-development`. The following implementation slices are now committed:
+- Server-side username validation with 3–24 character rules, letters/digits and at most one internal underscore; reserved staff/founder impersonation terms are rejected.
+- Case-insensitive username collision protection through database triggers. The triggers prevent new collisions without silently renaming any legacy accounts.
+- A separate persistent Version 3 identity table and authenticated endpoints to read and select a Light/Dark campaign branch. Campaign selection is server-validated, saved once, and cleared by account reset.
+- Three Light starting branches and three newly authored Dark branches: Dreadmarch Covenant, Abyssal Dominion and Ebonwing Host.
+- Separate Dark commander rosters, branch welcome-letter text, distinct procedural string-led branch music arrangements, and branch/season presentation hooks.
+- A registration gate with a calm blue animated layered backdrop, UTC seasonal colour themes from day 16 onward, reduced-motion handling, and username guidance. Music remains silent until branch selection.
+- Character creation now displays balanced, distinct starting attribute profiles for all five human variants and thirty creature lineages.
+- Banner patterns now render as actual heraldic designs rather than printing the pattern name on the banner face.
+- Authenticated onboarding-stage progression records the commander/welcome step, optional guided-tour choice, and Academy handoff. The optional tour can be skipped; the server rejects invalid/backwards transitions.
+- Automated identity tests and migration checks are included in the Version 3 CI workflow. The latest CI run is pending verification; do not mark this work Tested until its conclusion and job results are checked.
+
+**Still required before Phase 1 can pass its exit gate:**
+- Real cinematic battle/realm preview artwork and fully authored seasonal visual assets; the current onboarding backdrop is an animated CSS scene, not finished battle photography or final art.
+- Verified-email ownership flow for the founder-name exception. The server currently permits the exception only when the deployment explicitly sets `V3_VERIFIED_FOUNDER_EMAIL` to the verified address; do not set this variable until email ownership has actually been verified.
+- Character-specific emblem unlock and profile switching, plus full end-to-end validation of character creation, branch selection, commander presentation, settings, audio, reset, and seasonal presentation.
+- Manual browser/device/accessibility checks and regression verification against the existing Version 2 game.
+
+This is development-branch work only. It is not merged to `main`, not deployed to the development Worker, and not released to production. Do not mark Phase 1 Tested, Integrated, Released, or complete until its exit gate passes.
