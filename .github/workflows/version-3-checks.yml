@@ -143,3 +143,29 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run Version 1 and Version 2 browser regression tests
         run: npx playwright test tests/browser/version-1.spec.js tests/browser/version-2-prototype.spec.js
+
+  v3-worker-d1-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Wrangler for the local Cloudflare Worker runtime
+        run: npm install --no-save wrangler@4
+      - name: Apply all D1 migrations to an isolated local database
+        run: npx wrangler d1 migrations apply gc-rpg-db --local --config worker/wrangler.toml --yes
+      - name: Start the local Worker with the reserved founder address configured
+        run: |
+          npx wrangler dev --local --config worker/wrangler.toml --ip 127.0.0.1 --port 8787 --var V3_VERIFIED_FOUNDER_EMAIL:odin39586@gmail.com > /tmp/v3-worker.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8787/api/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/v3-worker.log
+          exit 1
+      - name: Test real registration, D1 identity, onboarding, uniqueness and reset
+        run: npm run test:v3:worker-integration
