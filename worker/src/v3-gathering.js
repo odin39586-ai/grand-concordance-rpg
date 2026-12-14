@@ -1,0 +1,105 @@
+const TOOL_TYPES = Object.freeze({
+  axe: { label: "Axe", materials: ["wood"] },
+  pickaxe: { label: "Pickaxe", materials: ["ore", "stone", "crystal"] },
+  shovel: { label: "Shovel", materials: ["earth", "root"] },
+  sickle: { label: "Sickle", materials: ["herb", "fibre"] }
+});
+
+const NODES = Object.freeze([
+  { id: "aether-crownwatch-pine", realm: "aether", name: "Crownwatch Pine", tool: "axe", material: "wood", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
+  { id: "aether-dawnmeadow-ore", realm: "aether", name: "Dawnmeadow Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-archive-stone", realm: "aether", name: "Archive Foundation Stone", tool: "pickaxe", material: "stone", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "verdant-whisperleaf-herbs", realm: "verdant", name: "Whisperleaf Herbs", tool: "sickle", material: "herb", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
+  { id: "verdant-elderroot", realm: "verdant", name: "Elderroot Patch", tool: "shovel", material: "root", grade: "uncommon", minimumRarity: 2, amount: 1, cooldownMs: 180000 },
+  { id: "pyra-emberglass-crystal", realm: "pyra", name: "Emberglass Crystal Seam", tool: "pickaxe", material: "crystal", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },
+  { id: "tide-saltwind-driftwood", realm: "tide", name: "Saltwind Driftwood", tool: "axe", material: "wood", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
+  { id: "sky-thunderstep-ore", realm: "sky", name: "Thunderstep Storm-Iron", tool: "pickaxe", material: "ore", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },
+  { id: "umbra-gloamwood-bark", realm: "umbra", name: "Gloamwood Bark", tool: "axe", material: "wood", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
+  { id: "frost-shiverdeep-crystal", realm: "frost", name: "Shiverdeep Crystal", tool: "pickaxe", material: "crystal", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 }
+]);
+
+const GRADE_BY_RARITY = Object.freeze([
+  "common", "uncommon", "rare", "epic", "legendary", "supreme", "special"
+]);
+
+export function getV3GatheringToolTypes() {
+  return Object.entries(TOOL_TYPES).map(([id, value]) => ({ id, ...value }));
+}
+
+export function getV3GatheringNodes(realmId) {
+  return NODES.filter(node => node.realm === realmId).map(node => ({
+    ...node,
+    availableToolRarity: node.minimumRarity,
+    requiredTool: TOOL_TYPES[node.tool].label
+  }));
+}
+
+export function getV3MaterialGrade(toolRarity, nodeGrade) {
+  const rarity = Math.max(1, Math.min(7, Math.floor(Number(toolRarity) || 1)));
+  const ceiling = GRADE_BY_RARITY[rarity - 1];
+  const gradeIndex = GRADE_BY_RARITY.indexOf(nodeGrade);
+  return GRADE_BY_RARITY[Math.min(gradeIndex < 0 ? 0 : gradeIndex, GRADE_BY_RARITY.indexOf(ceiling))];
+}
+
+export function validateV3Harvest({ node, tool, currentRealm, requestId }) {
+  if (!node) return { ok: false, status: 404, error: "That resource location does not exist." };
+  if (!tool || !TOOL_TYPES[tool.tool_type]) return { ok: false, status: 409, error: "You do not own the required gathering tool." };
+  if (tool.tool_type !== node.tool) return { ok: false, status: 409, error: "This resource requires a " + TOOL_TYPES[node.tool].label + "." };
+  if (Number(tool.rarity) < node.minimumRarity) return { ok: false, status: 403, error: "This resource requires at least a " + node.minimumRarity + "-star " + TOOL_TYPES[node.tool].label + "." };
+  if (Number(tool.durability) < 1) return { ok: false, status: 409, error: "This tool needs repair before it can be used." };
+  if (currentRealm !== node.realm) return { ok: false, status: 403, error: "Travel to the resource's realm before gathering it." };
+  if (typeof requestId !== "string" || !/^[A-Za-z0-9_-]{12,80}$/.test(requestId)) return { ok: false, status: 400, error: "A valid unique harvest request ID is required." };
+  return { ok: true, grade: getV3MaterialGrade(tool.rarity, node.grade) };
+}
+
+export function getV3GatheringNode(nodeId) {
+  return NODES.find(node => node.id === nodeId) || null;
+}
+
+export async function handleV3Gathering(request, env, url, user, headers) {
+  if (url.pathname === "/api/v3/gathering/state" && request.method === "GET") {
+    const now = Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v3_gathering_tools(id,user_id,tool_type,rarity,durability,max_durability,created_at) VALUES(?,?,'axe',1,100,100,?), (?,?,'pickaxe',1,100,100,?), (?,?,'shovel',1,100,100,?), (?,?,'sickle',1,100,100,?)")
+      .bind(user.id, user.id, now, user.id + ":starter-pickaxe", user.id, now, user.id + ":starter-shovel", user.id, now, user.id + ":starter-sickle", user.id, now).run();
+    const tools = await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? ORDER BY tool_type,rarity DESC").bind(user.id).all();
+    const realm = await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(user.id).first();
+    const materials = await env.DB.prepare("SELECT material_id,grade,quantity FROM v3_gathering_materials WHERE user_id=? AND quantity>0 ORDER BY material_id,grade").bind(user.id).all();
+    return new Response(JSON.stringify({ ok: true, realmId: realm?.realm_id || "aether", tools: tools.results || [], nodes: getV3GatheringNodes(realm?.realm_id || "aether"), materials: materials.results || [] }), { status: 200, headers });
+  }
+
+  if (url.pathname === "/api/v3/gathering/harvest" && request.method === "POST") {
+    const body = await request.json().catch(() => ({}));
+    const node = getV3GatheringNode(String(body.nodeId || ""));
+    const requestId = String(body.requestId || "");
+    const existing = await env.DB.prepare("SELECT result_json FROM v3_gathering_harvest_requests WHERE user_id=? AND request_id=?").bind(user.id, requestId).first();
+    if (existing) return new Response(existing.result_json, { status: 200, headers });
+    const tool = await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? AND id=?").bind(user.id, String(body.toolId || "")).first();
+    const realm = await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(user.id).first();
+    const validation = validateV3Harvest({ node, tool, currentRealm: realm?.realm_id || "aether", requestId });
+    if (!validation.ok) return new Response(JSON.stringify({ error: validation.error }), { status: validation.status, headers });
+    const now = Date.now();
+    const result = {
+      ok: true,
+      nodeId: node.id,
+      nodeName: node.name,
+      material: node.material,
+      grade: validation.grade,
+      quantity: node.amount,
+      toolId: tool.id,
+      durabilityRemaining: Number(tool.durability) - 1
+    };
+    const resultJson = JSON.stringify(result);
+    const batch = await env.DB.batch([
+      env.DB.prepare("INSERT INTO v3_gathering_node_claims(user_id,node_id,harvested_at) VALUES(?,?,?) ON CONFLICT(user_id,node_id) DO UPDATE SET harvested_at=excluded.harvested_at WHERE v3_gathering_node_claims.harvested_at<=? AND EXISTS (SELECT 1 FROM v3_gathering_tools WHERE user_id=? AND id=? AND durability>0 AND tool_type=? AND rarity>=?)")
+        .bind(user.id, node.id, now, now - node.cooldownMs, user.id, tool.id, node.tool, node.minimumRarity),
+      env.DB.prepare("UPDATE v3_gathering_tools SET durability=durability-1 WHERE user_id=? AND id=? AND durability>0 AND changes()=1").bind(user.id, tool.id),
+      env.DB.prepare("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").bind(user.id, node.material, validation.grade, node.amount, now),
+      env.DB.prepare("INSERT INTO v3_gathering_harvest_requests(user_id,request_id,node_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id, requestId, node.id, resultJson, now)
+    ]);
+    if (!batch[0]?.meta?.changes || !batch[1]?.meta?.changes || !batch[2]?.meta?.changes || !batch[3]?.meta?.changes) {
+      return new Response(JSON.stringify({ error: "This resource is resting, your tool needs repair, or the harvest could not be recorded. Please refresh and try again." }), { status: 409, headers });
+    }
+    return new Response(resultJson, { status: 200, headers });
+  }
+  return null;
+}
