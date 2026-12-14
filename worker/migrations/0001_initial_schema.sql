@@ -1,0 +1,170 @@
+-- Initial Version 2 database baseline for a clean D1 database.
+-- This intentionally represents the schema immediately before migrations 0002-0009.
+-- Keep post-baseline tables in their numbered migrations so existing databases upgrade safely.
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS player_saves (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  save_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS player_presence (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_seen INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS account_restrictions (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  restriction_type TEXT NOT NULL CHECK(restriction_type IN ('timeban','timeout')),
+  reason TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS account_deletion_requests (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS account_deletion_attempts (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  window_started INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS v2_exam_progress (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  practice_attempts INTEGER NOT NULL DEFAULT 0 CHECK(practice_attempts BETWEEN 0 AND 3),
+  practice_passed INTEGER NOT NULL DEFAULT 0,
+  official_attempts INTEGER NOT NULL DEFAULT 0 CHECK(official_attempts BETWEEN 0 AND 2),
+  official_passed INTEGER NOT NULL DEFAULT 0,
+  locked_out INTEGER NOT NULL DEFAULT 0,
+  academy_attempts INTEGER NOT NULL DEFAULT 0,
+  academy_graduated INTEGER NOT NULL DEFAULT 0,
+  commander_approval INTEGER NOT NULL DEFAULT 100 CHECK(commander_approval BETWEEN 0 AND 100),
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS v2_exam_attempts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  exam_type TEXT NOT NULL CHECK(exam_type IN ('practice','official','academy')),
+  questions_json TEXT NOT NULL,
+  answer_key_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  submitted_at INTEGER,
+  score INTEGER,
+  passed INTEGER
+);
+CREATE INDEX IF NOT EXISTS v2_exam_attempts_user_idx ON v2_exam_attempts(user_id,exam_type,expires_at);
+
+CREATE TABLE IF NOT EXISTS world_event_rooms (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS world_event_members (
+  room_id TEXT NOT NULL REFERENCES world_event_rooms(id) ON DELETE CASCADE,
+  event_id TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  joined_at INTEGER NOT NULL,
+  PRIMARY KEY(room_id,user_id),
+  UNIQUE(event_id,user_id)
+);
+CREATE INDEX IF NOT EXISTS world_event_rooms_event_idx ON world_event_rooms(event_id,created_at);
+CREATE INDEX IF NOT EXISTS world_event_members_user_idx ON world_event_members(user_id);
+CREATE TRIGGER IF NOT EXISTS world_event_room_capacity
+BEFORE INSERT ON world_event_members
+BEGIN
+  SELECT CASE WHEN (SELECT COUNT(*) FROM world_event_members WHERE room_id=NEW.room_id)>=10
+    THEN RAISE(ABORT,'Event server is full') END;
+END;
+
+
+-- Version 2 server-owned world progression, mission claims and equipment ownership.
+CREATE TABLE IF NOT EXISTS v2_world_progress (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  xp INTEGER NOT NULL DEFAULT 0,
+  completed_count INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS v2_world_resources (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  wood INTEGER NOT NULL DEFAULT 0,
+  stone INTEGER NOT NULL DEFAULT 0,
+  essence INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS v2_mission_claims (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mission_id TEXT NOT NULL,
+  claimed_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id,mission_id)
+);
+CREATE TABLE IF NOT EXISTS v2_owned_equipment (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  recipe_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS v2_owned_equipment_user_idx ON v2_owned_equipment(user_id,created_at);
+
+CREATE TABLE IF NOT EXISTS v2_inventory_items (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_id TEXT NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity >= 0),
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS v2_base_outposts (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  tier TEXT NOT NULL CHECK(tier IN ('Easy','Medium','Hard')),
+  realm_id TEXT NOT NULL CHECK(realm_id IN ('aether','verdant','pyra','tide','sky','umbra','frost')),
+  level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 5),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id,tier)
+);
+CREATE INDEX IF NOT EXISTS v2_base_outposts_realm_idx ON v2_base_outposts(realm_id);
+
+CREATE TABLE IF NOT EXISTS v2_mission_attempts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mission_id TEXT NOT NULL,
+  stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 5),
+  collect_count INTEGER NOT NULL DEFAULT 0 CHECK(collect_count BETWEEN 0 AND 3),
+  started_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  completed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS v2_mission_attempts_user_idx ON v2_mission_attempts(user_id,mission_id,completed_at);
+
+CREATE TABLE IF NOT EXISTS v2_room_tickets (
+  ticket_id TEXT PRIMARY KEY,
+  room_id TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL,
+  consumed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS v2_room_tickets_expiry_idx ON v2_room_tickets(expires_at);
+
+
+
+

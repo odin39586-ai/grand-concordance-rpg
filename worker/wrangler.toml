@@ -1,17 +1,27 @@
 name = "gc-rpg"
 main = "src/index.js"
 compatibility_date = "2026-12-06"
+keep_vars = true
 
 [[d1_databases]]
 binding = "DB"
 database_name = "gc-rpg-db"
 database_id = "af23e926-a43c-47d5-b855-7da708deda7f"
+migrations_dir = "migrations"
 
 [vars]
-ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev,https://odin39586-ai.github.io"
-ADMIN_EMAIL = "odin39586@gmail.com"
+ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev,https://odin39586-ai.github.io,https://gc-rpg.grandconcordance.com"
 
 [assets]
 directory = "../"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
+
+
+[[durable_objects.bindings]]
+name = "WORLD_ROOMS"
+class_name = "WorldRoom"
+
+[[migrations]]
+tag = "v2-world-rooms"
+new_classes = ["WorldRoom"]

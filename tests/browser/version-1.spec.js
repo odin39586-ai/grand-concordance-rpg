@@ -5,7 +5,10 @@ const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
 
 async function mockAccountService(page, username, role = 'player', staffUsers = []) {
   let cloudSave = null;
+  await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; });
   const worldRooms = [];
+  let activeExamType = null;
+  const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
   const email = username + '@example.test';
   const user = { id: 'test-' + username, username, email, role, createdAt: '2026-01-01T00:00:00.000Z' };
   await page.addInitScript((stamp) => {
@@ -53,6 +56,23 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
       const index = worldRooms.findIndex(x => x.eventId === body.eventId);
       if (index >= 0) worldRooms.splice(index, 1);
       data = { ok: true, left: true };
+    } else if (url.pathname === '/api/v2/exam/status') {
+      data = { ok: true, progress: examProgress };
+    } else if (url.pathname === '/api/v2/exam/start') {
+      activeExamType = body.type;
+      const count = body.type === 'official' ? 20 : 10;
+      data = { ok: true, attemptId: 'mock-v2-exam-attempt-000000000000000000000000000000000000', questions: Array.from({length:count},(_,i)=>({id:'mock-q'+i,q:'Test question '+(i+1),a:['Correct answer','Incorrect answer A','Incorrect answer B']})), testAnswers: Array(count).fill(0), progress: examProgress };
+    } else if (url.pathname === '/api/v2/exam/submit') {
+      const entries = Object.entries(body.answers || {});
+      const count = entries.length;
+      const correct = entries.filter(([,answer]) => Number(answer) === 0).length;
+      const score = count ? Math.round(correct / count * 100) : 0;
+      const passed = score >= (activeExamType === 'official' ? 90 : activeExamType === 'academy' ? 80 : 70);
+      if (activeExamType === 'practice') { examProgress.practiceAttempts++; if (passed) examProgress.practicePassed = true; }
+      if (activeExamType === 'official') { examProgress.officialAttempts++; if (passed) examProgress.officialPassed = true; else if (examProgress.officialAttempts >= 2) examProgress.lockedOut = true; }
+      if (activeExamType === 'academy') { examProgress.academyAttempts++; if (passed) { examProgress.academyGraduated = true; examProgress.commanderApproval = 100; } else examProgress.commanderApproval = Math.max(0, examProgress.commanderApproval - 10); }
+      data = { ok: true, score, correct, total: count, passed, review: [], progress: examProgress };
+      activeExamType = null;
     } else if (url.pathname === '/api/profile') {
       data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: cloudSave ? '2026-06-21T12:00:00.000Z' : null } };
     } else if (url.pathname === '/api/account/reset') {
@@ -75,6 +95,13 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
 }
 
 async function createCharacterAndBranch(page, { name, kind = 'Human', species = 'dragon', branch = 'terrafort' }) {
+  await expect(page.locator('#view-character-creation')).toHaveClass(/active/);
+  await expect(page.locator('#gc-human-variant option')).toHaveCount(5);
+  await expect(page.locator('#gc-creature-species option')).toHaveCount(30);
+  await expect(page.locator('#gc-banner-preview')).toBeVisible();
+  await expect(page.locator('#gc-character-form [name="primaryColor"]')).toHaveCount(0);
+  await expect(page.locator('#gc-character-form [name="eyeColor"]')).toHaveCount(0);
+  await expect(page.locator('#gc-character-form [name="markings"]')).toHaveCount(0);
   await page.locator('#gc-character-form input[name="name"]').fill(name);
   await page.locator('#gc-character-kind').selectOption(kind);
   if (kind === 'Creature') {
@@ -93,6 +120,21 @@ async function finishWelcomeAndTutorial(page) {
   await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
   await page.locator('#gc-tutorial-no').click();
   await expect(page.locator('#gc-tutorial-choice')).toHaveCount(0);
+  // New branch selections must complete the Version 2 academy before other areas unlock.
+  await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
+  await expect(page.locator('#v2-academy-exam')).toBeDisabled();
+  for (let i = 0; i < 10; i++) await page.locator('[data-lesson="' + i + '"]').check();
+  await expect(page.locator('#v2-academy-exam')).toBeEnabled();
+  await page.locator('#v2-academy-exam').click();
+  await expect(page.locator('#v2-academy-exam-area form')).toBeVisible();
+  const answers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < answers.length; i++) await page.locator('input[name="q' + i + '"][value="' + answers[i] + '"]').check();
+  await page.locator('#v2-academy-exam-area button[type="submit"]').click();
+  await expect(page.locator('#v2-starter-equipment')).toBeVisible();
+  await page.locator('#v2-starter-equipment').click();
+  await expect(page.locator('[data-gear="Armor"]')).toBeVisible();
+  await page.evaluate(() => showView('dashboard'));
+  await expect(page.locator('#view-dashboard')).toHaveClass(/active/);
 }
 
 test('human account can enter the game, study, complete an event, use the shop, and view profile data', async ({ page }) => {
@@ -192,7 +234,7 @@ test('human account can enter the game, study, complete an event, use the shop, 
   await expect(page.locator('#gc-auth')).toBeVisible();
 });
 
-test('creature character can pass the Vanguard exam and receives species-compatible gear', async ({ page }) => {
+test('Vanguard Corps is hidden from ordinary branch selection and uses its separate qualification pathway', async ({ page }) => {
   await mockAccountService(page, 'dragon-smoke');
   await page.locator('#gc-character-form input[name="name"]').fill('Ember');
   await page.locator('#gc-character-kind').selectOption('Creature');
@@ -200,27 +242,92 @@ test('creature character can pass the Vanguard exam and receives species-compati
   await page.locator('#gc-creature-species').selectOption('dragon');
   await page.getByRole('button', { name: 'Save character and continue' }).click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
-  await page.locator('[data-branch="vanguard"]').click();
-  const answers = await page.evaluate(() => VANGUARD_QUESTIONS.map(q => q.correct));
-  for (const answer of answers) {
-    await page.locator('input[name="vanguard-answer"][value="' + answer + '"]').check();
-    await page.locator('#gc-exam-submit').click();
-  }
+  await expect(page.locator('[data-branch="vanguard"]')).toHaveCount(0);
+  await page.locator('[data-branch="terrafort"]').click();
   await finishWelcomeAndTutorial(page);
-  const character = await page.evaluate(() => ({
-    race: state.character.race,
-    species: state.character.species,
-    branch: state.character.branchId,
-    passed: state.character.vanguardExamPassed
-  }));
-  expect(character).toEqual({ race: 'Dragon', species: 'dragon', branch: 'vanguard', passed: true });
-  await page.evaluate(() => { state.coins = 5000; state.rareCoins = 10; gcRenderEconomy(); });
-  await expect(page.locator('#gc-shop-content')).toContainText('Drakefire Talons');
-  await expect(page.locator('#gc-shop-content')).not.toContainText('Concordant Longsword');
-  await page.evaluate(() => gcBuyGear('dragon_claws'));
-  expect(await page.evaluate(() => state.inventory.some(x => x.gearId === 'dragon_claws'))).toBe(true);
+  await page.locator('#mainNav [data-view="v2systems"]').click();
+  await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
+  await page.locator('[data-v2-tab="corps"]').click();
+  await expect(page.getByRole('heading', { name: 'Qualification pathway' })).toBeVisible();
+  await expect(page.locator('#v2-practice')).toBeEnabled();
+  await expect(page.locator('#v2-official')).toBeDisabled();
+  await page.locator('#v2-practice').click();
+  await expect(page.locator('#v2-exam-area form')).toBeVisible();
+  const practiceAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < practiceAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="' + practiceAnswers[i] + '"]').check();
+  await page.locator('#v2-exam-area form button[type="submit"]').click();
+  await expect(page.locator('#v2-exam-area .gc-v2-result')).toContainText('Assessment passed');
+  await expect(page.locator('#v2-official')).toBeEnabled();
+  await page.locator('#v2-official').click();
+  await expect(page.locator('#v2-exam-area form')).toBeVisible();
+  const officialAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  expect(officialAnswers).toHaveLength(20);
+  for (let i = 0; i < officialAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="' + officialAnswers[i] + '"]').check();
+  await page.locator('#v2-exam-area form button[type="submit"]').click();
+  await expect(page.locator('#v2-exam-area .gc-v2-result')).toContainText('Assessment passed');
+  const character = await page.evaluate(() => ({ race: state.character.race, species: state.character.species, branch: state.character.branchId }));
+  expect(character).toEqual({ race: 'Dragon', species: 'dragon', branch: 'terrafort' });
 });
 
+test('Vanguard Corps qualification disappears after two failed official attempts', async ({ page }) => {
+  await mockAccountService(page, 'vanguard-lockout-smoke');
+  await createCharacterAndBranch(page, { name: 'Ashen', kind: 'Human', branch: 'terrafort' });
+  await finishWelcomeAndTutorial(page);
+  await page.locator('#mainNav [data-view="v2systems"]').click();
+  await page.locator('[data-v2-tab="corps"]').click();
+  await page.locator('#v2-practice').click();
+  await expect(page.locator('#v2-exam-area form')).toBeVisible();
+  const practiceAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < practiceAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="0"]').check();
+  await page.locator('#v2-exam-area form button[type="submit"]').click();
+  await expect(page.locator('#v2-official')).toBeEnabled();
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.locator('#v2-official').click();
+    await expect(page.locator('#v2-exam-area form')).toBeVisible();
+    const answers = await page.evaluate(() => window.gcV2TestAnswers());
+    expect(answers).toHaveLength(20);
+    for (let i = 0; i < answers.length; i++) await page.locator('input[name="q' + i + '"][value="1"]').check();
+    await page.locator('#v2-exam-area form button[type="submit"]').click();
+    if (attempt === 0) {
+      await expect(page.locator('#v2-exam-area .gc-v2-result')).toContainText('Assessment not passed');
+      await expect(page.locator('#v2-official')).toBeEnabled();
+    } else {
+      await expect(page.locator('[data-v2-tab="corps"]')).toHaveCount(0);
+    }
+  }
+  await expect(page.locator('[data-v2-tab="corps"]')).toHaveCount(0);
+  const status = await page.evaluate(() => ({ attempts: state.version2.corps.officialAttempts, lockedOut: state.version2.corps.lockedOut }));
+  expect(status).toEqual({ attempts: 2, lockedOut: true });
+});
+
+test('branch academy applies commander-specific feedback and restores approval after graduation', async ({ page }) => {
+  await mockAccountService(page, 'academy-commander-feedback');
+  await createCharacterAndBranch(page, { name: 'Aster', kind: 'Human', branch: 'terrafort' });
+  await page.locator('#gc-commander-continue').click();
+  await page.locator('#gc-tutorial-no').click();
+  await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
+  await expect(page.getByRole('heading', { name: 'Terrafort War College' })).toBeVisible();
+  for (let i = 0; i < 10; i++) await page.locator('[data-lesson="' + i + '"]').check();
+  await page.locator('#v2-academy-exam').click();
+  await expect(page.locator('#v2-academy-exam-area form')).toBeVisible();
+  const wrongAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < wrongAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="1"]').check();
+  await page.locator('#v2-academy-exam-area form button[type="submit"]').click();
+  await expect(page.locator('#v2-academy-exam-area .gc-v2-result')).toContainText('Assessment not passed');
+  const style = await page.evaluate(() => state.version2.academy.commanderStyle);
+  const feedback = {Friendly:'extra coaching',Balanced:'stronger plan',Strict:'disciplined revision',Demanding:'exceptional preparation'};
+  await expect(page.locator('#v2-academy-exam-area .gc-v2-note')).toContainText(feedback[style]);
+  await expect(page.locator('.gc-v2-approval')).toContainText('90%');
+
+  await page.locator('#v2-academy-exam').click();
+  await expect(page.locator('#v2-academy-exam-area form')).toBeVisible();
+  const correctAnswers = await page.evaluate(() => window.gcV2TestAnswers());
+  for (let i = 0; i < correctAnswers.length; i++) await page.locator('input[name="q' + i + '"][value="0"]').check();
+  await page.locator('#v2-academy-exam-area form button[type="submit"]').click();
+  await expect(page.locator('#v2-starter-equipment')).toBeVisible();
+  await expect(page.locator('.gc-v2-approval')).toContainText('100%');
+});
 
 test('rank gates, hidden relics, hard-mode survival, and presentation controls behave correctly', async ({ page }) => {
   await mockAccountService(page, 'systems-smoke');
