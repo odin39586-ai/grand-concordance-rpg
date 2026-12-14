@@ -339,3 +339,13 @@ body.gc-v2-seasonal[data-gc-season="winter"]{background:radial-gradient(ellipse 
 .gc-v2-achievement em{white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.gc-v2-achievement-track span{transition:none}}
 @media(max-width:600px){.gc-v2-achievement{gap:.5rem}.gc-v2-achievement em{font-size:.72rem}.gc-v2-achievement-track{max-width:100%}.gc-v2-prestige-summary{gap:.45rem .75rem}}
+
+.gc-lineage-stat-panel{margin-top:16px;padding:14px;border:1px solid #31445b;border-radius:9px;background:#0e1a2a}
+.gc-lineage-stat-panel>strong{display:block;font:600 12px Cinzel,serif;color:#e8d4a9;margin-bottom:11px}
+.gc-lineage-stat-panel>small{display:block;color:#8498ae;font-size:10px;line-height:1.5;margin-top:10px}
+.gc-lineage-stat{display:grid;grid-template-columns:76px minmax(50px,1fr) 30px;gap:9px;align-items:center;margin:8px 0}
+.gc-lineage-stat span{font-size:10px;color:#b6c4d3}
+.gc-lineage-stat>div{height:7px;border-radius:10px;background:#26364a;overflow:hidden}
+.gc-lineage-stat i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#6f9fc8,#e1c48a)}
+.gc-lineage-stat b{font-size:10px;color:#f0d69c;text-align:right;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.gc-lineage-stat i{transition:none}}
