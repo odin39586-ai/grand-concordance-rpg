@@ -1076,6 +1076,7 @@ gcEnsureState=function(){
  state.endgameDispatchCount=Math.max(0,Number(state.endgameDispatchCount)||0);
 };
 let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcRetiringAudio=[],gcUiSoundListenerInstalled=false;
+let gcBackdropRefreshTimer=null,gcBackdropVisibilityListenerInstalled=false;
 let gcMusicTimer=null,gcMusicTrackKey=null,gcMusicStep=0,gcMusicPhrase=[],gcMusicBar=0,gcMusicChordIndex=-1;
 const GC_BRANCH_MUSIC={
  terrafort:{root:196,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[5,9,12],[3,7,10],[4,7,11]],tempo:690,melodyRange:12,lead:.12,pad:.026,style:'woodland'},
@@ -1434,6 +1435,13 @@ function gcApplyV2BackdropTheme(now=new Date()){
  document.body.dataset.gcBranch=branch||'unselected';
  document.body.dataset.gcSeason=season;
  document.body.dataset.gcBackdrop=!branch?'unselected':seasonal?'seasonal':branch;
+ if(gcBackdropRefreshTimer)clearTimeout(gcBackdropRefreshTimer);
+ const nextUtcMidnight=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,0,5);
+ gcBackdropRefreshTimer=setTimeout(()=>{gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic()},Math.max(1000,nextUtcMidnight-now.getTime()));
+ if(!gcBackdropVisibilityListenerInstalled){
+  gcBackdropVisibilityListenerInstalled=true;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic()}});
+ }
  return {branch:branch||null,season,backdrop:document.body.dataset.gcBackdrop,seasonal};
 }
 function gcTrackDailyLogin(){
