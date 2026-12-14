@@ -5,6 +5,7 @@ const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
 
 async function mockAccountService(page, username, role = 'player', staffUsers = []) {
   let cloudSave = null;
+  let v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
   await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; });
   const worldRooms = [];
   let activeExamType = null;
@@ -41,6 +42,14 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
       data = { ok: true, token: 'mock-session-token', user };
     } else if (url.pathname === '/api/me') {
       data = { ok: true, user };
+    } else if (url.pathname === '/api/v3/identity') {
+      data = { ok: true, identity:v3Identity };
+    } else if (url.pathname === '/api/v3/identity/selection') {
+      v3Identity = {selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
+      data = { ok:true,identity:v3Identity };
+    } else if (url.pathname === '/api/v3/identity/stage') {
+      v3Identity = {...v3Identity,stage:body.stage};
+      data = { ok:true,identity:v3Identity };
     } else if (url.pathname === '/api/save') {
       if (request.method() === 'GET') data = { ok: true, save: cloudSave };
       else { cloudSave = body.save || null; data = { ok: true }; }
@@ -110,7 +119,8 @@ async function createCharacterAndBranch(page, { name, kind = 'Human', species = 
   }
   await page.getByRole('button', { name: 'Save character and continue' }).click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
-  await page.locator('[data-branch="' + branch + '"]').click();
+  await page.locator('[data-campaign="light"]').click();
+  await page.locator('[data-selected-branch="' + branch + '"]').click();
 }
 
 async function finishWelcomeAndTutorial(page) {
