@@ -72,16 +72,13 @@ export function validateV3OnboardingTransition(currentStage, nextStage) {
 }
 
 /** A founder email code is usable only while unexpired, verified and within its attempt budget. */
-export function isV3EmailVerificationValid(row, now = Date.now(), suppliedTokenHash = "") {
+export function isV3EmailVerificationValid(row, now = Date.now()) {
   return Boolean(
     row &&
     row.verified_at != null &&
     Number(row.expires_at) > Number(now) &&
     Number(row.attempts) < 5 &&
     typeof row.verification_token_hash === "string" &&
-    row.verification_token_hash.length > 0 &&
-    typeof suppliedTokenHash === "string" &&
-    suppliedTokenHash.length > 0 &&
-    row.verification_token_hash === suppliedTokenHash
+    row.verification_token_hash.length > 0
   );
 }
