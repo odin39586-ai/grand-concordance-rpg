@@ -308,6 +308,17 @@ const LINEAGE_STAT_PROFILES={
  }
 };
 const LINEAGE_STAT_LABELS=['Vitality','Power','Defence','Agility','Arcana'];
+function gcBalanceLineageProfile(profile,budget=525){
+ const source=Array.isArray(profile)?profile.map(value=>Math.max(0,Number(value)||0)):[];
+ const total=source.reduce((sum,value)=>sum+value,0);
+ if(!total)return [105,105,105,105,105];
+ const exact=source.map(value=>value*budget/total);
+ const balanced=exact.map(Math.floor);
+ let remaining=budget-balanced.reduce((sum,value)=>sum+value,0);
+ const order=exact.map((value,index)=>({index,remainder:value-balanced[index]})).sort((a,b)=>b.remainder-a.remainder);
+ for(let index=0;index<remaining;index++)balanced[order[index%order.length].index]++;
+ return balanced;
+}
 function beginCharacterCreation(){
  const view=document.getElementById('view-character-creation');
  if(!view){toast('Character creation screen is unavailable.');return}
@@ -330,9 +341,10 @@ function beginCharacterCreation(){
    previewArt.dataset.spriteId=isCreature?species.value:'human-'+humanVariantSelect.value.toLowerCase();
    previewArt.setAttribute('aria-label',variant+' character artwork');
    previewName.textContent=variant;
-   const profile=isCreature?(LINEAGE_STAT_PROFILES.creature[species.value]||LINEAGE_STAT_PROFILES.creature.dragon):(LINEAGE_STAT_PROFILES.human[humanVariantSelect.value]||LINEAGE_STAT_PROFILES.human.Hybrid);
+   const rawProfile=isCreature?(LINEAGE_STAT_PROFILES.creature[species.value]||LINEAGE_STAT_PROFILES.creature.dragon):(LINEAGE_STAT_PROFILES.human[humanVariantSelect.value]||LINEAGE_STAT_PROFILES.human.Hybrid);
+   const profile=gcBalanceLineageProfile(rawProfile);
    const statRoot=view.querySelector('#gc-lineage-stats');
-   if(statRoot)statRoot.innerHTML=LINEAGE_STAT_LABELS.map((label,index)=>'<div class="gc-lineage-stat"><span>'+label+'</span><div><i style="width:'+Math.max(0,Math.min(100,profile[index]/140*100))+'%"></i></div><b>'+profile[index]+'</b></div>').join('');
+   if(statRoot)statRoot.innerHTML=LINEAGE_STAT_LABELS.map((label,index)=>'<div class="gc-lineage-stat"><span>'+label+'</span><div><i style="width:'+Math.max(0,Math.min(100,profile[index]/140*100))+'%"></i></div><b>'+profile[index]+'</b></div>').join('')+'<div class="gc-lineage-stat-total"><span>Equal starting stat budget</span><b>'+profile.reduce((sum,value)=>sum+value,0)+'</b></div>';
    previewCaption.textContent=isCreature?(selectedSpecies?.desc||'A magical creature of the Seven Realms.'):(humanVariantSelect.value==='Hybrid'?'A versatile human adventurer.':humanVariantSelect.value==='Mage'?'A spellcaster trained in arcane disciplines.':humanVariantSelect.value==='Knight'?'An armoured defender sworn to protect the realms.':humanVariantSelect.value==='Ranger'?'A swift pathfinder skilled in wilderness travel.':'A learned scholar devoted to ancient lore.');
  };
  kind.addEventListener('change',()=>{creature.hidden=kind.value!=='Creature';human.hidden=kind.value!=='Human';updateCharacterPreview()});
