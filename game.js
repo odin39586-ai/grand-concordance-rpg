@@ -405,17 +405,38 @@ function beginTutorialChoice(){
  overlay.querySelector('#gc-tutorial-no').onclick=async()=>{try{await persistV3OnboardingStage('academy');state.tutorialCompleted=true;saveState();overlay.remove();window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);toast('Tour skipped. Your Academy awaits, Commander.')}catch(error){toast(error.message)}};
 }
 const TUTORIAL_STEPS=[
- ['Command Hall','Your Command Hall shows your rank, Merit Marks, active assignments, and recent field reports.'],
- ['Seven Realms','Select a realm on the map, review its destinations, and explore locations that your rank permits.'],
- ['Military Career','Your service record tracks your branch, rank, training, merit, and promotion eligibility.'],
- ['Missions & Quests','Accept assignments, complete their objectives, and turn them in for Merit Marks.'],
- ['Combat & Magic','Train in the Combat Arena and use elemental spells by spending mana.'],
- ['Inventory','Review the equipment, supplies, and collectibles earned during your service.']
+ ['Command Hall','Your Command Hall shows your rank, Merit Marks, active assignments, and recent field reports.','dashboard'],
+ ['Seven Realms','Select a realm on the map, review its destinations, and explore locations that your rank permits.','world'],
+ ['Military Career','Your service record tracks your branch, rank, training, merit, and promotion eligibility.','career'],
+ ['Missions & Quests','Accept assignments, complete their objectives, and turn them in for Merit Marks.','quests'],
+ ['Combat & Magic','Train in the Combat Arena and use elemental spells by spending mana.','combat'],
+ ['Inventory','Review the equipment, supplies, and collectibles earned during your service.','inventory']
 ];
+function closeCommanderTour(){
+ document.querySelectorAll('.gc-tour-highlight').forEach(element=>element.classList.remove('gc-tour-highlight'));
+ document.getElementById('gc-tour-guide')?.remove();
+}
+async function finishCommanderTour(){
+ try{
+  await persistV3OnboardingStage('academy');
+  state.tutorialCompleted=true;saveState();closeCommanderTour();
+  window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);
+  toast('Commander tour completed. Your Academy awaits.');
+ }catch(error){toast(error.message)}
+}
 function showTutorial(step){
- const s=TUTORIAL_STEPS[step];const overlay=expansionOverlay('gc-tutorial','Commander Tutorial','<p class="muted">Step '+(step+1)+' of '+TUTORIAL_STEPS.length+'</p><h3>'+s[0]+'</h3><p>'+s[1]+'</p><div class="gc-exp-actions"><button class="button" id="gc-tutorial-skip">Skip</button><button class="button button-gold" id="gc-tutorial-next">'+(step===TUTORIAL_STEPS.length-1?'Finish':'Next')+'</button></div>');
- overlay.querySelector('#gc-tutorial-skip').onclick=async()=>{try{await persistV3OnboardingStage('academy');state.tutorialCompleted=true;saveState();overlay.remove()}catch(error){toast(error.message)}};
- overlay.querySelector('#gc-tutorial-next').onclick=async()=>{overlay.remove();if(step+1<TUTORIAL_STEPS.length)showTutorial(step+1);else{try{await persistV3OnboardingStage('academy');state.tutorialCompleted=true;saveState();window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);toast('Commander tour completed. Your Academy awaits.')}catch(error){toast(error.message)}}}; 
+ const entry=TUTORIAL_STEPS[step];if(!entry)return finishCommanderTour();
+ closeCommanderTour();
+ window.showView(entry[2]);
+ const target=document.getElementById('view-'+entry[2]);
+ target?.classList.add('gc-tour-highlight');
+ target?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+ const guide=document.createElement('aside');guide.id='gc-tour-guide';guide.className='gc-tour-guide';
+ guide.setAttribute('aria-live','polite');guide.setAttribute('aria-label','Optional commander tour');
+ guide.innerHTML='<div class="eyebrow">OPTIONAL COMMANDER TOUR · '+(step+1)+' / '+TUTORIAL_STEPS.length+'</div><h3>'+entry[0]+'</h3><p>'+entry[1]+'</p><div class="gc-tour-actions"><button class="button" id="gc-tour-skip" type="button">Skip tour</button><button class="button button-gold" id="gc-tour-next" type="button">'+(step===TUTORIAL_STEPS.length-1?'Finish tour':'Next screen')+'</button></div>';
+ document.body.appendChild(guide);
+ guide.querySelector('#gc-tour-skip').onclick=finishCommanderTour;
+ guide.querySelector('#gc-tour-next').onclick=()=>{if(step+1<TUTORIAL_STEPS.length)showTutorial(step+1);else finishCommanderTour()};
 }
 function promotionCost(){return 20+(50-state.character.rank)*15}
 const PROMOTION_QUESTIONS=[
