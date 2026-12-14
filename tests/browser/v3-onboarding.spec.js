@@ -103,7 +103,7 @@ test('reserved founder username requires the email verification interaction befo
     let body={};try{body=request.postDataJSON()||{}}catch{}
     let data={ok:true};
     if(url.pathname==='/api/v3/identity/founder-verification/start'){calls.start++;data={ok:true,message:'Verification code sent.'}}
-    else if(url.pathname==='/api/v3/identity/founder-verification/confirm'){calls.confirm++;data={ok:true,verified:true}}
+    else if(url.pathname==='/api/v3/identity/founder-verification/confirm'){calls.confirm++;data={ok:true,verified:true,verificationToken:'mock-ticket-from-verified-email-ownership'}}
     else if(url.pathname==='/api/register'){calls.register=body;data={ok:true,token:'mock-founder-token',user}}
     else if(url.pathname==='/api/me')data={ok:true,user};
     else if(url.pathname==='/api/save')data={ok:true,save:null};
@@ -124,5 +124,5 @@ test('reserved founder username requires the email verification interaction befo
   await page.locator('#gc-submit').click();
   await expect(page.locator('.app-shell')).toBeVisible();
   expect(calls.confirm).toBe(1);
-  expect(calls.register).toMatchObject({username:'OJ_Founder',email:'odin39586@gmail.com'});
+  expect(calls.register).toMatchObject({username:'OJ_Founder',email:'odin39586@gmail.com',founderVerificationToken:'mock-ticket-from-verified-email-ownership'});
 });
