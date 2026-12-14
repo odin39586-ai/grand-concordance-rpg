@@ -1062,7 +1062,7 @@ gcEnsureState=function(){
  state.endgameRelics=Array.isArray(state.endgameRelics)?state.endgameRelics:[];
  state.endgameDispatchCount=Math.max(0,Number(state.endgameDispatchCount)||0);
 };
-let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcUiSoundListenerInstalled=false;
+let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcRetiringAudio=[],gcUiSoundListenerInstalled=false;
 let gcMusicTimer=null,gcMusicTrackKey=null,gcMusicStep=0,gcMusicPhrase=[],gcMusicBar=0,gcMusicChordIndex=-1;
 const GC_BRANCH_MUSIC={
  terrafort:{root:196,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[5,9,12],[3,7,10],[4,7,11]],tempo:690,melodyRange:12,lead:.12,pad:.026,style:'woodland'},
@@ -1148,21 +1148,57 @@ function gcPlayChord(track,chordIndex){
   if(index===0)gcTrackNote(note/2,4.8,track.pad*.9,'cello');
  });
 }
+function gcCurrentMusicProfile(now=new Date()){
+ const branchId=gcCurrentMusicBranch(),base=GC_BRANCH_MUSIC[branchId];
+ if(!base)return null;
+ const month=now.getUTCMonth(),day=now.getUTCDate();
+ const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][month];
+ const seasonal=day>=16;
+ const moods={
+  spring:{semitones:2,tempo:.96,lead:1.02,pad:1.12,range:1.08},
+  summer:{semitones:5,tempo:.91,lead:1.12,pad:.9,range:1.12},
+  autumn:{semitones:-2,tempo:1.1,lead:.92,pad:1.22,range:.88},
+  winter:{semitones:-5,tempo:1.06,lead:.88,pad:1.3,range:.9}
+ };
+ const mood=seasonal?moods[season]:{semitones:0,tempo:1,lead:1,pad:1,range:1};
+ const track={...base,root:base.root*Math.pow(2,mood.semitones/12),tempo:Math.max(420,Math.round(base.tempo*mood.tempo)),lead:base.lead*mood.lead,pad:base.pad*mood.pad,melodyRange:Math.max(8,Math.round(base.melodyRange*mood.range))};
+ return {key:branchId+(seasonal?':'+season:''),branchId,season,seasonal,track};
+}
 function gcStartAmbientAudio(){
  if(!state.presentation?.sound||!state.character?.branchChosen||!gcCurrentMusicBranch())return;
  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
- if(!AudioContextClass){toast('This browser does not support optional game audio.');state.presentation.sound=false;return}
+ if(!AudioContextClass){toast('This browser does not support optional game audio.');state.presentation.sound=false;gcUpdatePresentationControls();return}
  if(!gcAudioContext)gcAudioContext=new AudioContextClass();
  if(gcAudioContext.state==='suspended')gcAudioContext.resume();
- const branchId=gcCurrentMusicBranch(),track=GC_BRANCH_MUSIC[branchId];
- if(!track)return;
- if(gcMusicTrackKey===branchId&&gcMusicTimer)return;
- gcStopAmbientAudio();
- gcMusicTrackKey=branchId;gcMusicStep=0;gcMusicBar=0;gcMusicChordIndex=-1;gcMusicPhrase=gcBuildMusicPhrase(track);
- gcAmbientGain=gcAudioContext.createGain();gcAmbientGain.gain.setValueAtTime(.0001,gcAudioContext.currentTime);
- gcAmbientGain.gain.exponentialRampToValueAtTime(.78,gcAudioContext.currentTime+2.8);gcAmbientGain.connect(gcAudioContext.destination);
+ const profile=gcCurrentMusicProfile();
+ if(!profile)return;
+ const musicKey=profile.key,track=profile.track;
+ if(gcMusicTrackKey===musicKey&&gcMusicTimer)return;
+ if(gcMusicTimer){clearTimeout(gcMusicTimer);gcMusicTimer=null}
+ const now=gcAudioContext.currentTime;
+ const retiringGain=gcAmbientGain,retiringOscillators=gcAmbientOscillators;
+ gcAmbientOscillators=[];
+ if(retiringGain){
+  try{
+   retiringGain.gain.cancelScheduledValues(now);
+   retiringGain.gain.setValueAtTime(Math.max(.0001,retiringGain.gain.value||.0001),now);
+   retiringGain.gain.linearRampToValueAtTime(.0001,now+2.8);
+   const retiring={gain:retiringGain,oscillators:retiringOscillators,timer:null};
+   retiring.timer=setTimeout(()=>{
+    retiring.oscillators.forEach(osc=>{try{osc.stop()}catch(e){}});
+    try{retiring.gain.disconnect()}catch(e){}
+    gcRetiringAudio=gcRetiringAudio.filter(item=>item!==retiring);
+   },2900);
+   gcRetiringAudio.push(retiring);
+  }catch(e){}
+ }
+ gcMusicTrackKey=musicKey;gcMusicStep=0;gcMusicBar=0;gcMusicChordIndex=-1;gcMusicPhrase=gcBuildMusicPhrase(track);
+ gcAmbientGain=gcAudioContext.createGain();gcAmbientGain.gain.setValueAtTime(.0001,now);gcAmbientGain.gain.linearRampToValueAtTime(.78,now+2.8);gcAmbientGain.connect(gcAudioContext.destination);
  const playNext=()=>{
-  if(!state.presentation?.sound||!state.character?.branchChosen||gcMusicTrackKey!==branchId){gcStopAmbientAudio();return}
+  if(!state.presentation?.sound||!state.character?.branchChosen){gcStopAmbientAudio();return}
+  const currentProfile=gcCurrentMusicProfile();
+  if(!currentProfile){gcStopAmbientAudio();return}
+  if(currentProfile.key!==musicKey||gcMusicTrackKey!==musicKey){gcStartAmbientAudio();return}
   const step=gcMusicStep%32,bar=Math.floor(step/8),chordIndex=(gcMusicBar+bar)%track.progression.length;
   if(step%8===0&&chordIndex!==gcMusicChordIndex){gcMusicChordIndex=chordIndex;gcPlayChord(track,chordIndex)}
   const melody=gcMusicPhrase[step];
@@ -1189,17 +1225,24 @@ function gcStartAmbientAudio(){
 function gcStopAmbientAudio(){
  if(gcMusicTimer){clearTimeout(gcMusicTimer);gcMusicTimer=null}
  if(gcAudioContext){
+  const now=gcAudioContext.currentTime;
   try{
-   if(gcAmbientGain){gcAmbientGain.gain.cancelScheduledValues(gcAudioContext.currentTime);gcAmbientGain.gain.setTargetAtTime(.0001,gcAudioContext.currentTime,.08)}
-   gcAmbientOscillators.forEach(osc=>{try{osc.stop(gcAudioContext.currentTime+.16)}catch(e){}});
+   if(gcAmbientGain){gcAmbientGain.gain.cancelScheduledValues(now);gcAmbientGain.gain.setTargetAtTime(.0001,now,.035)}
+   gcAmbientOscillators.forEach(osc=>{try{osc.stop(now+.14)}catch(e){}});
+   gcRetiringAudio.forEach(item=>{
+    clearTimeout(item.timer);
+    try{item.gain.gain.cancelScheduledValues(now);item.gain.gain.setTargetAtTime(.0001,now,.035)}catch(e){}
+    item.oscillators.forEach(osc=>{try{osc.stop(now+.14)}catch(e){}});
+    try{item.gain.disconnect()}catch(e){}
+   });
   }catch(e){}
  }
- gcAmbientOscillators=[];gcAmbientGain=null;gcMusicTrackKey=null;gcMusicPhrase=[];gcMusicStep=0;gcMusicBar=0;gcMusicChordIndex=-1;
+ gcRetiringAudio=[];gcAmbientOscillators=[];gcAmbientGain=null;gcMusicTrackKey=null;gcMusicPhrase=[];gcMusicStep=0;gcMusicBar=0;gcMusicChordIndex=-1;
 }
 function gcSyncBranchMusic(){
  if(!state.presentation?.sound||!state.character?.branchChosen||!gcCurrentMusicBranch()){gcStopAmbientAudio();return}
- const branchId=gcCurrentMusicBranch();
- if(gcMusicTrackKey!==branchId)gcStartAmbientAudio();
+ const profile=gcCurrentMusicProfile();
+ if(profile&&gcMusicTrackKey!==profile.key)gcStartAmbientAudio();
 }
 function gcPlayUiSound(){
  if(!state.presentation?.sound||!state.character?.branchChosen||!gcAudioContext)return;
