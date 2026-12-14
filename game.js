@@ -980,7 +980,10 @@ const GC_BRANCH_MUSIC={
  terrafort:{root:196,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[5,9,12],[3,7,10],[4,7,11]],tempo:690,melodyRange:12,lead:.12,pad:.026,style:'woodland'},
  naval:{root:146.83,scale:[0,2,3,7,9,12,14,15,19,21],progression:[[0,3,7],[5,9,12],[3,7,10],[0,5,9]],tempo:760,melodyRange:12,lead:.105,pad:.024,style:'ocean'},
  aerial:{root:220,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[2,5,9],[5,9,12],[4,7,11]],tempo:610,melodyRange:19,lead:.105,pad:.022,style:'sky'},
- vanguard:{root:164.81,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[3,7,10],[5,9,12],[4,7,11]],tempo:640,melodyRange:12,lead:.13,pad:.03,style:'heroic'}
+ vanguard:{root:164.81,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[3,7,10],[5,9,12],[4,7,11]],tempo:640,melodyRange:12,lead:.13,pad:.03,style:'heroic'},
+ dreadmarch:{root:110,scale:[0,2,3,5,7,8,10,12,14,15],progression:[[0,3,7],[8,12,15],[5,8,12],[3,7,10]],tempo:720,melodyRange:12,lead:.12,pad:.032,style:'martial'},
+ abyssal:{root:130.81,scale:[0,2,3,5,7,9,10,12,14,15],progression:[[0,3,7],[5,9,12],[10,14,17],[3,7,10]],tempo:790,melodyRange:12,lead:.105,pad:.03,style:'abyssal'},
+ ebonwing:{root:207.65,scale:[0,2,4,6,7,9,11,12,14,16],progression:[[0,4,7],[6,9,12],[2,6,9],[4,7,11]],tempo:570,melodyRange:19,lead:.11,pad:.026,style:'nocturne'}
 };
 function gcCurrentMusicBranch(){return state.character?.branchId||null}
 function gcTrackFrequency(track,semitones){return track.root*Math.pow(2,semitones/12)}
@@ -1257,10 +1260,11 @@ gcRenderEvents=function(){
  saveState();
 };
 function gcApplyV2BackdropTheme(now=new Date()){
- const branchMap={terrafort:'terrafort',naval:'naval',aerial:'aerial',vanguard:'vanguard'};
+ const branchMap={terrafort:'terrafort',naval:'naval',aerial:'aerial',vanguard:'vanguard',dreadmarch:'dreadmarch',abyssal:'abyssal',ebonwing:'ebonwing'};
  const branch=branchMap[String(state.character?.branchId||'').toLowerCase()]||branchMap[({ 'Terrafort Legion':'terrafort','Naval Defence':'naval','Aerial Defence':'aerial','Concordant Vanguard Corps':'vanguard' })[String(state.character?.branch||'')]||''];
- const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][now.getMonth()];
- const seasonal=!!branch&&now.getDate()>=16;
+ const utcMonth=now.getUTCMonth(),utcDay=now.getUTCDate();
+ const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][utcMonth];
+ const seasonal=!!branch&&utcDay>=16;
  for(const id of Object.values(branchMap))document.body.classList.remove('gc-v2-branch-'+id);
  document.body.classList.toggle('gc-v2-seasonal',seasonal);
  if(branch&&!seasonal)document.body.classList.add('gc-v2-branch-'+branch);
