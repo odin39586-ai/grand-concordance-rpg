@@ -1437,10 +1437,10 @@ function gcApplyV2BackdropTheme(now=new Date()){
  document.body.dataset.gcBackdrop=!branch?'unselected':seasonal?'seasonal':branch;
  if(gcBackdropRefreshTimer)clearTimeout(gcBackdropRefreshTimer);
  const nextUtcMidnight=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,0,5);
- gcBackdropRefreshTimer=setTimeout(()=>{gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic()},Math.max(1000,nextUtcMidnight-now.getTime()));
+ gcBackdropRefreshTimer=setTimeout(()=>{gcApplyV2BackdropTheme(new Date());gcUpdatePresentationControls()},Math.max(1000,nextUtcMidnight-now.getTime()));
  if(!gcBackdropVisibilityListenerInstalled){
   gcBackdropVisibilityListenerInstalled=true;
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic()}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){gcApplyV2BackdropTheme(new Date());gcUpdatePresentationControls()}});
  }
  return {branch:branch||null,season,backdrop:document.body.dataset.gcBackdrop,seasonal};
 }
