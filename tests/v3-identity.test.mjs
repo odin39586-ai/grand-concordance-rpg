@@ -71,6 +71,6 @@ test("onboarding progresses in order and allows the optional commander tour to b
   assert.equal(validateV3OnboardingTransition("welcome-letter", "academy").valid, true);
   assert.equal(validateV3OnboardingTransition("commander-tour", "academy").valid, true);
   assert.equal(validateV3OnboardingTransition("academy", "welcome-letter").valid, false);
-  assert.equal(validateV3OnboardingTransition("commander-introduction", "academy").valid, true);
+  assert.equal(validateV3OnboardingTransition("commander-introduction", "academy").valid, false);
   assert.equal(validateV3OnboardingTransition("unknown", "academy").valid, false);
 });
