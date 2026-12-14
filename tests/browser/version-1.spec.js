@@ -7,6 +7,7 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
   let cloudSave = null;
   let v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
   await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; });
+  page.on('pageerror',error=>console.log('BROWSER_PAGEERROR',error.message));
   const worldRooms = [];
   let activeExamType = null;
   const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
@@ -38,6 +39,7 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     let body = {};
     try { body = request.postDataJSON() || {}; } catch {}
     let data = { ok: true };
+    if (url.pathname.startsWith('/api/v3/identity')) console.log('MOCK_V3_REQUEST',request.method(),url.pathname,JSON.stringify(body));
     if (url.pathname === '/api/register' || url.pathname === '/api/login') {
       data = { ok: true, token: 'mock-session-token', user };
     } else if (url.pathname === '/api/me') {
