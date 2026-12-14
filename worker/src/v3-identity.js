@@ -20,7 +20,7 @@ export function normalizeV3Username(value) {
 
 export function validateV3Username(value, options = {}) {
   const username = normalizeV3Username(value);
-  if (!/^[A-Za-z0-9](?:[A-Za-z0-9_]{1,22}[A-Za-z0-9])?$/.test(username) || username.length < 3 || username.length > 24) {
+  if (!/^(?=.{3,24}$)(?!.*_.*_)[A-Za-z0-9]+(?:_[A-Za-z0-9]+)?$/.test(username) || username.length < 3 || username.length > 24) {
     return { valid: false, error: "Username must be 3–24 characters, use letters and numbers, and contain at most one underscore between characters." };
   }
   const normalized = compact(username);
