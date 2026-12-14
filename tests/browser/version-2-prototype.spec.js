@@ -4,6 +4,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   test.setTimeout(120000);
   const username = 'version2-field_smoke';
   const user = { id: 'test-version2-field_smoke', username, email: username + '@example.test', role: 'player', createdAt: '2026-01-01T00:00:00.000Z' };
+  let v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
   let cloudSave = {inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]};
   let activeExamType = null;
   let baseOutposts = [];
@@ -46,7 +47,14 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     let data = { ok: true };
     if (url.pathname === '/api/register' || url.pathname === '/api/login') data = { ok: true, token: 'mock-version2-token', user };
     else if (url.pathname === '/api/me') data = { ok: true, user };
-    else if (url.pathname === '/api/save') {
+    else if (url.pathname === '/api/v3/identity') data = {ok:true,identity:v3Identity};
+    else if (url.pathname === '/api/v3/identity/selection') {
+      v3Identity={selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
+      data={ok:true,identity:v3Identity};
+    } else if (url.pathname === '/api/v3/identity/stage') {
+      v3Identity={...v3Identity,stage:body.stage};
+      data={ok:true,identity:v3Identity};
+    } else if (url.pathname === '/api/save') {
       if (request.method() === 'GET') data = { ok: true, save: cloudSave };
       else { cloudSave = body.save || null; data = { ok: true }; }
     } else if (url.pathname === '/api/v2/exam/status') data = { ok: true, progress: examProgress };
@@ -186,7 +194,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('#gc-character-form input[name="name"]').fill('Aster');
   await page.getByRole('button', { name: 'Save character and continue' }).click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
-  await page.locator('[data-branch="terrafort"]').click();
+  await page.locator('[data-campaign="light"]').click();
+  await page.locator('[data-selected-branch="terrafort"]').click();
   await expect(page.locator('#gc-commander-welcome')).toBeVisible();
   await page.locator('#gc-commander-continue').click();
   await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
