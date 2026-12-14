@@ -55,6 +55,10 @@ test('Settings keeps sound off before branch selection and saves reduced-motion 
   await signInWithMockAccount(page);
   await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('settings')});
   await expect(page.locator('#view-settings')).toBeVisible();
+  await page.locator('#gc-motion-toggle').click();
+  await expect(page.locator('body')).toHaveClass(/gc-reduced-motion/);
+  await page.locator('#gc-motion-toggle').click();
+  await expect(page.locator('body')).not.toHaveClass(/gc-reduced-motion/);
   await page.locator('#gc-audio-toggle').click();
   await expect(page.locator('#gc-audio-toggle')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#gc-settings-audio-note')).toContainText('remain silent until you choose');
