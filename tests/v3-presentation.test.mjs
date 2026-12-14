@@ -57,3 +57,11 @@ test("character preview atlas contains five human and thirty creature silhouette
   assert.match(css, /background-size:700% 500%/);
   assert.match(game, /previewArt\.dataset\.spriteId/);
 });
+
+test("banner editor offers multiple rendered silhouettes", () => {
+  assert.match(game, /const BANNER_SHAPES=\['Standard','Pennant','Shield','Rounded','Swallowtail'\]/);
+  assert.match(game, /preview\.dataset\.shape=bannerShape\.value/);
+  for (const shape of ["Standard","Pennant","Shield","Rounded","Swallowtail"]) {
+    assert.ok(css.includes('data-shape="' + shape + '"'), "missing rendered banner shape " + shape);
+  }
+});
