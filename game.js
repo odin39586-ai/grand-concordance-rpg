@@ -358,7 +358,27 @@ async function persistV3OnboardingStage(stage){
  state.v3Identity=result.identity;
  return result.identity;
 }
-function beginBranchSelection(){
+async function resumeV3Onboarding(identity){
+ const branchIds={'Terrafort Legion':'terrafort','Naval Defence':'naval','Aerial Defence':'aerial','Dreadmarch Covenant':'dreadmarch','Abyssal Dominion':'abyssal','Ebonwing Host':'ebonwing'};
+ state.v3Identity=identity;
+ state.character.campaign=identity.campaign;
+ state.character.branch=identity.branch;
+ state.character.branchId=branchIds[identity.branch]||'';
+ state.character.branchChosen=true;
+ if(!state.character.commander)assignBranchCommander();
+ saveState();gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();renderAll();
+ let stage=identity.stage;
+ if(stage==='commander-introduction')stage=(await persistV3OnboardingStage('welcome-letter')).stage;
+ if(stage==='welcome-letter')showCommanderWelcome(()=>beginTutorialChoice());
+ else if(stage==='commander-tour')showTutorial(0);
+ else if(stage==='academy')window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);
+}
+async function beginBranchSelection(){
+ try{
+  const current=await cloudRequest('/api/v3/identity');
+  if(current.identity?.selected){await resumeV3Onboarding(current.identity);return}
+ }catch(error){toast(error.message||'Your account identity could not be loaded. Please retry.');return}
+
  updateVanguardLockout();
  const campaigns={
   light:{label:'Light Campaign',purpose:'Protect the Seven Realms',symbol:'☀',branches:[
@@ -374,11 +394,23 @@ function beginBranchSelection(){
  };
  const completeSelection=async(campaign,branch)=>{
   try{
-   const saved=await cloudRequest('/api/v3/identity/selection',{method:'POST',body:JSON.stringify({campaign,branch:branch.name})});
+   let saved;
+   try{
+    saved=await cloudRequest('/api/v3/identity/selection',{method:'POST',body:JSON.stringify({campaign,branch:branch.name})});
+   }catch(selectionError){
+    const current=await cloudRequest('/api/v3/identity');
+    if(!current.identity?.selected||current.identity.campaign!==campaign||current.identity.branch!==branch.name)throw selectionError;
+    saved=current;
+   }
    state.character.campaign=campaign;state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.v3Identity=saved.identity;
-   state.activity.unshift('Joined the '+campaign.toUpperCase()+' campaign and enlisted in the '+branch.name+'.');
-   saveState();overlay.remove();gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();renderAll();assignBranchCommander();
-   await persistV3OnboardingStage('welcome-letter');showCommanderWelcome(()=>{beginTutorialChoice()});
+   if(!state.activity.some(item=>item.includes('enlisted in the '+branch.name)))state.activity.unshift('Joined the '+campaign.toUpperCase()+' campaign and enlisted in the '+branch.name+'.');
+   assignBranchCommander();
+   let identity=saved.identity;
+   if(identity.stage==='commander-introduction')identity=await persistV3OnboardingStage('welcome-letter');
+   state.v3Identity=identity;
+   saveState();overlay.remove();gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();renderAll();
+   if(identity.stage==='welcome-letter')showCommanderWelcome(()=>beginTutorialChoice());
+   else await resumeV3Onboarding(identity);
   }catch(error){
    toast(error.message||'Your campaign selection could not be saved. Please try again.');
   }
