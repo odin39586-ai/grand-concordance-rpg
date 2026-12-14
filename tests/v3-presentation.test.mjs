@@ -123,3 +123,15 @@ test("saved branch themes are restored at launch while the unselected backdrop s
   assert.match(init,/gcSyncBranchMusic/);
   assert.match(css,/body\[data-gc-backdrop="unselected"\] #gc-ambient-backdrop\{opacity:\.2\}/);
 });
+
+test("every campaign branch has an original commander portrait asset", () => {
+  const welcomeStart = game.indexOf("function showCommanderWelcome");
+  const welcomeEnd = game.indexOf("\nfunction releaseCommanderAtRank15",welcomeStart);
+  const welcome = game.slice(welcomeStart,welcomeEnd);
+  for (const branch of ["terrafort","naval","aerial","vanguard","dreadmarch","abyssal","ebonwing"]) {
+    const portrait = readFileSync(new URL("../assets/sprites/commander-" + branch + ".svg", import.meta.url),"utf8");
+    assert.match(portrait, /<svg/);
+    assert.ok(welcome.includes("commander-" + branch + ".svg"), "welcome panel missing portrait mapping for " + branch);
+  }
+  assert.match(welcome,/gc-branch-letter-scroll/);
+});
