@@ -194,3 +194,72 @@ G. Release validation: automated tests, migrations, security, accessibility, per
 - **Player arena:** optional competitive tactical battles with matchmaking, seasonal rankings, fair team rules and rewards that do not create pay-to-win advantages.
 - **Exploration discoveries and codex:** hidden dungeons, ancient ruins, secret quests, rare materials, lore, creature records, character biographies, weapon histories, boss records and location discoveries. Collection rewards are optional and should not gate core story completion.
 - **Guilds, housing, realm changes, fleets and world bosses must share coherent resource/economy rules** and be designed to avoid runaway resource generation or mandatory daily chores.
+
+
+## Confirmed world and gameplay decisions (2026-12-13)
+
+These decisions resolve the corresponding open design questions and are binding direction for Version 3 implementation:
+
+- **Seven Realms model — shared world.** Light and Dark campaigns inhabit one shared, persistent Seven Realms world. Realm conditions and major world events are visible across both campaigns. Faction control, access, mission availability and local consequences may differ by location, but the underlying world history is shared. Ensure asymmetric campaigns remain fair and neither side can permanently lock the other out of core progression.
+- **PvP — both modes.** Include optional competitive arena PvP and faction warfare in designated territories. Arena matchmaking/rating and territory warfare objectives/rewards are separate systems. PvP is opt-in or confined to clearly marked PvP zones; protect non-PvP story/exploration spaces. Apply server-authoritative combat and anti-cheat rules, fair matchmaking and non-pay-to-win rewards.
+- **Crafting — both personal professions and guild-led advanced crafting.** Players can develop personal professions and contribute materials/knowledge to guild workshops for advanced recipes, coordinated projects and shared facilities. Define recipe permissions, contribution records, ownership/output rules and treasury safeguards. Guild crafting must complement rather than make solo crafting obsolete.
+- **Main-character stories — individual campaigns.** Each main character can have their own personal campaign, with origin, lineage/heritage, ambitions, fears, relationships and character-specific decisions. These personal arcs coexist with the shared account/faction campaign; they do not replace the main campaign or require players to repeat the entire account storyline for every character.
+- **World simulation — persistent while players are offline.** The shared world simulation continues to advance while an individual player is offline. Use bounded, explainable time-based updates for political stability, military strength, economic conditions, threats, settlement needs and player influence. Major realm-changing outcomes should be driven by validated player/community actions and scheduled world events rather than arbitrary offline punishment. On return, show a concise world-state report and meaningful ways to respond. Use catch-up caps, deterministic rules and server timestamps to prevent resource inflation, runaway conflict or time-manipulation exploits.
+
+## Additional proposed systems for Version 3
+
+These systems are approved for design and planning. They are requirements for implementation only when their scope, balance and dependencies are specified; listing them here does not mean they are already implemented.
+
+### Grand Concordance World Simulation and political strategy
+- Maintain a shared simulation model for each realm and important settlement: political stability, military readiness, economic health, supply, morale, threat level, environmental condition and current control/influence.
+- Player missions, guild operations, faction campaigns and named world events contribute validated changes. NPC/world processes may progress between player sessions, but major occupation, liberation or corruption transitions require defined player/community thresholds or authored event outcomes.
+- Add military strategy operations such as territory campaigns, defensive positions, supply caravans, naval expeditions, reconnaissance, sieges and outpost support. Mission outcomes should affect the shared simulation in visible, bounded ways.
+- Publish status, causes, contribution thresholds and likely consequences. Avoid hidden decay that punishes casual players; use recovery paths and contribution windows.
+- Provide a return-from-offline briefing that explains what changed, why, what was protected/lost and which operations are available.
+
+### Faction warfare and competitive arena
+- Territory PvP takes place only in designated contested zones or scheduled operations, with clear entry warnings, objectives, rules and exit/recovery conditions.
+- Arena PvP is an optional separate queue with matchmaking, seasonal ladders, team formats and practice modes. Keep it out of mandatory story progression.
+- Use normalized or tightly bounded competitive loadouts where appropriate; separate PvE and PvP tuning for skills where needed. Do not make limited/gacha rarity a decisive PvP advantage.
+- Reward participation, objective play and fair contribution, not only eliminations. Use server-validated results, anti-collusion checks, disconnect/reconnect handling and appeals.
+
+### Crafting professions and guild workshops
+- Expand personal professions to include Blacksmith, Enchanter, Alchemist, Artificer, Leatherworker, Herbalist, Shipwright and Architect, with recipes, specialization paths, resource requirements and meaningful trade-offs.
+- Guild workshops support advanced or collaborative recipes, large projects, shared facilities and guild commissions. Contribution and output ownership must be visible before materials are committed.
+- Keep a viable solo route to useful gear and progression. Guild access may add specialization and scale, but must not gate essential campaign completion.
+- Integrate housing farms, realm resources, fleets, guild treasuries and crafting into one auditable economy with storage caps, upkeep and anti-exploit limits.
+
+### Character identity, relationships and personal campaigns
+- Give every main character a personal story arc reflecting origin, lineage, heritage, ambitions, fears, branch/faction experiences and meaningful choices.
+- Add character relationships, friendships and rivalries with shared-history scenes, relationship quests and optional duo dialogue or team abilities. Effects must be balanced and must not force a single optimal relationship path.
+- Add a lineage/heritage system with lore, visual identity and balanced gameplay traits. Do not make ancestry a mandatory power choice.
+- Character-specific story progress, evolution, awakening, equipment and relationship state must be stored and validated per character while account-level campaign state remains coherent.
+
+### Dungeons, magical mastery and discovery
+- Create authored dungeons with exploration, puzzles, hidden rooms, enemy encounters, mini-bosses, a final boss, extraction and optional modifiers.
+- Expand magical mastery around Fire, Water, Earth, Wind, Lightning, Nature, Light, Shadow, Arcane and Spirit. Elemental interactions can create tactical combinations (for example, Water interacting with Lightning), with readable rules, counterplay and PvE/PvP balance.
+- Add an exploration codex for discoveries, ancient ruins, hidden quests, creatures, biographies, weapon histories, bosses and locations. Optional collection rewards should not block the main campaign.
+- Include an overarching mystery involving ancient history and a lost civilization, revealed through exploration and campaign choices rather than exposition alone.
+
+### World invasions and cooperative operations
+- Run authored invasions with settlement defence, outpost protection, rescue, supply and invasion-command objectives. Shared-world outcomes can alter realm condition and unlock follow-up operations.
+- Include large cooperative world bosses with staged mechanics, telegraphed attacks, role/objective contribution and reward bands that let lower-power players participate meaningfully.
+- Provide clear event schedules, participation requirements, reward rules, contribution tracking and recovery from disconnects.
+
+### Companion bonds and pets
+- Pets and companions can build visible bond levels through play, with personality interactions, follow behaviours, tracking and exploration support.
+- Any combat support must have strict caps, clear descriptions and server-side validation. Bond progression must not become a mandatory daily chore or a pay-to-win multiplier.
+
+### Reputation, honour and legacy
+- Track optional reputation dimensions such as Honour, Courage, Loyalty, Leadership, Exploration and Generosity. These can influence NPC dialogue, commander reactions, special quests, guild recruitment and cosmetic recognition without replacing rank progression.
+- Create a Hall of Legends for notable milestones such as first boss victories, realm liberation, World Rank 100, branch exams and character awakenings. Records should be verifiable and resistant to fabricated client claims.
+
+### Military tournaments and weather
+- Add optional tournaments for duels, four-character teams, six-character encounters, guilds, branches and factions. Use fair rulesets and prestige/cosmetic rewards rather than exclusive power advantages.
+- Dynamic weather may affect visibility, terrain, travel, creatures and resource availability. Weather effects must be legible, accessible and balanced across devices and input methods.
+
+### Delivery and implementation safeguards
+- Treat the shared-world simulation, territory warfare, arena PvP, personal professions, guild workshops and per-main-character stories as confirmed design decisions, not optional alternatives.
+- Design shared world state and offline progression before implementing systems that depend on them (territory warfare, invasions, guild operations, realm economy and world bosses).
+- Define persistence, conflict resolution, catch-up limits, economy sinks, audit records and recovery behaviour before enabling offline simulation on production data.
+- Keep all systems modular and testable. Add automated tests for faction fairness, world-state transitions, offline catch-up, PvP isolation, crafting ownership, guild permissions, character-specific story isolation and exploit resistance.
