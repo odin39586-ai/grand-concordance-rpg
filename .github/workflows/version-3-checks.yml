@@ -37,8 +37,24 @@ jobs:
         run: |
           node --check worker/src/index.js
           node --check worker/src/v3-gathering.js
+          node --check worker/src/v3-identity.js
       - name: Run Version 3 gathering tests
-        run: npm run test:v3:gathering
+        run: |
+          npm run test:v3:gathering
+          npm run test:v3:identity
+      - name: Validate identity migration SQL
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY);")
+          db.executescript(Path("worker/migrations/0015_v3_identity.sql").read_text())
+          names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          if "v3_player_identity" not in names:
+              raise SystemExit("Missing v3_player_identity table")
+          print("Version 3 identity migration schema validated.")
+          PY
       - name: Validate gathering migration SQL
         run: |
           python - <<'PY'
