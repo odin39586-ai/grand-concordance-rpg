@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Gloam Moth">
+ <defs><linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d6a8ff"/><stop offset=".48" stop-color="#7561aa"/><stop offset="1" stop-color="#29243f"/></linearGradient><radialGradient id="glow"><stop stop-color="#d6a8ff" stop-opacity=".85"/><stop offset="1" stop-color="#d6a8ff" stop-opacity="0"/></radialGradient></defs>
+ <title>Gloam Moth</title><desc>A mysterious shadow moth with wide patterned wings, violet eyes and drifting dusk particles.</desc>
+ <ellipse cx="48" cy="86" rx="27" ry="5" fill="#09131d" opacity=".42"/>
+ <circle cx="48" cy="52" r="39" fill="url(#glow)" opacity=".42"/>
+ <g><animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="1.8s" repeatCount="indefinite"/>
+ <path d="M30 46 Q0 15 6 58 L25 65 M66 46 Q96 15 90 58 L71 65" fill="#7561aa" stroke="#d6a8ff" stroke-width="2"/><path d="M28 43 Q21 66 32 80 L64 80 Q75 66 68 43Z" fill="url(#body)" stroke="#d6a8ff" stroke-width="2"/><path d="M33 68q-20 22-8 28m38-28q20 22 8 28" fill="none" stroke="#d6a8ff" stroke-width="3" stroke-linecap="round"/><path d="M34 32l-7-15 15 8 7-17 7 17 15-8-7 15Z" fill="#d6a8ff"/>
+ <path d="M34 49h8m12 0h8" stroke="#fff9df" stroke-width="3" stroke-linecap="round"/>
+ <path d="M40 69q8 7 16 0" stroke="#d6a8ff" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <circle cx="48" cy="60" r="5" fill="#d6a8ff" opacity=".92"/>
+ </g>
+ </svg>

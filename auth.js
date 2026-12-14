@@ -1,6 +1,6 @@
 /* Grand Concordance account gate. Configure the Worker URL in API_BASE after deployment. */
 (() => {
-  const API_BASE = "https://gc-rpg.grandconcordance.workers.dev";
+  const API_BASE = location.hostname === 'gc-rpg-dev.grandconcordance.workers.dev' ? location.origin : 'https://gc-rpg.grandconcordance.workers.dev';
   const tokenKey = "gcSessionToken";
   const app = document.querySelector(".app-shell");
   if (!app) return;
