@@ -103,3 +103,14 @@ test("seasonal visuals and music refresh at UTC midnight after a tab resumes", (
   assert.match(auth, /scheduleAuthSeasonalRefresh/);
   assert.match(auth, /nextUtcMidnight/);
 });
+
+test("all seven branches have their own animated environmental treatment", () => {
+  assert.match(game, /function gcEnsureAmbientBackdrop/);
+  assert.match(game, /gcEnsureAmbientBackdrop\(\)/);
+  for (const branch of ["terrafort","naval","aerial","vanguard","dreadmarch","abyssal","ebonwing"]) {
+    assert.ok(css.includes("body.gc-v2-branch-" + branch + " #gc-ambient-backdrop"), "missing animated branch scene " + branch);
+  }
+  for (const season of ["spring","summer","autumn","winter"]) {
+    assert.ok(css.includes('data-gc-season="' + season + '" #gc-ambient-backdrop'), "missing seasonal scene " + season);
+  }
+});
