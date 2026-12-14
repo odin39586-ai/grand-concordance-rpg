@@ -154,6 +154,56 @@ Conquer the Seven Realms. Create three genuinely new dark military branches with
 - Events may feature unique story missions, realm transformations, bosses, activities, limited banners, rewards, cosmetics, music and decorations. Clearly publish schedules, eligibility, reward rules and expiry times.
 - Keep 7-star releases exclusive to explicitly announced owner releases or these designated named events; never silently add them to permanent pools.
 
+
+## Active resource gathering and tool progression
+
+- Add an active gathering loop in the explorable Seven Realms. Players discover resource nodes and physically use the appropriate tool to harvest them; resources are not collected merely by clicking a generic "gather" button or waiting for an automatic timer.
+- Support a broad range of fantasy-appropriate gathering tools, including **axes** for wood, **pickaxes** for ores and stone, **shovels** for soil, roots, buried deposits and excavation, and additional specialized tools such as sickles, fishing tools, mining hammers, herbalist shears and prospecting instruments as the world requires.
+- Each resource family has distinct node types, locations, environmental conditions and tool requirements. Examples include forests and ancient groves, mineral veins and crystal caverns, clay/stone deposits, herb patches, rare roots, fishing grounds, buried ruins and magical resource sites.
+- Tool category determines what can be harvested; tool quality/rank determines which grades of that resource can be accessed. A pickaxe cannot harvest trees, and a low-grade axe cannot obtain the rarest timber simply by repeated attempts.
+- Tools use the existing 1–7 star rarity scale. Higher rarity unlocks access to higher-grade resource nodes/materials and may improve yield efficiency or durability within balanced limits:
+  - **1-star tools:** basic/common gathering; for example, a basic axe obtains poor-quality/common wood.
+  - **2–3-star tools:** improved ordinary materials and some uncommon/rare deposits.
+  - **4–5-star tools:** advanced resource grades, stronger deposits and specialist gathering locations.
+  - **6-star tools:** exceptional materials from difficult or rare resource sites.
+  - **7-star tools:** access to the supreme/special material grades, such as supreme and special wood from ancient or event-specific groves, subject to the node's location and eligibility.
+- Tool rarity must not make gathering entirely automatic. Players still need the correct tool type, sufficient tool rating, access to the location, and any required gathering skill, quest or environmental condition. High-grade nodes may require a challenge, hazard management, puzzle or group operation.
+- Show the required tool category and minimum star rating, expected material grades, node condition and any hazards before players commit to a difficult gathering attempt. Failed attempts should have understandable causes and fair costs.
+- Gathering should have responsive animations and feedback: tool swings/strikes, node damage or progress, resource effects, sound, visible drops and clear inventory updates. Provide keyboard, controller and mobile touch support, plus reduced-motion/accessibility options.
+- Tools have durability or another carefully balanced use/maintenance limit, with repair and upkeep costs shown clearly. Avoid frustrating breakage that destroys rare tools or makes essential progression dependent on repetitive chores. High-rarity tools should have meaningful advantages without unlimited resource generation.
+- Seven-star tools follow the existing limited-release rule: they are obtainable only through explicitly announced owner releases or designated named events and their approved banner pools, never ordinary permanent drops or routine crafting. Seven-star tools may still receive their separately defined item-advancement/awakening progression. Lower-rarity tools must remain useful and obtainable through ordinary gameplay.
+- Gathering skill/profession progression may improve efficiency, unlock specialist techniques and reveal hidden nodes, but must not bypass the tool-rarity ceiling for material grades. Keep profession levels, tool requirements and node eligibility server-authoritative.
+
+### Resource grades and material families
+
+- Give gathered resources readable grades and uses, not just arbitrary rarity colors. Example wood grades can progress from poor/common timber to sound, fine, rare, exceptional, supreme and special timber. Equivalent grade ladders should exist for ores, stone, crystals, plants, fibres, hides, earth/clay and other resource families.
+- Resource quality should reflect both the node and the tool used. A top-tier tool used on an ordinary tree should not magically produce special wood; special materials come from appropriate rare nodes, and the tool is the access requirement.
+- Resource nodes have authored spawn rules, regional ecology, depletion/regrowth or event schedules, and server-side limits. Rare deposits should be discoverable and contestable without allowing one player or guild to monopolize them indefinitely.
+- Some materials may require refining, smelting, seasoning, drying, cutting, distilling, enchanting or other profession processes before use. Recipes must list inputs, output quantities, quality effects, station requirements and failure/consumption rules before crafting.
+
+### What gathered materials are used for
+
+- **Weapons, armour and tools:** forge and upgrade weapons, armour, shields, gathering tools and repair components. Better material grades can affect durability, weight, resistance, affinity or other clearly explained properties—not simply provide an unconditional damage increase.
+- **Housing and decoration:** construct and improve houses, furniture, walls, roofs, bridges, gardens, decorative objects and realm-specific structures. Rare woods, stones and crystals unlock distinctive visual styles and advanced building plans.
+- **Resource farms and homesteads:** build farm plots, irrigation, greenhouses, storage, fences, animal/pet habitats and processing stations. Materials support upgrades and maintenance, while farm output remains capped and cannot replace exploration.
+- **Military fleets and vehicles:** construct, repair and upgrade branch-restricted ships, airships, wagons, siege engines, crew facilities and operational equipment. Shipwright and other relevant professions consume suitable wood, metal, cloth, rope, crystals and specialist components.
+- **Guild workshops and shared projects:** contribute resources to advanced recipes, guild facilities, defences, banners, supply reserves, alliance projects and large construction efforts. Contributions, required quantities, ownership and approval rules must be visible and audited.
+- **Crafting professions:** feed Blacksmith, Enchanter, Alchemist, Artificer, Leatherworker, Herbalist, Shipwright and Architect recipes. Plants and roots support potions, food and remedies; ores and crystals support metalwork and enchantment; hides and fibres support armour, clothing, sails and equipment.
+- **Character needs and equipment:** produce suitable food, healing supplies, ammunition/consumables, protective equipment and lineage-appropriate supplies. Keep costs and effects balanced across species and character types.
+- **Quests, research and progression:** supply specific materials for story quests, Academy projects, research, realm restoration, dungeon mechanisms, branch operations and selected character evolution/awakening requirements. Character-specific awakening materials remain authored and clearly identified; ordinary bulk resources should not silently replace their unique requirements.
+- **Realm restoration and world simulation:** rebuild damaged settlements, repair defences, restore forests or infrastructure, replenish supply routes and support liberation/defence operations. Material contributions can influence shared-world recovery thresholds, with visible community goals and contribution records.
+- **Trade and economy:** allow permitted player-to-player or market exchange of eligible gathered materials, with clear binding rules, transaction logs and anti-bot/anti-duplication protections. Bound quest/event materials and limited-release items must retain their restrictions.
+- **Exploration and collections:** rare resources can unlock codex entries, discoveries, recipes, decorative trophies and optional collection milestones. Do not make optional collection completion mandatory for the main campaign.
+
+### Gathering fairness, economy and security
+
+- Make the gathering loop purposeful but not a mandatory repetitive grind. Provide multiple viable ways to obtain ordinary crafting supplies (gathering, quests, guild contributions, events and fair trading where enabled); reserve some rare grades and unique components for exploration, difficult nodes, bosses or named events.
+- Balance resource sinks and sources across personal crafting, guild projects, housing, farms, fleets, repairs and world restoration. Publish costs and avoid runaway passive production, infinite vendor loops or one dominant farming route.
+- Apply branch/faction rules to operational blueprints and military construction as already specified; general gathering should remain accessible to both campaigns, while some region-specific resources may require a safe alternative route for the opposing faction.
+- The server validates tool ownership/equipped state, tool type and star rating, node location and availability, player proximity, gathering action timing, profession requirements, node depletion, yield, inventory capacity and all material grants. Never accept client-supplied resource amounts or harvest success.
+- Use atomic inventory updates, request idempotency, rate limits and audit records to prevent duplicate harvests, teleport/range exploits, automated bot farming and replayed rewards. Provide sensible disconnect recovery so a completed valid harvest is neither duplicated nor unfairly lost.
+- Test every tool category across all seven rarity levels, node eligibility, resource grade outputs, durability/repair, inventory capacity, gathering accessibility, market/trade restrictions and all crafting/housing/fleet/guild/world-simulation material sinks.
+
 ## Security and anti-cheat
 - Server owns faction/branch, XP/ranks, unlocks, character stats, skills, inventory, currencies, mission/battle outcomes, rewards, cooldowns and event claims.
 - Validate action order, target/range, turn order, ability costs/cooldowns, damage bounds, objective sequence, timestamps and ownership.
