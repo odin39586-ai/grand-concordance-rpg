@@ -77,7 +77,7 @@ window.gcV2UpdateLegacyCharacter=function(character){
 };
 function loadState(){try{const saved=JSON.parse(localStorage.getItem('grandConcordanceSave'));return saved?{...structuredClone(DEFAULT_STATE),...saved,character:{...DEFAULT_STATE.character,...saved.character},stats:{...DEFAULT_STATE.stats,...saved.stats},discovered:Array.isArray(saved.discovered)?saved.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(saved.completed)?saved.completed:[],accepted:Array.isArray(saved.accepted)?saved.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(saved.inventory)?saved.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(saved.activity)?saved.activity:[...DEFAULT_STATE.activity]}:structuredClone(DEFAULT_STATE)}catch(e){return structuredClone(DEFAULT_STATE)}}
 let cloudReady=false,cloudSaveTimer=null,cloudSaveBusy=false,cloudSaveAgain=false;
-const GC_API='https://gc-rpg.grandconcordance.workers.dev';
+const GC_API=location.hostname==='gc-rpg-dev.grandconcordance.workers.dev'?'https://gc-rpg-dev.grandconcordance.workers.dev':'https://gc-rpg.grandconcordance.workers.dev';
 function cloudToken(){return localStorage.getItem('gcSessionToken')||''}
 function setSaveStatus(message){const el=document.getElementById('saveStatus');if(el)el.textContent=message}
 async function cloudRequest(path,options={}){const token=cloudToken();if(!token)throw new Error('Sign in required');const response=await fetch(GC_API+path,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Cloud save request failed');return data}
@@ -139,6 +139,24 @@ const BRANCH_OPTIONS=[
 ];
 
 const COMMANDER_ROSTERS={
+  dreadmarch:[
+  {name:'Commander Veyra Duskborne',title:'The Ashen Standard',personality:'Patient, severe, and strategic. Believes conquest must be planned and every cost understood.',reaction:'Veyra expects you to study the ground before committing your forces.'},
+  {name:'Commander Malrec Thorn',title:'The Iron Vow',personality:'Disciplined and uncompromising, but protective of soldiers under his command.',reaction:'Malrec values loyalty proven through action rather than grand declarations.'},
+  {name:'Commander Sable Vey',title:'The Quiet Usurper',personality:'Observant, calculating, and politically perceptive. Prefers leverage to needless destruction.',reaction:'Sable asks what a victory will change after the battlefield is silent.'},
+  {name:'Commander Kael Morvane',title:'The Cinder Marshal',personality:'Bold and relentless, with a strong belief in decisive operations.',reaction:'Kael challenges you to turn ambition into a clear and achievable plan.'}
+ ],
+ abyssal:[
+  {name:'Commander Nerissa Deepveil',title:'The Drowned Crown',personality:'Composed, mysterious, and fiercely protective of her maritime forces.',reaction:'Nerissa reminds you that the tide rewards patience and punishes arrogance.'},
+  {name:'Commander Tharos Blacktide',title:'The Trench Warden',personality:'Stoic and methodical. Specializes in endurance and underwater operations.',reaction:'Tharos praises careful preparation and the safe return of every crew.'},
+  {name:'Commander Ilyra Voss',title:'The Siren Strategist',personality:'Persuasive, inventive, and skilled at reading rival intentions.',reaction:'Ilyra asks you to understand an opponent before deciding how to overcome them.'},
+  {name:'Commander Oren Saltgrave',title:'The Leviathan Hand',personality:'Gruff, dependable, and experienced in dangerous deep-water campaigns.',reaction:'Oren values courage that is matched by sound judgement.'}
+ ],
+ ebonwing:[
+  {name:'Commander Avarra Nightfeather',title:'The Eclipse Talon',personality:'Watchful, swift, and independent. Believes information wins battles before armies meet.',reaction:'Avarra expects you to observe the whole field, not only the nearest threat.'},
+  {name:'Commander Riven Stormcloak',title:'The Tempest Fang',personality:'Energetic and daring, but careful about protecting aerial crews.',reaction:'Riven praises bold manoeuvres only when the risks are understood.'},
+  {name:'Commander Maelis Crownhollow',title:'The Black Horizon',personality:'Scholarly and disciplined, with a talent for long-range planning.',reaction:'Maelis asks you to consider what the enemy cannot see.'},
+  {name:'Commander Zareth Vane',title:'The Winged Reaver',personality:'Direct, proud, and fiercely competitive, yet loyal to the Host.',reaction:'Zareth challenges you to earn trust through consistency.'}
+ ],
  terrafort:[
   {name:'Commander Aurelia Stoneward',title:'The Unyielding Shield',personality:'Steadfast, patient, and protective. Values preparation and keeping every soldier safe.',reaction:'Aurelia praises careful planning and reminds you that a victory is meaningless if the people you protect are forgotten.'},
   {name:'Commander Garrick Ironvale',title:'The Veteran Strategist',personality:'Practical, disciplined, and direct. Believes clear orders and dependable teamwork win campaigns.',reaction:'Garrick responds well to concise reports and expects you to learn from every field decision.'},
@@ -173,7 +191,10 @@ function assignBranchCommander(){
   terrafort:'The roads, strongholds, and people of the Seven Realms depend on steady defenders. Train with care, stand beside your unit, and protect those who cannot protect themselves.',
   naval:'The waters bind our realms together. Guard every harbor, keep the sea lanes safe, and remember that the lives of your crew matter more than any victory.',
   aerial:'The skies offer both warning and opportunity. Watch the horizons, share what you see, and use your wings and judgment to keep every realm secure.',
-  vanguard:'You have joined an elite force entrusted with cooperation across land, sea, and sky. Uphold the Corps charter, verify every report, and place the peace of all seven realms above glory.'
+  vanguard:'You have joined an elite force entrusted with cooperation across land, sea, and sky. Uphold the Corps charter, verify every report, and place the peace of all seven realms above glory.',
+  dreadmarch:'The Dreadmarch Covenant advances through discipline, resolve, and carefully chosen campaigns. Understand the cost of every order and never mistake fear for loyalty.',
+  abyssal:'The Abyssal Dominion commands the hidden waters and the powers beneath them. Respect the deep, protect your crews, and learn what waits beyond the light.',
+  ebonwing:'The Ebonwing Host watches from the high dark and strikes where its purpose is clearest. Gather intelligence, master the skies, and never waste the lives entrusted to you.'
  };
  c.commanderLetter={branch:c.branch,name:c.name,commander:selected.name,signature:selected.name+' · '+selected.title,body:'Welcome to '+c.branch+'. '+(letterBodies[c.branchId]||'Serve with discipline, courage, and sound judgment.')};
  state.activity.unshift(selected.name+' was assigned as your branch commander.');
@@ -316,9 +337,39 @@ function beginCharacterCreation(){
 }
 function updateVanguardLockout(){const c=state.character;if(!c.vanguardExamPassed&&Number(c.rank)<=47)c.vanguardLocked=true}
 function beginBranchSelection(){
- updateVanguardLockout();const locked=!!state.character.vanguardLocked;
- const overlay=expansionOverlay('gc-branch-choice','Choose your military branch','<p class="muted">Your branch determines your service path. Rank 50 is the entry rank for all new commanders.</p><div class="gc-branch-grid">'+BRANCH_OPTIONS.filter(b=>!b.exam).map(b=>'<button class="gc-branch-card" data-branch="'+b.id+'" '+(b.exam&&locked?'disabled':'')+'><span>'+b.symbol+'</span><strong>'+b.name+'</strong><small>'+b.domain+'</small><p>'+b.desc+'</p>'+(b.exam?(locked?'<em>Locked for this account · rank 47 reached</em>':'<em>Pass the special entrance examination</em>'):'')+'</button>').join('')+'</div><p class="gc-exp-note">The Concordant Vanguard Corps is a separate selective enlistment path. Its entrance examination is available in Version 2 Systems after you pass a practice test.</p><p class="gc-exp-note">Your choice is saved to your online account.</p>');
- overlay.querySelectorAll('[data-branch]').forEach(btn=>btn.addEventListener('click',()=>{const branch=BRANCH_OPTIONS.find(x=>x.id===btn.dataset.branch);if(!branch||btn.disabled)return;if(branch.exam){if(state.character.vanguardLocked){toast('The Vanguard Corps is locked for this account.');return}runVanguardExam(0,0);overlay.remove()}else{state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.activity.unshift('Enlisted in the '+branch.name+'.');saveState();overlay.remove();renderAll();assignBranchCommander();showCommanderWelcome(()=>{beginTutorialChoice();window.gcV2RequireAcademy?.(branch.name,state.character.commander)})}}));
+ updateVanguardLockout();
+ const campaigns={
+  light:{label:'Light Campaign',purpose:'Protect the Seven Realms',symbol:'☀',branches:[
+   {id:'terrafort',name:'Terrafort Legion',domain:'Land defence',desc:'Defend settlements, armies, roads, and fortified borders.'},
+   {id:'naval',name:'Naval Defence',domain:'Sea and underwater defence',desc:'Guard ocean kingdoms, sea lanes, harbours, and submerged frontiers.'},
+   {id:'aerial',name:'Aerial Defence',domain:'Air and sky defence',desc:'Protect the skies, mountain routes, and aerial settlements.'}
+  ]},
+  dark:{label:'Dark Campaign',purpose:'Conquer the Seven Realms',symbol:'☾',branches:[
+   {id:'dreadmarch',name:'Dreadmarch Covenant',domain:'Land conquest',desc:'A disciplined war covenant built around siegecraft, occupation, and control of the great roads.'},
+   {id:'abyssal',name:'Abyssal Dominion',domain:'Sea and deep-water conquest',desc:'A maritime power that commands trench-forts, leviathan routes, and the kingdoms beneath the waves.'},
+   {id:'ebonwing',name:'Ebonwing Host',domain:'Aerial supremacy',desc:'A shadowed sky-host that uses reconnaissance, storm routes, and swift aerial campaigns.'}
+  ]}
+ };
+ const completeSelection=async(campaign,branch)=>{
+  try{
+   const saved=await cloudRequest('/api/v3/identity/selection',{method:'POST',body:JSON.stringify({campaign,branch:branch.name})});
+   state.character.campaign=campaign;state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;
+   state.activity.unshift('Joined the '+campaign.toUpperCase()+' campaign and enlisted in the '+branch.name+'.');
+   saveState();overlay.remove();renderAll();assignBranchCommander();
+   showCommanderWelcome(()=>{beginTutorialChoice();window.gcV2RequireAcademy?.(branch.name,state.character.commander)});
+  }catch(error){
+   toast(error.message||'Your campaign selection could not be saved. Please try again.');
+  }
+ };
+ const overlay=expansionOverlay('gc-branch-choice','Choose Your Campaign','<p class="muted">Your campaign shapes the story, allies, commanders, military identity, and the future of the Seven Realms. This decision is recorded to your account.</p><div class="gc-branch-grid gc-campaign-grid">'+Object.entries(campaigns).map(([id,c])=>'<button class="gc-branch-card gc-campaign-card" data-campaign="'+id+'"><span>'+c.symbol+'</span><strong>'+c.label+'</strong><small>'+c.purpose+'</small><p>'+(id==='light'?'Stand with the defenders and protect the people and realms.':'Join the conquering powers and reshape the realms under your command.')+'</p></button>').join('')+'</div><p class="gc-exp-note">Each campaign has three distinct starting branches. The specialist fourth branch is a later mid-game unlock.</p>');
+ overlay.querySelectorAll('[data-campaign]').forEach(button=>button.addEventListener('click',()=>{
+  const campaign=button.dataset.campaign,definition=campaigns[campaign];
+  overlay.querySelector('.gc-overlay-title')?.replaceChildren(document.createTextNode(definition.label+' · Choose Your Branch'));
+  const content=overlay.querySelector('.gc-overlay-content')||overlay.querySelector('.gc-overlay-body')||overlay;
+  content.innerHTML='<p class="muted">'+definition.purpose+'. Choose one starting branch; the other branches remain part of your campaign world.</p><div class="gc-branch-grid">'+definition.branches.map(branch=>'<button class="gc-branch-card" data-selected-branch="'+branch.id+'"><span>'+(branch.id==='terrafort'?'⚔':branch.id==='naval'?'⚓':branch.id==='aerial'?'翼':branch.id==='dreadmarch'?'♜':branch.id==='abyssal'?'≈':'☾')+'</span><strong>'+branch.name+'</strong><small>'+branch.domain+'</small><p>'+branch.desc+'</p></button>').join('')+'</div><button class="button" id="gc-campaign-back" type="button">Back to campaign choice</button>';
+  content.querySelector('#gc-campaign-back').onclick=()=>{overlay.remove();beginBranchSelection()};
+  content.querySelectorAll('[data-selected-branch]').forEach(card=>card.addEventListener('click',()=>{const branch=definition.branches.find(x=>x.id===card.dataset.selectedBranch);if(branch)completeSelection(campaign,branch)}));
+ }));
 }
 function runVanguardExam(index,score){
  updateVanguardLockout();if(state.character.vanguardLocked&&!state.character.vanguardExamPassed){toast('The Vanguard Corps examination is locked after reaching Rank 47.');return}
