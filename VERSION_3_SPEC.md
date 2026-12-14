@@ -530,7 +530,8 @@ Phase 1 is actively being developed on `version-3-development`. The following im
 - Character creation displays balanced, distinct starting attribute profiles for all five human variants and thirty creature lineages.
 - Banner patterns render as actual heraldic designs rather than printing the pattern name on the banner face. A character-specific emblem unlocks after character creation, and the banner chip can switch between the personal banner insignia and character emblem.
 - Authenticated onboarding-stage progression records the commander/welcome step, optional guided-tour choice, and Academy handoff. The optional tour is a non-blocking screen-guided panel with screen highlights; players can skip it. The Academy handoff remains mandatory.
-- Automated identity tests, JavaScript syntax checks for the account/game front end, and migration-schema checks passed in CI run [#49227186594](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49227186594) on commit `61226a58eabbbd3cd6cdb6fa543373e0c472e22b`.
+- Campaign selection and onboarding can recover after a refresh or interrupted request; the server's persisted identity is checked before presenting the next step. Existing Version 2 accounts without a Version 3 identity retain their legacy path.
+- Automated identity tests, JavaScript syntax checks for the account/game front end, and migration-schema checks passed in CI run [#49227405753](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49227405753) on commit `7085bb5a3b8040d95c1db1b8920dba324b64f74b`.
 
 **Still required before Phase 1 can pass its exit gate:**
 - Full end-to-end browser testing of registration, duplicate username races, founder verification delivery/expiry/attempt limits, character creation, campaign selection, commander presentation, audio controls, account reset, and seasonal presentation.
