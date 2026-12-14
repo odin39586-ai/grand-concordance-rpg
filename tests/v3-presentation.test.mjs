@@ -89,8 +89,12 @@ test("lineage comparison exposes the requested five starting attributes", () => 
 });
 
 test("account reset stops music and clears the saved sound preference", () => {
-  assert.match(game, /gcStopAmbientAudio\(\);\s*gcApplyV2BackdropTheme\(new Date\(\)\);/);
-  assert.match(game, /state\.presentation=\{sound:false,effects:true,reducedMotion:false\}/);
+  const resetStart = game.indexOf("await cloudRequest('/api/account/reset'");
+  const resetEnd = game.indexOf("beginCharacterCreation();", resetStart);
+  const resetFlow = game.slice(resetStart, resetEnd);
+  assert.ok(resetStart >= 0 && resetEnd > resetStart);
+  assert.match(resetFlow, /gcStopAmbientAudio\(\)/);
+  assert.match(resetFlow, /state\.presentation=\{sound:false,effects:true,reducedMotion:false\}/);
 });
 
 test("seasonal visuals and music refresh at UTC midnight after a tab resumes", () => {
