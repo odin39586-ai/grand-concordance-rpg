@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test:ui": "node --test tests/contracts.test.js tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/v2-ranks.test.mjs && playwright test",
-    "test:v3:gathering": "node --test tests/v3-gathering.test.mjs"
+    "test:v3:gathering": "node --test tests/v3-gathering.test.mjs",
+    "test:v3:identity": "node --test tests/v3-identity.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.55.0"
