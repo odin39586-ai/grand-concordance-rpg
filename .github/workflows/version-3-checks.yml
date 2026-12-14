@@ -12,6 +12,7 @@ on:
       - "styles.css"
       - "tests/v3-*.test.mjs"
       - "tests/browser/**"
+      - "assets/sprites/**"
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   pull_request:
@@ -20,6 +21,8 @@ on:
       - "worker/src/**"
       - "worker/migrations/**"
       - "tests/v3-*.test.mjs"
+      - "tests/browser/**"
+      - "assets/sprites/**"
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   workflow_dispatch:
