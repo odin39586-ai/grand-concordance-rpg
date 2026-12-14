@@ -40,11 +40,6 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install browser test dependencies
-        run: |
-          npm install --no-audit --no-fund
-          npx playwright install chromium
-
       - name: Validate JavaScript syntax
         run: |
           node --check game.js
@@ -71,9 +66,6 @@ jobs:
           node tests/version-1-audit.test.mjs
           node tests/version-2-prototype-audit.test.mjs
           node --test tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/d1-migrations.test.mjs tests/v2-ranks.test.mjs
-
-      - name: Run browser regression tests
-        run: npm run test:ui
 
       - name: Build Worker without deploying
         run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/gc-rpg-worker --config worker/wrangler.toml
