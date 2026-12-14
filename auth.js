@@ -88,6 +88,10 @@
       setStatus(error.message);
     }
   };
+  const utcNow = new Date();
+  const utcSeason = ["winter","winter","spring","spring","spring","summer","summer","summer","autumn","autumn","autumn","winter"][utcNow.getUTCMonth()];
+  gate.dataset.season = utcSeason;
+  gate.dataset.seasonal = String(utcNow.getUTCDate() >= 16);
   const savedToken = localStorage.getItem(tokenKey);
   if (savedToken) enterGame(savedToken);
   toggle.addEventListener("click", () => {
