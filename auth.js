@@ -189,10 +189,22 @@
       setStatus(error.message);
     }
   };
-  const utcNow = new Date();
-  const utcSeason = ["winter","winter","spring","spring","spring","summer","summer","summer","autumn","autumn","autumn","winter"][utcNow.getUTCMonth()];
-  gate.dataset.season = utcSeason;
-  gate.dataset.seasonal = String(utcNow.getUTCDate() >= 16);
+  let authSeasonTimer = null;
+  const updateAuthSeasonalTheme = () => {
+    const utcNow = new Date();
+    gate.dataset.season = ["winter","winter","spring","spring","spring","summer","summer","summer","autumn","autumn","autumn","winter"][utcNow.getUTCMonth()];
+    gate.dataset.seasonal = String(utcNow.getUTCDate() >= 16);
+  };
+  const scheduleAuthSeasonalRefresh = () => {
+    if (!gate.isConnected) return;
+    if (authSeasonTimer) clearTimeout(authSeasonTimer);
+    const now = new Date();
+    const nextUtcMidnight = Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,0,5);
+    authSeasonTimer = setTimeout(() => { if (!gate.isConnected) return; updateAuthSeasonalTheme(); scheduleAuthSeasonalRefresh(); },Math.max(1000,nextUtcMidnight-Date.now()));
+  };
+  updateAuthSeasonalTheme();
+  scheduleAuthSeasonalRefresh();
+  document.addEventListener("visibilitychange",() => { if (!document.hidden && gate.isConnected) { updateAuthSeasonalTheme(); scheduleAuthSeasonalRefresh(); } });
   const savedToken = localStorage.getItem(tokenKey);
   if (savedToken) enterGame(savedToken);
   toggle.addEventListener("click", () => {
