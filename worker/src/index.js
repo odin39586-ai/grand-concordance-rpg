@@ -13,6 +13,7 @@ import { getV2SeasonalModifier, applyV2SeasonalBonus, getV2RecurringOperationPer
 import { WorldRoom } from './world-room.js';
 import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
 import { buildV2AchievementSummary } from './v2-achievements.js';
+import { handleV3Gathering } from './v3-gathering.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -186,6 +187,12 @@ export default {
     const staffHeaders=new Headers(staffResponse.headers);
     for(const [key,value] of Object.entries(headers))staffHeaders.set(key,value);
     return new Response(staffResponse.body,{status:staffResponse.status,headers:staffHeaders});
+   }
+   if (url.pathname.startsWith("/api/v3/gathering/")) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const gatheringResponse = await handleV3Gathering(request,env,url,user,headers);
+    if (gatheringResponse) return gatheringResponse;
    }
    if(url.pathname==="/api/report"&&request.method==="POST"){
     const user=await sessionUser(request,env);
