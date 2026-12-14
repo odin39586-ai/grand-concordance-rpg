@@ -582,6 +582,7 @@ function setupProfileActions(){
    while(cloudSaveBusy)await new Promise(resolve=>setTimeout(resolve,50));
    clearTimeout(cloudSaveTimer);cloudSaveAgain=false;
    await cloudRequest('/api/account/reset',{method:'POST',body:'{}'});
+   gcStopAmbientAudio();
    cloudReady=true;
    localStorage.removeItem('grandConcordanceSave');
    state=structuredClone(DEFAULT_STATE);
