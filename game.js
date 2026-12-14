@@ -378,7 +378,7 @@ function beginBranchSelection(){
    state.character.campaign=campaign;state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.v3Identity=saved.identity;
    state.activity.unshift('Joined the '+campaign.toUpperCase()+' campaign and enlisted in the '+branch.name+'.');
    saveState();overlay.remove();renderAll();assignBranchCommander();
-   await persistV3OnboardingStage('welcome-letter');showCommanderWelcome(()=>{beginTutorialChoice();window.gcV2RequireAcademy?.(branch.name,state.character.commander)});
+   await persistV3OnboardingStage('welcome-letter');showCommanderWelcome(()=>{beginTutorialChoice()});
   }catch(error){
    toast(error.message||'Your campaign selection could not be saved. Please try again.');
   }
@@ -402,7 +402,7 @@ function runVanguardExam(index,score){
 function beginTutorialChoice(){
  const overlay=expansionOverlay('gc-tutorial-choice','Would you like a commander tour?','<p class="muted">Take an optional guided tour of the command hall, realm map, service record, missions, and field systems. You can skip it and begin the Academy.</p><div class="gc-exp-actions"><button class="button button-gold" id="gc-tutorial-yes">Begin guided tour</button><button class="button" id="gc-tutorial-no">Skip tour</button></div>');
  overlay.querySelector('#gc-tutorial-yes').onclick=async()=>{try{await persistV3OnboardingStage('commander-tour');state.tutorialCompleted=false;saveState();overlay.remove();showTutorial(0)}catch(error){toast(error.message)}};
- overlay.querySelector('#gc-tutorial-no').onclick=async()=>{try{await persistV3OnboardingStage('academy');state.tutorialCompleted=true;saveState();overlay.remove();toast('Tour skipped. Your Academy awaits, Commander.')}catch(error){toast(error.message)}};
+ overlay.querySelector('#gc-tutorial-no').onclick=async()=>{try{await persistV3OnboardingStage('academy');state.tutorialCompleted=true;saveState();overlay.remove();window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);toast('Tour skipped. Your Academy awaits, Commander.')}catch(error){toast(error.message)}};
 }
 const TUTORIAL_STEPS=[
  ['Command Hall','Your Command Hall shows your rank, Merit Marks, active assignments, and recent field reports.'],
@@ -415,7 +415,7 @@ const TUTORIAL_STEPS=[
 function showTutorial(step){
  const s=TUTORIAL_STEPS[step];const overlay=expansionOverlay('gc-tutorial','Commander Tutorial','<p class="muted">Step '+(step+1)+' of '+TUTORIAL_STEPS.length+'</p><h3>'+s[0]+'</h3><p>'+s[1]+'</p><div class="gc-exp-actions"><button class="button" id="gc-tutorial-skip">Skip</button><button class="button button-gold" id="gc-tutorial-next">'+(step===TUTORIAL_STEPS.length-1?'Finish':'Next')+'</button></div>');
  overlay.querySelector('#gc-tutorial-skip').onclick=async()=>{try{await persistV3OnboardingStage('academy');state.tutorialCompleted=true;saveState();overlay.remove()}catch(error){toast(error.message)}};
- overlay.querySelector('#gc-tutorial-next').onclick=async()=>{overlay.remove();if(step+1<TUTORIAL_STEPS.length)showTutorial(step+1);else{try{await persistV3OnboardingStage('academy');state.tutorialCompleted=true;saveState();toast('Commander tour completed. Your Academy awaits.')}catch(error){toast(error.message)}}}; 
+ overlay.querySelector('#gc-tutorial-next').onclick=async()=>{overlay.remove();if(step+1<TUTORIAL_STEPS.length)showTutorial(step+1);else{try{await persistV3OnboardingStage('academy');state.tutorialCompleted=true;saveState();window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);toast('Commander tour completed. Your Academy awaits.')}catch(error){toast(error.message)}}}; 
 }
 function promotionCost(){return 20+(50-state.character.rank)*15}
 const PROMOTION_QUESTIONS=[
