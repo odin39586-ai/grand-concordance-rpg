@@ -114,3 +114,12 @@ test("all seven branches have their own animated environmental treatment", () =>
     assert.ok(css.includes('data-gc-season="' + season + '"] #gc-ambient-backdrop'), "missing seasonal scene " + season);
   }
 });
+
+test("saved branch themes are restored at launch while the unselected backdrop stays calm", () => {
+  const start = game.indexOf("function initializeExpansion()");
+  const end = game.indexOf("\n}",start);
+  const init = game.slice(start,end);
+  assert.match(init,/gcApplyV2BackdropTheme/);
+  assert.match(init,/gcSyncBranchMusic/);
+  assert.match(css,/body\[data-gc-backdrop="unselected"\] #gc-ambient-backdrop\{opacity:\.2\}/);
+});
