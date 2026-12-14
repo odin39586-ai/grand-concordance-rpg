@@ -1433,6 +1433,7 @@ function gcEnsureAmbientBackdrop(){
  document.body.insertBefore(backdrop,document.body.firstChild);
 }
 function gcApplyV2BackdropTheme(now=new Date()){
+ gcEnsureAmbientBackdrop();
  const branchMap={terrafort:'terrafort',naval:'naval',aerial:'aerial',vanguard:'vanguard',dreadmarch:'dreadmarch',abyssal:'abyssal',ebonwing:'ebonwing'};
  const branch=branchMap[String(state.character?.branchId||'').toLowerCase()]||branchMap[({ 'Terrafort Legion':'terrafort','Naval Defence':'naval','Aerial Defence':'aerial','Concordant Vanguard Corps':'vanguard' })[String(state.character?.branch||'')]||''];
  const utcMonth=now.getUTCMonth(),utcDay=now.getUTCDate();
