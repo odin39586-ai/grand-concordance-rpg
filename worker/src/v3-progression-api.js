@@ -73,9 +73,9 @@ export async function handleV3Progression(request, env, url, user, headers) {
     return json({
       progression: {
         campaign: identity.campaign,
-        branch: identity.branch,
+        selectedBranch: identity.branch,
         world: progress,
-        branch: {
+        branchProgress: {
           name: identity.branch,
           xp: Number(branchProgress?.xp || 0),
           rank: Number(branchProgress?.branch_rank || 1)
