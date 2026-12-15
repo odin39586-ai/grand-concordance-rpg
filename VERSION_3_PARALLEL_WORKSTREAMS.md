@@ -114,3 +114,11 @@ Every stream must include:
 - Added 105 lineage-specific masterwork items (weapon, armor and tool for each of 35 lineages), three authenticated crafting recipes, server-checked materials and profession rank, per-character inventory acquisition, profession XP and replay protection.
 - CI includes catalogue compatibility tests and a real Worker/D1 gathering-to-crafting flow with replay and duplicate ownership checks.
 - The Founder Command Room browser test fixture closes the unrelated character-creation overlay before navigating to staff tools, isolating moderation coverage from onboarding behavior.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Housing/farming API work rebased onto the latest development branch after masterwork crafting integration.
+- Adds authenticated plot state and claim endpoints with server-derived current realm and rank gates, one plot per player per realm, and unique per-player plot instance IDs.
+- Farm collection applies a 24-hour production cap, credits produce into the gathering material inventory and uses optimistic timestamp checks to prevent double collection.
+- This backend slice does not yet include construction, decor, crops, upgrades, storage expansion or social visits.
