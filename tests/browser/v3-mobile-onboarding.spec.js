@@ -34,6 +34,8 @@ test('mobile Version 3 character creation and branch entry fit a narrow screen',
   });
   await page.goto('/');
   await expect(page.locator('#view-character-creation')).toBeVisible();
+  const entranceMotion = await page.locator('.gc-character-create-panel').first().evaluate(el => getComputedStyle(el).animationName);
+  expect(entranceMotion).toBe('gcV3PanelReveal');
   const noOverflow=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1);
   expect(await noOverflow()).toBe(true);
   await page.locator('#gc-character-kind').selectOption('Creature');
@@ -51,6 +53,8 @@ test('mobile Version 3 character creation and branch entry fit a narrow screen',
   await expect(page.locator('body')).toHaveClass(/gc-v2-branch-naval/);
   expect(await noOverflow()).toBe(true);
   await page.emulateMedia({reducedMotion:'reduce'});
+  const reducedMotion = await page.locator('.gc-character-create-panel').first().evaluate(el => getComputedStyle(el).animationName);
+  expect(reducedMotion).toBe('none');
   await page.locator('#gc-commander-continue').focus();
   await expect(page.locator('#gc-commander-continue')).toBeFocused();
 });
