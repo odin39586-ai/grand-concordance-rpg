@@ -14,7 +14,7 @@ import { WorldRoom } from './world-room.js';
 import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
 import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
-import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition, isV3EmailVerificationValid } from './v3-identity.js';
+import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition } from './v3-identity.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -36,11 +36,6 @@ function constantTimeEqual(a,b) {
   let diff=0;
   for (let i=0;i<a.length;i++) diff |= a.charCodeAt(i)^b.charCodeAt(i);
   return diff===0;
-}
-async function hashV3EmailCode(email, code) {
-  const material = await crypto.subtle.importKey("raw",enc.encode(String(code)),"PBKDF2",false,["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("grand-concordance-v3-email:"+String(email).toLowerCase()),iterations:120000,hash:"SHA-256"},material,256);
-  return b64(bits);
 }
 async function passwordHash(password, salt) {
   const material = await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);
@@ -132,6 +127,7 @@ async function getV2CharacterRoster(env,user){
 async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS email_bans (email TEXT PRIMARY KEY, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS player_presence (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_seen INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_restrictions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, restriction_type TEXT NOT NULL CHECK(restriction_type IN ('timeban','timeout')), reason TEXT NOT NULL, expires_at INTEGER NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_requests (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)").run();
@@ -177,7 +173,7 @@ async function sessionUser(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
   if (!token) return null;
   const now=Date.now();
-  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS (SELECT 1 FROM account_bans WHERE account_bans.user_id=users.id) AND NOT EXISTS (SELECT 1 FROM account_restrictions ar WHERE ar.user_id=users.id AND ar.expires_at>?)").bind(await hashToken(token),now,now).first();
+  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS (SELECT 1 FROM account_bans WHERE account_bans.user_id=users.id) AND NOT EXISTS (SELECT 1 FROM email_bans WHERE email_bans.email=lower(users.email)) AND NOT EXISTS (SELECT 1 FROM account_restrictions ar WHERE ar.user_id=users.id AND ar.expires_at>?)").bind(await hashToken(token),now,now).first();
   return row || null;
 }
 export default {
@@ -217,80 +213,23 @@ export default {
     return json({ok:true,reportId:id},201,headers);
    }
    if (url.pathname === "/api/health" && request.method === "GET") return json({ok:true,service:"Grand Concordance account service"},200,headers);
-   if (url.pathname === "/api/v3/identity/founder-verification/start" && request.method === "POST") {
-    const body = await request.json().catch(()=>({}));
-    const email = String(body.email||"").trim().toLowerCase();
-    const configuredEmail = String(env.V3_VERIFIED_FOUNDER_EMAIL||"").trim().toLowerCase();
-    if (!configuredEmail || email !== configuredEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({error:"This address is not configured for founder-name verification."},400,headers);
-    if (!env.RESEND_API_KEY || !env.MAIL_FROM) return json({error:"Email verification is not configured on the game service yet."},503,headers);
-    const now = Date.now();
-    const previous = await env.DB.prepare("SELECT last_sent_at FROM v3_email_verifications WHERE email=?").bind(email).first();
-    if (previous && now - Number(previous.last_sent_at||0) < 60000) return json({error:"Please wait one minute before requesting another verification code."},429,headers);
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6,"0");
-    const codeHash = await hashV3EmailCode(email,code);
-    const expiresAt = now + 10 * 60 * 1000;
-    await env.DB.prepare("INSERT INTO v3_email_verifications(email,code_hash,expires_at,attempts,created_at,last_sent_at,verified_at,verification_token_hash) VALUES(?,?,?,0,?,?,NULL,NULL) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,created_at=excluded.created_at,last_sent_at=excluded.last_sent_at,verified_at=NULL,verification_token_hash=NULL").bind(email,codeHash,expiresAt,now,now).run();
-    const sent = await fetch("https://api.resend.com/emails",{
-      method:"POST",
-      headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
-      body:JSON.stringify({from:env.MAIL_FROM,to:[email],subject:"The Grand Concordance — founder username verification",text:"Your verification code is "+code+". It expires in 10 minutes. If you did not request this, you can ignore this email.",html:"<p>Your Grand Concordance verification code is:</p><p style='font-size:28px;font-weight:700;letter-spacing:6px'>"+code+"</p><p>This code expires in 10 minutes. If you did not request it, ignore this message.</p>"})
-    });
-    if (!sent.ok) {
-      await env.DB.prepare("DELETE FROM v3_email_verifications WHERE email=? AND verified_at IS NULL").bind(email).run();
-      console.error("Version 3 verification email delivery failed with status",sent.status);
-      return json({error:"The verification email could not be sent. Please try again later."},502,headers);
-    }
-    return json({ok:true,message:"A verification code has been sent if the address is eligible."},202,headers);
-   }
-   if (url.pathname === "/api/v3/identity/founder-verification/confirm" && request.method === "POST") {
-    const body = await request.json().catch(()=>({}));
-    const email = String(body.email||"").trim().toLowerCase();
-    const code = String(body.code||"").trim();
-    const configuredEmail = String(env.V3_VERIFIED_FOUNDER_EMAIL||"").trim().toLowerCase();
-    if (!configuredEmail || email !== configuredEmail || !/^\d{6}$/.test(code)) return json({error:"The verification code is invalid or expired."},400,headers);
-    const row = await env.DB.prepare("SELECT code_hash,expires_at,attempts,verified_at FROM v3_email_verifications WHERE email=?").bind(email).first();
-    if (!row || Number(row.expires_at)<Date.now() || Number(row.attempts)>=5) return json({error:"The verification code is invalid or expired."},400,headers);
-    const supplied = await hashV3EmailCode(email,code);
-    if (!constantTimeEqual(supplied,row.code_hash)) {
-      const attempt = await env.DB.prepare("UPDATE v3_email_verifications SET attempts=attempts+1 WHERE email=? AND attempts<5 AND expires_at>? AND verified_at IS NULL").bind(email,Date.now()).run();
-      if (!attempt.meta?.changes) return json({error:"The verification code is invalid or expired."},400,headers);
-      return json({error:"The verification code is invalid or expired."},400,headers);
-    }
-    const now = Date.now();
-    const verificationToken = randomToken();
-    const verificationTokenHash = await hashToken(verificationToken);
-    const confirmed = await env.DB.prepare("UPDATE v3_email_verifications SET verified_at=?,verification_token_hash=? WHERE email=? AND expires_at>? AND attempts<5 AND verified_at IS NULL").bind(now,verificationTokenHash,email,now).run();
-    if (!confirmed.meta?.changes) return json({error:"The verification code is invalid or expired."},400,headers);
-    return json({ok:true,verified:true,verificationToken,message:"Email ownership verified. You may now register the reserved founder username."},200,headers);
-   }
    if (url.pathname === "/api/register" && request.method === "POST") {
     const body = await request.json();
     const username = String(body.username||"").trim();
     const email = String(body.email||"").trim().toLowerCase();
     const password = String(body.password||"");
-    // The reserved founder name requires a server-recorded email verification.
-    // The client cannot assert ownership or supply a trusted email-verification flag.
-    let verifiedFounderEmail = "";
-    const configuredFounderEmail = String(env.V3_VERIFIED_FOUNDER_EMAIL || "").trim().toLowerCase();
-    if (username === "OJ_Founder" && configuredFounderEmail && email === configuredFounderEmail) {
-      const verificationToken = String(body.founderVerificationToken||"");
-      if (verificationToken.length >= 32 && verificationToken.length <= 256) {
-        const verificationTokenHash = await hashToken(verificationToken);
-        const verification = await env.DB.prepare("SELECT verified_at,expires_at,attempts,verification_token_hash FROM v3_email_verifications WHERE email=?").bind(email).first();
-        if (isV3EmailVerificationValid(verification,Date.now()) && constantTimeEqual(verification.verification_token_hash,verificationTokenHash)) verifiedFounderEmail = email;
-      }
-    }
-    const usernameCheck = validateV3Username(username, { verifiedEmail: verifiedFounderEmail });
+    const usernameCheck = validateV3Username(username, { email, founderEmail: env.ADMIN_EMAIL });
     if (!usernameCheck.valid) return json({error:usernameCheck.error},400,headers);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400,headers);
     if (password.length<10 || password.length>128) return json({error:"Password must be 10–128 characters."},400,headers);
+    const emailBan = await env.DB.prepare("SELECT reason FROM email_bans WHERE email=?").bind(email).first();
+    if (emailBan) return json({error:"This email address is not permitted to register. Reason: "+emailBan.reason},403,headers);
     const salt = randomToken();
     const digest = await passwordHash(password,salt);
     const id = crypto.randomUUID();
     try {
       await env.DB.prepare("INSERT INTO users (id,username,email,password_hash,password_salt,created_at) VALUES (?,?,?,?,?,?)").bind(id,username,email,digest,salt,Date.now()).run();
     } catch (e) { return json({error:"That username or email is already registered."},409,headers); }
-    if (username === "OJ_Founder") await env.DB.prepare("DELETE FROM v3_email_verifications WHERE email=?").bind(email).run();
     const token = randomToken();
     await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)").bind(await hashToken(token),id,Date.now()+604800000).run();
     return json({token,user:{id,username,email}},201,headers);
@@ -299,6 +238,8 @@ export default {
     const body = await request.json();
     const email = String(body.email||"").trim().toLowerCase();
     const password = String(body.password||"");
+    const emailBan = await env.DB.prepare("SELECT reason FROM email_bans WHERE email=?").bind(email).first();
+    if (emailBan) return json({error:"This email address is not permitted to access the game. Reason: "+emailBan.reason},403,headers);
     const user = await env.DB.prepare("SELECT id,username,email,password_hash,password_salt FROM users WHERE email=?").bind(email).first();
     if (!user || await passwordHash(password,user.password_salt) !== user.password_hash) return json({error:"Email or password is incorrect."},401,headers);
     const permanentBan=await env.DB.prepare("SELECT reason FROM account_bans WHERE user_id=?").bind(user.id).first();
