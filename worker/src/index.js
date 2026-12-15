@@ -18,6 +18,7 @@ import { handleV3Progression } from './v3-progression-api.js';
 import { handleV3Skills } from './v3-skills-api.js';
 import { handleV3Equipment } from './v3-equipment-api.js';
 import { handleV3Exploration } from './v3-exploration-api.js';
+import { handleV3Housing } from './v3-housing-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
 import { buildV3BattleSummary } from './v3-skills.js';
@@ -244,6 +245,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const gatheringResponse = await handleV3Gathering(request,env,url,user,headers);
     if (gatheringResponse) return gatheringResponse;
+   }
+   if (url.pathname === "/api/v3/housing/state" || url.pathname === "/api/v3/housing/claim" || url.pathname === "/api/v3/housing/farm/collect") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const housingResponse = await handleV3Housing(request,env,url,user,headers);
+    if (housingResponse) return housingResponse;
    }
    if (url.pathname === "/api/v3/world-state" || url.pathname === "/api/v3/world-state/contribute") {
     const user = await sessionUser(request,env);
