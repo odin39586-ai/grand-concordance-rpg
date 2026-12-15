@@ -259,7 +259,8 @@ test('Vanguard Corps is hidden from ordinary branch selection and uses its separ
   await page.getByRole('button', { name: 'Save character and continue' }).click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await expect(page.locator('[data-branch="vanguard"]')).toHaveCount(0);
-  await page.locator('[data-branch="terrafort"]').click();
+  await page.locator('[data-campaign="light"]').click();
+  await page.locator('[data-selected-branch="terrafort"]').click();
   await finishWelcomeAndTutorial(page);
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
