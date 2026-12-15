@@ -394,3 +394,30 @@ test("character roster migration is idempotent, account-bound and cascades with 
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v2_character_accounts WHERE user_id='player-a'").get().count,0);
   }finally{db.close();}
 });
+
+
+test("parallel Version 3 migration persists character progression and initializes the Seven Realms",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON;");
+    const directory=new URL("../worker/migrations/",import.meta.url);
+    for(const file of readdirSync(directory).filter(name=>/^\d{4}_.+\.sql$/.test(name)).sort())db.exec(readFileSync(new URL(file,directory),"utf8"));
+    db.prepare("INSERT INTO users(id,username,email,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)")
+      .run("phase-player","PhasePlayer","phase@example.test","hash","salt",1);
+    db.prepare("INSERT INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,?,?,?,?,?)")
+      .run("phase-player",1,'{"name":"Aster"}',"{}","[]",1);
+    db.prepare("INSERT INTO v3_character_progression(user_id,slot,character_role,rarity,evolution_stage,awakened,updated_at) VALUES(?,?,?,?,?,?,?)")
+      .run("phase-player",1,"main",7,0,0,1);
+    db.prepare("INSERT INTO v3_character_materials(user_id,slot,material_id,quantity,updated_at) VALUES(?,?,?,?,?)")
+      .run("phase-player",1,"awakening:dragon",1,1);
+    assert.equal(db.prepare("SELECT character_role FROM v3_character_progression WHERE user_id=? AND slot=1").get("phase-player").character_role,"main");
+    assert.throws(()=>db.prepare("UPDATE v3_character_progression SET evolution_stage=4 WHERE user_id=? AND slot=1").run("phase-player"));
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_realm_state").get().count,7);
+    db.prepare("INSERT INTO v3_codex_discoveries(user_id,discovery_id,realm_id,discovered_at,evidence_hash) VALUES(?,?,?,?,?)")
+      .run("phase-player","aether-silent-observatory","aether",2,"server-evidence-hash");
+    db.prepare("DELETE FROM users WHERE id=?").run("phase-player");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_progression WHERE user_id=?").get("phase-player").count,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_materials WHERE user_id=?").get("phase-player").count,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_codex_discoveries WHERE user_id=?").get("phase-player").count,0);
+  }finally{db.close();}
+});
