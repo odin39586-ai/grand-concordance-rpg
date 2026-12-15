@@ -128,14 +128,22 @@ const V3_LINEAGE_EQUIPMENT = V3_LINEAGE_KIT_DEFINITIONS.flatMap(([lineageId,disp
 export const V3_SPECIES_EQUIPMENT = Object.freeze([...V3_BASE_SPECIES_EQUIPMENT,...V3_LINEAGE_EQUIPMENT]);
 
 export function getV3LineageId(character = {}) {
-  const raw = String(character.species || character.lineage || character.variant || "human").toLowerCase().replaceAll(" ","-");
-  if (raw === "dragon") return "aetherwing-dragon";
-  if (raw === "griffin") return "griffon";
-  if (raw === "celestial-fox") return "fox";
-  if (raw === "shadow-wolf") return "wolf";
-  if (["hybrid","mage","knight","ranger","scholar"].includes(raw) && !String(character.kind||"").toLowerCase().includes("creature")) return "human-"+raw;
-  if (raw === "human") return "human-hybrid";
-  return raw;
+  const aliases = {
+    dragon:"aetherwing-dragon",griffin:"griffon","celestial-fox":"fox","shadow-wolf":"wolf",
+    human:"human-hybrid",hybrid:"human-hybrid",mage:"human-mage",knight:"human-knight",ranger:"human-ranger",scholar:"human-scholar"
+  };
+  const known = new Set(V3_LINEAGE_KIT_DEFINITIONS.map(([id])=>id));
+  const candidates = [character.species,character.lineage,character.variant].filter(value=>value!=null&&String(value).trim());
+  for (const value of candidates) {
+    const raw=String(value).toLowerCase().replaceAll(" ","-");
+    const mapped=aliases[raw]||raw;
+    if (known.has(mapped)) {
+      if (["dragon","human"].includes(raw) && candidates.length>1) continue;
+      if (["hybrid","mage","knight","ranger","scholar"].includes(raw) && String(character.kind||"").toLowerCase().includes("creature")) continue;
+      return mapped;
+    }
+  }
+  return String(character.kind||"").toLowerCase().includes("creature") ? "unlisted-creature" : "human-hybrid";
 }
 
 export function getV3LineageSignatureKit(character = {}) {
