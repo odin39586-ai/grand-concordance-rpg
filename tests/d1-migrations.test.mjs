@@ -331,12 +331,14 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0016_v3_username_uniqueness.sql",
       "0017_v3_email_verification.sql",
       "0018_v3_email_verification_ticket.sql",
-      "0019_email_bans.sql"
+      "0019_email_bans.sql",
+      "0020_remove_email_verification.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
     }
     const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
+    assert.ok(!tables.has("v3_email_verifications"), "Email verification storage should be removed");
     for (const table of [
       "users", "sessions", "player_saves", "v2_world_progress", "v2_rank_rewards", "v2_world_resources",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
