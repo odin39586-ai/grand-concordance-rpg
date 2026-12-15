@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {V3_CHARACTER_TYPES,V3_TYPE_MATCHUPS,getV3TypeEffectiveness,validateV3CharacterTyping} from "../worker/src/v3-affinities.js";
+import {V3_CHARACTER_TYPES,V3_TYPE_MATCHUPS,getV3TypeEffectiveness,validateV3CharacterTyping,getV3SpeciesTyping} from "../worker/src/v3-affinities.js";
 
 test("the custom Concordance type wheel has ten non-elemental disciplines",()=>{
  assert.equal(Object.keys(V3_CHARACTER_TYPES).length,10);
