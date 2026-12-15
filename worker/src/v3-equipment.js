@@ -129,7 +129,7 @@ export const V3_SPECIES_EQUIPMENT = Object.freeze([...V3_BASE_SPECIES_EQUIPMENT,
 
 export function getV3LineageId(character = {}) {
   const aliases = {
-    dragon:"aetherwing-dragon",griffin:"griffon","celestial-fox":"fox","shadow-wolf":"wolf",
+    dragon:"aetherwing-dragon",griffin:"griffon","celestial-phoenix":"phoenix","celestial-fox":"fox","shadow-wolf":"wolf",
     human:"human-hybrid",hybrid:"human-hybrid",mage:"human-mage",knight:"human-knight",ranger:"human-ranger",scholar:"human-scholar"
   };
   const known = new Set(V3_LINEAGE_KIT_DEFINITIONS.map(([id])=>id));
