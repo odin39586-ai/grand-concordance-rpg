@@ -106,3 +106,13 @@ Every stream must include:
 - Contribution IDs are deterministic per player/mission and stored in `v3_realm_action_claims`; shared state updates and simulation log records are written in a D1 batch. Replays cannot grant another contribution.
 - Shared realm reads apply capped six-hour offline drift and persist only at hourly boundaries to avoid needless version churn. No client can directly set realm control or metrics.
 - This is a backend integration slice; a visible world map/status UI, faction control objectives, settlement consequences and full simulation scheduling remain outstanding.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Character evolution/awakening work is rebased onto the current development branch in `version-3-character-evolution-v2`.
+- Migration 0025 persists per-character one-time material claims, evolution stage claims and Awakening claims.
+- Authenticated progression reads initialize and return character role, rarity, evolution stage, materials and next requirements. Material claims require a server-created victory report that records the realm guardian and the guardian objective.
+- Three evolution stages consume exact seal and realm-essence costs through conditional D1 batch statements. Awakening is restricted to a 7-star main character after all stages, with a unique awakening core and the Frost final guardian mission.
+- Dedicated evolution questlines and rarity advancement remain outstanding; current proof uses the existing server-generated guardian mission reports.
+- Migration tests cover unique stage claims and account-deletion cleanup; Worker integration tests cover progression initialization.
