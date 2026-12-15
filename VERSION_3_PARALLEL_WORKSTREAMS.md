@@ -97,3 +97,12 @@ Every stream must include:
 - A successful first discovery grants one world-skill point through the existing unique milestone claim ledger. The award is tied to the persistent codex record and is protected against duplicate claims.
 - Added pure tests for Seven Realms coverage, correct-realm/mission evidence and codex output, plus Worker integration coverage that checks the default Aether visit and rejects forged discovery evidence. The branch is awaiting CI; do not mark this stream tested or integrated until the workflow passes and the PR is merged.
 - Production `main`, the production Worker and GitHub Pages backup remain unchanged. No production deployment has been authorized.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Shared-world simulation API work is on `version-3-shared-world-api`, awaiting CI. It adds an authenticated Seven Realms state read and a server-authoritative contribution route.
+- A player can contribute only by referencing a mission already claimed on their account in the current realm. The server applies a fixed, bounded effect (morale +1, stability +1, threat -1); client-supplied metrics or amounts are ignored.
+- Contribution IDs are deterministic per player/mission and stored in `v3_realm_action_claims`; shared state updates and simulation log records are written in a D1 batch. Replays cannot grant another contribution.
+- Shared realm reads apply capped six-hour offline drift and persist only at hourly boundaries to avoid needless version churn. No client can directly set realm control or metrics.
+- This is a backend integration slice; a visible world map/status UI, faction control objectives, settlement consequences and full simulation scheduling remain outstanding.
