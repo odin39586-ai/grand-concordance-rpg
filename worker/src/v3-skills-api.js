@@ -55,18 +55,16 @@ export async function handleV3Skills(request,env,url,user,headers) {
     const points=Number(pool==="personal"?wallet?.personal_points:wallet?.world_points)||0;
     const validation=validateV3SkillUnlock({moveId,availablePoints:points,unlockedMoves,characterMoves});
     if(!validation.ok)return json({error:validation.error,cost:validation.cost||move.cost},409,headers);
-    let inserted;
-    if(pool==="personal") {
-      inserted=await env.DB.prepare("INSERT INTO v3_character_skill_unlocks(user_id,slot,skill_id,unlocked_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM v3_skill_wallets WHERE user_id=? AND personal_points>=?) AND NOT EXISTS(SELECT 1 FROM v3_character_skill_unlocks WHERE user_id=? AND slot=? AND skill_id=?)")
-        .bind(user.id,slot,moveId,now,user.id,move.cost,user.id,slot,moveId).run();
-    } else {
-      inserted=await env.DB.prepare("INSERT INTO v3_world_skill_unlocks(user_id,skill_id,unlocked_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM v3_skill_wallets WHERE user_id=? AND world_points>=?) AND NOT EXISTS(SELECT 1 FROM v3_world_skill_unlocks WHERE user_id=? AND skill_id=?)")
-        .bind(user.id,moveId,now,user.id,move.cost,user.id,moveId).run();
-    }
-    if(!inserted.meta?.changes)return json({error:"The skill was already unlocked or the point balance changed. Refresh and try again."},409,headers);
     const column=pool==="personal"?"personal_points":"world_points";
-    await env.DB.prepare("UPDATE v3_skill_wallets SET "+column+"="+column+"-?,updated_at=? WHERE user_id=? AND "+column+">=?")
-      .bind(move.cost,now,user.id,move.cost).run();
+    const insertStatement=pool==="personal"
+      ? env.DB.prepare("INSERT INTO v3_character_skill_unlocks(user_id,slot,skill_id,unlocked_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM v3_skill_wallets WHERE user_id=? AND personal_points>=?) AND NOT EXISTS(SELECT 1 FROM v3_character_skill_unlocks WHERE user_id=? AND slot=? AND skill_id=?)").bind(user.id,slot,moveId,now,user.id,move.cost,user.id,slot,moveId)
+      : env.DB.prepare("INSERT INTO v3_world_skill_unlocks(user_id,skill_id,unlocked_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM v3_skill_wallets WHERE user_id=? AND world_points>=?) AND NOT EXISTS(SELECT 1 FROM v3_world_skill_unlocks WHERE user_id=? AND skill_id=?)").bind(user.id,moveId,now,user.id,move.cost,user.id,moveId);
+    const settlement=await env.DB.batch([
+      insertStatement,
+      env.DB.prepare("UPDATE v3_skill_wallets SET "+column+"="+column+"-?,updated_at=? WHERE user_id=? AND "+column+">=? AND changes()=1").bind(move.cost,now,user.id,move.cost)
+    ]);
+    if(!settlement[0]?.meta?.changes||!settlement[1]?.meta?.changes)
+      return json({error:"The skill was already unlocked or the point balance changed. Refresh and try again."},409,headers);
     const latest=await env.DB.prepare("SELECT personal_points,world_points FROM v3_skill_wallets WHERE user_id=?").bind(user.id).first();
     return json({ok:true,unlocked:moveId,pool,slot,wallet:{
       personalPoints:Number(latest?.personal_points)||0,worldPoints:Number(latest?.world_points)||0
