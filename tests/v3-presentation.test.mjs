@@ -138,6 +138,7 @@ test("every campaign branch has an original commander portrait asset", () => {
 });
 
 // Regression guard for overlapping auth/save startup events.
+// Keep startup concurrency covered while browser onboarding runs under CI load.
 test("campaign selection prevents duplicate overlays during asynchronous account startup", () => {
   assert.match(game,/let gcBranchSelectionLoading=false,gcBranchSelectionOpen=false/);
   assert.match(game,/if\(gcBranchSelectionLoading\|\|gcBranchSelectionOpen\)return/);
