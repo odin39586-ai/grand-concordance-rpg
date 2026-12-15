@@ -8,6 +8,8 @@ import { getV2SeasonalModifier, createV2WorldEventState } from './v2-seasonal.js
 import { initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2SharedWorldEvent, recordV2WorldEventContribution, completeV2SharedWorldEvent } from './v2-world-events.js';
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 import { V2_REALM_GATES } from './v2-ranks.js';
+import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
+import { getV3CombatDifficulty, scaleV3EnemyTelegraph } from './v3-tactics.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -29,6 +31,8 @@ export class WorldRoom {
     const savedBranch = String(request.headers.get("X-Player-Branch") || "vanguard").toLowerCase();
     const branch = ["terrafort", "naval", "aerial", "vanguard"].includes(savedBranch) ? savedBranch : "vanguard";
     const job=normalizeV2CharacterJob(request.headers.get("X-Player-Job"));
+    let concordanceTypes=[];
+    try { const parsedTypes=JSON.parse(request.headers.get("X-Player-Types")||"[]"); const checked=validateV3CharacterTyping(parsedTypes); if(checked.ok)concordanceTypes=[checked.primaryType,...(checked.secondaryType?[checked.secondaryType]:[])]; } catch {}
     const worldRank=Math.max(0,Math.min(60,Math.floor(Number(request.headers.get("X-Player-World-Rank"))||0)));
     let companionBonuses={};
     try {
@@ -64,6 +68,7 @@ export class WorldRoom {
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
       job,
+      concordanceTypes,
       worldRank,
       companionBonuses,
       joinedAt: Date.now(),
@@ -201,7 +206,8 @@ export class WorldRoom {
       if (world.mission.id !== missionId || world.mission.completed) {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        const difficulty=getV3CombatDifficulty(message.difficulty).key;
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, difficulty, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
@@ -217,12 +223,14 @@ export class WorldRoom {
           enemyPoints.push([Math.max(.12,Math.min(.88,point[0]+(n%2?.08:-.08))),Math.max(.12,Math.min(.88,point[1]+(n%2?-.07:.07)))]);
         }
         const enemyProfile=getV2MissionEnemyProfile(missionId)||{id:"standard-patrol",name:"Realm Patrol",style:"melee",healthScale:1,moveSpeed:.0028,attackRange:.055,damage:9,cooldownMs:1850};
-        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth*enemyProfile.healthScale);return {id:missionId+"-sentinel-"+(index+1),name:enemyProfile.name,archetype:enemyProfile.id,style:enemyProfile.style,moveSpeed:enemyProfile.moveSpeed,attackRange:enemyProfile.attackRange,attackDamage:enemyProfile.damage,attackCooldownMs:enemyProfile.cooldownMs,x,y,hp,maxHp:hp,defeated:false};});
+        const enemyRoleTypes=[["bulwark",["bastion","crown"]],["striker",["hunt","rift"]],["flanker",["veil","hunt"]],["controller",["oracle","echo"]],["disruptor",["rift","hollow"]],["marksman",["hunt","oracle"]],["support",["concord","crown"]]];
+        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth*enemyProfile.healthScale),[role,concordanceTypes]=enemyRoleTypes[index%enemyRoleTypes.length];return {id:missionId+"-sentinel-"+(index+1),name:enemyProfile.name,archetype:enemyProfile.id,role,concordanceTypes,style:enemyProfile.style,moveSpeed:enemyProfile.moveSpeed,attackRange:enemyProfile.attackRange,attackDamage:enemyProfile.damage,attackCooldownMs:enemyProfile.cooldownMs,x,y,hp,maxHp:hp,defeated:false};});
         const bossProfiles={
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
       const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth);
-      world.boss = { id: missionId + "-guardian", missionId, name: MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
+      const bossTypeByRealm={aether:["oracle","crown"],verdant:["concord","echo"],pyra:["rift","bastion"],tide:["hollow","concord"],sky:["hunt","oracle"],umbra:["veil","hollow"],frost:["bastion","echo"]};
+      world.boss = { id: missionId + "-guardian", missionId, name: MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), concordanceTypes:bossTypeByRealm[realmId]||["bastion"], x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
         if(world.worldEvent?.nextPhaseAt)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
@@ -349,7 +357,8 @@ export class WorldRoom {
       const marked = Number(enemy.markedUntil||0) > now;
       const exposed = Number(enemy.vulnerableUntil||0) > now;
       const rallied = Number(mission.rallyUntil||0) > now;
-      const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
+      const typingScale=player.concordanceTypes?.length?getV3TypeEffectiveness(player.concordanceTypes[0],enemy.concordanceTypes||[]).multiplier:1;
+      const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * typingScale * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
       if(marked)enemy.markedUntil=0;
       enemy.hp = Math.max(0,enemy.hp-damage);
       enemy.defeated = enemy.hp===0;
@@ -386,7 +395,8 @@ export class WorldRoom {
       const marked = Number(boss.markedUntil||0) > now;
       const exposed = Number(boss.vulnerableUntil||0) > now;
       const rallied = Number(world.mission.rallyUntil||0) > now;
-      const damage = Math.round((branchDamage[player.branch] || 20) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (missionStrikeScale[world.mission.id] || 1) * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
+      const typingScale=player.concordanceTypes?.length?getV3TypeEffectiveness(player.concordanceTypes[0],boss.concordanceTypes||[]).multiplier:1;
+      const damage = Math.round((branchDamage[player.branch] || 20) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * typingScale * (missionStrikeScale[world.mission.id] || 1) * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
       if(marked)boss.markedUntil=0;
       boss.hp = Math.max(0, boss.hp - damage);
       const guardianPhase = getV2GuardianPhase(boss.hp, boss.maxHp);
@@ -427,7 +437,8 @@ export class WorldRoom {
         ? ({terrafort:38,naval:27,aerial:25,vanguard:32}[player.branch] || 20)
         : ({terrafort:43,naval:32,aerial:30,vanguard:37}[player.branch] || 32);
       const seasonalScale = isBoss ? Number(mission.seasonal?.guardianDamage || 1) : Number(mission.seasonal?.enemyDamage || 1);
-      const damage = Math.max(1,Math.round(branchDamage * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (1+Math.min(.2,Number(player.companionBonuses?.abilityDamage)||0)) * ability.damageScale * seasonalScale));
+      const typingScale=player.concordanceTypes?.length?getV3TypeEffectiveness(player.concordanceTypes[0],target.concordanceTypes||[]).multiplier:1;
+      const damage = Math.max(1,Math.round(branchDamage * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (1+Math.min(.2,Number(player.companionBonuses?.abilityDamage)||0)) * ability.damageScale * seasonalScale * typingScale));
       target.hp = Math.max(0,Number(target.hp || 0)-damage);
       target.defeated = target.hp === 0;
       if (isBoss) {
@@ -542,7 +553,7 @@ export class WorldRoom {
           hit=along>0&&along<strike.radius&&side<strike.radius*.42;
         }
         if(!hit||now<Number(p.evadeUntil||0))continue;
-        const guarded=now<Number(p.guardUntil||0),damage=Math.max(1,Math.round(strike.damage*(guarded?.45:1)*(1-Math.min(.2,Number(p.companionBonuses?.damageReduction)||0))));
+        const guarded=now<Number(p.guardUntil||0),typingScale=p.concordanceTypes?.length?getV3TypeEffectiveness(strike.concordanceType||"bastion",p.concordanceTypes).multiplier:1,damage=Math.max(1,Math.round(strike.damage*typingScale*(guarded?.45:1)*(1-Math.min(.2,Number(p.companionBonuses?.damageReduction)||0))));
         p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;
         if(p.downed)p.downedAt=now;
         entry.socket.serializeAttachment(p);changed=true;
@@ -563,7 +574,7 @@ export class WorldRoom {
         const radius=profile.radius*Number(move.range||1)*(move.shape==="radial-pulse"?1.3:move.shape==="sweeping-arc"?1.8:.82);
         const telegraphX=move.shape==="radial-pulse"?boss.x:target.player.x,telegraphY=move.shape==="radial-pulse"?boss.y:target.player.y;
         const damage=Math.round(Number(move.damage||profile.damage)*phase.damageScale*Number(mission.seasonal?.guardianDamage||1));
-        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,Math.round((Number(move.windupMs)||profile.windup)*phase.windupScale)),move:move.shape,moveId:move.id,phase:phase.id,phaseLabel:phase.label};
+        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,scaleV3EnemyTelegraph((Number(move.windupMs)||profile.windup)*phase.windupScale,mission.difficulty||"medium")),move:move.shape,moveId:move.id,phase:phase.id,phaseLabel:phase.label,concordanceType:boss.concordanceTypes?.[0]||"bastion"};
         boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Math.round((Number(move.cooldownMs)||profile.cooldown)*phase.cooldownScale));
         this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:encounter.boss,phase:phase.id,phaseLabel:phase.label,attack:move.shape,attackId:move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:phase.label+" phase: "+move.name+". Move clear or brace."});
         changed=true;
@@ -579,7 +590,7 @@ export class WorldRoom {
       if(d>attackRange){const step=Math.min(Number(enemy.moveSpeed)||.0028,(d-attackRange)*.045);enemy.x+=(target.player.x-enemy.x)/d*step;enemy.y+=(target.player.y-enemy.y)/d*step;changed=true;}
       else if(now>=Number(enemy.nextAttackAt||0)){
         enemy.nextAttackAt=now+Math.max(1200,Number(enemy.attackCooldownMs)||1850);const p=target.player;
-        if(now>=Number(p.evadeUntil||0)){const guarded=now<Number(p.guardUntil||0),baseDamage=Math.max(4,Math.min(18,Number(enemy.attackDamage)||9)),damage=Math.max(1,Math.round(baseDamage*(guarded?.45:1)*(1-Math.min(.2,Number(p.companionBonuses?.damageReduction)||0))));p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;target.socket.serializeAttachment(p);const combatState={playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol",enemyArchetype:enemy.archetype,enemyStyle:enemy.style};target.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});}
+        if(now>=Number(p.evadeUntil||0)){const guarded=now<Number(p.guardUntil||0),baseDamage=Math.max(4,Math.min(18,Number(enemy.attackDamage)||9)),typingScale=p.concordanceTypes?.length?getV3TypeEffectiveness(enemy.concordanceTypes?.[0]||"bastion",p.concordanceTypes).multiplier:1,damage=Math.max(1,Math.round(baseDamage*typingScale*(guarded?.45:1)*(1-Math.min(.2,Number(p.companionBonuses?.damageReduction)||0))));p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;target.socket.serializeAttachment(p);const combatState={playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol",enemyArchetype:enemy.archetype,enemyStyle:enemy.style};target.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});}
         changed=true;
       }
     }
