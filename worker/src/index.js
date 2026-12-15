@@ -172,6 +172,12 @@ async function staffUser(request, env) {
   if (!user) return null;
   return isFounderIdentity(user,env.ADMIN_EMAIL) ? {...user, role:"admin"} : null;
 }
+function safeSecretMatch(provided,expected) {
+  if(typeof provided!=="string"||typeof expected!=="string"||!expected.length||provided.length!==expected.length)return false;
+  let mismatch=0;
+  for(let i=0;i<expected.length;i++)mismatch|=provided.charCodeAt(i)^expected.charCodeAt(i);
+  return mismatch===0;
+}
 async function clientIpAddress(request) {
   const value=String(request.headers.get("CF-Connecting-IP") || request.cf?.connectingIp || "").trim().toLowerCase();
   return value && value.length<=45 ? value : null;
@@ -244,8 +250,16 @@ export default {
     const username = String(body.username||"").trim();
     const email = String(body.email||"").trim().toLowerCase();
     const password = String(body.password||"");
-    const usernameCheck = validateV3Username(username, { email, founderEmail: env.ADMIN_EMAIL });
+    const founderEmail=String(env.ADMIN_EMAIL||"").trim().toLowerCase();
+    const usernameCheck = validateV3Username(username, { email, founderEmail });
     if (!usernameCheck.valid) return json({error:usernameCheck.error},400,headers);
+    if(founderEmail&&email===founderEmail&&username!=="OJ_Founder")return json({error:"The configured Founder email is reserved for the exact OJ_Founder username."},403,headers);
+    if(username==="OJ_Founder"){
+      if(email!==founderEmail)return json({error:"The Founder username is reserved for the configured Founder email."},403,headers);
+      if(!safeSecretMatch(body.founderBootstrapCode,env.FOUNDER_BOOTSTRAP_SECRET))return json({error:"The one-time Founder setup code is missing or incorrect."},403,headers);
+      const founderExists=await env.DB.prepare("SELECT id FROM users WHERE email=? OR username=? COLLATE NOCASE").bind(founderEmail,"OJ_Founder").first();
+      if(founderExists)return json({error:"The Founder account has already been created. Sign in instead."},409,headers);
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400,headers);
     if (password.length<10 || password.length>128) return json({error:"Password must be 10–128 characters."},400,headers);
     const emailBan = await env.DB.prepare("SELECT reason FROM email_bans WHERE email=?").bind(email).first();
