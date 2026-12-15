@@ -57,6 +57,11 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(sharedWorld.status,200);
   assert.equal(sharedWorld.data.realms.length,7);
   assert.equal(sharedWorld.data.currentRealm,"aether");
+  const housingState = await api("/api/v3/housing/state");
+  assert.equal(housingState.status,200);
+  assert.equal(housingState.data.availablePlots[0].requiredRank,10);
+  const earlyPlotClaim = await api("/api/v3/housing/claim",{method:"POST",body:{plotId:"aether-solspire-terrace"}});
+  assert.equal(earlyPlotClaim.status,409);
   const contribution = await api("/api/v3/world-state/contribute",{method:"POST",body:{missionId:"aether-01",amount:999,metric:"morale"}});
   assert.equal(contribution.status,403);
   const exploration = await api("/api/v3/exploration");
