@@ -58,6 +58,7 @@ jobs:
           npm run test:v3:gathering
           npm run test:v3:identity
           npm run test:v3:presentation
+          node --test tests/contracts.test.js tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/v2-*.test.mjs tests/version-1-audit.test.mjs tests/version-2-prototype-audit.test.mjs tests/d1-migrations.test.mjs
       - name: Validate identity migration SQL
         run: |
           python - <<'PY'
