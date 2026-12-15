@@ -63,6 +63,7 @@ jobs:
           node --check worker/src/v3-equipment-api.js
           node --check worker/src/v3-exploration.js
           node --check worker/src/v3-exploration-api.js
+          node --check worker/src/v3-character-progression-api.js
           node --check worker/src/v3-crafting-api.js
           node --check worker/src/v3-world-state-api.js
           node --check worker/src/v3-skills.js
