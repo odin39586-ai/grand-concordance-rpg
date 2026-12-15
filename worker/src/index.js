@@ -18,6 +18,7 @@ import { handleV3Progression } from './v3-progression-api.js';
 import { handleV3Skills } from './v3-skills-api.js';
 import { handleV3Equipment } from './v3-equipment-api.js';
 import { handleV3Exploration } from './v3-exploration-api.js';
+import { handleV3CharacterProgression } from './v3-character-progression-api.js';
 import { handleV3Crafting } from './v3-crafting-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
@@ -257,6 +258,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const craftingResponse = await handleV3Crafting(request,env,url,user,headers);
     if (craftingResponse) return craftingResponse;
+   }
+   if (url.pathname === "/api/v3/characters/progression" || url.pathname === "/api/v3/characters/materials/claim" || url.pathname === "/api/v3/characters/evolve" || url.pathname === "/api/v3/characters/awaken") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const characterProgressionResponse = await handleV3CharacterProgression(request,env,url,user,headers);
+    if (characterProgressionResponse) return characterProgressionResponse;
    }
    if (url.pathname === "/api/v3/exploration") {
     const user = await sessionUser(request,env);

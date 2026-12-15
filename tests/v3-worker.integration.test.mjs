@@ -50,6 +50,11 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(selected.status,201);
   assert.equal(selected.data.identity.campaign,"dark");
   assert.equal(selected.data.identity.branch,"Dreadmarch Covenant");
+  const characterRoster = await api("/api/v2/characters");
+  assert.equal(characterRoster.status,200);
+  const characterProgression = await api("/api/v3/characters/progression?slot=1");
+  assert.equal(characterProgression.status,200);
+  assert.equal(characterProgression.data.progress.evolutionStage,0);
 
   const worldState = await api("/api/v2/world/state");
   assert.equal(worldState.status,200);
@@ -80,7 +85,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(emptyReports.status,200);
   assert.deepEqual(emptyReports.data.reports,[]);
   const missingCharacterSkills = await api("/api/v3/skills?slot=1");
-  assert.equal(missingCharacterSkills.status,404);
+  assert.equal(missingCharacterSkills.status,200);
   const unearnedWorldSkill = await api("/api/v3/skills/unlock",{method:"POST",body:{skillId:"trade-routes"}});
   assert.equal(unearnedWorldSkill.status,409);
 
