@@ -16,6 +16,7 @@ import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
 import { handleV3Progression } from './v3-progression-api.js';
 import { handleV3Skills } from './v3-skills-api.js';
+import { buildV3AcademyAwardStatements } from './v3-skill-awards.js';
 import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition } from './v3-identity.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
@@ -709,13 +710,22 @@ export default {
       : attempt.exam_type==="official"
         ? env.DB.prepare("UPDATE v2_exam_progress SET official_attempts=official_attempts+1,official_passed=CASE WHEN ?=1 THEN 1 ELSE official_passed END,locked_out=CASE WHEN ?=0 AND official_attempts+1>=2 THEN 1 ELSE locked_out END,updated_at=? WHERE user_id=? AND practice_passed=1 AND official_passed=0 AND locked_out=0 AND official_attempts<2 AND EXISTS (SELECT 1 FROM v2_exam_attempts WHERE id=? AND submitted_at=?)").bind(passed?1:0,passed?1:0,now,user.id,attemptId,now)
         : env.DB.prepare("UPDATE v2_exam_progress SET academy_attempts=academy_attempts+1,academy_graduated=CASE WHEN ?=1 THEN 1 ELSE academy_graduated END,commander_approval=CASE WHEN ?=1 THEN 100 ELSE MAX(0,commander_approval-10) END,updated_at=? WHERE user_id=? AND academy_graduated=0 AND EXISTS (SELECT 1 FROM v2_exam_attempts WHERE id=? AND submitted_at=?)").bind(passed?1:0,passed?1:0,now,user.id,attemptId,now);
+    const academyAwardStatements=passed&&attempt.exam_type==="academy"
+      ? buildV3AcademyAwardStatements(env.DB,{userId:user.id,attemptId,submittedAt:now,now})
+      : [];
     const batch=await env.DB.batch([
       env.DB.prepare("UPDATE v2_exam_attempts SET submitted_at=?,score=?,passed=? WHERE id=? AND user_id=? AND submitted_at IS NULL AND expires_at>?").bind(now,percent,passed?1:0,attemptId,user.id,now),
-      progressUpdate
+      progressUpdate,
+      ...academyAwardStatements
     ]);
     if (!batch[0]?.meta?.changes || !batch[1]?.meta?.changes) return json({error:"This attempt could not be recorded. Refresh the examination status and try again."},409,headers);
     const updated=await getV2Progress(env,user.id);
-    return json({ok:true,score:percent,correct:score,total:questions.length,passed,review,progress:updated},200,headers);
+    const skillPointsAwarded=academyAwardStatements.length===3&&Boolean(batch[3]?.meta?.changes);
+    const skillWallet=academyAwardStatements.length===3
+      ? await env.DB.prepare("SELECT personal_points,world_points FROM v3_skill_wallets WHERE user_id=?").bind(user.id).first()
+      : null;
+    return json({ok:true,score:percent,correct:score,total:questions.length,passed,review,progress:updated,
+      skillPointsAwarded,skillWallet:skillWallet?{personalPoints:Number(skillWallet.personal_points)||0,worldPoints:Number(skillWallet.world_points)||0}:null},200,headers);
    }
 
    if(url.pathname==="/api/v2/characters"&&request.method==="GET"){
