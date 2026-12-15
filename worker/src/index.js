@@ -16,6 +16,7 @@ import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
 import { handleV3Progression } from './v3-progression-api.js';
 import { handleV3Skills } from './v3-skills-api.js';
+import { handleV3Equipment } from './v3-equipment-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
 import { buildV3BattleSummary } from './v3-skills.js';
 import { getV3SpeciesFamily } from './v3-equipment.js';
@@ -241,6 +242,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const gatheringResponse = await handleV3Gathering(request,env,url,user,headers);
     if (gatheringResponse) return gatheringResponse;
+   }
+   if (url.pathname === "/api/v3/equipment") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const equipmentResponse = await handleV3Equipment(request,env,url,user,headers);
+    if (equipmentResponse) return equipmentResponse;
    }
    if (url.pathname.startsWith("/api/v3/skills") || url.pathname === "/api/v3/battle-reports") {
     const user = await sessionUser(request,env);

@@ -335,7 +335,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0020_remove_email_verification.sql",
       "0021_ip_bans.sql",
       "0022_v3_parallel_systems.sql",
-      "0023_v3_skills_and_battle_reports.sql"
+      "0023_v3_skills_and_battle_reports.sql",
+      "0024_v3_character_equipment.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -348,6 +349,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v3_skill_wallets", "v3_skill_point_claims", "v3_character_skill_unlocks", "v3_world_skill_unlocks", "v3_battle_reports",
       "v3_branch_progress", "v3_specialist_offers", "v3_codex_discoveries", "v3_realm_state", "v3_realm_action_claims",
       "v3_world_simulation_log", "v3_profession_progress", "v3_crafting_requests", "v3_housing_plots", "v3_farm_state",
+      "v3_character_equipment_inventory", "v3_character_equipment_loadouts",
       "v3_vehicle_ownership", "v3_banner_wallet", "v3_banner_pity", "v3_banner_rolls", "v3_collection_items",
       "v3_guilds", "v3_guild_members", "v3_guild_duties", "v3_guild_treasury_log", "v3_pvp_matches", "v3_pvp_participants", "v3_named_events", "v3_event_claims",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
@@ -421,5 +423,25 @@ test("parallel Version 3 migration persists character progression and initialize
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_progression WHERE user_id=?").get("phase-player").count,0);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_materials WHERE user_id=?").get("phase-player").count,0);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_codex_discoveries WHERE user_id=?").get("phase-player").count,0);
+  }finally{db.close();}
+});
+
+const v3EquipmentMigration = readFileSync(new URL("../worker/migrations/0024_v3_character_equipment.sql", import.meta.url), "utf8");
+
+test("V3 character equipment migration persists per-character inventory and loadouts with cascade safety",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v2_character_roster(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,slot INTEGER NOT NULL,PRIMARY KEY(user_id,slot));");
+    db.exec("INSERT INTO users(id) VALUES('player-a'); INSERT INTO v2_character_roster(user_id,slot) VALUES('player-a',1);");
+    db.exec(v3EquipmentMigration);
+    db.exec(v3EquipmentMigration);
+    db.prepare("INSERT INTO v3_character_equipment_inventory(user_id,slot,equipment_id,acquired_at) VALUES(?,?,?,?)").run("player-a",1,"human-hybrid-signature-weapon",100);
+    db.prepare("INSERT INTO v3_character_equipment_loadouts(user_id,slot,loadout_key,selected_json,updated_at) VALUES(?,?,?,?,?)").run("player-a",1,"field",'{"weapon":"human-hybrid-signature-weapon","armor":null,"tool":null}',101);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_equipment_inventory WHERE user_id=? AND slot=?").get("player-a",1).count,1);
+    assert.equal(db.prepare("SELECT loadout_key FROM v3_character_equipment_loadouts WHERE user_id=? AND slot=?").get("player-a",1).loadout_key,"field");
+    assert.throws(()=>db.prepare("INSERT INTO v3_character_equipment_inventory(user_id,slot,equipment_id,acquired_at) VALUES(?,?,?,?)").run("player-a",1,"human-hybrid-signature-weapon",102));
+    db.prepare("DELETE FROM v2_character_roster WHERE user_id=? AND slot=?").run("player-a",1);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_equipment_inventory").get().count,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_equipment_loadouts").get().count,0);
   }finally{db.close();}
 });
