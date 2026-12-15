@@ -6,8 +6,7 @@ import {
   validateV3CampaignSelection,
   buildV3IdentityState,
   isV3FounderIdentity,
-  validateV3OnboardingTransition,
-  isV3EmailVerificationValid
+  validateV3OnboardingTransition
 } from "../worker/src/v3-identity.js";
 
 test("Light and Dark each expose three distinct starting branches", () => {
@@ -29,11 +28,11 @@ test("reserved staff and founder impersonation terms are blocked across case and
   }
 });
 
-test("founder exception requires the exact username and verified email context", () => {
-  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "odin39586@gmail.com" }).valid, true);
-  assert.equal(validateV3Username("OJ_Founder").valid, false);
-  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "other@example.com" }).valid, false);
-  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "odin39586@gmail.com" }).username, "OJ_Founder");
+test("founder username is allowed only for the configured admin email, without email delivery", () => {
+  assert.equal(validateV3Username("OJ_Founder", { email: "odin39586@gmail.com", founderEmail: "odin39586@gmail.com" }).valid, true);
+  assert.equal(validateV3Username("OJ_Founder", { email: "other@example.com", founderEmail: "odin39586@gmail.com" }).valid, false);
+  assert.equal(validateV3Username("OJ_Founder", { email: "odin39586@gmail.com", founderEmail: "" }).valid, false);
+  assert.equal(validateV3Username("OJ_Founder2", { email: "odin39586@gmail.com", founderEmail: "odin39586@gmail.com" }).valid, false);
 });
 
 test("campaign selection only accepts a branch from the selected side", () => {
@@ -58,14 +57,6 @@ test("founder privileges require both the reserved username and configured found
 });
 
 
-test("founder exception requires the exact configured email and exact username", () => {
-  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "odin39586@gmail.com" }).valid, true);
-  assert.equal(validateV3Username("OJ_Founder", { verifiedEmail: "other@example.com" }).valid, false);
-  assert.equal(validateV3Username("OJ_Founder2", { verifiedEmail: "odin39586@gmail.com" }).valid, false);
-  assert.equal(validateV3Username("Other_Founder", { verifiedEmail: "odin39586@gmail.com" }).valid, false);
-});
-
-
 test("onboarding progresses in order and allows the optional commander tour to be skipped", () => {
   assert.equal(validateV3OnboardingTransition("commander-introduction", "welcome-letter").valid, true);
   assert.equal(validateV3OnboardingTransition("welcome-letter", "commander-tour").valid, true);
@@ -76,15 +67,3 @@ test("onboarding progresses in order and allows the optional commander tour to b
   assert.equal(validateV3OnboardingTransition("unknown", "academy").valid, false);
 });
 
-test("founder email verification is expiring, attempt-limited and requires a stored private ticket hash", () => {
-  const now = 1_800_000_000_000;
-  const row = {verified_at:now-1000,expires_at:now+1000,attempts:0,verification_token_hash:"private-ticket-hash"};
-  assert.equal(isV3EmailVerificationValid(row,now),true);
-  assert.equal(isV3EmailVerificationValid({...row,verification_token_hash:null},now),false);
-  assert.equal(isV3EmailVerificationValid({...row,verification_token_hash:""},now),false);
-  assert.equal(isV3EmailVerificationValid({...row,expires_at:now},now),false);
-  assert.equal(isV3EmailVerificationValid({...row,expires_at:now-1},now),false);
-  assert.equal(isV3EmailVerificationValid({...row,attempts:5},now),false);
-  assert.equal(isV3EmailVerificationValid({...row,verified_at:null},now),false);
-  assert.equal(isV3EmailVerificationValid(null,now),false);
-});
