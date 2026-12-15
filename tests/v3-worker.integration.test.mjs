@@ -51,6 +51,17 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(selected.data.identity.campaign,"dark");
   assert.equal(selected.data.identity.branch,"Dreadmarch Covenant");
 
+  const characterRoster = await api("/api/v2/characters");
+  assert.equal(characterRoster.status,200);
+  const characterProgression = await api("/api/v3/characters/progression?slot=1");
+  assert.equal(characterProgression.status,200);
+  assert.equal(characterProgression.data.progress.evolutionStage,0);
+  assert.equal(characterProgression.data.nextEvolution.stage,1);
+  const unverifiedMaterialClaim = await api("/api/v3/characters/materials/claim?slot=1",{method:"POST",body:{missionId:"aether-01"}});
+  assert.equal(unverifiedMaterialClaim.status,403);
+  const unverifiedEvolution = await api("/api/v3/characters/evolve?slot=1",{method:"POST",body:{missionId:"aether-01"}});
+  assert.equal(unverifiedEvolution.status,403);
+
   const worldState = await api("/api/v2/world/state");
   assert.equal(worldState.status,200);
   const exploration = await api("/api/v3/exploration");
