@@ -1,0 +1,55 @@
+# Version 3 — Parallel Development Workstreams
+
+This tracker coordinates all approved Version 3 phases (Phase 0 through Phase 16) as concurrent workstreams. It does not change the release gate: all work remains on `version-3-development`; production `main`, the production Worker and the GitHub Pages backup remain untouched until the user explicitly authorizes the combined release.
+
+## Parallel execution model
+
+Work proceeds in parallel across independent feature families, with integration dependencies respected:
+- **Character and playable loop:** Phases 2, 3 and 4.
+- **World and discovery:** Phases 5, 6 and 14.
+- **Resources and construction:** Phases 7, 8, 9 and 10.
+- **Collection and community:** Phases 11, 12 and 13.
+- **Quality and release:** Phases 15 and 16.
+- **Shared foundation:** Phase 0 supports every stream; Phase 1 is the completed first-player-journey baseline.
+
+A feature may be coded in parallel but cannot be marked integrated until its dependencies and end-to-end tests pass. A phase status is never upgraded on the basis of documentation or a stub alone.
+
+## Phase status
+
+| Phase | Scope | Status | Existing foundation / next implementation focus |
+|---|---|---|---|
+| 0 | Project foundation, architecture and safety | In progress | Development branch, Worker/D1 migration chain, CI and baseline regression suite exist. Finish development-environment verification, domain contracts, observability, recovery and accessibility/performance budgets. |
+| 1 | Account identity, onboarding and faction entry | Complete — development | Verified identity/onboarding, six starting branches, character/banner entry, moderation, seasonal presentation and pre-branch audio silence. CI run #49479542978 passed. |
+| 2 | Character roster, lineage and personal progression | In progress | Existing three-slot roster and companion progression. Add main-character ownership rules, exactly three visual evolution stages, main-only Awakening, unique materials, personal campaigns and relationship/skill progression. |
+| 3 | Core playable world, movement and battle engine | In progress | Existing 2D canvas world, mission field proofs, touch/keyboard movement and server-side encounter scripts. Complete controller support, encounter state, party validation, extraction/recovery and authoritative battle resolution. |
+| 4 | Academy, campaigns, missions and rank progression | In progress | Existing campaign content and rank/exam foundation. Add ten playable Academy quests/final practical exam, 100-rank progression, branch ladders, specialist offers and distinct Easy/Medium/Hard campaigns. |
+| 5 | Seven Realms exploration, secrets and archaeology | In progress | Seven-realm map, authored destinations and exploration records. Add hidden sites, excavation/puzzles, persistent codex/discovery rewards, route planning and field-camp loops. |
+| 6 | Shared-world simulation and realm consequences | In progress | Existing world-event and contribution primitives. Add durable shared realm/settlement state, bounded offline simulation, control/influence, supply/defence operations and return reports. |
+| 7 | Active resource gathering and tool progression | In progress | First server-side gathering slice and migration 0014. Expand tool families/nodes across realms, player-facing actions, durability/repair, ecology, anti-monopoly and end-to-end anti-replay validation. |
+| 8 | Crafting, professions and resource economy | In progress | Existing basic recipes, materials and equipment crafting. Add eight professions, grade-aware refining/recipes, atomic transactions, market/trade protections and economy source/sink balance. |
+| 9 | Command posts, housing, farms and settlements | In progress | Existing outposts, upgrades, storage and decorations. Add faction-distinct explorable command posts, plot-based housing, bounded farms and persistent settlement construction. |
+| 10 | Fleets, vehicles, mounts and transportation | In progress | Existing naval/base decorative hooks only. Author branch-restricted fantasy vehicle blueprints, crew/operations/upgrades and cosmetic-only mounts. |
+| 11 | Companions, collection banners and item advancement | In progress | Existing character roster, companion gear and progression. Add companion ownership/team rules, Classic/Supreme/Master banners, 100-roll Supreme pity, disclosed probabilities, duplicates, limited 7-star releases and evolution/item advancement. |
+| 12 | Guilds, social systems and community responsibilities | In progress | Existing account/presence/community primitives. Add guild creation/cost, capped hierarchy, delegated duties, treasury controls, workshops, alliances, succession and abuse safeguards. |
+| 13 | Optional PvP, faction warfare and tournaments | In progress | Existing tactical combat primitives. Add opt-in arena and marked territory warfare, normalized matchmaking, disconnect recovery, anti-collusion and cosmetic/prestige rewards. |
+| 14 | Seasonal events, world spectacles and ongoing content | In progress | Existing seasonal modifiers, holiday content and shared world events. Add named event catalogue, UTC schedules, seasonal realm transformations, invasions, bosses and server-controlled rewards/expiry. |
+| 15 | Visual, audio, animation and interaction polish | In progress | Existing 2D renderer, SVG atlas, branch themes and procedural music. Complete asset coverage, animation sets, realm/weather effects, adaptive audio, photo mode, accessibility and device/performance review. |
+| 16 | Full integration, security, balance and release readiness | In progress | Existing automated regression, browser and Worker/D1 checks. Build cross-system E2E coverage, security/economy/load audits, migration/backup recovery rehearsal, release notes and rollback verification. |
+
+## Shared acceptance gates
+
+Every stream must include:
+1. Server-authoritative ownership, permissions, progression, rewards and costs.
+2. Versioned D1 migrations that preserve existing Version 2 accounts and saves.
+3. Unit and Worker/D1 integration tests; browser tests for player-facing flows.
+4. Idempotency/replay protection for actions that grant or spend resources.
+5. Keyboard, touch and controller behavior where relevant; reduced-motion and readable feedback.
+6. Explicit status labels: Planned, In progress, Implemented, Tested, Integrated, Released.
+
+## Current verified baseline
+
+- Branch: `version-3-development`.
+- Section 1 exit gate: passed in CI run [#49479542978](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49479542978).
+- That run passed 200 Version 1/2 regression tests, 7 identity tests, 8 presentation tests, 19 gathering tests, 2 Worker/D1 integration tests and 19 browser tests.
+- The latest Section 1 specification update is committed after that CI run; it changed documentation only. A fresh workflow is required to validate the current exact branch head before any new completion claim.
+- No Version 3 deployment or production merge is authorized.
