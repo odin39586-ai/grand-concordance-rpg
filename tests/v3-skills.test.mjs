@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildV3AcademyAwardStatements } from "../worker/src/v3-skill-awards.js";
+import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from "../worker/src/v3-skill-awards.js";
 import {getV3BaseMoves,validateV3SkillUnlock,validateV3SkillPointAward,buildV3BattleSummary,V3_REPEATABLE_REWARD_POLICY} from "../worker/src/v3-skills.js";
 
 test("every species family receives its own base-move identity",()=>{
@@ -54,4 +54,15 @@ test("Academy skill award is bound to a passed, submitted server exam and a one-
   assert.deepEqual(calls[1].args,["academy-graduation:player-1","player-1",5678,"attempt-1","player-1",1234]);
   assert.match(calls[2].sql,/changes\(\)=1/);
   assert.deepEqual(buildV3AcademyAwardStatements(DB,{userId:"",attemptId:"attempt-1",submittedAt:1234}),[]);
+});
+
+test("first-quest skill award requires a newly claimed server mission",()=>{
+  const calls=[];
+  const DB={prepare(sql){const item={sql,args:[],bind(...args){item.args=args;return item;}};calls.push(item);return item;}};
+  const statements=buildV3FirstQuestAwardStatements(DB,{userId:"player-1",missionId:"aether-01",claimedAt:1000,now:2000});
+  assert.equal(statements.length,3);
+  assert.match(calls[1].sql,/FROM v2_mission_claims/);
+  assert.match(calls[1].sql,/claimed_at=\?/);
+  assert.match(calls[2].sql,/changes\(\)=1/);
+  assert.deepEqual(buildV3FirstQuestAwardStatements(DB,{userId:"player-1",missionId:"aether-01",claimedAt:null}),[]);
 });
