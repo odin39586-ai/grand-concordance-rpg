@@ -1,0 +1,55 @@
+import { test, expect } from '@playwright/test';
+
+test('mobile Version 3 character creation and branch entry fit a narrow screen', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  let identity={selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
+  await page.addInitScript(()=>{
+    localStorage.setItem('gcSessionToken','v3-mobile-test-session');
+    localStorage.removeItem('grandConcordanceSave');
+  });
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/**',async route=>{
+    const request=route.request(),url=new URL(request.url());
+    const headers={
+      'access-control-allow-origin':'http://127.0.0.1:4173',
+      'access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS',
+      'access-control-allow-headers':'authorization,content-type,x-staff-access-code'
+    };
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    let body={};try{body=request.postDataJSON()||{}}catch{}
+    let data={ok:true};
+    if(url.pathname==='/api/me')data={ok:true,user:{id:'v3-mobile-user',username:'MobileTest',email:'mobile-test@example.test',role:'player',staffRole:''}};
+    else if(url.pathname==='/api/profile')data={ok:true,profile:{},stats:{}};
+    else if(url.pathname==='/api/save'&&request.method()==='GET')data={ok:true,save:null};
+    else if(url.pathname==='/api/save')data={ok:true};
+    else if(url.pathname==='/api/v3/identity')data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
+    else if(url.pathname==='/api/v3/identity/selection'){
+      identity={selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
+      return route.fulfill({status:201,headers,contentType:'application/json',body:JSON.stringify({ok:true,identity})});
+    }else if(url.pathname==='/api/v3/identity/stage'){
+      identity={...identity,stage:body.stage};
+      return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,identity})});
+    }
+    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
+  });
+  await page.goto('/');
+  await expect(page.locator('#view-character-creation')).toBeVisible();
+  const noOverflow=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1);
+  expect(await noOverflow()).toBe(true);
+  await page.locator('#gc-character-kind').selectOption('Creature');
+  await page.locator('#gc-creature-species').selectOption('leviathan');
+  await page.locator('input[name="name"]').fill('Mobile Aster');
+  await page.locator('#gc-banner-color').selectOption('Violet');
+  await page.locator('#gc-banner-shape').selectOption('Pennant');
+  await expect(page.locator('#gc-character-preview-art')).toBeVisible();
+  await page.locator('#gc-character-form button[type="submit"]').click();
+  await expect(page.locator('#gc-branch-choice')).toBeVisible();
+  await page.locator('[data-campaign="light"]').click();
+  await page.locator('[data-selected-branch="naval"]').click();
+  await expect(page.locator('#gc-commander-welcome')).toBeVisible();
+  await expect(page.locator('.gc-commander-portrait')).toHaveAttribute('src','assets/sprites/commander-naval.svg');
+  await expect(page.locator('body')).toHaveClass(/gc-v2-branch-naval/);
+  expect(await noOverflow()).toBe(true);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('#gc-commander-continue').focus();
+  await expect(page.locator('#gc-commander-continue')).toBeFocused();
+});
