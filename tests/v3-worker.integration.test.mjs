@@ -51,6 +51,14 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(selected.data.identity.campaign,"dark");
   assert.equal(selected.data.identity.branch,"Dreadmarch Covenant");
 
+  const progression = await api("/api/v3/progression");
+  assert.equal(progression.status,200);
+  assert.equal(progression.data.progression.campaign,"dark");
+  assert.equal(progression.data.progression.selectedBranch,"Dreadmarch Covenant");
+  assert.equal(progression.data.progression.world.rank,1);
+  assert.equal(progression.data.progression.branchProgress.rank,1);
+  assert.equal(progression.data.progression.specialist.status,"unavailable");
+
   const duplicateSelection = await api("/api/v3/identity/selection",{method:"POST",body:{campaign:"light",branch:"Naval Defence"}});
   assert.equal(duplicateSelection.status,409);
 
