@@ -85,6 +85,7 @@ test('account signup uses an email address without verification or delivery step
   await page.goto('/');
   await expect(page.locator('#gc-auth')).toBeVisible();
   await expect(page.locator('#gc-founder-verification')).toHaveCount(0);
+  await expect(page.locator('#gc-founder-code-wrap')).toBeHidden();
   await expect(page.locator('#gc-email')).toBeVisible();
   await page.locator('#gc-username').fill('EmailOnly');
   await page.locator('#gc-email').fill('email-only@example.test');
