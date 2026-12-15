@@ -60,6 +60,9 @@ jobs:
           node --check worker/src/v3-gathering.js
           node --check worker/src/v3-progression-api.js
           node --check worker/src/v3-equipment.js
+          node --check worker/src/v3-equipment-api.js
+          node --check worker/src/v3-exploration.js
+          node --check worker/src/v3-exploration-api.js
           node --check worker/src/v3-skills.js
           node --check worker/src/v3-affinities.js
           node --check worker/src/v3-tactics.js
@@ -67,6 +70,7 @@ jobs:
       - name: Run Version 3 gathering tests
         run: |
           npm run test:v3:gathering
+          npm run test:v3:exploration
           npm run test:v3:identity
           npm run test:v3:presentation
           node --test tests/v3-parallel-systems.test.mjs
