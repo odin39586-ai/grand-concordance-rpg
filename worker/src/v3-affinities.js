@@ -43,3 +43,22 @@ export function validateV3CharacterTyping(types=[]) {
   if(types.some(type=>!V3_CHARACTER_TYPES[type]))return {ok:false,error:"Unknown Concordance character type."};
   return {ok:true,primaryType:types[0],secondaryType:types[1]||null};
 }
+
+export const V3_LINEAGE_TYPING = Object.freeze({
+  humanoid:Object.freeze(["crown","bastion"]),
+  dragon:Object.freeze(["wyrd","hunt"]),
+  winged:Object.freeze(["oracle","hunt"]),
+  quadruped:Object.freeze(["hunt","concord"]),
+  serpentine:Object.freeze(["veil","hollow"]),
+  insectoid:Object.freeze(["bastion","rift"]),
+  aquatic:Object.freeze(["concord","veil"]),
+  golem:Object.freeze(["bastion","echo"]),
+  spirit:Object.freeze(["echo","oracle"]),
+  colossal:Object.freeze(["bastion","crown"]),
+  spectral:Object.freeze(["veil","echo"])
+});
+export function getV3SpeciesTyping(speciesFamily="humanoid") {
+  const family=V3_LINEAGE_TYPING[speciesFamily]?speciesFamily:"humanoid";
+  const [primaryType,secondaryType]=V3_LINEAGE_TYPING[family];
+  return {speciesFamily:family,primaryType,secondaryType,types:[primaryType,secondaryType]};
+}
