@@ -554,3 +554,10 @@ Phase 1 implementation is in progress on `version-3-development`; the following 
 Specialist branches are intentionally excluded from initial account entry. Their rank-47/442-hour server-enforced offer flow is scheduled for Phase 4, when the rank progression system exists.
 
 This is development-branch work only. It is not merged to `main`, not deployed to the development Worker, and not released to production. Do not mark Phase 1 Integrated, Released, or complete until its exit gate passes.
+
+
+## Founder-managed network bans
+- Existing permanent account bans remain the primary way to remove a specific player from the game; they revoke all active sessions and block future sign-ins.
+- The founder-only IP restriction panel records the Cloudflare connecting IP at registration and login, lets the founder inspect a player's recent recorded addresses, and ban/unban individual IPv4 or IPv6 addresses.
+- An IP ban blocks registrations, logins and authenticated requests from that address. It does not automatically ban every account that has ever shared that address; this avoids automatically punishing households, schools or public networks.
+- IP addresses are personal data. They are visible only through founder-authorized management endpoints. Shared or dynamic IPs can cause collateral blocking or allow evasion when an address changes.
