@@ -1,4 +1,5 @@
 import { V3_UNLOCKABLE_MOVE_CATALOG, getV3BaseMoves, validateV3SkillUnlock } from "./v3-skills.js";
+import { V3_CHARACTER_TYPES, V3_TYPE_MATCHUPS, getV3SpeciesTyping } from "./v3-affinities.js";
 import { getV3SpeciesFamily } from "./v3-equipment.js";
 
 const json = (data,status,headers) => new Response(JSON.stringify(data),{
@@ -26,7 +27,9 @@ export async function handleV3Skills(request,env,url,user,headers) {
     ]);
     const family=getV3SpeciesFamily(character);
     const baseMoves=getV3BaseMoves({speciesFamily:family});
-    return json({ok:true,slot,speciesFamily:family,baseMoves,
+    const typing=getV3SpeciesTyping(family);
+    return json({ok:true,slot,speciesFamily:family,baseMoves,typing,
+      typingDisciplines:V3_CHARACTER_TYPES,typingMatchups:V3_TYPE_MATCHUPS,
       wallet:{personalPoints:Number(wallet?.personal_points)||0,worldPoints:Number(wallet?.world_points)||0},
       personalUnlocks:personal.results||[],worldUnlocks:world.results||[],catalogue:V3_UNLOCKABLE_MOVE_CATALOG},200,headers);
   }
