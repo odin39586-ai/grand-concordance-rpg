@@ -423,7 +423,9 @@ test("parallel Version 3 migration persists character progression and initialize
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_codex_discoveries WHERE user_id=?").get("phase-player").count,0);
   }finally{db.close();}
 });
-\nconst v3EquipmentMigration = readFileSync(new URL("../worker/migrations/0024_v3_character_equipment.sql", import.meta.url), "utf8");\n
+
+const v3EquipmentMigration = readFileSync(new URL("../worker/migrations/0024_v3_character_equipment.sql", import.meta.url), "utf8");
+
 test("V3 character equipment migration persists per-character inventory and loadouts with cascade safety",()=>{
   const db=new DatabaseSync(":memory:");
   try{
