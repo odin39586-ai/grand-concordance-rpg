@@ -58,3 +58,31 @@ test('mobile Version 3 character creation and branch entry fit a narrow screen',
   await page.locator('#gc-commander-continue').focus();
   await expect(page.locator('#gc-commander-continue')).toBeFocused();
 });
+
+test('account signup uses an email address without verification or delivery steps', async ({page}) => {
+  let registrationBody=null;
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/**',async route=>{
+    const request=route.request(),url=new URL(request.url());
+    const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(url.pathname==='/api/register'){
+      registrationBody=request.postDataJSON();
+      return route.fulfill({status:201,headers,contentType:'application/json',body:JSON.stringify({token:'email-only-signup-test-token',user:{id:'email-only-user',username:'EmailOnly',email:'email-only@example.test'}})});
+    }
+    if(url.pathname==='/api/me')return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({user:{id:'email-only-user',username:'EmailOnly',email:'email-only@example.test',role:'player',staffRole:''}})});
+    if(url.pathname==='/api/profile')return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({profile:{},stats:{}})});
+    if(url.pathname==='/api/save')return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({save:null})});
+    if(url.pathname==='/api/v3/identity')return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({identity:{selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null},campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}})});
+    return route.fulfill({status:200,headers,contentType:'application/json',body:'{}'});
+  });
+  await page.goto('/');
+  await expect(page.locator('#gc-auth')).toBeVisible();
+  await expect(page.locator('#gc-founder-verification')).toHaveCount(0);
+  await expect(page.locator('#gc-email')).toBeVisible();
+  await page.locator('#gc-username').fill('EmailOnly');
+  await page.locator('#gc-email').fill('email-only@example.test');
+  await page.locator('#gc-password').fill('LongEnoughPassword!42');
+  await page.locator('#gc-submit').click();
+  await expect.poll(()=>registrationBody).not.toBeNull();
+  expect(Object.keys(registrationBody).sort()).toEqual(['email','password','username']);
+});
