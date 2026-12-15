@@ -31,3 +31,12 @@ export function buildV3ExplorerCodex(discoveries = []) {
     entries: DISCOVERIES.map(item => Object.freeze({ ...item, discovered: known.has(item.id) }))
   });
 }
+export function validateV3DiscoveryEvidence({ discoveryId, currentRealm, completedMissionIds = [], alreadyDiscovered = false }) {
+  const entry = DISCOVERIES.find(item => item.id === String(discoveryId || ""));
+  if (!entry) return { ok: false, status: 404, error: "Unknown discovery." };
+  if (entry.realm !== String(currentRealm || "")) return { ok: false, status: 403, error: "Travel to the correct realm before recording this discovery." };
+  if (alreadyDiscovered) return { ok: false, status: 409, error: "This discovery has already been recorded." };
+  const validMission = Array.isArray(completedMissionIds) && completedMissionIds.some(id => String(id).startsWith(entry.realm + "-"));
+  if (!validMission) return { ok: false, status: 403, error: "Complete a field mission in this realm before recording its discovery." };
+  return { ok: true, discovery: { id: entry.id, realm: entry.realm, type: entry.type } };
+}
