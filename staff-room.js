@@ -87,11 +87,13 @@
           const list=root.querySelector("#gc-email-ban-list");if(!list)return;
           try{
             const data=await api("/api/admin/email-bans");
-            list.innerHTML=data.bans.map(item=>`<article class="gc-staff-log"><strong>${esc(item.email)}</strong><br>${esc(item.reason)}<br><button data-email-unban="${esc(item.email)}">Remove email ban</button></article>`).join("")||"No email addresses are restricted.";
-            list.querySelectorAll("[data-email-unban]").forEach(button=>button.onclick=async()=>{try{await api("/api/admin/email-unban",{email:button.dataset.emailUnban});status("Email restriction removed.");await refreshEmailBans()}catch(error){status(error.message)}});
+            list.innerHTML=data.bans.map(item=>\`<article class="gc-staff-log"><strong>\${esc(item.email)}</strong><br>\${esc(item.reason)}<br><button data-email-unban="\${esc(item.email)}">Remove email ban</button></article>\`).join("")||"No email addresses are restricted.";
+            list.querySelectorAll("[data-email-unban]").forEach(button=>button.onclick=async()=>{button.disabled=true;try{await api("/api/admin/email-unban",{email:button.dataset.emailUnban});status("Email restriction removed.");await refreshEmailBans()}catch(error){status(error.message);button.disabled=false}});
           }catch(error){list.textContent=error.message}
         };
         root.querySelector("#gc-email-ban-submit").onclick=async()=>{
+          const button=root.querySelector("#gc-email-ban-submit");
+          button.disabled=true;
           try{
             const email=root.querySelector("#gc-email-ban-target").value.trim();
             const reason=root.querySelector("#gc-email-ban-reason").value.trim();
@@ -100,15 +102,20 @@
             root.querySelector("#gc-email-ban-target").value="";
             root.querySelector("#gc-email-ban-reason").value="";
             await refreshEmailBans();
+          }catch(error){status(error.message)}
+          finally{button.disabled=false}
+        };
         const refreshAccountBans=async()=>{
           const list=root.querySelector("#gc-account-ban-list");if(!list)return;
           try{
             const data=await api("/api/admin/users"),banned=data.users.filter(item=>item.banned);
-            list.innerHTML=banned.map(item=>`<article class="gc-staff-log"><strong>${esc(item.username)}</strong><br>${esc(item.banReason||"Permanent account ban")}<br><button data-account-unban="${esc(item.username)}">Lift account ban</button></article>`).join("")||"No permanently banned accounts.";
-            list.querySelectorAll("[data-account-unban]").forEach(button=>button.onclick=async()=>{try{await api("/api/admin/unban",{username:button.dataset.accountUnban});status("Account ban lifted.");await refreshAccountBans()}catch(error){status(error.message)}});
+            list.innerHTML=banned.map(item=>\`<article class="gc-staff-log"><strong>\${esc(item.username)}</strong><br>\${esc(item.banReason||"Permanent account ban")}<br><button data-account-unban="\${esc(item.username)}">Lift account ban</button></article>\`).join("")||"No permanently banned accounts.";
+            list.querySelectorAll("[data-account-unban]").forEach(button=>button.onclick=async()=>{button.disabled=true;try{await api("/api/admin/unban",{username:button.dataset.accountUnban});status("Account ban lifted.");await refreshAccountBans()}catch(error){status(error.message);button.disabled=false}});
           }catch(error){list.textContent=error.message}
         };
         root.querySelector("#gc-account-ban-submit").onclick=async()=>{
+          const button=root.querySelector("#gc-account-ban-submit");
+          button.disabled=true;
           try{
             const username=root.querySelector("#gc-account-ban-user").value.trim(),reason=root.querySelector("#gc-account-ban-reason").value.trim();
             const data=await api("/api/admin/ban",{username,reason});
@@ -117,25 +124,27 @@
             root.querySelector("#gc-account-ban-reason").value="";
             await refreshAccountBans();
           }catch(error){status(error.message)}
+          finally{button.disabled=false}
         };
-        await refreshAccountBans();
         const refreshIpBans=async()=>{
           const list=root.querySelector("#gc-ip-ban-list");if(!list)return;
           try{
             const data=await api("/api/admin/ip-bans");
-            list.innerHTML=data.bans.map(item=>`<article class="gc-staff-log"><strong>${esc(item.ip_address)}</strong><br>${esc(item.reason)}<br><button data-ip-unban="${esc(item.ip_address)}">Remove IP ban</button></article>`).join("")||"No IP addresses are restricted.";
-            list.querySelectorAll("[data-ip-unban]").forEach(button=>button.onclick=async()=>{try{await api("/api/admin/ip-unban",{ipAddress:button.dataset.ipUnban});status("IP restriction removed.");await refreshIpBans()}catch(error){status(error.message)}});
+            list.innerHTML=data.bans.map(item=>\`<article class="gc-staff-log"><strong>\${esc(item.ip_address)}</strong><br>\${esc(item.reason)}<br><button data-ip-unban="\${esc(item.ip_address)}">Remove IP ban</button></article>\`).join("")||"No IP addresses are restricted.";
+            list.querySelectorAll("[data-ip-unban]").forEach(button=>button.onclick=async()=>{button.disabled=true;try{await api("/api/admin/ip-unban",{ipAddress:button.dataset.ipUnban});status("IP restriction removed.");await refreshIpBans()}catch(error){status(error.message);button.disabled=false}});
           }catch(error){list.textContent=error.message}
         };
         root.querySelector("#gc-ip-history-load").onclick=async()=>{
           const username=root.querySelector("#gc-ip-history-user").value.trim(),list=root.querySelector("#gc-ip-history-list");
           try{
             const data=await api("/api/admin/ip-history?username="+encodeURIComponent(username));
-            list.innerHTML=data.addresses.map(item=>`<article class="gc-staff-log"><strong>${esc(item.ip_address)}</strong><br>Last seen: ${new Date(item.last_seen).toLocaleString()}<br><button data-use-ip="${esc(item.ip_address)}">Use this IP in ban form</button></article>`).join("")||"No recorded IP addresses for this account.";
+            list.innerHTML=data.addresses.map(item=>\`<article class="gc-staff-log"><strong>\${esc(item.ip_address)}</strong><br>Last seen: \${new Date(item.last_seen).toLocaleString()}<br><button data-use-ip="\${esc(item.ip_address)}">Use this IP in ban form</button></article>\`).join("")||"No recorded IP addresses for this account.";
             list.querySelectorAll("[data-use-ip]").forEach(button=>button.onclick=()=>{root.querySelector("#gc-ip-ban-target").value=button.dataset.useIp;status("IP address copied into the ban form. Review it before applying the ban.")});
           }catch(error){list.textContent=error.message}
         };
         root.querySelector("#gc-ip-ban-submit").onclick=async()=>{
+          const button=root.querySelector("#gc-ip-ban-submit");
+          button.disabled=true;
           try{
             const ipAddress=root.querySelector("#gc-ip-ban-target").value.trim(),reason=root.querySelector("#gc-ip-ban-reason").value.trim();
             const data=await api("/api/admin/ip-ban",{ipAddress,reason});
@@ -144,11 +153,9 @@
             root.querySelector("#gc-ip-ban-reason").value="";
             await refreshIpBans();
           }catch(error){status(error.message)}
+          finally{button.disabled=false}
         };
-        await refreshIpBans();
-          }catch(error){status(error.message)}
-        };
-        await refreshEmailBans();
+        await Promise.all([refreshEmailBans(),refreshAccountBans(),refreshIpBans()]);
       }
       root.querySelector("#gc-case-submit").onclick=async()=>{try{const kind=root.querySelector("#gc-case-kind").value;const payload={username:root.querySelector("#gc-case-target").value,reason:root.querySelector("#gc-case-reason").value,evidence:root.querySelector("#gc-case-evidence").value};const d=kind==="termination"?await api("/api/staff/personnel-case",payload):await api("/api/staff/personnel-request",{...payload,kind,hours:Number(root.querySelector("#gc-case-hours").value)});if(kind==="termination"){const files=Array.from(root.querySelector("#gc-case-files").files||[]);for(const file of files)await uploadEvidence(d.caseId,file);status("Termination case submitted"+(files.length?" with "+files.length+" evidence file(s).":"."))}else status(d.action==="suspended"?"Staff suspension applied to "+d.username:"Personnel request recorded for "+d.username)}catch(e){status(e.message)}};
     }else if(panel==="logs"){
