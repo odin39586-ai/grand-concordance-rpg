@@ -131,9 +131,9 @@ test("local Worker enforces case-insensitive username uniqueness without email v
   token=founder.data.token;
   const ipUnban=await api("/api/admin/ip-unban",{method:"POST",body:{ipAddress:testIp}});
   assert.equal(ipUnban.status,200);
-  token=playerToken;
-  const restoredSession=await api("/api/me",{ip:testIp});
-  assert.equal(restoredSession.status,200);
+  const restoredLogin=await api("/api/login",{method:"POST",auth:false,ip:testIp,body:{email:"alt-"+email,password}});
+  assert.equal(restoredLogin.status,200);
+  token=restoredLogin.data.token;
 
   token=founder.data.token;
   const accountBan=await api("/api/admin/ban",{method:"POST",body:{username:unique+"alt",reason:"Severe repeated abuse"}});
