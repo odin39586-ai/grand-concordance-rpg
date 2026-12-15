@@ -108,7 +108,7 @@ function equipmentApiDb(character={kind:"Human",variant:"Hybrid",species:"Human"
         },
         async run(){
           if(sql.includes("INSERT OR IGNORE INTO v3_character_equipment_inventory"))inventory.set(args[2],{equipment_id:args[2],acquired_at:args[3],acquisition_source:"lineage-starter-kit"});
-          if(sql.includes("INSERT OR IGNORE INTO v3_character_equipment_loadouts"))if(sql.includes("INSERT OR IGNORE INTO v3_character_equipment_loadouts"))loadouts.set("field",{loadout_key:"field",selected_json:args[2],updated_at:args[3]});
+          if(sql.includes("INSERT OR IGNORE INTO v3_character_equipment_loadouts"))loadouts.set("field",{loadout_key:"field",selected_json:args[2],updated_at:args[3]});
           if(sql.includes("INSERT INTO v3_character_equipment_loadouts"))loadouts.set(args[2],{loadout_key:args[2],selected_json:args[3],updated_at:args[4]});
           return {meta:{changes:1}};
         }
