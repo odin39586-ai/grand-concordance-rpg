@@ -332,7 +332,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0017_v3_email_verification.sql",
       "0018_v3_email_verification_ticket.sql",
       "0019_email_bans.sql",
-      "0020_remove_email_verification.sql"
+      "0020_remove_email_verification.sql",
+      "0021_ip_bans.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -344,7 +345,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
       "v2_season_shop_purchases", "v2_base_decorations", "v2_operation_claims",
       "staff_positions", "staff_personnel_cases", "staff_case_evidence",
-      "staff_member_leaves", "v2_character_roster", "v2_character_accounts", "v2_realm_exploration", "email_bans"
+      "staff_member_leaves", "v2_character_roster", "v2_character_accounts", "v2_realm_exploration", "email_bans", "account_ip_addresses", "ip_bans"
     ]) {
       assert.ok(tables.has(table), `Fresh database is missing ${table}`);
     }
