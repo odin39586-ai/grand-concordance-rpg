@@ -87,7 +87,7 @@
           const list=root.querySelector("#gc-email-ban-list");if(!list)return;
           try{
             const data=await api("/api/admin/email-bans");
-            list.innerHTML=data.bans.map(item=>\`<article class="gc-staff-log"><strong>\${esc(item.email)}</strong><br>\${esc(item.reason)}<br><button data-email-unban="\${esc(item.email)}">Remove email ban</button></article>\`).join("")||"No email addresses are restricted.";
+            list.innerHTML=data.bans.map(item=>`<article class="gc-staff-log"><strong>${esc(item.email)}</strong><br>${esc(item.reason)}<br><button data-email-unban="${esc(item.email)}">Remove email ban</button></article>`).join("")||"No email addresses are restricted.";
             list.querySelectorAll("[data-email-unban]").forEach(button=>button.onclick=async()=>{button.disabled=true;try{await api("/api/admin/email-unban",{email:button.dataset.emailUnban});status("Email restriction removed.");await refreshEmailBans()}catch(error){status(error.message);button.disabled=false}});
           }catch(error){list.textContent=error.message}
         };
@@ -109,7 +109,7 @@
           const list=root.querySelector("#gc-account-ban-list");if(!list)return;
           try{
             const data=await api("/api/admin/users"),banned=data.users.filter(item=>item.banned);
-            list.innerHTML=banned.map(item=>\`<article class="gc-staff-log"><strong>\${esc(item.username)}</strong><br>\${esc(item.banReason||"Permanent account ban")}<br><button data-account-unban="\${esc(item.username)}">Lift account ban</button></article>\`).join("")||"No permanently banned accounts.";
+            list.innerHTML=banned.map(item=>`<article class="gc-staff-log"><strong>${esc(item.username)}</strong><br>${esc(item.banReason||"Permanent account ban")}<br><button data-account-unban="${esc(item.username)}">Lift account ban</button></article>`).join("")||"No permanently banned accounts.";
             list.querySelectorAll("[data-account-unban]").forEach(button=>button.onclick=async()=>{button.disabled=true;try{await api("/api/admin/unban",{username:button.dataset.accountUnban});status("Account ban lifted.");await refreshAccountBans()}catch(error){status(error.message);button.disabled=false}});
           }catch(error){list.textContent=error.message}
         };
@@ -130,7 +130,7 @@
           const list=root.querySelector("#gc-ip-ban-list");if(!list)return;
           try{
             const data=await api("/api/admin/ip-bans");
-            list.innerHTML=data.bans.map(item=>\`<article class="gc-staff-log"><strong>\${esc(item.ip_address)}</strong><br>\${esc(item.reason)}<br><button data-ip-unban="\${esc(item.ip_address)}">Remove IP ban</button></article>\`).join("")||"No IP addresses are restricted.";
+            list.innerHTML=data.bans.map(item=>`<article class="gc-staff-log"><strong>${esc(item.ip_address)}</strong><br>${esc(item.reason)}<br><button data-ip-unban="${esc(item.ip_address)}">Remove IP ban</button></article>`).join("")||"No IP addresses are restricted.";
             list.querySelectorAll("[data-ip-unban]").forEach(button=>button.onclick=async()=>{button.disabled=true;try{await api("/api/admin/ip-unban",{ipAddress:button.dataset.ipUnban});status("IP restriction removed.");await refreshIpBans()}catch(error){status(error.message);button.disabled=false}});
           }catch(error){list.textContent=error.message}
         };
@@ -138,7 +138,7 @@
           const username=root.querySelector("#gc-ip-history-user").value.trim(),list=root.querySelector("#gc-ip-history-list");
           try{
             const data=await api("/api/admin/ip-history?username="+encodeURIComponent(username));
-            list.innerHTML=data.addresses.map(item=>\`<article class="gc-staff-log"><strong>\${esc(item.ip_address)}</strong><br>Last seen: \${new Date(item.last_seen).toLocaleString()}<br><button data-use-ip="\${esc(item.ip_address)}">Use this IP in ban form</button></article>\`).join("")||"No recorded IP addresses for this account.";
+            list.innerHTML=data.addresses.map(item=>`<article class="gc-staff-log"><strong>${esc(item.ip_address)}</strong><br>Last seen: ${new Date(item.last_seen).toLocaleString()}<br><button data-use-ip="${esc(item.ip_address)}">Use this IP in ban form</button></article>`).join("")||"No recorded IP addresses for this account.";
             list.querySelectorAll("[data-use-ip]").forEach(button=>button.onclick=()=>{root.querySelector("#gc-ip-ban-target").value=button.dataset.useIp;status("IP address copied into the ban form. Review it before applying the ban.")});
           }catch(error){list.textContent=error.message}
         };
