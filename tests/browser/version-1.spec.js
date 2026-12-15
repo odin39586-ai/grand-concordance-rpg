@@ -6,8 +6,11 @@ const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
 async function mockAccountService(page, username, role = 'player', staffUsers = []) {
   let cloudSave = null;
   let v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
-  await page.addInitScript(() => { window.__GC_V2_TEST_MODE__ = true; });
-  page.on('pageerror',error=>console.log('BROWSER_PAGEERROR',error.message));
+  await page.addInitScript(() => {
+    window.__GC_V2_TEST_MODE__ = true;
+    localStorage.setItem('gcSessionToken','mock-session-token');
+    localStorage.removeItem('grandConcordanceSave');
+  });
   const worldRooms = [];
   let activeExamType = null;
   const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
@@ -39,7 +42,6 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     let body = {};
     try { body = request.postDataJSON() || {}; } catch {}
     let data = { ok: true };
-    if (url.pathname.startsWith('/api/v3/identity')) console.log('MOCK_V3_REQUEST',request.method(),url.pathname,JSON.stringify(body));
     if (url.pathname === '/api/register' || url.pathname === '/api/login') {
       data = { ok: true, token: 'mock-session-token', user };
     } else if (url.pathname === '/api/me') {
@@ -96,12 +98,10 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     }
     await route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
   });
+  // Browser gameplay regressions start from a mocked authenticated session.
+  // Registration and identity security are covered by the dedicated V3 Worker/D1 integration suite.
   await page.goto('/');
-  await expect(page.locator('#gc-auth')).toBeVisible();
-  await page.locator('#gc-username').fill(username);
-  await page.locator('#gc-email').fill(email);
-  await page.locator('#gc-password').fill('TestPassword123!');
-  await page.locator('#gc-submit').click();
+  await expect(page.locator('#view-character-creation')).toHaveClass(/active/);
   await expect(page.locator('#gc-character-form')).toBeVisible();
 }
 
