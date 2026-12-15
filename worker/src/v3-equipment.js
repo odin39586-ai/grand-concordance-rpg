@@ -18,9 +18,9 @@ export const V3_SPECIES_FAMILIES = Object.freeze({
 
 const lineageFamily = {
   human:"humanoid", hybrid:"humanoid", mage:"humanoid", knight:"humanoid", ranger:"humanoid", scholar:"humanoid",
-  dragon:"dragon", "ember-dragon":"dragon", "frost-dragon":"dragon", "verdant-dragon":"dragon", "storm-dragon":"dragon", wyvern:"dragon", drake:"dragon", "serpent-wyrm":"dragon",
-  phoenix:"winged", "moon-phoenix":"winged", griffon:"winged", hippogriff:"winged", "thunder-roc":"winged", pegasus:"winged",
-  kitsune:"quadruped", fox:"quadruped", wolf:"quadruped", "dire-wolf":"quadruped", "moon-stag":"quadruped", "crystal-elk":"quadruped", unicorn:"quadruped", manticore:"quadruped",
+  dragon:"dragon", "aetherwing-dragon":"dragon", "ember-dragon":"dragon", "frost-dragon":"dragon", "verdant-dragon":"dragon", "storm-dragon":"dragon", wyvern:"dragon", drake:"dragon", "serpent-wyrm":"dragon",
+  phoenix:"winged", "celestial-phoenix":"winged", "moon-phoenix":"winged", griffin:"winged", griffon:"winged", hippogriff:"winged", "thunder-roc":"winged", pegasus:"winged",
+  kitsune:"quadruped", fox:"quadruped", "celestial-fox":"quadruped", wolf:"quadruped", "shadow-wolf":"quadruped", "dire-wolf":"quadruped", "moon-stag":"quadruped", "crystal-elk":"quadruped", unicorn:"quadruped", manticore:"quadruped",
   basilisk:"serpentine", naga:"serpentine", leviathan:"aquatic", siren:"aquatic",
   faerie:"spirit", dryad:"spirit", golem:"golem", "stoneborn-giant":"golem"
 };
@@ -29,7 +29,8 @@ export function getV3SpeciesFamily(character = {}) {
   const explicit = String(character.speciesFamily || "").toLowerCase();
   if (Object.hasOwn(V3_SPECIES_FAMILIES, explicit)) return explicit;
   const lineage = String(character.species || character.lineage || character.variant || "human").toLowerCase().replaceAll(" ","-");
-  return lineageFamily[lineage] || "humanoid";
+  if (lineageFamily[lineage]) return lineageFamily[lineage];
+  return String(character.kind || "").toLowerCase().includes("creature") ? "unknown" : "humanoid";
 }
 
 const item = (id,name,slot,family,attachment,kind,rig,visual) => Object.freeze({
