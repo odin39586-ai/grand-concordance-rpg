@@ -560,7 +560,7 @@ This is development-branch work only. It is not merged to `main`, not deployed t
 - Existing permanent account bans remain the primary way to remove a specific player from the game; they revoke all active sessions and block future sign-ins.
 - The founder-only IP restriction panel records the Cloudflare connecting IP at registration and login, lets the founder inspect a player's recent recorded addresses, and ban/unban individual IPv4 or IPv6 addresses.
 - An IP ban blocks registrations, logins and authenticated requests from that address. It does not automatically ban every account that has ever shared that address; this avoids automatically punishing households, schools or public networks.
-- IP addresses are personal data. They are visible only through founder-authorized management endpoints. Shared or dynamic IPs can cause collateral blocking or allow evasion when an address changes.
+- IP addresses are personal data. They are visible only through founder-authorized management endpoints. Retain only each account’s 30 most recently observed distinct IP addresses; account deletion removes its linked history. Shared or dynamic IPs can cause collateral blocking or allow evasion when an address changes.
 
 
 ### Founder bootstrap security
