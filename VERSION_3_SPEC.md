@@ -45,8 +45,8 @@ Each side has three starting military branches and one high-difficulty specialis
 
 ## Onboarding visuals and music
 - Account creation and character/banner creation use a calm blue base theme with smoothly moving cinematic visuals: battle previews, landscapes, creatures and magical details.
-- UTC days 1–15: base onboarding visuals and dedicated opening-page music.
-- UTC day 16 through month end: seasonal animated onboarding visuals and seasonal music on both registration and character/banner creation.
+- UTC days 1–15: calm blue onboarding visuals on registration and character/banner creation; remain silent until the player chooses a branch.
+- UTC day 16 through month end: seasonal animated onboarding visuals on both registration and character/banner creation. Audio remains silent before branch choice; after the player chooses a branch, the selected branch receives its seasonal music arrangement.
   - Spring: calm, restorative strings and orchestration.
   - Summer: bright, celebratory, enjoyable music.
   - Autumn: eerie, suspenseful, spooky music.
