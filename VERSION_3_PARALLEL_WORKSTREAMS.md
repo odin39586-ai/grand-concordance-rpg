@@ -114,3 +114,12 @@ Every stream must include:
 - Added 105 lineage-specific masterwork items (weapon, armor and tool for each of 35 lineages), three authenticated crafting recipes, server-checked materials and profession rank, per-character inventory acquisition, profession XP and replay protection.
 - CI includes catalogue compatibility tests and a real Worker/D1 gathering-to-crafting flow with replay and duplicate ownership checks.
 - The Founder Command Room browser test fixture closes the unrelated character-creation overlay before navigating to staff tools, isolating moderation coverage from onboarding behavior.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Guild API work is on `version-3-guild-api`, awaiting CI. It adds authenticated guild directory, founding, joining, leaving, membership details, rank appointments and duty delegation.
+- Guild founders receive Guild Warden authority; the founder cannot leave or lose that position without a future leadership-transfer flow.
+- Officer appointments enforce position caps, and duties are validated against the existing rank hierarchy.
+- Migration 0026 enforces one active guild membership per player at the database level, closing a concurrent-join race that an API-only check would not prevent.
+- Treasury donations/withdrawals, leadership transfer, guild levelling, guild progression rewards and full social UI remain outstanding.
