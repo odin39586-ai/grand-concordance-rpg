@@ -64,5 +64,7 @@ test("first-quest skill award requires a newly claimed server mission",()=>{
   assert.match(calls[1].sql,/FROM v2_mission_claims/);
   assert.match(calls[1].sql,/claimed_at=\?/);
   assert.match(calls[2].sql,/changes\(\)=1/);
+  calls.length=0;
   assert.deepEqual(buildV3FirstQuestAwardStatements(DB,{userId:"player-1",missionId:"aether-01",claimedAt:null}),[]);
+  assert.equal(calls.length,0);
 });
