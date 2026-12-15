@@ -63,6 +63,7 @@ jobs:
           node --check worker/src/v3-equipment-api.js
           node --check worker/src/v3-exploration.js
           node --check worker/src/v3-exploration-api.js
+          node --check worker/src/v3-crafting-api.js
           node --check worker/src/v3-skills.js
           node --check worker/src/v3-affinities.js
           node --check worker/src/v3-tactics.js
@@ -71,6 +72,7 @@ jobs:
         run: |
           npm run test:v3:gathering
           npm run test:v3:exploration
+          node --test tests/v3-crafting.test.mjs
           npm run test:v3:identity
           npm run test:v3:presentation
           node --test tests/v3-parallel-systems.test.mjs
