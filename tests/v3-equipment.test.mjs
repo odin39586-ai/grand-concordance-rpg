@@ -75,3 +75,14 @@ test("equipment catalogue has distinct weapon, armor and tool identities", () =>
     V3_SPECIES_EQUIPMENT.find(entry=>entry.id==="human-wardens-longblade").rig
   );
 });
+
+test("every canonical lineage resolves to its authored rig family and aliases keep their signature kit", () => {
+  for (const [lineageId, , expectedFamily] of V3_LINEAGE_KIT_DEFINITIONS) {
+    assert.equal(getV3SpeciesFamily({species:lineageId}), expectedFamily, lineageId+" must resolve to its authored rig family");
+    assert.equal(getV3LineageSignatureKit({species:lineageId}).length, 3, lineageId+" must resolve all three signature pieces");
+  }
+  assert.equal(getV3LineageId({species:"Celestial Phoenix"}), "phoenix");
+  assert.equal(getV3LineageId({species:"Griffin"}), "griffon");
+  assert.equal(getV3SpeciesFamily({species:"Griffon"}), "winged");
+  assert.equal(validateV3EquipmentFit({character:{species:"Celestial Phoenix"},equipmentId:"phoenix-signature-weapon"}).ok, true);
+});
