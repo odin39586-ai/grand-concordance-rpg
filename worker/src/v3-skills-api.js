@@ -25,7 +25,7 @@ export async function handleV3Skills(request,env,url,user,headers) {
       env.DB.prepare("SELECT skill_id,unlocked_at FROM v3_world_skill_unlocks WHERE user_id=? ORDER BY unlocked_at,skill_id").bind(user.id).all()
     ]);
     const family=getV3SpeciesFamily(character);
-    const baseMoves=getV3BaseMoves({speciesFamily:family,lineageMoves:Array.isArray(character.baseMoves)?character.baseMoves:[]});
+    const baseMoves=getV3BaseMoves({speciesFamily:family});
     return json({ok:true,slot,speciesFamily:family,baseMoves,
       wallet:{personalPoints:Number(wallet?.personal_points)||0,worldPoints:Number(wallet?.world_points)||0},
       personalUnlocks:personal.results||[],worldUnlocks:world.results||[],catalogue:V3_UNLOCKABLE_MOVE_CATALOG},200,headers);
@@ -43,7 +43,7 @@ export async function handleV3Skills(request,env,url,user,headers) {
       if(!Number.isInteger(slot)||slot<1||slot>3)return json({error:"Choose a valid character slot."},400,headers);
       const character=await loadCharacter(env,user.id,slot);
       if(!character)return json({error:"That character slot does not exist."},404,headers);
-      characterMoves=getV3BaseMoves({speciesFamily:getV3SpeciesFamily(character),lineageMoves:Array.isArray(character.baseMoves)?character.baseMoves:[]});
+      characterMoves=getV3BaseMoves({speciesFamily:getV3SpeciesFamily(character)});
       const current=await env.DB.prepare("SELECT skill_id FROM v3_character_skill_unlocks WHERE user_id=? AND slot=?").bind(user.id,slot).all();
       unlockedMoves=(current.results||[]).map(row=>row.skill_id);
       pool="personal";
