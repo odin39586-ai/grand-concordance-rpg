@@ -163,7 +163,10 @@ assert.ok(source.includes('gcV2SaveFieldProgress') && source.includes('gcV2GetFi
 console.log('Version 2 progression systems audit passed.');
 
 const gameSource = readFileSync('game.js', 'utf8');
-assert.ok(gameSource.includes("BRANCH_OPTIONS.filter(b=>!b.exam)"), 'Vanguard Corps must be hidden from ordinary branch selection');
+const identitySource = readFileSync('worker/src/v3-identity.js', 'utf8');
+assert.match(identitySource, /light: Object\.freeze\(\{[\s\S]*?branches: Object\.freeze\(\["Terrafort Legion", "Naval Defence", "Aerial Defence"\]\)/, 'Light campaign must expose only its three ordinary branches');
+assert.match(identitySource, /dark: Object\.freeze\(\{[\s\S]*?branches: Object\.freeze\(\["Dreadmarch Covenant", "Abyssal Dominion", "Ebonwing Host"\]\)/, 'Dark campaign must expose only its three ordinary branches');
+assert.equal(identitySource.includes("Concordant Vanguard Corps"),false,'Vanguard Corps must remain outside ordinary campaign selection');
 assert.ok(v2.includes("window.gcV2RequireAcademy"), 'Mandatory academy onboarding entry point is missing');
 assert.ok(v2.includes("data.academy.required&&!data.academy.graduated"), 'Academy navigation gate is missing');
 assert.ok(worker.includes('type==="official"?20:10'), 'Official exam must contain 20 questions');
