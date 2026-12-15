@@ -72,6 +72,7 @@ jobs:
         run: |
           npm run test:v3:gathering
           npm run test:v3:exploration
+          node --test tests/v3-crafting.test.mjs
           node --test tests/v3-world-state-api.test.mjs
           npm run test:v3:identity
           npm run test:v3:presentation
