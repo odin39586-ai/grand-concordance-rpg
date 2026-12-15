@@ -83,6 +83,7 @@
     <div class="fine">A living view of the realms · Your journey begins here</div>
     <h1>The Grand Concordance</h1>
     <p>Sign in to access your Commander profile. New players can create an account using a username, email address, and password.</p>
+    <p class="fine">Your email address is your account identifier. No verification emails or confirmation links are sent.</p>
     <div id="gc-auth-fields">
       <label for="gc-username">Username</label><input id="gc-username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9]+(_[A-Za-z0-9]+)?" placeholder="3–24 letters or numbers; optional underscore"><p class="fine" id="gc-username-help">Use 3–24 letters and numbers, with at most one underscore between characters.</p>
       <label for="gc-email">Email address</label><input id="gc-email" type="email" autocomplete="email" placeholder="you@example.com">
