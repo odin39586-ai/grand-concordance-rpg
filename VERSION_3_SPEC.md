@@ -542,10 +542,14 @@ Phase 1 is actively being developed on `version-3-development`. The following im
 - Sound, effects and reduced-motion preferences now live in a dedicated Settings screen. Branch and seasonal music arrangements crossfade; the seasonal variation follows UTC days 16–month-end while retaining the selected branch's musical profile. Seasonal backgrounds and music refresh at UTC midnight and when a suspended tab resumes. Web Audio is unlocked by an explicit player gesture, but no audible music plays before branch selection. Reset stops audio and clears the sound preference.
 - Version 3 automated checks include identity rules, founder-code expiry/attempt limits and browser-bound tickets, gathering backend tests, presentation/settings regression checks, JavaScript syntax checks, database migration checks, and phone-width onboarding. The combined CI run [#49436051705](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49436051705) passed all three jobs: local Worker/D1 integration, gathering plus migration validation, and 15 Playwright browser regressions (1 mobile Version 3 onboarding, 4 Version 3 onboarding, 9 Version 1, and 1 Version 2 end-to-end test). The mobile test verified character creation, banner editing, Light/Naval branch entry, commander portrait, reduced-motion keyboard focus, and no horizontal overflow at 390px.
 
-**Still required before Phase 1 can pass its exit gate:**
-- The local Worker/D1 integration path is passing. A separate Cloudflare-hosted staging verification is intentionally deferred so no Version 3 deployment or Version 2 replacement happens before the final release authorization.
+**Phase 1 implementation status:**
+- Implemented and automated-tested in the `version-3-development` branch. The code is integrated with the existing Version 2 application structure while preserving the legacy account path; no production merge or deployment has occurred.
+- The local Worker/D1 integration path and combined Version 1/2/3 browser regressions pass. Cloudflare-hosted staging verification is intentionally deferred until all 17 development phases are complete and you authorize the one-time Version 3 release.
+
+**Still required before Phase 1 receives final sign-off:**
 - Actual founder email delivery verification after the email-service configuration is safely added to the Version 3 deployment environment. Do not paste secrets into chat.
-- Manual accessibility and responsive-device checks beyond the automated keyboard, reduced-motion, touch-target and narrow-viewport coverage; final visual/audio quality review.
+- Manual accessibility and responsive-device checks beyond the automated keyboard, reduced-motion, touch-target and narrow-viewport coverage.
+- Final visual/audio quality review.
 - Final art/audio quality review. The moving onboarding scene and procedural string arrangements are functional prototypes, not a complete set of finished cinematic battle-preview artworks or recorded orchestral tracks.
 - Specialist branches are intentionally excluded from initial account entry. Their rank-47/442-hour server-enforced offer flow is scheduled for Phase 4, when the rank progression system exists.
 
