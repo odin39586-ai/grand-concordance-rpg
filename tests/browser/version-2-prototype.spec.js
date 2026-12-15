@@ -163,7 +163,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
 
     window.__GC_V2_TEST_MODE__ = true;
     class MockWebSocket extends EventTarget {
-      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x:.5,y:.82,branch:'aerial',downed:true,hp:0,maxHp:100}]})}));});}
+      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{const field=window.gcV2Get2DFieldStatus?.(),x=field?.worldSize?.width?field.player.x/field.worldSize.width:.5,y=field?.worldSize?.height?field.player.y/field.worldSize.height:.82;this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x,y,branch:'aerial',downed:true,hp:0,maxHp:100}]})}));});}
       send(data){this.sent.push(data)}
       close(){this.readyState=3;this.dispatchEvent(new Event('close'))}
     }
@@ -293,7 +293,13 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   const specialtyEffects = await page.evaluate(() => window.gcV2GetSpecialtyEffects());
   expect(specialtyEffects.abilityDamage).toBeCloseTo(0.12);
 
-  await page.evaluate(() => { const saved=JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}'); saved.inventory=[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]; localStorage.setItem('grandConcordanceSave',JSON.stringify(saved)); });
+  await page.evaluate(() => {
+    const inventory=[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}];
+    const saved=JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}');
+    saved.inventory=inventory;
+    state.inventory=inventory;
+    localStorage.setItem('grandConcordanceSave',JSON.stringify(saved));
+  });
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).inventory.map(item => item.name))).toContain('Terrafort Fieldblade');
@@ -424,7 +430,8 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   expect(seasonalBackdrop.backdrop).toBe('seasonal');
   expect(seasonalBackdrop.season).toBe('winter');
   await expect(page.locator('body')).toHaveClass(/gc-v2-seasonal/);
-  await expect(page.locator('body')).not.toHaveClass(/gc-v2-branch-terrafort/);
+  await expect(page.locator('body')).toHaveClass(/gc-v2-branch-terrafort/);
+  await expect(page.locator('body')).toHaveAttribute('data-gc-backdrop','seasonal');
   await page.evaluate(()=>gcApplyV2BackdropTheme(new Date(2026,11,15)));
 
   // A second browser context represents a different device with no local save.
