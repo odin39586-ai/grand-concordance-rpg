@@ -7,6 +7,7 @@ test("species lineages resolve to anatomy-specific equipment families", () => {
   assert.equal(getV3SpeciesFamily({lineage:"phoenix"}), "winged");
   assert.equal(getV3SpeciesFamily({variant:"Human"}), "humanoid");
   assert.equal(getV3SpeciesFamily({speciesFamily:"serpentine"}), "serpentine");
+  assert.equal(getV3SpeciesFamily({kind:"Creature",species:"unlisted-creature"}), "unknown");
 });
 
 test("dragons cannot equip humanoid swords, armor or hand-held tools", () => {
@@ -14,6 +15,7 @@ test("dragons cannot equip humanoid swords, armor or hand-held tools", () => {
   assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"human-wardens-longblade"}).ok, false);
   assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"human-aetherweave-plate"}).ok, false);
   assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"human-surveyors-pick"}).ok, false);
+  assert.equal(validateV3EquipmentFit({character:{kind:"Creature",species:"unlisted-creature"},equipmentId:"human-wardens-longblade"}).ok, false);
   assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"dragon-emberclaw-runes"}).ok, true);
   assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"dragon-elder-scale-mantle",expectedSlot:"armor"}).ok, true);
 });
