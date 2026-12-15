@@ -35,7 +35,7 @@ export function evaluateV3TacticalOptions({difficulty="medium",enemyRoles=[],ava
   const profile=getV3CombatDifficulty(difficulty);
   const roles=new Set(enemyRoles);
   const combos=availableCombos.filter(combo=>combo.roles.every(role=>roles.has(role))).map(combo=>({
-    ...combo,enabled:profile.comboFrequency>0 && (difficulty!=="easy" || combo.id==="pincer" || combo.id==="bulwark-rally")
+    ...combo,enabled:profile.comboFrequency>0 && (profile.key!=="easy" || combo.id==="pincer" || combo.id==="bulwark-rally")
   })).filter(combo=>combo.enabled);
   const threats=[];
   if(playerState.marked)threats.push({threat:"marked-target",response:"guard, cleanse or interrupt the follow-up"});
@@ -47,7 +47,7 @@ export function evaluateV3TacticalOptions({difficulty="medium",enemyRoles=[],ava
 export function buildV3EncounterBrief({difficulty="medium",enemyName="Unknown enemy",enemyRoles=[],objective="Defeat the opposing force",battlefieldHazards=[],reinforcements=[]}={}) {
   const profile=getV3CombatDifficulty(difficulty);
   return {difficulty:profile.key,enemyName:String(enemyName).slice(0,100),objective:String(objective).slice(0,180),
-    enemyRoles:[...new Set(enemyRoles.filter(role=>V3_ENEMY_ROLES[role]))],
+    enemyRoles:[...new Set((Array.isArray(enemyRoles)?enemyRoles:[]).filter(role=>V3_ENEMY_ROLES[role]))],
     battlefieldHazards:Array.isArray(battlefieldHazards)?battlefieldHazards.slice(0,8):[],
     reinforcements:Array.isArray(reinforcements)?reinforcements.slice(0,5):[],
     tacticalWarnings:profile.key==="hard"?["Enemies coordinate role-based combos.","Bosses can change patterns as the battle progresses.","Repeated tactics are more likely to be countered."]:profile.key==="easy"?["Enemy wind-ups are longer.","Enemy coordination is less frequent."]:["Enemies coordinate when roles complement one another.","Watch telegraphs and protect exposed allies."],
