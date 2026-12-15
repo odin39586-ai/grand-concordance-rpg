@@ -7,11 +7,15 @@ test("every species family receives its own base-move identity",()=>{
  assert.ok(getV3BaseMoves({speciesFamily:"aquatic"}).includes("undertow-pulse"));
  assert.ok(!getV3BaseMoves({speciesFamily:"dragon"}).includes("guarded-strike"));
  assert.ok(getV3BaseMoves({speciesFamily:"humanoid"}).includes("guarded-strike"));
+ assert.ok(getV3BaseMoves({speciesFamily:"quadruped"}).includes("fang-lunge"));
+ assert.ok(getV3BaseMoves({speciesFamily:"golem"}).includes("stonefist-crush"));
+ assert.ok(getV3BaseMoves({speciesFamily:"spirit"}).includes("soul-lantern"));
 });
 test("personal and world skills have distinct unlock trees and costs",()=>{
  assert.equal(validateV3SkillUnlock({moveId:"relic-sense",availablePoints:2}).world,true);
  assert.equal(validateV3SkillUnlock({moveId:"counterflow",availablePoints:1}).ok,false);
  assert.equal(validateV3SkillUnlock({moveId:"counterflow",availablePoints:2,unlockedMoves:["guarded-strike"]}).ok,true);
+ assert.equal(validateV3SkillUnlock({moveId:"spellweave",availablePoints:2,characterMoves:["focused-breath"]}).ok,true);
 });
 test("skill points come from verified one-time milestones, not repeat farming",()=>{
  assert.equal(validateV3SkillPointAward({source:"namedBossFirstClear",sourceId:"boss-1"}).amount,2);
