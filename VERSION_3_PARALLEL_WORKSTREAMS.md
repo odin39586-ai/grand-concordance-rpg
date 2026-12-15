@@ -59,5 +59,5 @@ Every stream must include:
 - Dark specialist branch naming remains intentionally pending; no placeholder branch name has been promoted to canon.
 - Physical-device review and full character animation coverage remain part of Phase 15 quality work; automated browser tests do not replace real-device visual review.
 
-- Latest relevant CI run: #260 is pending. Earlier rapid-iteration runs #251–#259 were cancelled or superseded; run #250 exposed a dragon attachment-contract test failure that has since been corrected. The current 35-lineage kit and progression-expiry test additions await a completed run.
+- Latest relevant CI run: #261 is queued after fixing a duplicate legacy validator tail exposed by #260's syntax check. Run #250 exposed a dragon attachment-contract test failure; that was corrected. The current 35-lineage kit and progression-expiry tests are included in #261.
 - No Version 3 deployment or production merge is authorized.
