@@ -293,7 +293,13 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   const specialtyEffects = await page.evaluate(() => window.gcV2GetSpecialtyEffects());
   expect(specialtyEffects.abilityDamage).toBeCloseTo(0.12);
 
-  await page.evaluate(() => { const saved=JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}'); saved.inventory=[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]; localStorage.setItem('grandConcordanceSave',JSON.stringify(saved)); });
+  await page.evaluate(() => {
+    const inventory=[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}];
+    const saved=JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}');
+    saved.inventory=inventory;
+    state.inventory=inventory;
+    localStorage.setItem('grandConcordanceSave',JSON.stringify(saved));
+  });
   await page.locator('[data-v2-tab="equipment"]').click();
   await expect(page.locator('.gc-v2-gear-icon').first()).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('grandConcordanceSave')).inventory.map(item => item.name))).toContain('Terrafort Fieldblade');
