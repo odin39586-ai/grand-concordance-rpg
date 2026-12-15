@@ -32,7 +32,7 @@ async function guardianProof(env,userId,missionId,realmId){
   if(!missionId.startsWith(realmId+"-"))return false;
   const [claim,reports]=await Promise.all([
     env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id=?").bind(userId,missionId).first(),
-    env.DB.prepare("SELECT outcome,report_json FROM v3_battle_reports WHERE user_id=? AND outcome='victory' ORDER BY created_at DESC LIMIT 100").bind(userId).all()
+    env.DB.prepare("SELECT outcome,report_json FROM v3_battle_reports WHERE user_id=? AND outcome='victory' AND report_json LIKE ? ORDER BY created_at DESC LIMIT 5").bind(userId,'%"missionId":"'+missionId+'"%').all()
   ]);
   if(!claim)return false;
   for(const row of reports.results||[]){
