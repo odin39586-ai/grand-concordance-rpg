@@ -28,7 +28,12 @@ export function buildV3ExplorerCodex(discoveries = []) {
   return Object.freeze({
     total: DISCOVERIES.length,
     discovered: DISCOVERIES.filter(item => known.has(item.id)).length,
-    entries: DISCOVERIES.map(item => Object.freeze({ ...item, discovered: known.has(item.id) }))
+    entries: DISCOVERIES.map(item => Object.freeze({
+      id: item.id,
+      realm: item.realm,
+      type: item.type,
+      discovered: known.has(item.id)
+    }))
   });
 }
 export function validateV3DiscoveryEvidence({ discoveryId, currentRealm, completedMissionIds = [], alreadyDiscovered = false }) {
