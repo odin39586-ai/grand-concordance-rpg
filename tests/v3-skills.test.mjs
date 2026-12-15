@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { buildV3AcademyAwardStatements } from "../worker/src/v3-skill-awards.js";
 import {getV3BaseMoves,validateV3SkillUnlock,validateV3SkillPointAward,buildV3BattleSummary,V3_REPEATABLE_REWARD_POLICY} from "../worker/src/v3-skills.js";
 
 test("every species family receives its own base-move identity",()=>{
@@ -40,3 +41,17 @@ test("battle report rejects invalid times and sanitizes extreme values",()=>{
 
 // Include authenticated API contract tests in the Version 3 skill test suite.
 import "./v3-skills-api.test.mjs";
+
+
+test("Academy skill award is bound to a passed, submitted server exam and a one-time account milestone",()=>{
+  const calls=[];
+  const DB={prepare(sql){const item={sql,args:[],bind(...args){item.args=args;return item;}};calls.push(item);return item;}};
+  const statements=buildV3AcademyAwardStatements(DB,{userId:"player-1",attemptId:"attempt-1",submittedAt:1234,now:5678});
+  assert.equal(statements.length,3);
+  assert.match(calls[1].sql,/EXISTS\s*\(SELECT 1 FROM v2_exam_attempts/);
+  assert.match(calls[1].sql,/passed=1 AND exam_type='academy'/);
+  assert.match(calls[1].sql,/INSERT OR IGNORE INTO v3_skill_point_claims/);
+  assert.deepEqual(calls[1].args,["academy-graduation:player-1","player-1",5678,"attempt-1","player-1",1234]);
+  assert.match(calls[2].sql,/changes\(\)=1/);
+  assert.deepEqual(buildV3AcademyAwardStatements(DB,{userId:"",attemptId:"attempt-1",submittedAt:1234}),[]);
+});
