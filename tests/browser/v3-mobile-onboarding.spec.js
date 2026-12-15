@@ -39,7 +39,7 @@ test('mobile Version 3 character creation and branch entry fit a narrow screen',
   await page.locator('#gc-character-kind').selectOption('Creature');
   await page.locator('#gc-creature-species').selectOption('leviathan');
   await page.locator('input[name="name"]').fill('Mobile Aster');
-  await page.locator('#gc-banner-color').selectOption('Violet');
+  await page.locator('#gc-banner-color').selectOption('Purple');
   await page.locator('#gc-banner-shape').selectOption('Pennant');
   await expect(page.locator('#gc-character-preview-art')).toBeVisible();
   await page.locator('#gc-character-form button[type="submit"]').click();
