@@ -393,7 +393,11 @@
     $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
     const party=state.coopMission?.id===mission.id?' · Party objective '+(state.coopMission.completed?'complete':Math.min(5,Number(state.coopMission.stage||0))+'/5'):'';
     const worldEvent=state.worldEvent?.missionId===mission.id?' · Monthly event: '+state.worldEvent.label+' · '+state.worldEvent.phase+' ('+Math.min(5,Number(state.worldEvent.progress)||0)+'/5) · '+(state.worldEvent.participants?.length||0)+' contributors':'';
-    $('gc2d-status').textContent=state.message+party+worldEvent+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
+    const tactical=state.coopMission?.id===mission.id?state.coopMission.tacticalOptions:null;
+    const encounter=state.coopMission?.id===mission.id?state.coopMission.encounterBrief:null;
+    const tacticalText=encounter?' · '+String(encounter.difficulty||'medium').toUpperCase()+' tactics: '+(encounter.tacticalWarnings||[]).slice(0,2).join(' '):'';
+    const comboText=tactical?.combos?.length?' · Formation: '+tactical.combos[0].telegraph+' Counter: '+tactical.combos[0].counterplay.join('; '):'';
+    $('gc2d-status').textContent=state.message+party+worldEvent+tacticalText+comboText+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
   }
   function roundedRect(x,y,w,h,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
