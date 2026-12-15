@@ -17,7 +17,8 @@ export function validateV3GuildDutyAssignment({ duty, actorRank, targetRank, gui
   if (!V3_GUILD_DUTIES.includes(String(duty || ""))) return { ok: false, error: "Unknown guild responsibility." };
   const actor = V3_GUILD_OFFICER_RANKS.indexOf(String(actorRank || ""));
   const target = V3_GUILD_OFFICER_RANKS.indexOf(String(targetRank || ""));
-  if (!guildWarden && (actor < 0 || actor >= V3_GUILD_OFFICER_RANKS.length - 1 || target < 0 || actor <= target)) return { ok: false, error: "Only an eligible senior officer may delegate duties to a lower-ranking member." };
+  const isWarden = actor === V3_GUILD_OFFICER_RANKS.length - 1;
+  if (!guildWarden && !isWarden && (actor < 0 || target < 0 || actor <= target)) return { ok: false, error: "Only an eligible senior officer may delegate duties to a lower-ranking member." };
   return { ok: true, duty: String(duty), delegatedBy: String(actorRank || "Guild Warden") };
 }
 
