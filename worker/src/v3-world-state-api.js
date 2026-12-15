@@ -21,7 +21,7 @@ export async function handleV3WorldState(request,env,url,user,headers){
     const now=Date.now();
     const advanced=states.map(state=>advanceV3OfflineWorldState({...state,...state.state},now));
     for(let i=0;i<states.length;i++){
-      if(advanced[i].simulatedMs>0){
+      if(advanced[i].simulatedMs>=3600000){
         const state=advanced[i];
         await env.DB.prepare("UPDATE v3_realm_state SET metrics_json=?,updated_at=?,version=? WHERE realm_id=? AND version=?")
           .bind(JSON.stringify(state.state),state.updatedAt,state.version,state.realmId,states[i].version).run();
