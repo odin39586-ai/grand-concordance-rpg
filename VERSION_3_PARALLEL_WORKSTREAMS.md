@@ -89,3 +89,11 @@ Every stream must include:
 - Species-specific equipment inventory/loadout persistence is under review in draft PR #35. It is not merged into `version-3-development` yet.
 - Other sections remain in progress. The 3D asset manifest exists, but actual 3D meshes, rigs, textures and rendered equipment showcases have not been produced.
 - No production merge or deployment has occurred.
+
+## Development update — 15 December 2026 (continued)
+
+- Character equipment inventory/loadout PR [#35](https://github.com/odin39586-ai/grand-concordance-rpg/pull/35) passed all three CI jobs and was squash-merged into `version-3-development` as `e833b933673995459d0bd7b9234ee1e99f5bbdb8`. This integrates per-character persisted inventory, signature weapon/armor/tool starter kits and server-side anatomy/lineage/ownership validation. Equipment acquisition through crafting, gathering and mission rewards remains outstanding.
+- New exploration work is on `version-3-exploration-api`, proposed for development only. It adds authenticated `GET/POST /api/v3/exploration`, a Seven Realms codex response, and discovery claims requiring both a current visit to the matching realm and a server-recorded completed mission in that realm. Client-supplied proof strings are ignored; hidden evidence is not returned by the codex.
+- A successful first discovery grants one world-skill point through the existing unique milestone claim ledger. The award is tied to the persistent codex record and is protected against duplicate claims.
+- Added pure tests for Seven Realms coverage, correct-realm/mission evidence and codex output, plus Worker integration coverage that checks the default Aether visit and rejects forged discovery evidence. The branch is awaiting CI; do not mark this stream tested or integrated until the workflow passes and the PR is merged.
+- Production `main`, the production Worker and GitHub Pages backup remain unchanged. No production deployment has been authorized.
