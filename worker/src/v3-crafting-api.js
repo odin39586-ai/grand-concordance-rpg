@@ -76,7 +76,10 @@ export async function handleV3Crafting(request,env,url,user,headers){
       env.DB.prepare("INSERT INTO v3_profession_progress(user_id,profession,xp,profession_rank,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,profession) DO UPDATE SET xp=xp+excluded.xp,profession_rank=MIN(100,1+CAST((xp+excluded.xp)/100 AS INTEGER)),updated_at=excluded.updated_at").bind(user.id,recipe.profession,recipe.xp,rankForXp((Number(profession?.xp)||0)+recipe.xp),now),
       env.DB.prepare("INSERT INTO v3_crafting_requests(request_id,user_id,recipe_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(storedRequestId,user.id,recipe.id,resultJson,now)
     ]);
-    if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes||!batch[3]?.meta?.changes)return json({error:"Crafting could not be completed. Materials may have changed, or the item was already crafted."},409,headers);
+    if(!batch[0]?.meta?.changes)return json({error:"Crafting materials are insufficient or the item is already owned.",failedStep:"material-consumption"},409,headers);
+    if(!batch[1]?.meta?.changes)return json({error:"The crafted item could not be added to this character's inventory.",failedStep:"inventory-insert"},409,headers);
+    if(!batch[2]?.meta?.changes)return json({error:"Profession progress could not be recorded.",failedStep:"profession-progress"},409,headers);
+    if(!batch[3]?.meta?.changes)return json({error:"The crafting request could not be recorded.",failedStep:"request-record"},409,headers);
     return json(resultData,201,headers);
   }
   return json({error:"Method not allowed."},405,headers);
