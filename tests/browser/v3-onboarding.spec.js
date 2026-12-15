@@ -37,6 +37,7 @@ async function signInWithMockAccount(page, identityState = {selected:false,campa
   });
   await page.goto('/');
   await expect(page.locator('.app-shell')).toBeVisible();
+  if(!identity.selected) await expect(page.locator('#view-character-creation')).toBeVisible();
   return {user,calls,getIdentity:()=>identity};
 }
 
