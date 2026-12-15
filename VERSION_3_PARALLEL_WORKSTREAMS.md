@@ -22,7 +22,7 @@ A feature may be coded in parallel but cannot be marked integrated until its dep
 | 1 | Account identity, onboarding and faction entry | Complete — development | Verified identity/onboarding, six starting branches, character/banner entry, moderation, seasonal presentation and pre-branch audio silence. CI run #49479542978 passed. |
 | 2 | Character roster, lineage and personal progression | In progress | Existing three-slot roster and companion progression. Add main-character ownership rules, exactly three visual evolution stages, main-only Awakening, unique materials, personal campaigns and relationship/skill progression. |
 | 3 | Core playable world, movement and battle engine | In progress | Existing 2D canvas world, mission field proofs, touch/keyboard movement and server-side encounter scripts. Complete controller support, encounter state, party validation, extraction/recovery and authoritative battle resolution. |
-| 4 | Academy, campaigns, missions and rank progression | In progress | Existing campaign content and rank/exam foundation. Add ten playable Academy quests/final practical exam, 100-rank progression, branch ladders, specialist offers and distinct Easy/Medium/Hard campaigns. |
+| 4 | Academy, campaigns, missions and rank progression | In progress | Existing campaign content and rank/exam foundation. Authenticated `/api/v3/progression` now reads the 100-rank curve and persistent branch-rank record; Light specialist offers are created at Rank 47 and can be accepted server-side. Still add rank-award integration, branch XP/promotions, ten playable Academy quests/final practical exam and distinct Easy/Medium/Hard campaigns. |
 | 5 | Seven Realms exploration, secrets and archaeology | In progress | Seven-realm map, authored destinations and exploration records. Add hidden sites, excavation/puzzles, persistent codex/discovery rewards, route planning and field-camp loops. |
 | 6 | Shared-world simulation and realm consequences | In progress | Existing world-event and contribution primitives. Add durable shared realm/settlement state, bounded offline simulation, control/influence, supply/defence operations and return reports. |
 | 7 | Active resource gathering and tool progression | In progress | First server-side gathering slice and migration 0014. Expand tool families/nodes across realms, player-facing actions, durability/repair, ecology, anti-monopoly and end-to-end anti-replay validation. |
@@ -52,4 +52,9 @@ Every stream must include:
 - Section 1 exit gate: passed in CI run [#49479542978](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49479542978).
 - That run passed 200 Version 1/2 regression tests, 7 identity tests, 8 presentation tests, 19 gathering tests, 2 Worker/D1 integration tests and 19 browser tests.
 - The latest Section 1 specification update is committed after that CI run; it changed documentation only. A fresh workflow is required to validate the current exact branch head before any new completion claim.
+
+- New progression API slice committed: `worker/src/v3-progression-api.js` and authenticated Worker routing expose server-derived world rank, selected campaign/branch, branch-rank record and Light specialist-offer state/acceptance. Integration test coverage has been added; the workflow for the exact current head is running.
+- Dark specialist branch naming remains intentionally pending; no placeholder branch name has been promoted to canon.
+- Physical-device review and full character animation coverage remain part of Phase 15 quality work; automated browser tests do not replace real-device visual review.
+
 - No Version 3 deployment or production merge is authorized.
