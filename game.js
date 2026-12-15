@@ -132,13 +132,6 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 document.getElementById('mainNav').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)showView(b.dataset.view)});document.addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(go)showView(go.dataset.go)});document.getElementById('worldMap').addEventListener('click',e=>{const n=e.target.closest('[data-realm]');if(n){selectedRealm=n.dataset.realm;renderWorld()}});document.querySelectorAll('[data-quest-filter]').forEach(b=>b.addEventListener('click',()=>{questFilter=b.dataset.questFilter;document.querySelectorAll('[data-quest-filter]').forEach(x=>x.classList.toggle('active',x===b));renderQuests()}));document.getElementById('saveButton').addEventListener('click',()=>{saveState();toast('Game saved on this computer.')});document.getElementById('resetButton').addEventListener('click',()=>showView('profile'));document.getElementById('profileButton').addEventListener('click',()=>showView('profile'));
 /* GRAND CONCORDANCE EXPANSION */
 function rankAllowed(currentRank, legacyRequirement){return Number(currentRank)<=51-Number(legacyRequirement)}
-const BRANCH_OPTIONS=[
- {id:'terrafort',name:'Terrafort Legion',domain:'Land warfare',desc:'Defend territories, armies, fortresses, and cities across the Seven Realms.',symbol:'⚔'},
- {id:'naval',name:'Naval Defence',domain:'Sea and coastal operations',desc:'Protect oceans, waterways, maritime trade, and underwater frontiers.',symbol:'⚓'},
- {id:'aerial',name:'Aerial Defence',domain:'Air and dragon operations',desc:'Guard the skies through aerial patrols, airships, dragon riders, and reconnaissance.',symbol:'翼'},
- {id:'vanguard',name:'Concordant Vanguard Corps',domain:'Elite joint operations',desc:'An elite independent force for rapid deployment and special operations across land, sea, and air. Entry requires passing a special examination.',symbol:'✦',exam:true}
-];
-
 const COMMANDER_ROSTERS={
   dreadmarch:[
   {name:'Commander Veyra Duskborne',title:'The Ashen Standard',personality:'Patient, severe, and strategic. Believes conquest must be planned and every cost understood.',reaction:'Veyra expects you to study the ground before committing your forces.'},
