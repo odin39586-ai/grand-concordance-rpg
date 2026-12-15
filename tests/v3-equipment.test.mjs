@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { V3_SPECIES_FAMILIES, V3_SPECIES_EQUIPMENT, getV3SpeciesFamily, getV3EquipmentForCharacter, validateV3EquipmentFit } from "../worker/src/v3-equipment.js";
+
+test("species lineages resolve to anatomy-specific equipment families", () => {
+  assert.equal(getV3SpeciesFamily({species:"Aetherwing Dragon"}), "dragon");
+  assert.equal(getV3SpeciesFamily({lineage:"phoenix"}), "winged");
+  assert.equal(getV3SpeciesFamily({variant:"Human"}), "humanoid");
+  assert.equal(getV3SpeciesFamily({speciesFamily:"serpentine"}), "serpentine");
+});
+
+test("dragons cannot equip humanoid swords, armor or hand-held tools", () => {
+  const dragon = {species:"dragon"};
+  assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"human-wardens-longblade"}).ok, false);
+  assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"human-aetherweave-plate"}).ok, false);
+  assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"human-surveyors-pick"}).ok, false);
+  assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"dragon-emberclaw-runes"}).ok, true);
+  assert.equal(validateV3EquipmentFit({character:dragon,equipmentId:"dragon-elder-scale-mantle",expectedSlot:"armor"}).ok, true);
+});
+
+test("each non-humanoid family receives equipment fitted to its anatomy and rig", () => {
+  for (const family of Object.keys(V3_SPECIES_FAMILIES).filter(name=>name!=="humanoid")) {
+    const matching = getV3EquipmentForCharacter({speciesFamily:family});
+    assert.ok(matching.length > 0, family+" must have authored equipment");
+    for (const entry of matching) {
+      assert.equal(entry.speciesFamily, family);
+      assert.equal(entry.compatibleFamilies.includes(family), true);
+      assert.equal(V3_SPECIES_FAMILIES[family].attachments.includes(entry.attachment), true);
+      assert.ok(entry.rig);
+      assert.ok(entry.visual);
+    }
+  }
+});
+
+test("equipment fit rejects unknown ids, wrong slots and mismatched body attachments", () => {
+  const phoenix = {species:"phoenix"};
+  assert.equal(validateV3EquipmentFit({character:phoenix,equipmentId:"missing-item"}).ok, false);
+  assert.equal(validateV3EquipmentFit({character:phoenix,equipmentId:"phoenix-cinderwing-mail",expectedSlot:"weapon"}).ok, false);
+  assert.equal(validateV3EquipmentFit({character:phoenix,equipmentId:"phoenix-cinderwing-mail",expectedSlot:"armor"}).ok, true);
+});
+
+test("equipment catalogue has distinct weapon, armor and tool identities", () => {
+  assert.ok(V3_SPECIES_EQUIPMENT.some(entry=>entry.slot==="weapon"));
+  assert.ok(V3_SPECIES_EQUIPMENT.some(entry=>entry.slot==="armor"));
+  assert.ok(V3_SPECIES_EQUIPMENT.some(entry=>entry.slot==="tool"));
+  assert.notEqual(
+    V3_SPECIES_EQUIPMENT.find(entry=>entry.id==="dragon-emberclaw-runes").rig,
+    V3_SPECIES_EQUIPMENT.find(entry=>entry.id==="human-wardens-longblade").rig
+  );
+});
