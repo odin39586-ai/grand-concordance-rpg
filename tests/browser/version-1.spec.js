@@ -11,7 +11,6 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     localStorage.setItem('gcSessionToken','mock-session-token');
     localStorage.removeItem('grandConcordanceSave');
   });
-  page.on('pageerror',error=>console.log('V1_PAGEERROR',error.message));
   const worldRooms = [];
   let activeExamType = null;
   const examProgress = {practiceAttempts:0,practicePassed:false,officialAttempts:0,officialPassed:false,lockedOut:false,academyAttempts:0,academyGraduated:false,commanderApproval:100};
@@ -48,7 +47,6 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     } else if (url.pathname === '/api/me') {
       data = { ok: true, user };
     } else if (url.pathname === '/api/v3/identity') {
-      console.log('V1_MOCK_IDENTITY_GET',JSON.stringify(v3Identity));
       data = { ok: true, identity:v3Identity };
     } else if (url.pathname === '/api/v3/identity/selection') {
       v3Identity = {selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
@@ -92,6 +90,7 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
       data = { ok: true, user, save: { exists: !!cloudSave, updatedAt: cloudSave ? '2026-06-21T12:00:00.000Z' : null } };
     } else if (url.pathname === '/api/account/reset') {
       cloudSave = null;
+      v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
       data = { ok: true };
     } else if (url.pathname === '/api/account/delete') {
       data = { ok: true, deleted: true };
@@ -123,10 +122,6 @@ async function createCharacterAndBranch(page, { name, kind = 'Human', species = 
     await page.locator('#gc-creature-species').selectOption(species);
   }
   await page.getByRole('button', { name: 'Save character and continue' }).click();
-  await page.waitForTimeout(500);
-  console.log('V1_AFTER_CHARACTER_SAVE', (await page.locator('body').innerText()).slice(-1800));
-  console.log('V1_OVERLAY_IDS',JSON.stringify(await page.locator('.gc-exp-overlay').evaluateAll(nodes=>nodes.map(node=>({id:node.id,text:node.innerText.slice(0,180)})))));
-  console.log('V1_BRANCH_STATE',JSON.stringify(await page.evaluate(()=>({branch:state.character.branch,branchChosen:state.character.branchChosen,identity:state.v3Identity}))));
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="light"]').click();
   await page.locator('[data-selected-branch="' + branch + '"]').click();
