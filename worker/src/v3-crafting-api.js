@@ -72,7 +72,7 @@ export async function handleV3Crafting(request,env,url,user,headers){
     const resultJson=JSON.stringify(resultData);
     const batch=await env.DB.batch([
       env.DB.prepare(consumeSql).bind(...consumeArgs),
-      env.DB.prepare("INSERT OR IGNORE INTO v3_character_equipment_inventory(user_id,slot,equipment_id,acquired_at,acquisition_source) SELECT ?,?,?,?,'profession-crafting' WHERE changes()=1").bind(user.id,slot,output.id,now),
+      env.DB.prepare("INSERT OR IGNORE INTO v3_character_equipment_inventory(user_id,slot,equipment_id,acquired_at,acquisition_source) SELECT ?,?,?,?,'profession-crafting' WHERE changes()>0").bind(user.id,slot,output.id,now),
       env.DB.prepare("INSERT INTO v3_profession_progress(user_id,profession,xp,profession_rank,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,profession) DO UPDATE SET xp=xp+excluded.xp,profession_rank=MIN(100,1+CAST((xp+excluded.xp)/100 AS INTEGER)),updated_at=excluded.updated_at").bind(user.id,recipe.profession,recipe.xp,rankForXp((Number(profession?.xp)||0)+recipe.xp),now),
       env.DB.prepare("INSERT INTO v3_crafting_requests(request_id,user_id,recipe_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(storedRequestId,user.id,recipe.id,resultJson,now)
     ]);
