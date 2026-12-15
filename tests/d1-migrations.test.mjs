@@ -350,7 +350,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v3_skill_wallets", "v3_skill_point_claims", "v3_character_skill_unlocks", "v3_world_skill_unlocks", "v3_battle_reports",
       "v3_branch_progress", "v3_specialist_offers", "v3_codex_discoveries", "v3_realm_state", "v3_realm_action_claims",
       "v3_world_simulation_log", "v3_profession_progress", "v3_crafting_requests", "v3_housing_plots", "v3_farm_state",
-      "v3_character_equipment_inventory", "v3_character_equipment_loadouts", "v3_character_material_claims", "v3_character_evolution_claims", "v3_character_awakening_claims",
+      "v3_character_equipment_inventory", "v3_character_equipment_loadouts", "v3_character_material_claims", "v3_character_evolution_claims", "v3_character_awakening_claims", "v3_character_material_claims", "v3_character_evolution_claims", "v3_character_awakening_claims",
       "v3_vehicle_ownership", "v3_banner_wallet", "v3_banner_pity", "v3_banner_rolls", "v3_collection_items",
       "v3_guilds", "v3_guild_members", "v3_guild_duties", "v3_guild_treasury_log", "v3_pvp_matches", "v3_pvp_participants", "v3_named_events", "v3_event_claims",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
