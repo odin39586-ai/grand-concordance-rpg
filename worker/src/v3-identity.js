@@ -24,8 +24,8 @@ export function validateV3Username(value, options = {}) {
     return { valid: false, error: "Username must be 3–24 characters, use letters and numbers, and contain at most one underscore between characters." };
   }
   const normalized = compact(username);
-  const isVerifiedFounder = options.verifiedEmail === "odin39586@gmail.com" && username === "OJ_Founder";
-  if (!isVerifiedFounder && [...RESERVED_TERMS].some(term => normalized.includes(term))) {
+  const isConfiguredFounder = username === "OJ_Founder" && String(options.email || "").trim().toLowerCase() === String(options.founderEmail || "").trim().toLowerCase() && Boolean(options.founderEmail);
+  if (!isConfiguredFounder && [...RESERVED_TERMS].some(term => normalized.includes(term))) {
     return { valid: false, error: "That username is reserved and cannot be used." };
   }
   return { valid: true, username };
@@ -71,14 +71,3 @@ export function validateV3OnboardingTransition(currentStage, nextStage) {
   return { valid: false, error: "Complete the previous onboarding step first." };
 }
 
-/** A founder email code is usable only while unexpired, verified and within its attempt budget. */
-export function isV3EmailVerificationValid(row, now = Date.now()) {
-  return Boolean(
-    row &&
-    row.verified_at != null &&
-    Number(row.expires_at) > Number(now) &&
-    Number(row.attempts) < 5 &&
-    typeof row.verification_token_hash === "string" &&
-    row.verification_token_hash.length > 0
-  );
-}
