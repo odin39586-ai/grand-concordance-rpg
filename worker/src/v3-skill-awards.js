@@ -1,6 +1,6 @@
 // Server-only skill-point awards for milestones whose proof is stored by trusted game systems.
 export function buildV3AcademyAwardStatements(DB,{userId,attemptId,submittedAt,now=Date.now()}={}) {
-  if(!userId||!attemptId||!Number.isFinite(Number(submittedAt)))return [];
+  if(!userId||!attemptId||submittedAt==null||!Number.isFinite(Number(submittedAt)))return [];
   const claimId="academy-graduation:"+String(userId);
   return [
     DB.prepare("INSERT OR IGNORE INTO v3_skill_wallets(user_id,personal_points,world_points,updated_at) VALUES(?,0,0,?)").bind(userId,now),
@@ -10,7 +10,7 @@ export function buildV3AcademyAwardStatements(DB,{userId,attemptId,submittedAt,n
 }
 
 export function buildV3FirstQuestAwardStatements(DB,{userId,missionId,claimedAt,now=Date.now()}={}) {
-  if(!userId||!missionId||!Number.isFinite(Number(claimedAt)))return [];
+  if(!userId||!missionId||claimedAt==null||!Number.isFinite(Number(claimedAt)))return [];
   const claimId="first-quest:"+String(userId)+":"+String(missionId);
   return [
     DB.prepare("INSERT OR IGNORE INTO v3_skill_wallets(user_id,personal_points,world_points,updated_at) VALUES(?,0,0,?)").bind(userId,now),
