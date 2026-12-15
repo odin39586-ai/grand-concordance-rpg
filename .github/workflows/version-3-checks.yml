@@ -36,6 +36,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: version-3-development-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   v3-gathering:
     runs-on: ubuntu-24.04
