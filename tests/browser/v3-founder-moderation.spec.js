@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function openCommandRoom(page, role = 'founder') {
+  const moderationState={emailBans:[],users:[],ipBans:[]};
   await page.addInitScript(() => {
     localStorage.setItem('gcSessionToken', 'mock-founder-session');
     localStorage.removeItem('grandConcordanceSave');
@@ -26,14 +27,29 @@ async function openCommandRoom(page, role = 'founder') {
     else if (url.pathname === '/api/staff/me') {
       data = {ok:true,user:{username:role==='founder'?'OJ_Founder':'TestModerator',role,roleLabel:role==='founder'?'Founder':'Moderator',branch:role==='founder'?'executive':'moderation'},watch:null,channels:['world','moderation','administration','executive']};
     } else if (url.pathname === '/api/staff/chat') data = {messages:[]};
-    else if (url.pathname === '/api/admin/email-bans') data = {bans:[]};
-    else if (url.pathname === '/api/admin/users') data = {users:[]};
-    else if (url.pathname === '/api/admin/ip-bans') data = {bans:[]};
+    else if (url.pathname === '/api/admin/email-bans') data = {bans:moderationState.emailBans};
+    else if (url.pathname === '/api/admin/users') data = {users:moderationState.users};
+    else if (url.pathname === '/api/admin/ip-bans') data = {bans:moderationState.ipBans};
     else if (url.pathname === '/api/admin/ip-history') data = {username:url.searchParams.get('username'),addresses:[{ip_address:'198.51.100.77',last_seen:Date.now()}]};
-    else if (url.pathname === '/api/admin/email-ban') data = {ok:true,email:body.email,accountsAffected:1};
-    else if (url.pathname === '/api/admin/ban') data = {ok:true,username:body.username};
-    else if (url.pathname === '/api/admin/ip-ban') data = {ok:true,ipAddress:body.ipAddress,accountsSeen:1};
-    else if (url.pathname === '/api/admin/email-unban' || url.pathname === '/api/admin/unban' || url.pathname === '/api/admin/ip-unban') data = {ok:true};
+    else if (url.pathname === '/api/admin/email-ban') {
+      moderationState.emailBans.push({email:body.email,reason:body.reason});
+      data = {ok:true,email:body.email,accountsAffected:1};
+    } else if (url.pathname === '/api/admin/ban') {
+      moderationState.users.push({username:body.username,banned:true,banReason:body.reason});
+      data = {ok:true,username:body.username};
+    } else if (url.pathname === '/api/admin/ip-ban') {
+      moderationState.ipBans.push({ip_address:body.ipAddress,reason:body.reason});
+      data = {ok:true,ipAddress:body.ipAddress,accountsSeen:1};
+    } else if (url.pathname === '/api/admin/email-unban') {
+      moderationState.emailBans=moderationState.emailBans.filter(item=>item.email!==body.email);
+      data = {ok:true};
+    } else if (url.pathname === '/api/admin/unban') {
+      moderationState.users=moderationState.users.filter(item=>item.username!==body.username);
+      data = {ok:true};
+    } else if (url.pathname === '/api/admin/ip-unban') {
+      moderationState.ipBans=moderationState.ipBans.filter(item=>item.ip_address!==body.ipAddress);
+      data = {ok:true};
+    }
     return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
   });
   await page.goto('/');
@@ -61,11 +77,17 @@ test('Founder Command Room loads email, permanent account and IP ban controls an
   await page.locator('#gc-email-ban-reason').fill('Repeated harassment');
   await page.locator('#gc-email-ban-submit').click();
   await expect(page.locator('#gc-staff-status')).toContainText('1 existing account(s) signed out');
+  await expect(page.locator('#gc-email-ban-list')).toContainText('abusive@example.test');
+  await page.locator('[data-email-unban="abusive@example.test"]').click();
+  await expect(page.locator('#gc-email-ban-list')).toContainText('No email addresses are restricted.');
 
   await page.locator('#gc-account-ban-user').fill('RepeatAbuser');
   await page.locator('#gc-account-ban-reason').fill('Severe repeated abuse');
   await page.locator('#gc-account-ban-submit').click();
   await expect(page.locator('#gc-staff-status')).toContainText('Permanent account ban applied');
+  await expect(page.locator('#gc-account-ban-list')).toContainText('RepeatAbuser');
+  await page.locator('[data-account-unban="RepeatAbuser"]').click();
+  await expect(page.locator('#gc-account-ban-list')).toContainText('No permanently banned accounts.');
 
   await page.locator('#gc-ip-history-user').fill('RepeatAbuser');
   await page.locator('#gc-ip-history-load').click();
@@ -75,7 +97,10 @@ test('Founder Command Room loads email, permanent account and IP ban controls an
   await page.locator('#gc-ip-ban-reason').fill('Repeated abuse from this network');
   await page.locator('#gc-ip-ban-submit').click();
   await expect(page.locator('#gc-staff-status')).toContainText('1 account(s) have used this address');
-  expect(requests.map(x=>x.url)).toEqual(expect.arrayContaining(['/api/admin/email-ban','/api/admin/ban','/api/admin/ip-history','/api/admin/ip-ban']));
+  await expect(page.locator('#gc-ip-ban-list')).toContainText('198.51.100.77');
+  await page.locator('[data-ip-unban="198.51.100.77"]').click();
+  await expect(page.locator('#gc-ip-ban-list')).toContainText('No IP addresses are restricted.');
+  expect(requests.map(x=>x.url)).toEqual(expect.arrayContaining(['/api/admin/email-ban','/api/admin/email-unban','/api/admin/ban','/api/admin/unban','/api/admin/ip-history','/api/admin/ip-ban','/api/admin/ip-unban']));
 });
 
 test('non-Founder staff do not receive Founder-only account, email or IP restriction controls', async ({page}) => {
