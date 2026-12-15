@@ -117,7 +117,6 @@
     return valid;
   };
   username.addEventListener("blur", () => { if (mode === "register" && username.value.trim()) validateUsernameLocally(); });
-  username.addEventListener("input", () => {});
   const request = async (path, body, token) => {
     const response = await fetch(API_BASE + path, {
       method: body ? "POST" : "GET",
