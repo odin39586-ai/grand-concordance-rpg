@@ -136,3 +136,10 @@ test("every campaign branch has an original commander portrait asset", () => {
   }
   assert.match(welcome,/gc-branch-letter-scroll/);
 });
+
+test("campaign selection prevents duplicate overlays during asynchronous account startup", () => {
+  assert.match(game,/let gcBranchSelectionLoading=false,gcBranchSelectionOpen=false/);
+  assert.match(game,/if\(gcBranchSelectionLoading\|\|gcBranchSelectionOpen\)return/);
+  assert.match(game,/gcBranchSelectionOpen=true/);
+  assert.match(game,/gcBranchSelectionOpen=false/);
+});
