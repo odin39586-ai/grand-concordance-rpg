@@ -102,36 +102,31 @@ test('character creation, Dark branch selection and optional tour reach the mand
   await expect.poll(()=>page.evaluate(()=>window.__v3AcademyCalls)).toBe(1);
 });
 
-test('reserved founder username requires the email verification interaction before registration', async ({page}) => {
-  const user={id:'v3-founder-test',username:'OJ_Founder',email:'odin39586@gmail.com',role:'player'};
-  const calls={start:0,confirm:0,register:null};
+test('reserved founder username uses the configured account email without verification delivery', async ({page}) => {
+  const user={id:'v3-founder-test',username:'OJ_Founder',email:'odin39586@gmail.com',role:'admin'};
+  let registration=null;
   await page.route('https://gc-rpg.grandconcordance.workers.dev/**',async route=>{
     const request=route.request(),url=new URL(request.url());
     const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
     if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
-    let body={};try{body=request.postDataJSON()||{}}catch{}
     let data={ok:true};
-    if(url.pathname==='/api/v3/identity/founder-verification/start'){calls.start++;data={ok:true,message:'Verification code sent.'}}
-    else if(url.pathname==='/api/v3/identity/founder-verification/confirm'){calls.confirm++;data={ok:true,verified:true,verificationToken:'mock-ticket-from-verified-email-ownership'}}
-    else if(url.pathname==='/api/register'){calls.register=body;data={ok:true,token:'mock-founder-token',user}}
-    else if(url.pathname==='/api/me')data={ok:true,user};
+    if(url.pathname==='/api/register'){
+      registration=request.postDataJSON();
+      data={ok:true,token:'mock-founder-token',user};
+    }else if(url.pathname==='/api/me')data={ok:true,user};
     else if(url.pathname==='/api/save')data={ok:true,save:null};
     else if(url.pathname==='/api/profile')data={ok:true,user,profile:{},stats:{}};
     else if(url.pathname==='/api/v3/identity')data={identity:{selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}};
     return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
   });
   await page.goto('/');
+  await expect(page.locator('#gc-auth')).toBeVisible();
   await page.locator('#gc-username').fill('OJ_Founder');
-  await expect(page.locator('#gc-founder-verification')).toBeVisible();
+  await expect(page.locator('#gc-founder-verification')).toHaveCount(0);
   await page.locator('#gc-email').fill('odin39586@gmail.com');
-  await page.locator('#gc-founder-send').click();
-  await expect.poll(()=>calls.start).toBe(1);
-  await page.locator('#gc-founder-code').fill('123456');
-  await page.locator('#gc-founder-confirm').click();
-  await expect(page.locator('#gc-founder-status')).toContainText('Email verified');
-  await page.locator('#gc-password').fill('test-password-123');
+  await page.locator('#gc-password').fill('LongEnoughPassword!42');
   await page.locator('#gc-submit').click();
-  await expect(page.locator('.app-shell')).toBeVisible();
-  expect(calls.confirm).toBe(1);
-  expect(calls.register).toMatchObject({username:'OJ_Founder',email:'odin39586@gmail.com',founderVerificationToken:'mock-ticket-from-verified-email-ownership'});
+  await expect.poll(()=>registration).not.toBeNull();
+  expect(Object.keys(registration).sort()).toEqual(['email','password','username']);
+  expect(registration).toMatchObject({username:'OJ_Founder',email:'odin39586@gmail.com'});
 });
