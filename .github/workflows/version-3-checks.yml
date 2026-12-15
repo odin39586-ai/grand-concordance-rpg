@@ -12,6 +12,8 @@ on:
       - "index.html"
       - "styles.css"
       - "tests/v3-*.test.mjs"
+      - "tests/*.test.mjs"
+      - "tests/*.test.js"
       - "tests/browser/**"
       - "assets/sprites/**"
       - "package.json"
