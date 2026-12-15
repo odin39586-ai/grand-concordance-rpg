@@ -114,3 +114,12 @@ Every stream must include:
 - Added 105 lineage-specific masterwork items (weapon, armor and tool for each of 35 lineages), three authenticated crafting recipes, server-checked materials and profession rank, per-character inventory acquisition, profession XP and replay protection.
 - CI includes catalogue compatibility tests and a real Worker/D1 gathering-to-crafting flow with replay and duplicate ownership checks.
 - The Founder Command Room browser test fixture closes the unrelated character-creation overlay before navigating to staff tools, isolating moderation coverage from onboarding behavior.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Character evolution/awakening implementation rebased onto the latest development base after crafting integration.
+- Migration 0025 persists per-character unique material claims, evolution-stage claims and Awakening claims.
+- Authenticated progression reads initialize and return role, rarity, evolution stage, materials and next-stage requirements. Material claims require a claimed mission and server-generated guardian victory report.
+- Three evolution stages consume exact seal and realm-essence costs through conditional D1 batch statements. Awakening is limited to 7-star main characters after all stages, with a unique awakening core and the Frost final guardian mission.
+- Dedicated evolution questlines and rarity advancement remain outstanding; current proof uses existing guardian mission reports.
