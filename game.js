@@ -1098,13 +1098,13 @@ let gcAudioContext=null,gcAmbientOscillators=[],gcAmbientGain=null,gcRetiringAud
 let gcBackdropRefreshTimer=null,gcBackdropVisibilityListenerInstalled=false;
 let gcMusicTimer=null,gcMusicTrackKey=null,gcMusicStep=0,gcMusicPhrase=[],gcMusicBar=0,gcMusicChordIndex=-1;
 const GC_BRANCH_MUSIC={
- terrafort:{root:196,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[5,9,12],[3,7,10],[4,7,11]],tempo:690,melodyRange:12,lead:.12,pad:.026,style:'woodland'},
- naval:{root:146.83,scale:[0,2,3,7,9,12,14,15,19,21],progression:[[0,3,7],[5,9,12],[3,7,10],[0,5,9]],tempo:760,melodyRange:12,lead:.105,pad:.024,style:'ocean'},
- aerial:{root:220,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[2,5,9],[5,9,12],[4,7,11]],tempo:610,melodyRange:19,lead:.105,pad:.022,style:'sky'},
- vanguard:{root:164.81,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[3,7,10],[5,9,12],[4,7,11]],tempo:640,melodyRange:12,lead:.13,pad:.03,style:'heroic'},
- dreadmarch:{root:110,scale:[0,2,3,5,7,8,10,12,14,15],progression:[[0,3,7],[8,12,15],[5,8,12],[3,7,10]],tempo:720,melodyRange:12,lead:.12,pad:.032,style:'martial'},
- abyssal:{root:130.81,scale:[0,2,3,5,7,9,10,12,14,15],progression:[[0,3,7],[5,9,12],[10,14,17],[3,7,10]],tempo:790,melodyRange:12,lead:.105,pad:.03,style:'abyssal'},
- ebonwing:{root:207.65,scale:[0,2,4,6,7,9,11,12,14,16],progression:[[0,4,7],[6,9,12],[2,6,9],[4,7,11]],tempo:570,melodyRange:19,lead:.11,pad:.026,style:'nocturne'}
+ terrafort:{root:196,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[5,9,12],[3,7,10],[4,7,11],[0,4,7],[2,5,9],[3,7,10],[4,7,11]],tempo:690,melodyRange:12,lead:.12,pad:.026,style:'woodland'},
+ naval:{root:146.83,scale:[0,2,3,7,9,12,14,15,19,21],progression:[[0,3,7],[5,9,12],[3,7,10],[0,5,9],[8,12,15],[5,9,12],[3,7,10],[0,5,9]],tempo:760,melodyRange:12,lead:.105,pad:.024,style:'ocean'},
+ aerial:{root:220,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[2,5,9],[5,9,12],[4,7,11],[0,4,7],[3,7,10],[2,5,9],[4,7,11]],tempo:610,melodyRange:19,lead:.105,pad:.022,style:'sky'},
+ vanguard:{root:164.81,scale:[0,2,4,7,9,12,14,16,19,21],progression:[[0,4,7],[3,7,10],[5,9,12],[4,7,11],[2,5,9],[3,7,10],[0,4,7],[4,7,11]],tempo:640,melodyRange:12,lead:.13,pad:.03,style:'heroic'},
+ dreadmarch:{root:110,scale:[0,2,3,5,7,8,10,12,14,15],progression:[[0,3,7],[8,12,15],[5,8,12],[3,7,10],[0,3,7],[10,14,17],[5,8,12],[3,7,10]],tempo:720,melodyRange:12,lead:.12,pad:.032,style:'martial'},
+ abyssal:{root:130.81,scale:[0,2,3,5,7,9,10,12,14,15],progression:[[0,3,7],[5,9,12],[10,14,17],[3,7,10],[0,3,7],[8,12,15],[10,14,17],[3,7,10]],tempo:790,melodyRange:12,lead:.105,pad:.03,style:'abyssal'},
+ ebonwing:{root:207.65,scale:[0,2,4,6,7,9,11,12,14,16],progression:[[0,4,7],[6,9,12],[2,6,9],[4,7,11],[0,4,7],[5,9,12],[2,6,9],[4,7,11]],tempo:570,melodyRange:19,lead:.11,pad:.026,style:'nocturne'}
 };
 function gcCurrentMusicBranch(){return state.character?.branchId||null}
 function gcTrackFrequency(track,semitones){return track.root*Math.pow(2,semitones/12)}
@@ -1153,22 +1153,27 @@ window.gcPlayFieldSfx=function(kind='attack'){
  });
 };
 function gcBuildMusicPhrase(track){
- const phrase=[],count=32,scale=track.scale;
+ const phrase=[],count=64,scale=track.scale;
  let previous=3+Math.floor(Math.random()*3);
  const contours=[
   [0,2,1,3,2,4,3,1,2,4,5,4,3,2,1,0],
   [2,1,3,4,2,5,4,3,1,2,4,6,5,3,2,1],
   [0,1,3,2,4,5,3,2,4,6,5,4,2,3,1,0],
-  [3,2,1,4,5,3,2,4,6,5,3,4,2,1,3,0]
+  [3,2,1,4,5,3,2,4,6,5,3,4,2,1,3,0],
+  [1,3,4,2,5,3,6,4,2,5,4,6,3,2,1,0],
+  [4,2,5,3,1,4,6,5,3,1,2,4,5,3,2,0]
  ];
- const contour=contours[Math.floor(Math.random()*contours.length)];
+ const contourOrder=contours.map((_,i)=>i).sort(()=>Math.random()-.5);
  for(let i=0;i<count;i++){
-  if(i%8===6&&Math.random()<.34){phrase.push(null);continue}
-  let degree=contour[i%contour.length]+(Math.random()<.22?Math.floor(Math.random()*3)-1:0);
+  const section=Math.floor(i/16),local=i%16;
+  const contour=contours[contourOrder[section%contourOrder.length]];
+  if(local%8===6&&Math.random()<.42){phrase.push(null);continue}
+  const development=section===1?1:section===2?-1:section===3?2:0;
+  let degree=contour[local]+development+(Math.random()<.24?Math.floor(Math.random()*3)-1:0);
   degree=Math.max(0,Math.min(scale.length-1,degree));
-  if(Math.random()<.19)degree=Math.max(0,Math.min(scale.length-1,previous+(Math.random()<.5?-1:1)));
+  if(Math.random()<.17)degree=Math.max(0,Math.min(scale.length-1,previous+(Math.random()<.5?-1:1)));
   previous=degree;
-  let octave=Math.random()<.16?24:Math.random()<.22?0:12;
+  const octave=Math.random()<.14?24:Math.random()<.2?0:12;
   phrase.push(scale[degree]+octave);
  }
  return phrase;
@@ -1238,7 +1243,7 @@ function gcStartAmbientAudio(){
   const currentProfile=gcCurrentMusicProfile();
   if(!currentProfile){gcStopAmbientAudio();return}
   if(currentProfile.key!==musicKey||gcMusicTrackKey!==musicKey){gcStartAmbientAudio();return}
-  const step=gcMusicStep%32,bar=Math.floor(step/8),chordIndex=(gcMusicBar+bar)%track.progression.length;
+  const step=gcMusicStep%64,bar=Math.floor(step/8),chordIndex=(gcMusicBar+bar)%track.progression.length;
   if(step%8===0&&chordIndex!==gcMusicChordIndex){gcMusicChordIndex=chordIndex;gcPlayChord(track,chordIndex)}
   const melody=gcMusicPhrase[step];
   if(melody!==null&&melody!==undefined){
@@ -1254,8 +1259,12 @@ function gcStartAmbientAudio(){
    const chord=track.progression[chordIndex],tone=chord[Math.floor(Math.random()*chord.length)];
    gcTrackNote(gcTrackFrequency(track,tone-12),1.8,.045,'cello');
   }
+  if(step%8===3||step%8===7){
+   const chord=track.progression[chordIndex],tone=chord[(bar+step)%chord.length];
+   gcTrackNote(gcTrackFrequency(track,tone+7),1.35,track.lead*.22,'viola');
+  }
   gcMusicStep++;
-  if(gcMusicStep%32===0){gcMusicBar++;gcMusicPhrase=gcBuildMusicPhrase(track)}
+  if(gcMusicStep%64===0){gcMusicBar++;gcMusicPhrase=gcBuildMusicPhrase(track)}
   const swing=(gcMusicStep%2===0?1.045:.955);
   gcMusicTimer=setTimeout(playNext,track.tempo*swing);
  };
