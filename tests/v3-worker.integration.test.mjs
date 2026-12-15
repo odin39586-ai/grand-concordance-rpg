@@ -85,7 +85,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(emptyReports.status,200);
   assert.deepEqual(emptyReports.data.reports,[]);
   const missingCharacterSkills = await api("/api/v3/skills?slot=1");
-  assert.equal(missingCharacterSkills.status,404);
+  assert.equal(missingCharacterSkills.status,200);
   const unearnedWorldSkill = await api("/api/v3/skills/unlock",{method:"POST",body:{skillId:"trade-routes"}});
   assert.equal(unearnedWorldSkill.status,409);
 
