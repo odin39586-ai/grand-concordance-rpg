@@ -41,6 +41,12 @@ test("equipment fit rejects unknown ids, wrong slots and mismatched body attachm
   assert.equal(validateV3EquipmentFit({character:phoenix,equipmentId:"phoenix-cinderwing-mail",expectedSlot:"armor"}).ok, true);
 });
 
+test("dragon throat fittings and insectoid carapace attachments are supported by their rigs", () => {
+  assert.equal(validateV3EquipmentFit({character:{species:"dragon"},equipmentId:"dragon-stormbreath-focus"}).ok,true);
+  assert.equal(validateV3EquipmentFit({character:{speciesFamily:"insectoid"},equipmentId:"insectoid-mantis-carapace",expectedSlot:"armor"}).ok,true);
+  assert.equal(validateV3EquipmentFit({character:{speciesFamily:"insectoid"},equipmentId:"insectoid-mandible-excavator",expectedSlot:"tool"}).ok,true);
+});
+
 test("equipment catalogue has distinct weapon, armor and tool identities", () => {
   assert.ok(V3_SPECIES_EQUIPMENT.some(entry=>entry.slot==="weapon"));
   assert.ok(V3_SPECIES_EQUIPMENT.some(entry=>entry.slot==="armor"));
