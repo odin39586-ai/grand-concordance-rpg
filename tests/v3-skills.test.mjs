@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {getV3BaseMoves,validateV3SkillUnlock,validateV3SkillPointAward,buildV3BattleSummary,V3_REPEATABLE_REWARD_POLICY} from "../worker/src/v3-skills.js";
 
 test("every species family receives its own base-move identity",()=>{
- assert.ok(getV3BaseMoves({speciesFamily:"dragon"}).includes("elemental-breath"));
+ assert.ok(getV3BaseMoves({speciesFamily:"dragon"}).includes("resonant-breath"));
  assert.ok(getV3BaseMoves({speciesFamily:"aquatic"}).includes("undertow-pulse"));
  assert.ok(!getV3BaseMoves({speciesFamily:"dragon"}).includes("guarded-strike"));
  assert.ok(getV3BaseMoves({speciesFamily:"humanoid"}).includes("guarded-strike"));
