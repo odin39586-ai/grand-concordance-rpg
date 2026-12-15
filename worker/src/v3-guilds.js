@@ -1,0 +1,31 @@
+export const V3_GUILD_ENLISTED_RANKS = Object.freeze(["Entry Men", "Guardsmen", "Senior Guardsmen", "Sentinel", "Senior Sentinel", "Master Sentinel", "Guild's Chief Sentinel"]);
+export const V3_GUILD_OFFICER_RANKS = Object.freeze(["Commander Junior Grade", "Commander", "Commander Senior Grade", "Chief Commander", "Assistant Company Commander", "Company Commander", "Guild High Commander", "Guild Nobel", "Guild Archon", "Guild Warden"]);
+export const V3_GUILD_DUTIES = Object.freeze(["recruitment", "training", "mission-scheduling", "supplies", "treasury", "crafting", "defence", "events", "diplomacy"]);
+export const V3_GUILD_SENIOR_LEADERSHIP_SIZE = 4;
+
+export function getV3GuildPositionCaps(level, memberCount) {
+  const guildLevel = Math.max(1, Math.min(20, Math.floor(Number(level) || 1)));
+  const members = Math.max(1, Math.floor(Number(memberCount) || 1));
+  const slots = Math.max(1, Math.floor(members / 5));
+  return Object.freeze({
+    enlisted: V3_GUILD_ENLISTED_RANKS.map((rank, index) => ({ rank, cap: index === 0 ? members : Math.max(1, Math.floor(slots * (guildLevel >= 10 ? 1.5 : 1))) })),
+    officers: V3_GUILD_OFFICER_RANKS.map((rank, index) => ({ rank, cap: index === V3_GUILD_OFFICER_RANKS.length - 1 ? 1 : Math.max(1, Math.floor(slots / (index + 1))) }))
+  });
+}
+
+export function validateV3GuildDutyAssignment({ duty, actorRank, targetRank, guildWarden = false }) {
+  if (!V3_GUILD_DUTIES.includes(String(duty || ""))) return { ok: false, error: "Unknown guild responsibility." };
+  const actor = V3_GUILD_OFFICER_RANKS.indexOf(String(actorRank || ""));
+  const target = V3_GUILD_OFFICER_RANKS.indexOf(String(targetRank || ""));
+  if (!guildWarden && (actor < 0 || actor >= V3_GUILD_OFFICER_RANKS.length - 1 || target < 0 || actor <= target)) return { ok: false, error: "Only an eligible senior officer may delegate duties to a lower-ranking member." };
+  return { ok: true, duty: String(duty), delegatedBy: String(actorRank || "Guild Warden") };
+}
+
+export function validateV3GuildTreasuryAction({ actorRank, amount, approvedBy = [], approvalThreshold = 100 }) {
+  const value = Math.floor(Number(amount));
+  if (!Number.isInteger(value) || value < 1) return { ok: false, error: "Treasury amount must be positive." };
+  const rank = V3_GUILD_OFFICER_RANKS.indexOf(String(actorRank || ""));
+  if (rank < 0) return { ok: false, error: "This guild rank cannot access the treasury." };
+  if (value >= approvalThreshold && new Set(approvedBy).size < 2) return { ok: false, error: "High-value treasury actions require two distinct approvals." };
+  return { ok: true, amount: value };
+}
