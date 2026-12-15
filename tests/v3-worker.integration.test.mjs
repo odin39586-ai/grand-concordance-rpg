@@ -87,6 +87,39 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const duplicateSelection = await api("/api/v3/identity/selection",{method:"POST",body:{campaign:"light",branch:"Naval Defence"}});
   assert.equal(duplicateSelection.status,409);
 
+  // Exercise the real D1 gathering -> crafting -> character equipment path.
+  const roster = await api("/api/v2/characters");
+  assert.equal(roster.status,200);
+  assert.ok(roster.data.roster.some(character=>character.slot===1));
+  const gathering = await api("/api/v3/gathering/state");
+  assert.equal(gathering.status,200);
+  const pickaxe = gathering.data.tools.find(item=>item.tool_type==="pickaxe");
+  const axe = gathering.data.tools.find(item=>item.tool_type==="axe");
+  assert.ok(pickaxe?.id);
+  assert.ok(axe?.id);
+  for (const [nodeId,toolId,requestId] of [
+    ["aether-dawnmeadow-ore",pickaxe.id,"craftgatherore001"],
+    ["aether-archive-stone",pickaxe.id,"craftgatherstone01"],
+    ["aether-crownwatch-pine",axe.id,"craftgatherwood001"]
+  ]) {
+    const harvest=await api("/api/v3/gathering/harvest",{method:"POST",body:{nodeId,toolId,requestId}});
+    assert.equal(harvest.status,200);
+  }
+  const craftingState=await api("/api/v3/crafting/state?slot=1");
+  assert.equal(craftingState.status,200);
+  assert.equal(craftingState.data.recipes.length,3);
+  const crafted=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool001"}});
+  assert.equal(crafted.status,201,JSON.stringify(crafted.data));
+  assert.equal(crafted.data.output.slot,"tool");
+  const replayedCraft=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool001"}});
+  assert.equal(replayedCraft.status,200);
+  assert.equal(replayedCraft.data.output.id,crafted.data.output.id);
+  const equipment=await api("/api/v3/equipment?slot=1");
+  assert.equal(equipment.status,200);
+  assert.ok(equipment.data.inventory.some(item=>item.id===crafted.data.output.id&&item.acquisitionSource==="profession-crafting"));
+  const duplicateMasterwork=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool002"}});
+  assert.equal(duplicateMasterwork.status,409);
+
   for (const stage of ["welcome-letter","commander-tour","academy"]) {
     const result = await api("/api/v3/identity/stage",{method:"POST",body:{stage}});
     assert.equal(result.status,200);
