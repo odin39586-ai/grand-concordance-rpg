@@ -155,7 +155,7 @@ jobs:
         run: /tmp/wrangler/node_modules/.bin/wrangler d1 migrations apply gc-rpg-db --local --persist-to /tmp/wrangler-state --config worker/wrangler.toml --force
       - name: Start the local Worker with the configured founder account email
         run: |
-          /tmp/wrangler/node_modules/.bin/wrangler dev --local --persist-to /tmp/wrangler-state --config worker/wrangler.toml --ip 127.0.0.1 --port 8787 --var ADMIN_EMAIL:odin39586@gmail.com --var STAFF_ROOM_ACCESS_CODE:integration-staff-access --var FOUNDER_BOOTSTRAP_SECRET:ci-only-founder-bootstrap > /tmp/v3-worker.log 2>&1 &
+          /tmp/wrangler/node_modules/.bin/wrangler dev --local --persist-to /tmp/wrangler-state --config worker/wrangler.toml --ip 127.0.0.1 --port 8787 --var ADMIN_EMAIL:odin39586@gmail.com --var STAFF_ROOM_ACCESS_CODE:integration-staff-access --var FOUNDER_BOOTSTRAP_SECRET:TEST_ONLY_FOUNDER_SETUP_KEY__2026_12_15__Q7R4 > /tmp/v3-worker.log 2>&1 &
           for i in $(seq 1 40); do
             if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8787/api/health; then
               exit 0
