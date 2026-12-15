@@ -100,7 +100,6 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     await route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(data) });
   });
   // Browser gameplay regressions start from a mocked authenticated session.
-  // The diagnostics below capture the post-submit identity request and visible onboarding state.
   // Registration and identity security are covered by the dedicated V3 Worker/D1 integration suite.
   await page.goto('/');
   await expect(page.locator('#view-character-creation')).toHaveClass(/active/);
