@@ -180,14 +180,15 @@ function validIpAddress(value) {
   const ip=String(value||"").trim().toLowerCase();
   const octet="(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)";
   const ipv4=new RegExp("^(?:"+octet+"\\.){3}"+octet+"$");
-  const ipv6=/^[0-9a-f:]{3,45}$/i;
-  return ipv4.test(ip)||(ip.includes(":")&&ipv6.test(ip))?ip:null;
+  if(ipv4.test(ip))return ip;
+  if(!ip.includes(":")||!/^[0-9a-f:]+$/i.test(ip))return null;
+  try { new URL("http://["+ip+"]/"); return ip; } catch { return null; }
 }
 async function recordClientIp(env,userId,ip) {
   if(ip)await env.DB.prepare("INSERT INTO account_ip_addresses(ip_address,user_id,last_seen) VALUES(?,?,?) ON CONFLICT(ip_address,user_id) DO UPDATE SET last_seen=excluded.last_seen").bind(ip,userId,Date.now()).run();
 }
 async function sessionUser(request, env) {
-  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
   if(!token)return null;
   const now=Date.now();
   const row=await env.DB.prepare("SELECT users.id,users.username,users.email,users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS (SELECT 1 FROM account_bans WHERE account_bans.user_id=users.id) AND NOT EXISTS (SELECT 1 FROM email_bans WHERE email_bans.email=lower(users.email)) AND NOT EXISTS (SELECT 1 FROM account_restrictions ar WHERE ar.user_id=users.id AND ar.expires_at>?)").bind(await hashToken(token),now,now).first();
