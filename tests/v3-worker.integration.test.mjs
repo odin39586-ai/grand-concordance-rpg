@@ -7,8 +7,9 @@ const email = unique + "@example.test";
 const password = "V3IntegrationPassword!42";
 let token = "";
 
-async function api(path, {method="GET",body,auth=true}={}) {
+async function api(path, {method="GET",body,auth=true,ip}={}) {
   const headers = {"content-type":"application/json"};
+  if(ip)headers["CF-Connecting-IP"]=ip;
   if (auth && token) headers.authorization = "Bearer " + token;
   const response = await fetch(base + path, {
     method,
@@ -88,7 +89,8 @@ test("local Worker enforces case-insensitive username uniqueness without email v
   const removedVerificationRoute = await api("/api/v3/identity/founder-verification/start",{method:"POST",auth:false,body:{email:"odin39586@gmail.com"}});
   assert.equal(removedVerificationRoute.status,404);
 
-  const secondSignup = await api("/api/register",{method:"POST",auth:false,body:{username:unique+"alt",email:"alt-"+email,password}});
+  const testIp="198.51.100.42";
+  const secondSignup = await api("/api/register",{method:"POST",auth:false,ip:testIp,body:{username:unique+"alt",email:"alt-"+email,password}});
   assert.equal(secondSignup.status,201);
   assert.ok(secondSignup.data.token);
 
@@ -114,6 +116,24 @@ test("local Worker enforces case-insensitive username uniqueness without email v
   token=founder.data.token;
   const unban = await api("/api/admin/email-unban",{method:"POST",body:{email:"alt-"+email}});
   assert.equal(unban.status,200);
+
+  const ipHistory=await api("/api/admin/ip-history?username="+encodeURIComponent(unique+"alt"));
+  assert.equal(ipHistory.status,200);
+  assert.ok(ipHistory.data.addresses.some(item=>item.ip_address===testIp));
+  const ipBan=await api("/api/admin/ip-ban",{method:"POST",body:{ipAddress:testIp,reason:"Repeated abuse from this network"}});
+  assert.equal(ipBan.status,200);
+  assert.equal(ipBan.data.accountsSeen,1);
+  token=playerToken;
+  const blockedByIp=await api("/api/me",{ip:testIp});
+  assert.equal(blockedByIp.status,401);
+  const blockedIpRegistration=await api("/api/register",{method:"POST",auth:false,ip:testIp,body:{username:unique+"ipblocked",email:"ipblocked-"+email,password}});
+  assert.equal(blockedIpRegistration.status,403);
+  token=founder.data.token;
+  const ipUnban=await api("/api/admin/ip-unban",{method:"POST",body:{ipAddress:testIp}});
+  assert.equal(ipUnban.status,200);
+  token=playerToken;
+  const restoredSession=await api("/api/me",{ip:testIp});
+  assert.equal(restoredSession.status,200);
 
   const allowedLogin = await api("/api/login",{method:"POST",auth:false,body:{email:"alt-"+email,password}});
   assert.equal(allowedLogin.status,200);
