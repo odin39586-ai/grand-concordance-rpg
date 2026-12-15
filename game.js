@@ -1465,13 +1465,13 @@ function gcApplyV2BackdropTheme(now=new Date()){
  const branch=branchMap[String(state.character?.branchId||'').toLowerCase()]||branchMap[({ 'Terrafort Legion':'terrafort','Naval Defence':'naval','Aerial Defence':'aerial','Concordant Vanguard Corps':'vanguard' })[String(state.character?.branch||'')]||''];
  const utcMonth=now.getUTCMonth(),utcDay=now.getUTCDate();
  const season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][utcMonth];
- const seasonal=!!branch&&utcDay>=16;
+ const seasonal=utcDay>=16;
  for(const id of Object.values(branchMap))document.body.classList.remove('gc-v2-branch-'+id);
  document.body.classList.toggle('gc-v2-seasonal',seasonal);
  if(branch)document.body.classList.add('gc-v2-branch-'+branch);
  document.body.dataset.gcBranch=branch||'unselected';
  document.body.dataset.gcSeason=season;
- document.body.dataset.gcBackdrop=!branch?'unselected':seasonal?'seasonal':branch;
+ document.body.dataset.gcBackdrop=!branch?(seasonal?'seasonal':'unselected'):seasonal?'seasonal':branch;
  if(gcBackdropRefreshTimer)clearTimeout(gcBackdropRefreshTimer);
  const nextUtcMidnight=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,0,5);
  gcBackdropRefreshTimer=setTimeout(()=>{gcApplyV2BackdropTheme(new Date());gcUpdatePresentationControls()},Math.max(1000,nextUtcMidnight-now.getTime()));
