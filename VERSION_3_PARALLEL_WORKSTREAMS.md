@@ -106,3 +106,11 @@ Every stream must include:
 - Contribution IDs are deterministic per player/mission and stored in `v3_realm_action_claims`; shared state updates and simulation log records are written in a D1 batch. Replays cannot grant another contribution.
 - Shared realm reads apply capped six-hour offline drift and persist only at hourly boundaries to avoid needless version churn. No client can directly set realm control or metrics.
 - This is a backend integration slice; a visible world map/status UI, faction control objectives, settlement consequences and full simulation scheduling remain outstanding.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Crafting integration was rebased onto the latest development base after the shared-world API merge. The original draft PR #37 is superseded by the current branch.
+- Added 105 lineage-specific masterwork items (weapon, armor and tool for each of 35 lineages), three authenticated crafting recipes, server-checked materials and profession rank, per-character inventory acquisition, profession XP and replay protection.
+- CI includes catalogue compatibility tests and a real Worker/D1 gathering-to-crafting flow with replay and duplicate ownership checks.
+- The Founder Command Room browser test fixture closes the unrelated character-creation overlay before navigating to staff tools, isolating moderation coverage from onboarding behavior.
