@@ -359,7 +359,7 @@ export class WorldRoom {
       const branchDamage = { terrafort:43, naval:32, aerial:30, vanguard:37 };
       const marked = Number(enemy.markedUntil||0) > now;
       const exposed = Number(enemy.vulnerableUntil||0) > now;
-      const rallied = Number(mission.rallyUntil||0) > now;
+      const rallied = Number(world.mission.rallyUntil||0) > now;
       const typingScale=player.concordanceTypes?.length?getV3TypeEffectiveness(player.concordanceTypes[0],enemy.concordanceTypes||[]).multiplier:1;
       const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * typingScale * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
       if(marked)enemy.markedUntil=0;
