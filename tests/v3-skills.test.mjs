@@ -33,3 +33,6 @@ test("battle report rejects invalid times and sanitizes extreme values",()=>{
  const r=buildV3BattleSummary({battleId:"ok",startedAt:0,endedAt:1000,rewards:{gold:99999999}});
  assert.equal(r.report.rewards.gold,999999);
 });
+
+// Include authenticated API contract tests in the Version 3 skill test suite.
+import "./v3-skills-api.test.mjs";
