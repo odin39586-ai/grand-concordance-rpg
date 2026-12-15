@@ -1,0 +1,121 @@
+# Version 3 — 3D Character and Species-Specific Equipment Art Manifest
+
+## Purpose and scope
+
+This manifest defines the visual deliverable requested for the Version 3 character showcase: 3D-rendered character designs, tools, weapons and armor sets. It is an art-production specification, not a claim that final meshes or a 3D gameplay renderer already exist.
+
+The current approved playable-world direction remains the top-down 2D action RPG. The 3D models/renders are a separate character and equipment asset deliverable unless the project owner later approves a change to the gameplay camera/engine.
+
+## Non-negotiable anatomy rule
+
+Equipment is designed around each lineage's anatomy, skeleton, attachment points, locomotion and combat style. Never take a human sword, helmet, chestplate or pickaxe and simply scale it onto a dragon or other creature.
+
+- Every lineage receives its own silhouette and rig profile.
+- Every item declares a compatible species family and exact attachment point.
+- Incompatible equipment must be rejected by game rules, not merely hidden in the interface.
+- Wings, horns, tails, fins, coils, extra limbs, paws, talons and non-corporeal forms must remain articulated.
+- Equipment must not clip through idle, run, attack, dodge, hit, cast, gather, swim or fly animations.
+- A shared visual theme may connect a branch set, but the actual shape and mounting method must be lineage-specific.
+
+## Character roster for the visual showcase
+
+### Human variants (5)
+
+1. Hybrid — balanced martial/magic silhouette, adaptable gear mounts.
+2. Mage — spell focus, robe/coat layers, mana conduits and light armor.
+3. Knight (user's original spelling: “Knite”) — heavy plate, shield and close-combat weapon forms.
+4. Ranger — layered mobility armor, bow/quiver and field-gathering equipment.
+5. Scholar — research regalia, scroll/focus harnesses and utility tools.
+
+Each human variant requires front, side, back and three-quarter views; neutral pose; branch uniform; unarmored base; one complete signature weapon/armor/tool set; and animation turnarounds.
+
+### Magical creature variants (30)
+
+| # | Lineage | Rig family | Distinctive anatomy / art direction |
+|---:|---|---|---|
+| 1 | Aetherwing Dragon | Dragon | Four legs, wings, horns, long tail; luminous celestial scales |
+| 2 | Ember Dragon | Dragon | Heat-cracked scales, ember vents, fireproof wing membranes |
+| 3 | Frost Dragon | Dragon | Frost-plated horns, crystalline ridges, insulated membranes |
+| 4 | Verdant Dragon | Dragon | Bark-like scales, leaf frills, root-pattern wing membranes |
+| 5 | Storm Dragon | Dragon | Conductive horns, lightning fins, charged wing edges |
+| 6 | Celestial Phoenix | Winged | Feathered wings, talons, crest and long plume tail |
+| 7 | Moon Phoenix | Winged | Crescent crest, layered moon-feathers and luminous tail |
+| 8 | Griffin | Winged | Eagle forequarters, feline hindquarters, beak and talons |
+| 9 | Hippogriff | Winged | Equine body, eagle forequarters, feathered wings |
+| 10 | Kitsune | Quadruped | Fox anatomy, multiple expressive tails and spirit markings |
+| 11 | Celestial Fox | Quadruped | Luminous fur, star-marked tails and delicate paws |
+| 12 | Shadow Wolf | Quadruped | Wolf anatomy, shadow mane and low-profile armor |
+| 13 | Dire Wolf | Quadruped | Heavy wolf frame, reinforced shoulders and jaws |
+| 14 | Moon Stag | Quadruped | Antlers, cloven hooves, long neck and broad chest |
+| 15 | Crystal Elk | Quadruped | Crystal antlers, long legs and gem-like hide plates |
+| 16 | Thunder Roc | Winged | Massive bird frame, hooked beak, talons and broad wings |
+| 17 | Basilisk | Serpentine | Low serpentine body, heavy head crest and armored scales |
+| 18 | Wyvern | Dragon | Two legs, dominant wings, tail and forward talons |
+| 19 | Drake | Dragon | Four-legged compact dragon, no humanoid grip assumption |
+| 20 | Serpent Wyrm | Serpentine | Long coiling body, no legs, finned crest |
+| 21 | Leviathan | Aquatic | Aquatic body, gills, fins, tail and pressure-resistant form |
+| 22 | Siren | Aquatic | Aquatic/humanoid hybrid, fins, gills and tail anatomy |
+| 23 | Naga | Serpentine | Humanoid upper body with long coiling lower body |
+| 24 | Faerie | Spirit | Small ethereal body, delicate wings and floating focus points |
+| 25 | Dryad | Spirit | Bark/leaf body, branch growth and root-like limbs |
+| 26 | Golem | Golem | Constructed stone body, visible core and heavy joints |
+| 27 | Stoneborn Giant | Golem | Massive construct anatomy, oversized limbs and core |
+| 28 | Unicorn | Quadruped | Equine anatomy, horn and flowing mane |
+| 29 | Pegasus | Winged | Equine anatomy, feathered wings and flight joints |
+| 30 | Manticore | Quadruped | Feline body, mane, tail weapon and distinct shoulder structure |
+
+Each creature requires an anatomy-correct rig sheet, front/side/back/three-quarter views, scale reference, idle/move/attack/dodge/hit/cast/gather animation plan, unarmored render and complete signature equipment presentation.
+
+## Equipment families
+
+The first code catalogue is in `worker/src/v3-equipment.js`. It defines species-family fit checks and a starter set of visual attachment specifications. It is a foundation, not the final complete inventory or final 3D art.
+
+### Dragon equipment — no human grip or humanoid armor
+
+- Weapons: claw runes, jaw/fang enchantments, breath amplifiers, horn-mounted arcane conductors, tail-mounted combat fittings.
+- Armor: articulated scale mantle, belly plates, horn-root regalia, foreleg guards, hindleg guards, wing-edge guards, tail armor.
+- Gathering tools: clawstone extractor, tail-braced orebreaker, jaw/neck-supported mining or cutting implements, elemental breath tools where appropriate.
+- All pieces must preserve flight, wing folding, neck movement, bite attacks and tail motion.
+
+### Other non-humanoid families
+
+- Winged: talon-secured lances, feather/wing guards, crest regalia; no human hand assumption.
+- Quadruped: neck/chest barding, paw/claw tools, fang or horn weapons; no humanoid chestplate.
+- Serpentine: coil-mounted weapons, flexible scale lattices, brow/fin fittings; no leg armor.
+- Aquatic: fin guards, gill protection, pressure-safe body plating and tail-mounted tools.
+- Insectoid: chitin overlays, limb guards and wing casings fitted around multiple joints.
+- Golem: integrated arm/forearm weapons, core plating, rune-vein armor and construct tools.
+- Spirit: orbiting foci, aura armor and bound relics; no rigid equipment that assumes a physical torso or hand.
+- Humanoid: swords, bows, shields, staffs, helmets, chest armor, boots, pickaxes, axes and shovels designed for biped anatomy.
+
+### Tool categories
+
+Every tool needs a gathering purpose, animation and resource interaction:
+- Pickaxes / ore breakers — mineral nodes and crystal seams.
+- Axes / cutters — timber, roots and specific harvestable growth.
+- Shovels / excavators — soil, relic sites and buried deposits.
+- Specialized tools — fishing, harvesting, archaeology, salvage and magical extraction.
+
+Rarity and material quality may change efficiency and appearance, but never bypass species compatibility. A dragon's high-rarity tool remains dragon-mounted; it does not become a human-held tool.
+
+## Required 3D asset package per character/equipment set
+
+- Character base mesh and lineage-specific skeleton/rig.
+- Equipment meshes with exact attachment metadata.
+- PBR material set (base color, normal, roughness/metallic; emissive where appropriate).
+- Texture and geometry LODs with performance budgets.
+- GLB/glTF export for interchange and preview.
+- Turntable renders: front, side, back and three-quarter.
+- Close-ups for weapon/tool mechanisms, armor joins, material detail and magical effects.
+- Animation compatibility checklist and clipping review.
+- Thumbnail and transparent-background showcase render.
+
+## Acceptance gates
+
+1. All 5 human variants and all 30 creature lineages have distinct approved silhouettes.
+2. Every lineage has a documented rig family and valid attachment points.
+3. Every lineage has at least one unique signature weapon, armor set and gathering tool concept.
+4. The complete catalog rejects incompatible equipment in server-side validation.
+5. No dragon or other creature is shown with a human weapon/armor/tool unless that specific lineage has a deliberately authored anatomical adaptation.
+6. Visual showcase labels concepts, prototypes and final assets honestly.
+7. No placeholder image or 2D sprite is presented as a completed 3D model.
