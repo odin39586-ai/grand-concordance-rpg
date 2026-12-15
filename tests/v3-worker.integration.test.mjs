@@ -103,7 +103,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(craftingState.status,200);
   assert.equal(craftingState.data.recipes.length,3);
   const crafted=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool001"}});
-  assert.equal(crafted.status,201);
+  assert.equal(crafted.status,201,JSON.stringify(crafted.data));
   assert.equal(crafted.data.output.slot,"tool");
   const replayedCraft=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool001"}});
   assert.equal(replayedCraft.status,200);
