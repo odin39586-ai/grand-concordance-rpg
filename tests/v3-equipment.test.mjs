@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { V3_SPECIES_FAMILIES, V3_SPECIES_EQUIPMENT, V3_LINEAGE_KIT_DEFINITIONS, getV3SpeciesFamily, getV3LineageId, getV3LineageSignatureKit, getV3EquipmentForCharacter, validateV3EquipmentFit } from "../worker/src/v3-equipment.js";
+import { handleV3Equipment } from "../worker/src/v3-equipment-api.js";
 
 test("species lineages resolve to anatomy-specific equipment families", () => {
   assert.equal(getV3SpeciesFamily({species:"Aetherwing Dragon"}), "dragon");
@@ -85,4 +86,63 @@ test("every canonical lineage resolves to its authored rig family and aliases ke
   assert.equal(getV3LineageId({species:"Griffin"}), "griffon");
   assert.equal(getV3SpeciesFamily({species:"Griffon"}), "winged");
   assert.equal(validateV3EquipmentFit({character:{species:"Celestial Phoenix"},equipmentId:"phoenix-signature-weapon"}).ok, true);
+});
+
+
+function equipmentApiDb(character={kind:"Human",variant:"Hybrid",species:"Human"}) {
+  const inventory=new Map(),loadouts=new Map();
+  const DB={
+    prepare(sql){
+      let args=[];
+      const statement={
+        bind(...values){args=values;return statement;},
+        async first(){
+          if(sql.includes("SELECT character_json"))return {character_json:JSON.stringify(character)};
+          if(sql.includes("SELECT equipment_id FROM v3_character_equipment_inventory"))return inventory.has(args[2])?{equipment_id:args[2]}:null;
+          return null;
+        },
+        async all(){
+          if(sql.includes("FROM v3_character_equipment_inventory"))return {results:[...inventory.values()]};
+          if(sql.includes("FROM v3_character_equipment_loadouts"))return {results:[...loadouts.values()]};
+          return {results:[]};
+        },
+        async run(){
+          if(sql.includes("INSERT OR IGNORE INTO v3_character_equipment_inventory"))inventory.set(args[2],{equipment_id:args[2],acquired_at:args[3],acquisition_source:"lineage-starter-kit"});
+          if(sql.includes("INSERT OR IGNORE INTO v3_character_equipment_loadouts"))loadouts.set(args[2],{loadout_key:args[2],selected_json:args[3],updated_at:args[4]});
+          if(sql.includes("INSERT INTO v3_character_equipment_loadouts"))loadouts.set(args[2],{loadout_key:args[2],selected_json:args[3],updated_at:args[4]});
+          return {meta:{changes:1}};
+        }
+      };
+      return statement;
+    },
+    async batch(statements){const results=[];for(const statement of statements)results.push(await statement.run());return results;}
+  };
+  return DB;
+}
+const equipmentHeaders={};
+
+test("equipment API seeds and persists a character's own signature kit and field loadout",async()=>{
+  const env={DB:equipmentApiDb()};
+  const url=new URL("https://example.test/api/v3/equipment?slot=1");
+  const response=await handleV3Equipment(new Request(url),env,url,{id:"player-a"},equipmentHeaders);
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.inventory.length,3);
+  assert.equal(data.compatibleCatalogue.length,3);
+  const selected=data.loadouts[0].selected;
+  const saveUrl=new URL("https://example.test/api/v3/equipment");
+  const save=await handleV3Equipment(new Request(saveUrl,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({slot:1,selected})}),env,saveUrl,{id:"player-a"},equipmentHeaders);
+  assert.equal(save.status,200);
+  assert.deepEqual((await save.json()).selected,selected);
+});
+
+test("equipment API rejects cross-lineage gear, unowned gear and duplicate slot assignment",async()=>{
+  const env={DB:equipmentApiDb()};
+  const getUrl=new URL("https://example.test/api/v3/equipment?slot=1");
+  await handleV3Equipment(new Request(getUrl),env,getUrl,{id:"player-a"},equipmentHeaders);
+  const url=new URL("https://example.test/api/v3/equipment");
+  const send=selected=>handleV3Equipment(new Request(url,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({slot:1,selected})}),env,url,{id:"player-a"},equipmentHeaders);
+  assert.equal((await send({weapon:"aetherwing-dragon-signature-weapon"})).status,400);
+  assert.equal((await send({weapon:"human-wardens-longblade"})).status,403);
+  assert.equal((await send({weapon:"human-hybrid-signature-weapon",armor:"human-hybrid-signature-weapon"})).status,400);
 });
