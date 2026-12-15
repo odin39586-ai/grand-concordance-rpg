@@ -97,3 +97,13 @@ Every stream must include:
 - A successful first discovery grants one world-skill point through the existing unique milestone claim ledger. The award is tied to the persistent codex record and is protected against duplicate claims.
 - Added pure tests for Seven Realms coverage, correct-realm/mission evidence and codex output, plus Worker integration coverage that checks the default Aether visit and rejects forged discovery evidence. The branch is awaiting CI; do not mark this stream tested or integrated until the workflow passes and the PR is merged.
 - Production `main`, the production Worker and GitHub Pages backup remain unchanged. No production deployment has been authorized.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Seven Realms exploration PR [#36](https://github.com/odin39586-ai/grand-concordance-rpg/pull/36) passed all three required CI jobs (run [#49675820855](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49675820855)) and was squash-merged into `version-3-development` as `898b4100f68592d3ee44d905004dce9cf2c75010`. The authenticated codex/discovery API requires matching current realm and server-recorded mission proof, hides internal evidence and awards a one-time world skill point.
+- New crafting work is on `version-3-crafting-integration`, awaiting CI and review. It adds 105 additional masterwork equipment definitions (weapon, armor and tool for each of 35 authored lineages), keeping each crafted item tied to that lineage's anatomy and rig. Existing three-piece starter kits remain unchanged.
+- Authenticated crafting state/craft endpoints provide three initial recipes: Blacksmith masterwork weapons, Leatherworker masterwork armor and Artificer masterwork tools. Crafting checks current realm, character slot, profession rank, material quantities and compatible lineage output; it consumes resources in a single conditional material update, records an idempotent request and awards profession XP only after the item is successfully added to that character's inventory.
+- Equipment is stored in the existing per-character inventory with `profession-crafting` as the acquisition source. This does not yet create the complete eight-profession UI, all recipe families, refinement/market economy, or world station interaction.
+- The current CI workflow now includes syntax checks for the crafting API and tests that every lineage has exactly three compatible masterwork item types and rejects cross-lineage gear.
+- Production `main`, production Worker and GitHub Pages backup remain unchanged.
