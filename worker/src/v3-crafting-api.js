@@ -46,7 +46,8 @@ export async function handleV3Crafting(request,env,url,user,headers){
     if(!Number.isInteger(slot)||slot<1||slot>3)return json({error:"Choose a valid character slot."},400,headers);
     if(!recipe)return json({error:"Unknown masterwork recipe."},404,headers);
     if(!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return json({error:"A unique crafting request ID is required."},400,headers);
-    const prior=await env.DB.prepare("SELECT result_json FROM v3_crafting_requests WHERE user_id=? AND request_id=?").bind(user.id,requestId).first();
+    const storedRequestId=user.id+":"+requestId;
+    const prior=await env.DB.prepare("SELECT result_json FROM v3_crafting_requests WHERE user_id=? AND request_id=?").bind(user.id,storedRequestId).first();
     if(prior)return new Response(prior.result_json,{status:200,headers});
     const character=await getCharacter(env,user.id,slot);
     if(!character)return json({error:"That character slot does not exist."},404,headers);
@@ -65,15 +66,15 @@ export async function handleV3Crafting(request,env,url,user,headers){
     const caseArgs=entries.flatMap(([key,quantity])=>{const [id,grade]=key.split(":");return [id,grade,quantity]});
     const whereParts=entries.map(()=>"(material_id=? AND grade=? AND quantity>=?)");
     const whereArgs=entries.flatMap(([key,quantity])=>{const [id,grade]=key.split(":");return [id,grade,quantity]});
-    const consumeSql="UPDATE v3_gathering_materials SET quantity=quantity-(CASE "+caseParts.join(" ")+" ELSE 0 END),updated_at=? WHERE user_id=? AND ("+whereParts.join(" OR ")+") AND (SELECT COUNT(*) FROM v3_gathering_materials WHERE user_id=? AND ("+whereParts.join(" OR ")+"))=?";
-    const consumeArgs=[...caseArgs,now,user.id,...whereArgs,user.id,...whereArgs,entries.length];
+    const consumeSql="UPDATE v3_gathering_materials SET quantity=quantity-(CASE "+caseParts.join(" ")+" ELSE 0 END),updated_at=? WHERE user_id=? AND ("+whereParts.join(" OR ")+") AND (SELECT COUNT(*) FROM v3_gathering_materials WHERE user_id=? AND ("+whereParts.join(" OR ")+"))=? AND NOT EXISTS(SELECT 1 FROM v3_character_equipment_inventory WHERE user_id=? AND slot=? AND equipment_id=?)";
+    const consumeArgs=[...caseArgs,now,user.id,...whereArgs,user.id,...whereArgs,entries.length,user.id,slot,output.id];
     const resultData={ok:true,requestId,slot,recipeId:recipe.id,profession:recipe.profession,professionXpAwarded:recipe.xp,output:{id:output.id,name:output.name,slot:output.slot,speciesFamily:output.speciesFamily,lineageId:output.lineageId},craftedAt:now};
     const resultJson=JSON.stringify(resultData);
     const batch=await env.DB.batch([
       env.DB.prepare(consumeSql).bind(...consumeArgs),
       env.DB.prepare("INSERT OR IGNORE INTO v3_character_equipment_inventory(user_id,slot,equipment_id,acquired_at,acquisition_source) SELECT ?,?,?,?,'profession-crafting' WHERE changes()=1").bind(user.id,slot,output.id,now),
       env.DB.prepare("INSERT INTO v3_profession_progress(user_id,profession,xp,profession_rank,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,profession) DO UPDATE SET xp=xp+excluded.xp,profession_rank=MIN(100,1+CAST((xp+excluded.xp)/100 AS INTEGER)),updated_at=excluded.updated_at").bind(user.id,recipe.profession,recipe.xp,rankForXp((Number(profession?.xp)||0)+recipe.xp),now),
-      env.DB.prepare("INSERT INTO v3_crafting_requests(request_id,user_id,recipe_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id+":"+requestId,user.id,recipe.id,resultJson,now)
+      env.DB.prepare("INSERT INTO v3_crafting_requests(request_id,user_id,recipe_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(storedRequestId,user.id,recipe.id,resultJson,now)
     ]);
     if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes||!batch[3]?.meta?.changes)return json({error:"Crafting could not be completed. Materials may have changed, or the item was already crafted."},409,headers);
     return json(resultData,201,headers);
