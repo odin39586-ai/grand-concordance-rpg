@@ -174,20 +174,3 @@ export function validateV3EquipmentFit({ character = {}, equipmentId = "", expec
   if (!anatomy?.attachments.includes(entry.attachment)) return { ok:false, error:"The equipment attachment does not exist on this character rig." };
   return { ok:true, equipment:entry, speciesFamily:family, lineageId, rig:anatomy.rig };
 }
-
-  const family = getV3SpeciesFamily(character);
-  return V3_SPECIES_EQUIPMENT.filter(entry => entry.speciesFamily === family && (!slot || entry.slot === slot));
-}
-
-export function validateV3EquipmentFit({ character = {}, equipmentId = "", expectedSlot = null } = {}) {
-  const family = getV3SpeciesFamily(character);
-  const entry = V3_SPECIES_EQUIPMENT.find(candidate => candidate.id === String(equipmentId));
-  if (!entry) return { ok:false, error:"Unknown species-specific equipment." };
-  if (entry.speciesFamily !== family || !entry.compatibleFamilies.includes(family)) {
-    return { ok:false, error:"This equipment is not anatomically compatible with the selected character species.", characterFamily:family, equipmentFamily:entry.speciesFamily };
-  }
-  if (expectedSlot && entry.slot !== expectedSlot) return { ok:false, error:"This equipment belongs in a different equipment slot." };
-  const anatomy = V3_SPECIES_FAMILIES[family];
-  if (!anatomy.attachments.includes(entry.attachment)) return { ok:false, error:"The equipment attachment does not exist on this character rig." };
-  return { ok:true, equipment:entry, speciesFamily:family, rig:anatomy.rig };
-}
