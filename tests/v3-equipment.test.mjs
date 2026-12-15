@@ -50,6 +50,8 @@ test("all five human variants and thirty creature lineages have unique signature
   }
   assert.equal(getV3LineageId({variant:"Mage",kind:"Human"}),"human-mage");
   assert.equal(getV3LineageId({species:"Aetherwing Dragon"}),"aetherwing-dragon");
+  assert.equal(getV3LineageId({species:"dragon",variant:"Ember Dragon",kind:"Creature"}),"ember-dragon");
+  assert.equal(getV3LineageId({variant:"Griffin",kind:"Creature"}),"griffon");
 });
 
 test("signature equipment cannot be transferred between different lineages", () => {
