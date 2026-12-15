@@ -466,18 +466,3 @@ test("V3 evolution and awakening claims are unique per character and cascade on 
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_awakening_claims").get().count,0);
   }finally{db.close();}
 });
-
-const v3CharacterEvolutionMigration = readFileSync(new URL("../worker/migrations/0025_v3_character_evolution.sql", import.meta.url), "utf8");
-test("evolution claim records are unique and cascade with their character",()=>{
- const db=new DatabaseSync(":memory:");
- try{
-  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v2_character_roster(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,slot INTEGER NOT NULL,PRIMARY KEY(user_id,slot)); CREATE TABLE v3_character_progression(user_id TEXT NOT NULL,slot INTEGER NOT NULL,PRIMARY KEY(user_id,slot),FOREIGN KEY(user_id,slot) REFERENCES v2_character_roster(user_id,slot) ON DELETE CASCADE);");
-  db.exec("INSERT INTO users(id) VALUES('p'); INSERT INTO v2_character_roster(user_id,slot) VALUES('p',1); INSERT INTO v3_character_progression(user_id,slot) VALUES('p',1);");
-  db.exec(v3CharacterEvolutionMigration);
-  db.exec(v3CharacterEvolutionMigration);
-  db.prepare("INSERT INTO v3_character_evolution_claims(user_id,slot,stage,mission_id,created_at) VALUES(?,?,?,?,?)").run("p",1,1,"aether-01",1);
-  assert.throws(()=>db.prepare("INSERT INTO v3_character_evolution_claims(user_id,slot,stage,mission_id,created_at) VALUES(?,?,?,?,?)").run("p",1,1,"aether-02",2));
-  db.prepare("DELETE FROM users WHERE id='p'").run();
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM v3_character_evolution_claims").get().n,0);
- }finally{db.close();}
-});
