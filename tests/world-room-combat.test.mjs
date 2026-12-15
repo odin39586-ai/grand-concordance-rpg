@@ -293,3 +293,24 @@ test('monthly shared event completion records the final contributor before closi
   assert.deepEqual(saved.worldEvent.participants,['one']);
   assert.ok(sockets[0].messages.some(message=>message.type==='shared_world_event_state'&&message.event.completed));
 });
+
+
+test('server-assigned Concordance typing changes player strike damage against typed enemies',async()=>{
+  const {room,sockets,values}=fixture({players:[{playerId:'typed',username:'Typed',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,concordanceTypes:['bastion','crown']}],world:{
+    version:2,mission:{id:'aether-01',stage:2,collectCount:3,completed:false,participants:['typed'],targets:{}},
+    enemies:[{id:'sentinel',x:.5,y:.5,hp:100,maxHp:100,defeated:false,concordanceTypes:['hunt']}],
+    boss:{id:'guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  }});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'enemy_strike',enemyId:'sentinel'}));
+  assert.equal(values.get('shared-world').enemies[0].hp,46);
+});
+
+test('legacy players without Concordance typing keep neutral damage',async()=>{
+  const {room,values,sockets}=fixture({players:[{playerId:'legacy',username:'Legacy',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}],world:{
+    version:2,mission:{id:'aether-01',stage:2,collectCount:3,completed:false,participants:['legacy'],targets:{}},
+    enemies:[{id:'sentinel',x:.5,y:.5,hp:100,maxHp:100,defeated:false,concordanceTypes:['hunt']}],
+    boss:{id:'guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}
+  }});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'enemy_strike',enemyId:'sentinel'}));
+  assert.equal(values.get('shared-world').enemies[0].hp,57);
+});
