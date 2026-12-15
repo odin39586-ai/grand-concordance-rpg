@@ -44,7 +44,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(!guild)return json({error:"Guild not found."},404,headers);
   const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(guildId).first();
   const capacity=Math.max(20,(Number(guild.level)||1)*20);
-  if(Number(count?.count)||0>=capacity)return json({error:"This guild has reached its current member capacity."},409,headers);
+  if((Number(count?.count)||0)>=capacity)return json({error:"This guild has reached its current member capacity."},409,headers);
   const result=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) VALUES(?,?,'Entry Men',NULL,?)").bind(guildId,user.id,Date.now()).run();
   if(!result?.meta?.changes)return json({error:"You could not join this guild. Refresh and try again."},409,headers);
   return json({ok:true,guildId,name:guild.name,enlistedRank:"Entry Men"},201,headers);
@@ -62,8 +62,9 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(!targetId||!V3_GUILD_ENLISTED_RANKS.includes(enlistedRank)||(officerRank&&!V3_GUILD_OFFICER_RANKS.includes(officerRank)))return json({error:"Choose valid guild ranks and a guild member."},400,headers);
   const target=await env.DB.prepare("SELECT user_id FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
   if(!target)return json({error:"That player is not in your guild."},404,headers);
+  if(targetId===mine.founder_user_id&&officerRank!=="Guild Warden")return json({error:"The founder must retain the Guild Warden position."},409,headers);
   if(officerRank){
-   const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=? AND officer_rank=?").bind(mine.guild_id,officerRank).first();
+   const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=? AND officer_rank=? AND user_id<>?").bind(mine.guild_id,officerRank,targetId).first();
    const members=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(mine.guild_id).first();
    const cap=getV3GuildPositionCaps(mine.level,members?.count||1).officers.find(item=>item.rank===officerRank)?.cap||0;
    if((Number(count?.count)||0)>=(Number(cap)||0))return json({error:"That officer position is already filled."},409,headers);
