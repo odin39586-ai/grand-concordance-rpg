@@ -162,3 +162,20 @@ test('seasonal character-creation ambience is visible before branch choice while
   await expect(page.locator('#view-character-creation')).toBeVisible();
   expect(await page.evaluate(() => window.__gcAudioOscillators)).toBe(0);
 });
+
+
+test('character workshop remains usable on a narrow mobile viewport with reduced-motion support', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await signInWithMockAccount(page);
+  await expect(page.locator('#view-character-creation')).toBeVisible();
+  await expect(page.locator('#gc-character-form')).toBeVisible();
+  await expect(page.locator('#gc-human-variant')).toBeVisible();
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
+  expect(overflow).toBe(false);
+  await page.locator('#gc-human-variant').selectOption('Mage');
+  const previewAnimation=await page.locator('.gc-character-preview-art').evaluate(el=>getComputedStyle(el).animationName);
+  expect(previewAnimation).toBe('gcV3CharacterIdle');
+  await page.evaluate(()=>document.body.classList.add('gc-reduced-motion'));
+  const reducedAnimation=await page.locator('.gc-character-preview-art').evaluate(el=>getComputedStyle(el).animationDuration);
+  expect(['0.01ms','1e-05s','0s']).toContain(reducedAnimation);
+});
