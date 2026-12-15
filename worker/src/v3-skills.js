@@ -16,7 +16,7 @@ export const V3_REPEATABLE_REWARD_POLICY = Object.freeze({
 });
 export const V3_BASE_MOVE_TEMPLATES = Object.freeze({
   humanoid: ["guarded-strike","evasive-step","focused-breath"],
-  dragon: ["claw-rend","wingbeat-guard","elemental-breath"],
+  dragon: ["claw-rend","wingbeat-guard","resonant-breath"],
   winged: ["talon-dive","feather-ward","aerial-surge"],
   quadruped: ["fang-lunge","pack-guard","scent-trail"],
   serpentine: ["coil-sweep","scale-guard","venom-or-element-spit"],
@@ -29,7 +29,7 @@ export const V3_BASE_MOVE_TEMPLATES = Object.freeze({
 });
 export const V3_UNLOCKABLE_MOVE_CATALOG = Object.freeze([
   {id:"counterflow",tree:"combat",cost:2,requires:["guarded-strike"],description:"Counter after a timed guard."},
-  {id:"spellweave",tree:"magic",cost:2,requires:["focused-breath"],description:"Weave a second elemental effect into a cast."},
+  {id:"spellweave",tree:"magic",cost:2,requires:["focused-breath"],description:"Weave a second resonant effect into a cast."},
   {id:"field-medic",tree:"survival",cost:2,requires:[],description:"Improve recovery between encounters."},
   {id:"pack-tactics",tree:"leadership",cost:3,requires:[],description:"Coordinate companion follow-up actions."},
   {id:"relic-sense",tree:"exploration",cost:2,requires:[],world:true,description:"Reveal clues to hidden realm sites."},
