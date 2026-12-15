@@ -36,9 +36,13 @@ class MockSocket {
 test('co-op accepts every expanded mission and initializes its unique guardian and server reward',async()=>{
   const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false},updatedAt:Date.now()};
   const {room,sockets,values}=fixture({world});
-  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-20'}));
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-20',difficulty:'hard'}));
   const saved=values.get('shared-world');
   assert.equal(saved.mission.id,'frost-20');
+  assert.equal(saved.mission.difficulty,'hard');
+  assert.equal(saved.mission.encounterBrief.difficulty,'hard');
+  assert.equal(saved.mission.tacticalOptions.difficulty,'hard');
+  assert.ok(saved.mission.encounterBrief.enemyRoles.length>0);
   assert.equal(saved.boss.name,MISSION_COMBAT['frost-20'].boss);
   assert.equal(saved.boss.missionId,'frost-20');
   assert.ok(saved.enemies.length>0);
