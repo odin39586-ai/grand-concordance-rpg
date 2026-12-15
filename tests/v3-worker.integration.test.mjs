@@ -114,6 +114,12 @@ test("local Worker enforces case-insensitive username uniqueness without email v
   assert.equal(moderatorEmailBan.status,403);
   const moderatorEmailUnban=await api("/api/admin/email-unban",{method:"POST",body:{email:"unauthorized-"+email}});
   assert.equal(moderatorEmailUnban.status,403);
+  const moderatorIpBanList=await api("/api/admin/ip-bans");
+  assert.equal(moderatorIpBanList.status,403);
+  const moderatorIpHistory=await api("/api/admin/ip-history?username="+encodeURIComponent(unique));
+  assert.equal(moderatorIpHistory.status,403);
+  const moderatorIpBan=await api("/api/admin/ip-ban",{method:"POST",body:{ipAddress:"198.51.100.90",reason:"Must be Founder-only"}});
+  assert.equal(moderatorIpBan.status,403);
   token=founder.data.token;
 
   const emailBan = await api("/api/admin/email-ban",{method:"POST",body:{email:"alt-"+email,reason:"Repeated account abuse"}});
