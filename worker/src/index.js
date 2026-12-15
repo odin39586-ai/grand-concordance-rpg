@@ -16,7 +16,8 @@ import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
 import { handleV3Progression } from './v3-progression-api.js';
 import { handleV3Skills } from './v3-skills-api.js';
-import { buildV3AcademyAwardStatements } from './v3-skill-awards.js';
+import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
+import { buildV3BattleSummary } from './v3-skills.js';
 import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition } from './v3-identity.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
@@ -1132,6 +1133,25 @@ export default {
     const baseRows=await env.DB.prepare("SELECT level FROM v2_base_outposts WHERE user_id=?").bind(user.id).all();
     const storageCapacity=getV2OutpostStorageCapacity(baseRows.results||[]);
     const now=Date.now();
+    const priorWorldProgress=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
+    const identityForReport=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+    const reportResult=buildV3BattleSummary({
+      battleId:attemptId,startedAt:Number(attempt.started_at)||now,endedAt:now,outcome:"victory",
+      participants:[String(user.username||"Commander")],
+      enemies:[String(mission.realm)+" patrol force","Realm guardian"],
+      rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence},
+      discoveries:[String(mission.realm)+" mission record"],
+      objectives:["Scout the field","Solve the realm trial","Recover three sigils","Defeat patrols and guardian","Recover the cache","File the mission report"],
+      performance:{rating:"mission-cleared"},
+      notes:[
+        "Campaign: "+String(identityForReport?.campaign||"legacy"),
+        "Branch: "+String(identityForReport?.branch||"unassigned"),
+        "Realm: "+String(mission.realm),
+        "World XP before claim: "+String(Number(priorWorldProgress?.xp)||0),
+        "World XP after claim: "+String((Number(priorWorldProgress?.xp)||0)+reward.xp),
+        "Combat telemetry such as per-action damage and equipment durability is not yet captured by this mission path."
+      ]
+    });
     const claimStatements=[
       env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
       env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,storageCapacity,storageCapacity,storageCapacity),
@@ -1149,7 +1169,15 @@ export default {
       claimStatements.push(env.DB.prepare("INSERT INTO v2_world_resources(user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,eventReward.wood,storageCapacity,eventReward.stone,storageCapacity,eventReward.essence,now,storageCapacity,storageCapacity,storageCapacity));
       claimStatements.push(env.DB.prepare("INSERT INTO v2_world_progress(user_id,xp,completed_count,updated_at) SELECT ?,?,0,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,updated_at=excluded.updated_at").bind(user.id,eventReward.xp,now));
     }
+    const firstQuestAwardStatements=buildV3FirstQuestAwardStatements(env.DB,{userId:user.id,missionId,claimedAt:now,now});
+    const firstQuestAwardStart=claimStatements.length;
+    claimStatements.push(...firstQuestAwardStatements);
+    const battleReportId="mission-report:"+attemptId;
+    const reportInsertIndex=claimStatements.length;
+    if(reportResult.ok)claimStatements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_battle_reports(report_id,user_id,battle_id,outcome,duration_seconds,report_json,created_at) SELECT ?,?,?,'victory',?,?,? WHERE EXISTS(SELECT 1 FROM v2_mission_claims WHERE user_id=? AND mission_id=? AND claimed_at=?)").bind(battleReportId,user.id,attemptId,reportResult.report.durationSeconds,JSON.stringify({...reportResult.report,missionId,realm:mission.realm,campaign:identityForReport?.campaign||null,branch:identityForReport?.branch||null}),now,user.id,missionId,now));
     const results=await env.DB.batch(claimStatements);
+    const battleReport=await env.DB.prepare("SELECT report_id FROM v3_battle_reports WHERE user_id=? AND battle_id=?").bind(user.id,attemptId).first();
+    const skillPointsAwarded=firstQuestAwardStatements.length===3&&Boolean(results[firstQuestAwardStart+1]?.meta?.changes);
     const resources=await env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first();
     const progress=await env.DB.prepare("SELECT xp,completed_count FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
     const companionRow=activeCompanionSlot?await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():null;
@@ -1157,8 +1185,8 @@ export default {
     // A retry after a lost response must report the committed claim instead of
     // turning a successful reward into a permanent client-side error.
     const eventRewardGranted=eventRewardStatementIndex>=0&&Boolean(results[eventRewardStatementIndex]?.meta?.changes);
-    if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,eventReward: eventRewardGranted?sharedWorldEvent.reward:null,eventRewardAlreadyClaimed:Boolean(sharedWorldEvent&&!eventRewardGranted),resources,progress,companionProgress},200,headers);
-    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,eventReward:eventRewardGranted?sharedWorldEvent.reward:null,seasonal,resources,progress,companionProgress},200,headers);
+    if (!results[0]?.meta?.changes) return json({ok:true,alreadyClaimed:true,missionId,battleReportId:battleReport?.report_id||null,skillPointsAwarded:false,eventReward:eventRewardGranted?sharedWorldEvent.reward:null,eventRewardAlreadyClaimed:Boolean(sharedWorldEvent&&!eventRewardGranted),resources,progress,companionProgress},200,headers);
+    return json({ok:true,alreadyClaimed:false,missionId,reward,partyBonus,eventReward:eventRewardGranted?sharedWorldEvent.reward:null,seasonal,resources,progress,companionProgress,battleReportId:battleReport?.report_id||null,skillPointsAwarded},200,headers);
    }
    if (url.pathname === "/api/v2/world/season" && ["GET","POST"].includes(request.method)) {
     const user = await sessionUser(request,env);
