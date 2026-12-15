@@ -108,10 +108,11 @@ test("only Founder and Head of Game Direction can resolve flagged evidence", () 
   assert.equal(canResolveFlaggedEvidence("chief_executive_administrator"),false);
 });
 
-test("only the configured Founder email receives the protected Founder identity", () => {
-  assert.equal(isFounderIdentity({email:"founder@example.test"},"Founder@example.test"),true);
-  assert.equal(isFounderIdentity({email:"other@example.test"},"Founder@example.test"),false);
-  assert.equal(isFounderIdentity({email:"founder@example.test"},""),false);
+test("only the exact Founder username and configured email receive the protected Founder identity", () => {
+  assert.equal(isFounderIdentity({username:"OJ_Founder",email:"founder@example.test"},"Founder@example.test"),true);
+  assert.equal(isFounderIdentity({username:"OrdinaryPlayer",email:"founder@example.test"},"Founder@example.test"),false);
+  assert.equal(isFounderIdentity({username:"OJ_Founder",email:"other@example.test"},"Founder@example.test"),false);
+  assert.equal(isFounderIdentity({username:"OJ_Founder",email:"founder@example.test"},""),false);
   assert.equal(isFounderIdentity({},"founder@example.test"),false);
 });
 
