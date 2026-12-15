@@ -8,8 +8,11 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
   let v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
   await page.addInitScript(() => {
     window.__GC_V2_TEST_MODE__ = true;
-    localStorage.setItem('gcSessionToken','mock-session-token');
-    localStorage.removeItem('grandConcordanceSave');
+    if (!sessionStorage.getItem('__gcTestSessionBootstrapped')) {
+      localStorage.setItem('gcSessionToken','mock-session-token');
+      localStorage.removeItem('grandConcordanceSave');
+      sessionStorage.setItem('__gcTestSessionBootstrapped','true');
+    }
   });
   const worldRooms = [];
   let activeExamType = null;
