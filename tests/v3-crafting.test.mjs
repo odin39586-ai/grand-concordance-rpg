@@ -4,8 +4,8 @@ import { V3_SPECIES_EQUIPMENT, V3_LINEAGE_KIT_DEFINITIONS, getV3LineageSignature
 
 test("every approved lineage has a separate masterwork weapon, armor and tool",()=>{
   assert.equal(V3_LINEAGE_KIT_DEFINITIONS.length,35);
-  for(const [lineageId] of V3_LINEAGE_KIT_DEFINITIONS){
-    const character={species:lineageId,kind:"creature"};
+  for(const [lineageId,,family] of V3_LINEAGE_KIT_DEFINITIONS){
+    const character={species:lineageId,speciesFamily:family,kind:family==="humanoid"?"Human":"Magical Creature"};
     const crafted=getV3EquipmentForCharacter(character).filter(item=>item.id.startsWith(lineageId+"-masterwork-"));
     assert.deepEqual(crafted.map(item=>item.slot).sort(),["armor","tool","weapon"]);
     assert.equal(getV3LineageSignatureKit(character).length,3);
