@@ -97,3 +97,13 @@ Every stream must include:
 - A successful first discovery grants one world-skill point through the existing unique milestone claim ledger. The award is tied to the persistent codex record and is protected against duplicate claims.
 - Added pure tests for Seven Realms coverage, correct-realm/mission evidence and codex output, plus Worker integration coverage that checks the default Aether visit and rejects forged discovery evidence. The branch is awaiting CI; do not mark this stream tested or integrated until the workflow passes and the PR is merged.
 - Production `main`, the production Worker and GitHub Pages backup remain unchanged. No production deployment has been authorized.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Character evolution/awakening work is on `version-3-character-evolution`, awaiting CI. Migration `0025_v3_character_evolution.sql` adds per-character unique mission-material claims, stage claims and awakening claims with account/roster cascade cleanup.
+- Authenticated character progression reads initialize and return each character's role, rarity, evolution stage, awakening state, materials and next-stage requirements.
+- Material claims require both a persistent mission claim and a server-created victory report that records the realm guardian and the authored guardian objective. Each character can claim the evolution materials from each cleared mission once.
+- Evolution consumes the stage's exact seal/essence requirements and advances the stage through conditional D1 batch statements; companions cannot awaken, and Awakening requires a 7-star main character, all three stages, a unique awakening core and the Frost final guardian mission.
+- The existing mission settlement currently records the guardian in its server-generated report, which is the proof source. A dedicated bespoke evolution quest chain and rarity advancement/recruitment progression still need design and integration; the API does not pretend those systems are already present.
+- Worker integration tests cover progression initialization and rejection of unverified material/evolution claims. Migration tests cover uniqueness and account-deletion cleanup.
