@@ -125,7 +125,22 @@ const V3_LINEAGE_EQUIPMENT = V3_LINEAGE_KIT_DEFINITIONS.flatMap(([lineageId,disp
   ];
 });
 
-export const V3_SPECIES_EQUIPMENT = Object.freeze([...V3_BASE_SPECIES_EQUIPMENT,...V3_LINEAGE_EQUIPMENT]);
+const V3_MASTERWORK_EQUIPMENT = V3_LINEAGE_KIT_DEFINITIONS.flatMap(([lineageId,displayName,family]) => {
+  const fit = V3_LINEAGE_ATTACHMENT[family];
+  return ["weapon","armor","tool"].map(slot => item(
+    lineageId+"-masterwork-"+slot,
+    displayName+" Masterwork "+slot[0].toUpperCase()+slot.slice(1),
+    slot,
+    family,
+    fit[slot],
+    "lineage-masterwork-"+slot,
+    fit.rig,
+    "A crafted masterwork "+slot+" with lineage-specific anatomy, attachment geometry and animation clearances.",
+    lineageId
+  ));
+});
+
+export const V3_SPECIES_EQUIPMENT = Object.freeze([...V3_BASE_SPECIES_EQUIPMENT,...V3_LINEAGE_EQUIPMENT,...V3_MASTERWORK_EQUIPMENT]);
 
 export function getV3LineageId(character = {}) {
   const aliases = {
@@ -148,7 +163,7 @@ export function getV3LineageId(character = {}) {
 
 export function getV3LineageSignatureKit(character = {}) {
   const lineageId = getV3LineageId(character);
-  return V3_SPECIES_EQUIPMENT.filter(entry => entry.lineageId === lineageId);
+  return V3_SPECIES_EQUIPMENT.filter(entry => entry.lineageId === lineageId && entry.id.includes("-signature-"));
 }
 
 export function getV3EquipmentForCharacter(character = {}, slot = null) {
