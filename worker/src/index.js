@@ -191,7 +191,9 @@ function validIpAddress(value) {
   try { new URL("http://["+ip+"]/"); return ip; } catch { return null; }
 }
 async function recordClientIp(env,userId,ip) {
-  if(ip)await env.DB.prepare("INSERT INTO account_ip_addresses(ip_address,user_id,last_seen) VALUES(?,?,?) ON CONFLICT(ip_address,user_id) DO UPDATE SET last_seen=excluded.last_seen").bind(ip,userId,Date.now()).run();
+  if(!ip)return;
+  await env.DB.prepare("INSERT INTO account_ip_addresses(ip_address,user_id,last_seen) VALUES(?,?,?) ON CONFLICT(ip_address,user_id) DO UPDATE SET last_seen=excluded.last_seen").bind(ip,userId,Date.now()).run();
+  await env.DB.prepare("DELETE FROM account_ip_addresses WHERE user_id=? AND ip_address NOT IN (SELECT ip_address FROM account_ip_addresses WHERE user_id=? ORDER BY last_seen DESC LIMIT 30)").bind(userId,userId).run();
 }
 async function sessionUser(request, env) {
   const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
