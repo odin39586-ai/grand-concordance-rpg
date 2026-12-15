@@ -53,6 +53,12 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
 
   const worldState = await api("/api/v2/world/state");
   assert.equal(worldState.status,200);
+  const sharedWorld = await api("/api/v3/world-state");
+  assert.equal(sharedWorld.status,200);
+  assert.equal(sharedWorld.data.realms.length,7);
+  assert.equal(sharedWorld.data.currentRealm,"aether");
+  const contribution = await api("/api/v3/world-state/contribute",{method:"POST",body:{missionId:"aether-01",amount:999,metric:"morale"}});
+  assert.equal(contribution.status,403);
   const exploration = await api("/api/v3/exploration");
   assert.equal(exploration.status,200);
   assert.equal(exploration.data.currentRealm,"aether");
