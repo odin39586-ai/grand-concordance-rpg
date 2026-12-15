@@ -499,3 +499,60 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .gc-branch-letter-scroll .gc-branch-letter p{color:#4d3b27;font:14px/1.8 Georgia,serif}
 .gc-branch-letter-scroll .gc-branch-letter>strong{color:#55351f;font:italic 15px Georgia,serif}
 @media(max-width:600px){.gc-commander-portrait-frame{width:96px;height:120px}.gc-branch-letter-scroll .gc-branch-letter{padding:18px 17px 21px}.gc-branch-letter-scroll .gc-branch-letter p{font-size:12px}}
+
+
+/* Version 3 Phase 1 — cinematic onboarding presentation and accessible motion. */
+#view-character-creation.active{isolation:isolate}
+#view-character-creation.active::before,
+#view-character-creation.active::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+#view-character-creation.active::before{
+  background:
+    radial-gradient(ellipse at 18% 24%,rgba(91,155,148,.17),transparent 36%),
+    radial-gradient(ellipse at 82% 20%,rgba(208,166,96,.16),transparent 34%),
+    radial-gradient(ellipse at 54% 100%,rgba(73,108,151,.13),transparent 42%);
+  background-size:140% 140%;
+  animation:gcV3AuroraDrift 24s ease-in-out infinite alternate;
+}
+#view-character-creation.active::after{
+  opacity:.32;
+  background-image:
+    radial-gradient(1px 1px at 12% 22%,#f4e4bd 98%,transparent),
+    radial-gradient(1px 1px at 78% 17%,#d6e9df 98%,transparent),
+    radial-gradient(2px 2px at 43% 64%,#e8d5a8 98%,transparent),
+    radial-gradient(1px 1px at 91% 73%,#d6e9df 98%,transparent),
+    radial-gradient(1px 1px at 25% 86%,#f4e4bd 98%,transparent);
+  background-size:360px 300px;
+  animation:gcV3StarDrift 42s linear infinite;
+}
+.gc-character-standalone-shell{position:relative;z-index:1}
+.gc-character-standalone-heading{animation:gcV3OnboardRise .75s cubic-bezier(.2,.75,.25,1) both}
+.gc-character-create-panel{
+  animation:gcV3PanelReveal .7s cubic-bezier(.2,.75,.25,1) both;
+  transition:border-color .25s ease,box-shadow .25s ease,transform .25s ease;
+}
+.gc-character-create-panel:nth-of-type(2){animation-delay:.12s}
+.gc-character-create-panel:focus-within,
+.gc-character-create-panel:hover{border-color:rgba(218,190,128,.52);box-shadow:0 20px 54px rgba(0,0,0,.32),0 0 28px rgba(202,170,111,.07)}
+.gc-banner-preview{isolation:isolate}
+.gc-banner-preview:after{
+  content:"";position:absolute;inset:-45% -80%;z-index:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.22) 50%,transparent 58%);
+  transform:translateX(-75%) rotate(8deg);
+  animation:gcV3BannerGleam 7s ease-in-out infinite;
+}
+.gc-banner-preview>*{position:relative;z-index:1}
+.gc-character-create-panel :is(input,select,button):focus-visible,
+.gc-character-standalone-actions .button:focus-visible{
+  outline:3px solid #f0d49a;outline-offset:3px;
+  box-shadow:0 0 0 5px rgba(240,212,154,.16);
+}
+@keyframes gcV3AuroraDrift{from{background-position:0% 35%}to{background-position:100% 65%}}
+@keyframes gcV3StarDrift{from{background-position:0 0}to{background-position:180px 120px}}
+@keyframes gcV3OnboardRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gcV3PanelReveal{from{opacity:0;transform:translateY(20px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gcV3BannerGleam{0%,72%,100%{transform:translateX(-75%) rotate(8deg)}86%{transform:translateX(75%) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){
+  #view-character-creation.active:before,#view-character-creation.active:after,
+  .gc-character-standalone-heading,.gc-character-create-panel,.gc-banner-preview:after{animation:none!important}
+  .gc-character-create-panel{transition:none!important}
+}
