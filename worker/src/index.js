@@ -258,7 +258,8 @@ export default {
     if(founderEmail&&email===founderEmail&&username!=="OJ_Founder")return json({error:"The configured Founder email is reserved for the exact OJ_Founder username."},403,headers);
     if(username==="OJ_Founder"){
       if(email!==founderEmail)return json({error:"The Founder username is reserved for the configured Founder email."},403,headers);
-      if(!safeSecretMatch(body.founderBootstrapCode,env.FOUNDER_BOOTSTRAP_SECRET))return json({error:"The one-time Founder setup code is missing or incorrect."},403,headers);
+      const founderBootstrapSecret=String(env.FOUNDER_BOOTSTRAP_SECRET||"");
+      if(founderBootstrapSecret.length<32||!safeSecretMatch(body.founderBootstrapCode,founderBootstrapSecret))return json({error:"The one-time Founder setup code is missing, too weakly configured, or incorrect."},403,headers);
       const founderExists=await env.DB.prepare("SELECT id FROM users WHERE email=? OR username=? COLLATE NOCASE").bind(founderEmail,"OJ_Founder").first();
       if(founderExists)return json({error:"The Founder account has already been created. Sign in instead."},409,headers);
     }
