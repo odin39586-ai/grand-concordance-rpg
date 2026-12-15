@@ -123,10 +123,12 @@ test('reserved founder username uses the configured account email without verifi
   await expect(page.locator('#gc-auth')).toBeVisible();
   await page.locator('#gc-username').fill('OJ_Founder');
   await expect(page.locator('#gc-founder-verification')).toHaveCount(0);
+  await expect(page.locator('#gc-founder-code-wrap')).toBeVisible();
   await page.locator('#gc-email').fill('odin39586@gmail.com');
   await page.locator('#gc-password').fill('LongEnoughPassword!42');
+  await page.locator('#gc-founder-code').fill('founder-bootstrap-test-code');
   await page.locator('#gc-submit').click();
   await expect.poll(()=>registration).not.toBeNull();
-  expect(Object.keys(registration).sort()).toEqual(['email','password','username']);
-  expect(registration).toMatchObject({username:'OJ_Founder',email:'odin39586@gmail.com'});
+  expect(Object.keys(registration).sort()).toEqual(['email','founderBootstrapCode','password','username']);
+  expect(registration).toMatchObject({username:'OJ_Founder',email:'odin39586@gmail.com',founderBootstrapCode:'founder-bootstrap-test-code'});
 });
