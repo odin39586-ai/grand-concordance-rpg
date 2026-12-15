@@ -77,7 +77,7 @@ const V3_LINEAGE_ATTACHMENT = Object.freeze({
   spirit:{weapon:"focus-orbit",armor:"aura",tool:"focus-orbit",rig:"ethereal-form",weaponKind:"orbiting-spirit-focus",armorKind:"woven-aura-armor",toolKind:"bound-arcane-tool"}
 });
 
-const V3_LINEAGE_KIT_DEFINITIONS = Object.freeze([
+export const V3_LINEAGE_KIT_DEFINITIONS = Object.freeze([
   ["human-hybrid","Hybrid","humanoid","concordant edge, adaptive half-plate and multi-purpose field pick"],
   ["human-mage","Mage","humanoid","aether staff, mana-thread mantle and crystal seam extractor"],
   ["human-knight","Knight","humanoid","oathsteel longsword, bastion plate and reinforced mining pick"],
