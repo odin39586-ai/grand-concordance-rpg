@@ -564,6 +564,6 @@ This is development-branch work only. It is not merged to `main`, not deployed t
 
 
 ### Founder bootstrap security
-- Configure `FOUNDER_BOOTSTRAP_SECRET` as a Cloudflare Worker Secret, separate from `ADMIN_EMAIL` and `STAFF_ROOM_ACCESS_CODE`. Do not commit the secret, put it in a public variable, or send it in chat.
+- Configure `FOUNDER_BOOTSTRAP_SECRET` as a Cloudflare Worker Secret containing at least 32 random characters, separate from `ADMIN_EMAIL` and `STAFF_ROOM_ACCESS_CODE`. Do not commit it, put it in a public variable, or send it in chat.
 - The Founder setup code is requested only when registering the exact `OJ_Founder` username. The Worker compares it server-side, reserves the configured Founder email for that username, and rejects a second Founder registration.
 - CI uses an isolated test-only bootstrap value. It is not a production credential and must never be copied into the live Worker.
