@@ -38,6 +38,8 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const me = await api("/api/me");
   assert.equal(me.status,200);
   assert.equal(me.data.user.username,unique);
+  const guildDirectory = await api("/api/v3/guilds");
+  assert.equal(guildDirectory.status,200);
 
   const initialIdentity = await api("/api/v3/identity");
   assert.equal(initialIdentity.status,200);
