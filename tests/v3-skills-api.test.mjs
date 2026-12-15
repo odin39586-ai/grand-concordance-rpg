@@ -40,6 +40,9 @@ test("personal skill view returns the selected lineage's base moves and separate
   const data=await response.json();
   assert.equal(response.status,200);
   assert.equal(data.speciesFamily,"dragon");
+  assert.equal(data.typing.primaryType,"wyrd");
+  assert.equal(data.typing.secondaryType,"hunt");
+  assert.ok(data.typingMatchups.wyrd.strongAgainst.includes("bastion"));
   assert.ok(data.baseMoves.includes("claw-rend"));
   assert.ok(!data.baseMoves.includes("guarded-strike"));
   assert.deepEqual(data.wallet,{personalPoints:3,worldPoints:2});
