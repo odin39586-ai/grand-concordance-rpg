@@ -18,9 +18,12 @@ export const V3_BASE_MOVE_TEMPLATES = Object.freeze({
   humanoid: ["guarded-strike","evasive-step","focused-breath"],
   dragon: ["claw-rend","wingbeat-guard","elemental-breath"],
   winged: ["talon-dive","feather-ward","aerial-surge"],
+  quadruped: ["fang-lunge","pack-guard","scent-trail"],
   serpentine: ["coil-sweep","scale-guard","venom-or-element-spit"],
   insectoid: ["mandible-jab","carapace-guard","burrow-lunge"],
   aquatic: ["current-shear","fin-ward","undertow-pulse"],
+  golem: ["stonefist-crush","rune-shell","seismic-pulse"],
+  spirit: ["phase-touch","veil-step","soul-lantern"],
   colossal: ["ground-quake","stonehide-guard","heavy-charge"],
   spectral: ["phase-touch","veil-step","soul-lantern"]
 });
@@ -42,7 +45,8 @@ export function getV3BaseMoves({speciesFamily="humanoid",lineageMoves=[]}={}) {
 export function validateV3SkillUnlock({moveId,availablePoints=0,unlockedMoves=[],characterMoves=[]}={}) {
   const move=V3_UNLOCKABLE_MOVE_CATALOG.find(x=>x.id===moveId);
   if(!move)return {ok:false,error:"Unknown skill."};
-  if(!characterMoves.includes(moveId)&&move.requires.some(id=>!unlockedMoves.includes(id)))return {ok:false,error:"Required move has not been unlocked."};
+  const availableMoves=new Set([...characterMoves,...unlockedMoves]);
+  if(move.requires.some(id=>!availableMoves.has(id)))return {ok:false,error:"Required move has not been unlocked."};
   if(unlockedMoves.includes(moveId))return {ok:false,error:"This skill is already unlocked."};
   if(Math.max(0,Math.floor(Number(availablePoints)||0))<move.cost)return {ok:false,error:"Not enough skill points.",cost:move.cost};
   return {ok:true,moveId:move.id,cost:move.cost,tree:move.tree,world:Boolean(move.world)};
