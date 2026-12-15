@@ -532,13 +532,13 @@ export default {
     }
    if (url.pathname === "/api/admin/email-bans" && request.method === "GET") {
     const actor = await staffUser(request,env);
-    if (!actor) return json({error:"Founder permission required."},403,headers);
+    if (!actor || !isFounderIdentity(actor,env.ADMIN_EMAIL)) return json({error:"Founder permission required."},403,headers);
     const rows = await env.DB.prepare("SELECT email,reason,created_at FROM email_bans ORDER BY created_at DESC LIMIT 500").all();
     return json({bans:rows.results||[]},200,headers);
    }
    if (url.pathname === "/api/admin/email-ban" && request.method === "POST") {
     const actor = await staffUser(request,env);
-    if (!actor) return json({error:"Founder permission required."},403,headers);
+    if (!actor || !isFounderIdentity(actor,env.ADMIN_EMAIL)) return json({error:"Founder permission required."},403,headers);
     const body = await request.json().catch(()=>({}));
     const email = String(body.email||"").trim().toLowerCase();
     const reason = String(body.reason||"Violation of game rules").trim().slice(0,500);
@@ -551,7 +551,7 @@ export default {
    }
    if (url.pathname === "/api/admin/email-unban" && request.method === "POST") {
     const actor = await staffUser(request,env);
-    if (!actor) return json({error:"Founder permission required."},403,headers);
+    if (!actor || !isFounderIdentity(actor,env.ADMIN_EMAIL)) return json({error:"Founder permission required."},403,headers);
     const body = await request.json().catch(()=>({}));
     const email = String(body.email||"").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400,headers);
