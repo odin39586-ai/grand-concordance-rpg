@@ -527,7 +527,7 @@ A phase is not complete merely because its specification or code exists. Record 
 The first Version 3 gathering backend slice has been committed to `version-3-development`: tool categories, a starter resource-node catalogue, material-grade rules, authenticated gathering endpoints, database tables and isolated automated checks. This is an initial implementation only; it is not yet a complete player-facing gathering feature, integrated crafting economy, or production release. Track it under Phase 7 and continue to verify subsequent commits and tests before changing its status.
 
 ## Phase 1 implementation status note
-Phase 1 is actively being developed on `version-3-development`. The following implementation slices are committed:
+Phase 1 implementation is in progress on `version-3-development`; the following implementation slices are committed:
 - Server-side username validation with 3–24 character rules, letters/digits and at most one internal underscore; reserved staff/founder impersonation terms are rejected.
 - Case-insensitive username collision protection through database triggers. The triggers prevent new collisions without silently renaming any legacy accounts.
 - A separate persistent Version 3 identity table and authenticated endpoints to read and select a Light/Dark campaign branch. Campaign/branch selection is server-validated, saved once, and cleared by account reset.
@@ -549,8 +549,8 @@ Phase 1 is actively being developed on `version-3-development`. The following im
 **Still required before Phase 1 receives final sign-off:**
 - Actual founder email delivery verification after the email-service configuration is safely added to the Version 3 deployment environment. Do not paste secrets into chat.
 - Manual accessibility and responsive-device checks beyond the automated keyboard, reduced-motion, touch-target and narrow-viewport coverage.
-- Final visual/audio quality review.
-- Final art/audio quality review. The moving onboarding scene and procedural string arrangements are functional prototypes, not a complete set of finished cinematic battle-preview artworks or recorded orchestral tracks.
-- Specialist branches are intentionally excluded from initial account entry. Their rank-47/442-hour server-enforced offer flow is scheduled for Phase 4, when the rank progression system exists.
+- Final visual/audio quality review. The moving onboarding scene and procedural string arrangements are functional prototypes, not a complete set of finished cinematic battle-preview artworks or recorded orchestral tracks.
+
+Specialist branches are intentionally excluded from initial account entry. Their rank-47/442-hour server-enforced offer flow is scheduled for Phase 4, when the rank progression system exists.
 
 This is development-branch work only. It is not merged to `main`, not deployed to the development Worker, and not released to production. Do not mark Phase 1 Integrated, Released, or complete until its exit gate passes.
