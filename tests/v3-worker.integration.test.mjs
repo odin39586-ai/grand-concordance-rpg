@@ -81,13 +81,14 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(stillSignedIn.data.user.username,unique);
 });
 
-test("local Worker enforces case-insensitive username uniqueness and founder verification", async () => {
+test("local Worker enforces case-insensitive username uniqueness without email verification delivery", async () => {
   const duplicate = await api("/api/register",{method:"POST",auth:false,body:{username:unique.toUpperCase(),email:"other-"+email,password}});
   assert.equal(duplicate.status,409);
 
-  const founderWithoutTicket = await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password}});
-  assert.equal(founderWithoutTicket.status,400);
+  const removedVerificationRoute = await api("/api/v3/identity/founder-verification/start",{method:"POST",auth:false,body:{email:"odin39586@gmail.com"}});
+  assert.equal(removedVerificationRoute.status,404);
 
-  const founderEmailStart = await api("/api/v3/identity/founder-verification/start",{method:"POST",auth:false,body:{email:"odin39586@gmail.com"}});
-  assert.equal(founderEmailStart.status,503);
+  const secondSignup = await api("/api/register",{method:"POST",auth:false,body:{username:unique+"alt",email:"alt-"+email,password}});
+  assert.equal(secondSignup.status,201);
+  assert.ok(secondSignup.data.token);
 });
