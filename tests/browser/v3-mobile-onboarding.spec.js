@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+// Keep the onboarding layout, banner editor and commander welcome usable at phone width.
 test('mobile Version 3 character creation and branch entry fit a narrow screen', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   let identity={selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
