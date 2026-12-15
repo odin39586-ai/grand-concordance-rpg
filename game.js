@@ -400,11 +400,20 @@ async function resumeV3Onboarding(identity){
 async function beginBranchSelection(){
  if(gcBranchSelectionLoading||gcBranchSelectionOpen)return;
  gcBranchSelectionLoading=true;
+ let current;
  try{
-  const current=await cloudRequest('/api/v3/identity');
-  if(current.identity?.selected){await resumeV3Onboarding(current.identity);return}
- }catch(error){toast(error.message||'Your account identity could not be loaded. Please retry.');return}
-
+  current=await cloudRequest('/api/v3/identity');
+ }catch(error){
+  gcBranchSelectionLoading=false;
+  toast(error.message||'Your account identity could not be loaded. Please retry.');
+  return;
+ }
+ if(current.identity?.selected){
+  gcBranchSelectionLoading=false;
+  await resumeV3Onboarding(current.identity);
+  return;
+ }
+ gcBranchSelectionLoading=false;
  updateVanguardLockout();
  const campaigns={
   light:{label:'Light Campaign',purpose:'Protect the Seven Realms',symbol:'☀',branches:[
@@ -451,11 +460,6 @@ async function beginBranchSelection(){
   content.querySelector('#gc-campaign-back').onclick=()=>{overlay.remove();gcBranchSelectionOpen=false;beginBranchSelection()};
   content.querySelectorAll('[data-selected-branch]').forEach(card=>card.addEventListener('click',()=>{const branch=definition.branches.find(x=>x.id===card.dataset.selectedBranch);if(branch)completeSelection(campaign,branch)}));
  }));
- }catch(error){
-  toast(error.message||'Your account identity could not be loaded. Please retry.');
- }finally{
-  gcBranchSelectionLoading=false;
- }
 }
 function runVanguardExam(index,score){
  updateVanguardLockout();if(state.character.vanguardLocked&&!state.character.vanguardExamPassed){toast('The Vanguard Corps examination is locked after reaching Rank 47.');return}
