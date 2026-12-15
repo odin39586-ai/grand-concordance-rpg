@@ -18,7 +18,7 @@ export const V3_SPECIES_FAMILIES = Object.freeze({
 
 const lineageFamily = {
   human:"humanoid", hybrid:"humanoid", mage:"humanoid", knight:"humanoid", ranger:"humanoid", scholar:"humanoid",
-  dragon:"dragon", "aetherwing-dragon":"dragon", "ember-dragon":"dragon", "frost-dragon":"dragon", "verdant-dragon":"dragon", "storm-dragon":"dragon", wyvern:"dragon", drake:"dragon", "serpent-wyrm":"dragon",
+  dragon:"dragon", "aetherwing-dragon":"dragon", "ember-dragon":"dragon", "frost-dragon":"dragon", "verdant-dragon":"dragon", "storm-dragon":"dragon", wyvern:"dragon", drake:"dragon", "serpent-wyrm":"serpentine",
   phoenix:"winged", "celestial-phoenix":"winged", "moon-phoenix":"winged", griffin:"winged", griffon:"winged", hippogriff:"winged", "thunder-roc":"winged", pegasus:"winged",
   kitsune:"quadruped", fox:"quadruped", "celestial-fox":"quadruped", wolf:"quadruped", "shadow-wolf":"quadruped", "dire-wolf":"quadruped", "moon-stag":"quadruped", "crystal-elk":"quadruped", unicorn:"quadruped", manticore:"quadruped",
   basilisk:"serpentine", naga:"serpentine", leviathan:"aquatic", siren:"aquatic",
