@@ -91,4 +91,31 @@ test("local Worker enforces case-insensitive username uniqueness without email v
   const secondSignup = await api("/api/register",{method:"POST",auth:false,body:{username:unique+"alt",email:"alt-"+email,password}});
   assert.equal(secondSignup.status,201);
   assert.ok(secondSignup.data.token);
+
+  const founder = await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password}});
+  assert.equal(founder.status,201);
+  const playerToken=secondSignup.data.token;
+  token=founder.data.token;
+
+  const emailBan = await api("/api/admin/email-ban",{method:"POST",body:{email:"alt-"+email,reason:"Repeated account abuse"}});
+  assert.equal(emailBan.status,200);
+  assert.equal(emailBan.data.accountsAffected,1);
+
+  token=playerToken;
+  const blockedSession = await api("/api/me");
+  assert.equal(blockedSession.status,401);
+
+  const blockedLogin = await api("/api/login",{method:"POST",auth:false,body:{email:"alt-"+email,password}});
+  assert.equal(blockedLogin.status,403);
+
+  const blockedRegistration = await api("/api/register",{method:"POST",auth:false,body:{username:unique+"third",email:"alt-"+email,password}});
+  assert.equal(blockedRegistration.status,403);
+
+  token=founder.data.token;
+  const unban = await api("/api/admin/email-unban",{method:"POST",body:{email:"alt-"+email}});
+  assert.equal(unban.status,200);
+
+  const allowedLogin = await api("/api/login",{method:"POST",auth:false,body:{email:"alt-"+email,password}});
+  assert.equal(allowedLogin.status,200);
+  assert.ok(allowedLogin.data.token);
 });
