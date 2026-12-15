@@ -106,3 +106,11 @@ Every stream must include:
 - Contribution IDs are deterministic per player/mission and stored in `v3_realm_action_claims`; shared state updates and simulation log records are written in a D1 batch. Replays cannot grant another contribution.
 - Shared realm reads apply capped six-hour offline drift and persist only at hourly boundaries to avoid needless version churn. No client can directly set realm control or metrics.
 - This is a backend integration slice; a visible world map/status UI, faction control objectives, settlement consequences and full simulation scheduling remain outstanding.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Housing/farming API work is on `version-3-housing-api`, awaiting CI. It exposes current-realm plot availability, server-derived rank gates, one plot per player per realm and farm collection.
+- Farm collection uses bounded 24-hour catch-up, per-player plot instance IDs, optimistic timestamp checks and a D1 batch to prevent double collection. Produce is credited to the gathering material inventory.
+- The existing schema's plot primary key is global, so each player's plot uses a distinct instance ID while retaining the authored realm plot identity. This avoids one player reserving a plot for everyone else.
+- The current slice covers claim/state/collection only. Housing construction, decor placement, farm crops, upgrades, storage expansions and social visits remain outstanding.
