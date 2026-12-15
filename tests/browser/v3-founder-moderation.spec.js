@@ -37,6 +37,8 @@ async function openCommandRoom(page, role = 'founder') {
     return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
   });
   await page.goto('/');
+  await expect(page.locator('.app-shell')).toBeVisible();
+  await page.evaluate(() => window.showView('dashboard'));
   await expect(page.locator('#mainNav [data-staff-room]')).toBeVisible();
   await page.locator('#mainNav [data-staff-room]').click();
   await page.locator('#gc-staff-code-input').fill('test-staff-access');
