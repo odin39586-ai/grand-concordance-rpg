@@ -59,6 +59,14 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(progression.data.progression.branchProgress.rank,1);
   assert.equal(progression.data.progression.specialist.status,"unavailable");
 
+  const emptyReports = await api("/api/v3/battle-reports");
+  assert.equal(emptyReports.status,200);
+  assert.deepEqual(emptyReports.data.reports,[]);
+  const missingCharacterSkills = await api("/api/v3/skills?slot=1");
+  assert.equal(missingCharacterSkills.status,404);
+  const unearnedWorldSkill = await api("/api/v3/skills/unlock",{method:"POST",body:{skillId:"trade-routes"}});
+  assert.equal(unearnedWorldSkill.status,409);
+
   const duplicateSelection = await api("/api/v3/identity/selection",{method:"POST",body:{campaign:"light",branch:"Naval Defence"}});
   assert.equal(duplicateSelection.status,409);
 
