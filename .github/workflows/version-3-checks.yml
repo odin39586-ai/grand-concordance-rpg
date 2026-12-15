@@ -59,6 +59,7 @@ jobs:
           node --check staff-room.js
           node --check worker/src/v3-gathering.js
           node --check worker/src/v3-progression-api.js
+          node --check worker/src/v3-equipment.js
           node --check worker/src/v3-identity.js
       - name: Run Version 3 gathering tests
         run: |
