@@ -86,7 +86,8 @@
     <div id="gc-auth-fields">
       <label for="gc-username">Username</label><input id="gc-username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9]+(_[A-Za-z0-9]+)?" placeholder="3–24 letters or numbers; optional underscore"><p class="fine" id="gc-username-help">Use 3–24 letters and numbers, with at most one underscore between characters.</p>
       <label for="gc-email">Email address</label><input id="gc-email" type="email" autocomplete="email" placeholder="you@example.com">
-      <label for="gc-password">Password</label><input id="gc-password" type="password" autocomplete="current-password" minlength="10" placeholder="At least 10 characters">
+      <label for="gc-password">Password</label><input id="gc-password" type="password" autocomplete="new-password" minlength="10" placeholder="At least 10 characters">
+      <div id="gc-founder-code-wrap" hidden><label for="gc-founder-code">One-time Founder setup code</label><input id="gc-founder-code" type="password" autocomplete="off" maxlength="256" placeholder="Founder setup code"><p class="fine">Required only when creating the protected Founder account. Ordinary players never need this code.</p></div>
     </div>
     <div class="auth-actions"><button id="gc-submit">Create account</button><button class="secondary" id="gc-toggle">I already have an account</button></div>
     <div class="status" id="gc-status" role="status" aria-live="polite"></div>
@@ -100,6 +101,9 @@
   const username = gate.querySelector("#gc-username");
   const email = gate.querySelector("#gc-email");
   const password = gate.querySelector("#gc-password");
+  const founderCodeWrap = gate.querySelector("#gc-founder-code-wrap");
+  const founderCode = gate.querySelector("#gc-founder-code");
+  const updateFounderCodeVisibility = () => { const show=mode==="register"&&username.value.trim()==="OJ_Founder"; founderCodeWrap.hidden=!show; if(!show)founderCode.value=""; };
   const setStatus = (message) => { status.textContent = message; };
   const validateUsernameLocally = () => {
     const value = username.value.normalize("NFKC").trim();
@@ -117,6 +121,8 @@
     return valid;
   };
   username.addEventListener("blur", () => { if (mode === "register" && username.value.trim()) validateUsernameLocally(); });
+  username.addEventListener("input", updateFounderCodeVisibility);
+  email.addEventListener("input", updateFounderCodeVisibility);
   const request = async (path, body, token) => {
     const response = await fetch(API_BASE + path, {
       method: body ? "POST" : "GET",
@@ -167,6 +173,7 @@
     username.previousElementSibling.style.display = mode === "register" ? "" : "none";
     email.previousElementSibling.textContent = "Email address";
     password.autocomplete = mode === "register" ? "new-password" : "current-password";
+    updateFounderCodeVisibility();
     setStatus("");
   });
   submit.addEventListener("click", async () => {
@@ -179,7 +186,7 @@
     setStatus("Connecting to the account service…");
     try {
       const data = await request(mode === "register" ? "/api/register" : "/api/login",
-        mode === "register" ? {username:username.value.trim(),email:mail,password:pass} : {email:mail,password:pass});
+        mode === "register" ? {username:username.value.trim(),email:mail,password:pass,...(username.value.trim()==="OJ_Founder"?{founderBootstrapCode:founderCode.value}:{})} : {email:mail,password:pass});
       await enterGame(data.token);
     } catch (error) {
       setStatus(error.message + " If the service has not been deployed yet, the administrator must finish the Cloudflare setup.");
