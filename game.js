@@ -77,6 +77,7 @@ window.gcV2UpdateLegacyCharacter=function(character){
 };
 function loadState(){try{const saved=JSON.parse(localStorage.getItem('grandConcordanceSave'));return saved?{...structuredClone(DEFAULT_STATE),...saved,character:{...DEFAULT_STATE.character,...saved.character},stats:{...DEFAULT_STATE.stats,...saved.stats},discovered:Array.isArray(saved.discovered)?saved.discovered:[...DEFAULT_STATE.discovered],completed:Array.isArray(saved.completed)?saved.completed:[],accepted:Array.isArray(saved.accepted)?saved.accepted:[...DEFAULT_STATE.accepted],inventory:Array.isArray(saved.inventory)?saved.inventory:[...DEFAULT_STATE.inventory],activity:Array.isArray(saved.activity)?saved.activity:[...DEFAULT_STATE.activity]}:structuredClone(DEFAULT_STATE)}catch(e){return structuredClone(DEFAULT_STATE)}}
 let cloudReady=false,cloudSaveTimer=null,cloudSaveBusy=false,cloudSaveAgain=false;
+let gcBranchSelectionLoading=false,gcBranchSelectionOpen=false;
 const GC_API=location.hostname==='gc-rpg-dev.grandconcordance.workers.dev'?'https://gc-rpg-dev.grandconcordance.workers.dev':'https://gc-rpg.grandconcordance.workers.dev';
 function cloudToken(){return localStorage.getItem('gcSessionToken')||''}
 function setSaveStatus(message){const el=document.getElementById('saveStatus');if(el)el.textContent=message}
@@ -397,6 +398,8 @@ async function resumeV3Onboarding(identity){
  else if(stage==='academy')window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);
 }
 async function beginBranchSelection(){
+ if(gcBranchSelectionLoading||gcBranchSelectionOpen)return;
+ gcBranchSelectionLoading=true;
  try{
   const current=await cloudRequest('/api/v3/identity');
   if(current.identity?.selected){await resumeV3Onboarding(current.identity);return}
@@ -431,7 +434,7 @@ async function beginBranchSelection(){
    let identity=saved.identity;
    if(identity.stage==='commander-introduction')identity=await persistV3OnboardingStage('welcome-letter');
    state.v3Identity=identity;
-   saveState();overlay.remove();gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();renderAll();
+   saveState();overlay.remove();gcBranchSelectionOpen=false;gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();renderAll();
    if(identity.stage==='welcome-letter')showCommanderWelcome(()=>beginTutorialChoice());
    else await resumeV3Onboarding(identity);
   }catch(error){
@@ -439,13 +442,20 @@ async function beginBranchSelection(){
   }
  };
  const overlay=expansionOverlay('gc-branch-choice','Choose Your Campaign','<p class="muted">Your campaign shapes the story, allies, commanders, military identity, and the future of the Seven Realms. This decision is recorded to your account.</p><div class="gc-branch-grid gc-campaign-grid">'+Object.entries(campaigns).map(([id,c])=>'<button class="gc-branch-card gc-campaign-card" data-campaign="'+id+'"><span>'+c.symbol+'</span><strong>'+c.label+'</strong><small>'+c.purpose+'</small><p>'+(id==='light'?'Stand with the defenders and protect the people and realms.':'Join the conquering powers and reshape the realms under your command.')+'</p></button>').join('')+'</div><p class="gc-exp-note">Each campaign has three distinct starting branches. The specialist fourth branch is a later mid-game unlock.</p>');
+ gcBranchSelectionOpen=true;
+ gcBranchSelectionLoading=false;
  overlay.querySelectorAll('[data-campaign]').forEach(button=>button.addEventListener('click',()=>{
   const campaign=button.dataset.campaign,definition=campaigns[campaign];
   const content=overlay.querySelector('.gc-exp-card');
   content.innerHTML='<div class="eyebrow">GRAND CONCORDANCE COMMAND</div><h2>'+definition.label+' · Choose Your Branch</h2><p class="muted">'+definition.purpose+'. Choose one starting branch; the other branches remain part of your campaign world.</p><div class="gc-branch-grid">'+definition.branches.map(branch=>'<button class="gc-branch-card" data-selected-branch="'+branch.id+'"><span>'+(branch.id==='terrafort'?'⚔':branch.id==='naval'?'⚓':branch.id==='aerial'?'翼':branch.id==='dreadmarch'?'♜':branch.id==='abyssal'?'≈':'☾')+'</span><strong>'+branch.name+'</strong><small>'+branch.domain+'</small><p>'+branch.desc+'</p></button>').join('')+'</div><button class="button" id="gc-campaign-back" type="button">Back to campaign choice</button>';
-  content.querySelector('#gc-campaign-back').onclick=()=>{overlay.remove();beginBranchSelection()};
+  content.querySelector('#gc-campaign-back').onclick=()=>{overlay.remove();gcBranchSelectionOpen=false;beginBranchSelection()};
   content.querySelectorAll('[data-selected-branch]').forEach(card=>card.addEventListener('click',()=>{const branch=definition.branches.find(x=>x.id===card.dataset.selectedBranch);if(branch)completeSelection(campaign,branch)}));
  }));
+ }catch(error){
+  toast(error.message||'Your account identity could not be loaded. Please retry.');
+ }finally{
+  gcBranchSelectionLoading=false;
+ }
 }
 function runVanguardExam(index,score){
  updateVanguardLockout();if(state.character.vanguardLocked&&!state.character.vanguardExamPassed){toast('The Vanguard Corps examination is locked after reaching Rank 47.');return}
