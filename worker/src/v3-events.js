@@ -6,7 +6,7 @@ export function getV3SeasonUtc(date = new Date()) {
 }
 
 export function validateV3NamedEventWindow(event, now = Date.now()) {
-  if (!event || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(event.id || "")) || !String(event.title || "").trim()) return { ok: false, error: "A named event needs a valid identifier and player-facing title." };
+  if (!event || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(event.id || "")) || !String(event.title || "").trim() || /^monthly event$/i.test(String(event.title || "").trim())) return { ok: false, error: "A named event needs a valid identifier and a specific player-facing title, not a generic monthly label." };
   const start = Number(event.startsAt), end = Number(event.endsAt), current = Number(now);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !Number.isFinite(current)) return { ok: false, error: "Event UTC schedule is invalid." };
   return { ok: true, status: current < start ? "upcoming" : current >= end ? "ended" : "active", startsAt: start, endsAt: end, title: String(event.title).trim() };
