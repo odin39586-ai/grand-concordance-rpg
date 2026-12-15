@@ -9,7 +9,7 @@ import { initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2Sha
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
-import { getV3CombatDifficulty, scaleV3EnemyTelegraph } from './v3-tactics.js';
+import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions } from './v3-tactics.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -231,6 +231,9 @@ export class WorldRoom {
       const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth);
       const bossTypeByRealm={aether:["oracle","crown"],verdant:["concord","echo"],pyra:["rift","bastion"],tide:["hollow","concord"],sky:["hunt","oracle"],umbra:["veil","hollow"],frost:["bastion","echo"]};
       world.boss = { id: missionId + "-guardian", missionId, name: MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), concordanceTypes:bossTypeByRealm[realmId]||["bastion"], x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
+      const enemyRoles=world.enemies.map(enemy=>enemy.role);
+      world.mission.encounterBrief=buildV3EncounterBrief({difficulty,enemyName:world.boss.name,enemyRoles,objective:"Defeat the patrol formation and realm guardian."});
+      world.mission.tacticalOptions=evaluateV3TacticalOptions({difficulty,enemyRoles});
         world.updatedAt = now;
         await this.state.storage.put("shared-world", world);
         if(world.worldEvent?.nextPhaseAt)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
