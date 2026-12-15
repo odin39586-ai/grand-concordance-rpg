@@ -132,3 +132,33 @@ test('reserved founder username uses the configured account email without verifi
   expect(Object.keys(registration).sort()).toEqual(['email','founderBootstrapCode','password','username']);
   expect(registration).toMatchObject({username:'OJ_Founder',email:'odin39586@gmail.com',founderBootstrapCode:'founder-bootstrap-test-code'});
 });
+
+test('seasonal character-creation ambience is visible before branch choice while audio stays silent', async ({page}) => {
+  await page.addInitScript(() => {
+    const NativeDate = Date;
+    class SeasonalDate extends NativeDate {
+      constructor(...args) { if (args.length) super(...args); else super('2026-12-20T12:00:00.000Z'); }
+      static now() { return new NativeDate('2026-12-20T12:00:00.000Z').valueOf(); }
+    }
+    window.Date = SeasonalDate;
+    window.__gcAudioOscillators = 0;
+    const prototype = window.AudioContext?.prototype;
+    if (prototype) {
+      const original = prototype.createOscillator;
+      prototype.createOscillator = function(...args) {
+        window.__gcAudioOscillators++;
+        return original.apply(this,args);
+      };
+    }
+  });
+  await signInWithMockAccount(page);
+  await expect(page.locator('body')).toHaveAttribute('data-gc-season','winter');
+  await expect(page.locator('body')).toHaveAttribute('data-gc-backdrop','seasonal');
+  await expect(page.locator('body')).toHaveClass(/gc-v2-seasonal/);
+  await page.evaluate(() => window.showView('settings'));
+  await page.locator('#gc-audio-toggle').click();
+  expect(await page.evaluate(() => window.__gcAudioOscillators)).toBe(0);
+  await page.evaluate(() => window.showView('character-creation'));
+  await expect(page.locator('#view-character-creation')).toBeVisible();
+  expect(await page.evaluate(() => window.__gcAudioOscillators)).toBe(0);
+});
