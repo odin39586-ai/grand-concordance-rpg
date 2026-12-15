@@ -163,7 +163,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
 
     window.__GC_V2_TEST_MODE__ = true;
     class MockWebSocket extends EventTarget {
-      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x:.5,y:.82,branch:'aerial',downed:true,hp:0,maxHp:100}]})}));});}
+      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x:.5,y:.67,branch:'aerial',downed:true,hp:0,maxHp:100}]})}));});}
       send(data){this.sent.push(data)}
       close(){this.readyState=3;this.dispatchEvent(new Event('close'))}
     }
