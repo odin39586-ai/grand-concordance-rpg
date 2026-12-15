@@ -129,6 +129,12 @@ test("all seven branches have their own animated environmental treatment", () =>
   }
 });
 
+test("seasonal ambience is active during character creation before branch selection", () => {
+  assert.match(game, /const seasonal=utcDay>=16/);
+  assert.match(game, /dataset\.gcBackdrop=!branch\?\(seasonal\?'seasonal':'unselected'\)/);
+  assert.match(game, /if\(!state\.presentation\?\.sound\|\|!state\.character\?\.branchChosen\|\|!gcCurrentMusicBranch\(\)\)return/);
+});
+
 test("saved branch themes are restored at launch while the unselected backdrop stays calm", () => {
   const start = game.indexOf("function initializeExpansion()");
   const end = game.indexOf("\n}",start);
