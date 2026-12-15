@@ -6,7 +6,7 @@
  */
 export const V3_SPECIES_FAMILIES = Object.freeze({
   humanoid: Object.freeze({ rig: "biped-humanoid", silhouette: "upright-two-arm-two-leg", attachments: ["head","torso","hands","waist","feet","back"] }),
-  dragon: Object.freeze({ rig: "quadruped-dragon", silhouette: "four-limbs-wings-tail-horns", attachments: ["horns","neck","chest","forelegs","hindlegs","wings","tail","claws"] }),
+  dragon: Object.freeze({ rig: "quadruped-dragon", silhouette: "four-limbs-wings-tail-horns", attachments: ["horns","neck","throat","chest","forelegs","hindlegs","wings","tail","claws"] }),
   winged: Object.freeze({ rig: "winged-biped", silhouette: "biped-feathered-wings-talons", attachments: ["head","torso","talons","wings","tail-feathers"] }),
   quadruped: Object.freeze({ rig: "quadruped-beast", silhouette: "four-legged-mane-tail", attachments: ["head","neck","chest","forelegs","hindlegs","back","tail"] }),
   serpentine: Object.freeze({ rig: "serpentine-coil", silhouette: "long-coiled-body-no-legs", attachments: ["brow","neck","upper-coil","lower-coil","tail","fins"] }),
