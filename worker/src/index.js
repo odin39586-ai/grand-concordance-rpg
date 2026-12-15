@@ -15,6 +15,7 @@ import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
 import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
 import { handleV3Progression } from './v3-progression-api.js';
+import { handleV3Skills } from './v3-skills-api.js';
 import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition } from './v3-identity.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
@@ -236,6 +237,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const gatheringResponse = await handleV3Gathering(request,env,url,user,headers);
     if (gatheringResponse) return gatheringResponse;
+   }
+   if (url.pathname.startsWith("/api/v3/skills") || url.pathname === "/api/v3/battle-reports") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const skillsResponse = await handleV3Skills(request,env,url,user,headers);
+    if (skillsResponse) return skillsResponse;
    }
    if(url.pathname==="/api/report"&&request.method==="POST"){
     const user=await sessionUser(request,env);
