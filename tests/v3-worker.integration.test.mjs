@@ -97,7 +97,11 @@ test("local Worker enforces case-insensitive username uniqueness without email v
   assert.equal(secondSignup.status,201);
   assert.ok(secondSignup.data.token);
 
-  const founder = await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password}});
+  const founderEmailClaim=await api("/api/register",{method:"POST",auth:false,body:{username:"OrdinaryPlayer",email:"odin39586@gmail.com",password}});
+  assert.equal(founderEmailClaim.status,403);
+  const founderWithoutCode=await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password}});
+  assert.equal(founderWithoutCode.status,403);
+  const founder = await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password,founderBootstrapCode:"ci-only-founder-bootstrap"}});
   assert.equal(founder.status,201);
   const playerToken=secondSignup.data.token;
   token=founder.data.token;
