@@ -51,6 +51,17 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(selected.data.identity.campaign,"dark");
   assert.equal(selected.data.identity.branch,"Dreadmarch Covenant");
 
+  const worldState = await api("/api/v2/world/state");
+  assert.equal(worldState.status,200);
+  const exploration = await api("/api/v3/exploration");
+  assert.equal(exploration.status,200);
+  assert.equal(exploration.data.currentRealm,"aether");
+  assert.equal(exploration.data.codex.total,7);
+  assert.equal(exploration.data.codex.discovered,0);
+  assert.equal(Object.prototype.hasOwnProperty.call(exploration.data.codex.entries[0],"proof"),false);
+  const forgedDiscovery = await api("/api/v3/exploration",{method:"POST",body:{discoveryId:"aether-silent-observatory",proof:"observatory-inscription"}});
+  assert.equal(forgedDiscovery.status,403);
+
   const progression = await api("/api/v3/progression");
   assert.equal(progression.status,200);
   assert.equal(progression.data.progression.campaign,"dark");
