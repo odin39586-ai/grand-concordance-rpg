@@ -85,6 +85,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
 });
 
 test("local Worker enforces case-insensitive username uniqueness without email verification delivery", async () => {
+  const firstPlayerToken=token;
   const duplicate = await api("/api/register",{method:"POST",auth:false,body:{username:unique.toUpperCase(),email:"other-"+email,password}});
   assert.equal(duplicate.status,409);
 
