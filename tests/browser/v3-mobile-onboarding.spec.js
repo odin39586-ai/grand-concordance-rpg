@@ -57,6 +57,13 @@ test('mobile Version 3 character creation and branch entry fit a narrow screen',
   expect(reducedMotion).toBe('none');
   await page.locator('#gc-commander-continue').focus();
   await expect(page.locator('#gc-commander-continue')).toBeFocused();
+
+  for (const width of [320,390,768]) {
+    await page.setViewportSize({width,height:844});
+    expect(await noOverflow()).toBe(true);
+    await expect(page.locator('#gc-commander-welcome')).toBeVisible();
+    await expect(page.locator('#gc-commander-continue')).toBeVisible();
+  }
 });
 
 test('account signup uses an email address without verification or delivery steps', async ({page}) => {
