@@ -779,7 +779,8 @@
   function sendCoopMission(type,value,extra={}){
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){
-      const payload=type==='mission_start'?{type,missionId:String(value||'')}:{type,event:String(value||''),...extra};
+      const mission=activeMission();
+      const payload=type==='mission_start'?{type,missionId:String(value||''),difficulty:String(mission.difficulty||mission.tier||'medium').toLowerCase()}:{type,event:String(value||''),...extra};
       try{socket.send(JSON.stringify(payload))}catch{}
     }
   }
