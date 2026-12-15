@@ -31,6 +31,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const registered = await api("/api/register",{method:"POST",auth:false,body:{username:unique,email,password}});
   assert.equal(registered.status,201);
   assert.ok(registered.data.token);
+  const firstPlayerToken=registered.data.token;
   token = registered.data.token;
 
   const me = await api("/api/me");
@@ -97,6 +98,16 @@ test("local Worker enforces case-insensitive username uniqueness without email v
   const founder = await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password}});
   assert.equal(founder.status,201);
   const playerToken=secondSignup.data.token;
+  token=founder.data.token;
+  const assignedModerator=await api("/api/staff/assign",{method:"POST",body:{username:unique,role:"moderator"}});
+  assert.equal(assignedModerator.status,200);
+  token=firstPlayerToken;
+  const moderatorEmailBanList=await api("/api/admin/email-bans");
+  assert.equal(moderatorEmailBanList.status,403);
+  const moderatorEmailBan=await api("/api/admin/email-ban",{method:"POST",body:{email:"unauthorized-"+email,reason:"Must be Founder-only"}});
+  assert.equal(moderatorEmailBan.status,403);
+  const moderatorEmailUnban=await api("/api/admin/email-unban",{method:"POST",body:{email:"unauthorized-"+email}});
+  assert.equal(moderatorEmailUnban.status,403);
   token=founder.data.token;
 
   const emailBan = await api("/api/admin/email-ban",{method:"POST",body:{email:"alt-"+email,reason:"Repeated account abuse"}});
