@@ -59,5 +59,6 @@ Every stream must include:
 - Dark specialist branch naming remains intentionally pending; no placeholder branch name has been promoted to canon.
 - Physical-device review and full character animation coverage remain part of Phase 15 quality work; automated browser tests do not replace real-device visual review.
 
-- Latest relevant CI run: #261 is queued after fixing a duplicate legacy validator tail exposed by #260's syntax check. Run #250 exposed a dragon attachment-contract test failure; that was corrected. The current 35-lineage kit and progression-expiry tests are included in #261.
+- Latest relevant CI run: [#261](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49662550816) — `v3-gathering` and `v3-worker-d1-integration` passed, including syntax, 35-lineage equipment tests, specialist-expiry API tests and local D1 integration; `v3-browser-onboarding` is still running. Run #250 exposed a dragon attachment-contract test failure and run #260 exposed a duplicate legacy validator tail; both defects were corrected before #261.
+- Draft incoming synchronization PR [#34](https://github.com/odin39586-ai/grand-concordance-rpg/pull/34) proposes syncing the four newer `main` commits into `version-3-development`; it does not target production and remains unmerged pending review.
 - No Version 3 deployment or production merge is authorized.
