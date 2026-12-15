@@ -125,6 +125,8 @@ async function createCharacterAndBranch(page, { name, kind = 'Human', species = 
   await page.getByRole('button', { name: 'Save character and continue' }).click();
   await page.waitForTimeout(500);
   console.log('V1_AFTER_CHARACTER_SAVE', (await page.locator('body').innerText()).slice(-1800));
+  console.log('V1_OVERLAY_IDS',JSON.stringify(await page.locator('.gc-exp-overlay').evaluateAll(nodes=>nodes.map(node=>({id:node.id,text:node.innerText.slice(0,180)})))));
+  console.log('V1_BRANCH_STATE',JSON.stringify(await page.evaluate(()=>({branch:state.character.branch,branchChosen:state.character.branchChosen,identity:state.v3Identity}))));
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="light"]').click();
   await page.locator('[data-selected-branch="' + branch + '"]').click();
