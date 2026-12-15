@@ -70,6 +70,15 @@ export async function handleV3Progression(request, env, url, user, headers) {
       eligible: false
     };
 
+    // Expiry is a durable account decision, not merely a display state.
+    // Persist it on read so a player cannot retain an expired offer by avoiding
+    // the accept endpoint or refreshing from another device.
+    if (offer?.status === "offered" && specialist.status === "locked") {
+      await env.DB.prepare(
+        "UPDATE v3_specialist_offers SET status='locked' WHERE user_id=? AND status='offered' AND expires_at<=?"
+      ).bind(user.id, now).run();
+    }
+
     return json({
       progression: {
         campaign: identity.campaign,
