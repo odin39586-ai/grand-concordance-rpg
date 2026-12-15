@@ -58,6 +58,9 @@ export const V3_SPECIES_EQUIPMENT = Object.freeze([
   item("leviathan-abyssal-fins","Abyssal Fin Guards","armor","aquatic","fins","fin-armor","aquatic-finned","flexible reinforced fin guards"),
   item("golem-heartforge-maul","Heartforge Maul","weapon","golem","arms","construct-maul","construct-stone","integrated stone forearm maul"),
   item("golem-rune-vein-plating","Rune-vein Plating","armor","golem","core","core-armor","construct-stone","interlocking plates fitted to stone torso and core"),
+  item("insectoid-chitin-lance","Chitin Lance","weapon","insectoid","forelimbs","carapace-lance","insectoid-many-limbs","integrated forelimb blade with segmented joint clearance"),
+  item("insectoid-mantis-carapace","Mantis Carapace","armor","insectoid","carapace","chitin-armor","insectoid-many-limbs","overlapping chitin plates preserving abdomen and limb articulation"),
+  item("insectoid-mandible-excavator","Mandible Excavator","tool","insectoid","forelimbs","mandible-tool","insectoid-many-limbs","paired digging blades secured to forelimb sockets"),
   item("faerie-star-orbit-focus","Star-orbit Focus","weapon","spirit","focus-orbit","arcane-focus","ethereal-form","orbiting crystal focus; no physical grip"),
   item("faerie-moonveil-aura","Moonveil Mantle","armor","spirit","aura","aura-armor","ethereal-form","woven luminous aura with no rigid human plates")
 ]);
