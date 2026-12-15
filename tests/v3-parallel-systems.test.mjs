@@ -125,7 +125,7 @@ test("seasonal calendar and named event rewards use explicit UTC windows", () =>
   assert.equal(getV3SeasonUtc(new Date("2026-12-15T12:00:00Z")), "winter");
   const event = { id: "christmas-event", title: "Christmas Event", startsAt: 1000, endsAt: 2000 };
   assert.equal(validateV3NamedEventWindow(event, 1500).status, "active");
-  assert.equal(validateV3NamedEventWindow({ ...event, title: "Monthly Event" }, 1500).status, "active");
+  assert.equal(validateV3NamedEventWindow({ ...event, title: "Monthly Event" }, 1500).ok, false);
   assert.equal(validateV3EventRewardClaim({ event, now: 1500, eligibilityVerified: true, requestId: "event_claim_0001" }).ok, true);
   assert.equal(validateV3EventRewardClaim({ event, now: 2500, eligibilityVerified: true, requestId: "event_claim_0002" }).ok, false);
 });
