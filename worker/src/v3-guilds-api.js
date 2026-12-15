@@ -30,7 +30,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(await membership(env,user.id))return json({error:"Leave your current guild before founding another."},409,headers);
   const id="guild-"+crypto.randomUUID(),now=Date.now();
   const result=await env.DB.batch([
-   env.DB.prepare("INSERT INTO v3_guilds(id,name,founder_user_id,level,gold_balance,created_at) VALUES(?,?,?,1,0,?)").bind(id,name,user.id,now),
+   env.DB.prepare("INSERT OR IGNORE INTO v3_guilds(id,name,founder_user_id,level,gold_balance,created_at) VALUES(?,?,?,1,0,?)").bind(id,name,user.id,now),
    env.DB.prepare("INSERT OR IGNORE INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(id,user.id,"Guild's Chief Sentinel","Guild Warden",now)
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"Guild creation failed. The name may already be in use."},409,headers);
