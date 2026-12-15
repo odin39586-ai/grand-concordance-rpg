@@ -103,9 +103,9 @@ test("local Worker enforces case-insensitive username uniqueness without email v
   assert.equal(founderWithoutCode.status,403);
   const founderWrongCode=await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password,founderBootstrapCode:"incorrect-code"}});
   assert.equal(founderWrongCode.status,403);
-  const founder = await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password,founderBootstrapCode:"ci-only-founder-bootstrap"}});
+  const founder = await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password,founderBootstrapCode:"TEST_ONLY_FOUNDER_SETUP_KEY__2026_12_15__Q7R4"}});
   assert.equal(founder.status,201);
-  const duplicateFounder=await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password,founderBootstrapCode:"ci-only-founder-bootstrap"}});
+  const duplicateFounder=await api("/api/register",{method:"POST",auth:false,body:{username:"OJ_Founder",email:"odin39586@gmail.com",password,founderBootstrapCode:"TEST_ONLY_FOUNDER_SETUP_KEY__2026_12_15__Q7R4"}});
   assert.equal(duplicateFounder.status,409);
   const playerToken=secondSignup.data.token;
   token=founder.data.token;
