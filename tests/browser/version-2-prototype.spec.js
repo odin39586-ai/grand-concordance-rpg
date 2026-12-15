@@ -163,7 +163,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
 
     window.__GC_V2_TEST_MODE__ = true;
     class MockWebSocket extends EventTarget {
-      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{const field=window.gcV2Get2DFieldStatus?.(),x=field?.worldSize?.width?field.player.x/field.worldSize.width:.5,y=field?.worldSize?.height?field.player.y/field.worldSize.height:.82;this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x,y,branch:'aerial',downed:true,hp:0,maxHp:100}]})}));});}
+      constructor(url){super();this.url=url;this.readyState=0;this.sent=[];queueMicrotask(()=>{const field=window.gcV2Get2DFieldStatus?.(),x=field?.worldSize?.width?field.player.x/field.worldSize.width:.25,y=field?.worldSize?.height?field.player.y/field.worldSize.height:.35;this.readyState=1;this.dispatchEvent(new Event('open'));this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'welcome',players:[{playerId:'ally-1',username:'Allied Commander',x,y,branch:'aerial',downed:true,hp:0,maxHp:100}]})}));});}
       send(data){this.sent.push(data)}
       close(){this.readyState=3;this.dispatchEvent(new Event('close'))}
     }
