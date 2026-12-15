@@ -460,6 +460,34 @@ export default {
     else await env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(target.id).run();
     return json({ok:true,username,role},200,headers);
    }
+   if (url.pathname === "/api/admin/email-bans" && request.method === "GET") {
+    const actor = await staffUser(request,env);
+    if (!actor) return json({error:"Founder permission required."},403,headers);
+    const rows = await env.DB.prepare("SELECT email,reason,created_at FROM email_bans ORDER BY created_at DESC LIMIT 500").all();
+    return json({bans:rows.results||[]},200,headers);
+   }
+   if (url.pathname === "/api/admin/email-ban" && request.method === "POST") {
+    const actor = await staffUser(request,env);
+    if (!actor) return json({error:"Founder permission required."},403,headers);
+    const body = await request.json().catch(()=>({}));
+    const email = String(body.email||"").trim().toLowerCase();
+    const reason = String(body.reason||"Violation of game rules").trim().slice(0,500);
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400,headers);
+    if (email === String(env.ADMIN_EMAIL||"").trim().toLowerCase()) return json({error:"The founder email address cannot be banned."},403,headers);
+    await env.DB.prepare("INSERT INTO email_bans(email,reason,banned_by,created_at) VALUES(?,?,?,?) ON CONFLICT(email) DO UPDATE SET reason=excluded.reason,banned_by=excluded.banned_by,created_at=excluded.created_at").bind(email,reason,actor.id,Date.now()).run();
+    const affected = await env.DB.prepare("SELECT id FROM users WHERE lower(email)=?").bind(email).all();
+    for (const row of affected.results||[]) await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(row.id).run();
+    return json({ok:true,email,accountsAffected:(affected.results||[]).length},200,headers);
+   }
+   if (url.pathname === "/api/admin/email-unban" && request.method === "POST") {
+    const actor = await staffUser(request,env);
+    if (!actor) return json({error:"Founder permission required."},403,headers);
+    const body = await request.json().catch(()=>({}));
+    const email = String(body.email||"").trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400,headers);
+    await env.DB.prepare("DELETE FROM email_bans WHERE email=?").bind(email).run();
+    return json({ok:true,email},200,headers);
+   }
    if (url.pathname === "/api/admin/ban" && request.method === "POST") {
     const actor = await staffUser(request,env);
     if (!actor) return json({error:"Staff permission required."},403,headers);
