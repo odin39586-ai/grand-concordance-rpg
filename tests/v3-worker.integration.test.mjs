@@ -11,6 +11,7 @@ async function api(path, {method="GET",body,auth=true,ip}={}) {
   const headers = {"content-type":"application/json"};
   if(ip)headers["CF-Connecting-IP"]=ip;
   if (auth && token) headers.authorization = "Bearer " + token;
+  headers["x-staff-access-code"]="integration-staff-access";
   const response = await fetch(base + path, {
     method,
     headers,
