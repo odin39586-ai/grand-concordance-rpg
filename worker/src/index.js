@@ -128,6 +128,9 @@ async function ensureExpansionTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_roles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('moderator','player')), granted_by TEXT, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_bans (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS email_bans (email TEXT PRIMARY KEY, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_ip_addresses (ip_address TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, last_seen INTEGER NOT NULL, PRIMARY KEY(ip_address,user_id))").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS account_ip_addresses_user_idx ON account_ip_addresses(user_id,last_seen DESC)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ip_bans (ip_address TEXT PRIMARY KEY, reason TEXT NOT NULL, banned_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS player_presence (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_seen INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_restrictions (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, restriction_type TEXT NOT NULL CHECK(restriction_type IN ('timeban','timeout')), reason TEXT NOT NULL, expires_at INTEGER NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_deletion_requests (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)").run();
@@ -169,13 +172,35 @@ async function staffUser(request, env) {
   if (!user) return null;
   return isFounderIdentity(user,env.ADMIN_EMAIL) ? {...user, role:"admin"} : null;
 }
-async function sessionUser(request, env) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
-  if (!token) return null;
-  const now=Date.now();
-  const row = await env.DB.prepare("SELECT users.id, users.username, users.email, users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS (SELECT 1 FROM account_bans WHERE account_bans.user_id=users.id) AND NOT EXISTS (SELECT 1 FROM email_bans WHERE email_bans.email=lower(users.email)) AND NOT EXISTS (SELECT 1 FROM account_restrictions ar WHERE ar.user_id=users.id AND ar.expires_at>?)").bind(await hashToken(token),now,now).first();
-  return row || null;
+async function clientIpAddress(request) {
+  const value=String(request.headers.get("CF-Connecting-IP") || request.cf?.connectingIp || "").trim().toLowerCase();
+  return value && value.length<=45 ? value : null;
 }
+function validIpAddress(value) {
+  const ip=String(value||"").trim().toLowerCase();
+  const octet="(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)";
+  const ipv4=new RegExp("^(?:"+octet+"\\.){3}"+octet+"$");
+  const ipv6=/^[0-9a-f:]{3,45}$/i;
+  return ipv4.test(ip)||(ip.includes(":")&&ipv6.test(ip))?ip:null;
+}
+async function recordClientIp(env,userId,ip) {
+  if(ip)await env.DB.prepare("INSERT INTO account_ip_addresses(ip_address,user_id,last_seen) VALUES(?,?,?) ON CONFLICT(ip_address,user_id) DO UPDATE SET last_seen=excluded.last_seen").bind(ip,userId,Date.now()).run();
+}
+async function sessionUser(request, env) {
+  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+  if(!token)return null;
+  const now=Date.now();
+  const row=await env.DB.prepare("SELECT users.id,users.username,users.email,users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND NOT EXISTS (SELECT 1 FROM account_bans WHERE account_bans.user_id=users.id) AND NOT EXISTS (SELECT 1 FROM email_bans WHERE email_bans.email=lower(users.email)) AND NOT EXISTS (SELECT 1 FROM account_restrictions ar WHERE ar.user_id=users.id AND ar.expires_at>?)").bind(await hashToken(token),now,now).first();
+  if(!row)return null;
+  const ip=await clientIpAddress(request);
+  if(ip){
+    const blocked=await env.DB.prepare("SELECT 1 AS blocked FROM ip_bans WHERE ip_address=?").bind(ip).first();
+    if(blocked&&!isFounderIdentity(row,env.ADMIN_EMAIL))return null;
+    await recordClientIp(env,row.id,ip);
+  }
+  return row;
+}
+
 export default {
  async fetch(request, env) {
   const origin = request.headers.get("Origin") || "";
@@ -224,12 +249,17 @@ export default {
     if (password.length<10 || password.length>128) return json({error:"Password must be 10–128 characters."},400,headers);
     const emailBan = await env.DB.prepare("SELECT reason FROM email_bans WHERE email=?").bind(email).first();
     if (emailBan) return json({error:"This email address is not permitted to register. Reason: "+emailBan.reason},403,headers);
+    const registrationIp=await clientIpAddress(request);
+    const ipBan=registrationIp?await env.DB.prepare("SELECT reason FROM ip_bans WHERE ip_address=?").bind(registrationIp).first():null;
+    const founderRegistration=username==="OJ_Founder"&&email===String(env.ADMIN_EMAIL||"").trim().toLowerCase();
+    if(ipBan&&!founderRegistration)return json({error:"This network address is not permitted to access the game. Reason: "+ipBan.reason},403,headers);
     const salt = randomToken();
     const digest = await passwordHash(password,salt);
     const id = crypto.randomUUID();
     try {
       await env.DB.prepare("INSERT INTO users (id,username,email,password_hash,password_salt,created_at) VALUES (?,?,?,?,?,?)").bind(id,username,email,digest,salt,Date.now()).run();
     } catch (e) { return json({error:"That username or email is already registered."},409,headers); }
+    await recordClientIp(env,id,registrationIp);
     const token = randomToken();
     await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)").bind(await hashToken(token),id,Date.now()+604800000).run();
     return json({token,user:{id,username,email}},201,headers);
@@ -242,10 +272,14 @@ export default {
     if (emailBan) return json({error:"This email address is not permitted to access the game. Reason: "+emailBan.reason},403,headers);
     const user = await env.DB.prepare("SELECT id,username,email,password_hash,password_salt FROM users WHERE email=?").bind(email).first();
     if (!user || await passwordHash(password,user.password_salt) !== user.password_hash) return json({error:"Email or password is incorrect."},401,headers);
+    const loginIp=await clientIpAddress(request);
+    const ipBan=loginIp?await env.DB.prepare("SELECT reason FROM ip_bans WHERE ip_address=?").bind(loginIp).first():null;
+    if(ipBan&&!isFounderIdentity(user,env.ADMIN_EMAIL))return json({error:"This network address is not permitted to access the game. Reason: "+ipBan.reason},403,headers);
     const permanentBan=await env.DB.prepare("SELECT reason FROM account_bans WHERE user_id=?").bind(user.id).first();
     if(permanentBan)return json({error:"This account is banned. Reason: "+permanentBan.reason},403,headers);
     const restriction=await env.DB.prepare("SELECT restriction_type,reason,expires_at FROM account_restrictions WHERE user_id=? AND expires_at>?").bind(user.id,Date.now()).first();
     if(restriction)return json({error:"This account is under a "+restriction.restriction_type+" until "+new Date(restriction.expires_at).toISOString()+". Reason: "+restriction.reason},403,headers);
+    await recordClientIp(env,user.id,loginIp);
     const token = randomToken();
     await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)").bind(await hashToken(token),user.id,Date.now()+604800000).run();
     return json({token,user:{id:user.id,username:user.username,email:user.email}},200,headers);
@@ -460,6 +494,41 @@ export default {
     else await env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(target.id).run();
     return json({ok:true,username,role},200,headers);
    }
+    if (url.pathname === "/api/admin/ip-bans" && request.method === "GET") {
+     const actor=await staffUser(request,env);
+     if(!actor||!isFounderIdentity(actor,env.ADMIN_EMAIL))return json({error:"Founder permission required."},403,headers);
+     const rows=await env.DB.prepare("SELECT ip_address,reason,created_at FROM ip_bans ORDER BY created_at DESC LIMIT 500").all();
+     return json({bans:rows.results||[]},200,headers);
+    }
+    if (url.pathname === "/api/admin/ip-history" && request.method === "GET") {
+     const actor=await staffUser(request,env);
+     if(!actor||!isFounderIdentity(actor,env.ADMIN_EMAIL))return json({error:"Founder permission required."},403,headers);
+     const username=String(url.searchParams.get("username")||"").trim();
+     const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+     if(!target)return json({error:"Player not found."},404,headers);
+     const rows=await env.DB.prepare("SELECT ip_address,last_seen FROM account_ip_addresses WHERE user_id=? ORDER BY last_seen DESC LIMIT 30").bind(target.id).all();
+     return json({username,addresses:rows.results||[]},200,headers);
+    }
+    if (url.pathname === "/api/admin/ip-ban" && request.method === "POST") {
+     const actor=await staffUser(request,env);
+     if(!actor||!isFounderIdentity(actor,env.ADMIN_EMAIL))return json({error:"Founder permission required."},403,headers);
+     const body=await request.json().catch(()=>({}));
+     const ip=validIpAddress(body.ipAddress);
+     const reason=String(body.reason||"Violation of game rules").trim().slice(0,500);
+     if(!ip)return json({error:"Enter a valid IPv4 or IPv6 address."},400,headers);
+     await env.DB.prepare("INSERT INTO ip_bans(ip_address,reason,banned_by,created_at) VALUES(?,?,?,?) ON CONFLICT(ip_address) DO UPDATE SET reason=excluded.reason,banned_by=excluded.banned_by,created_at=excluded.created_at").bind(ip,reason,actor.id,Date.now()).run();
+     const affected=await env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS count FROM account_ip_addresses WHERE ip_address=?").bind(ip).first();
+     return json({ok:true,ipAddress:ip,accountsSeen:Number(affected?.count)||0},200,headers);
+    }
+    if (url.pathname === "/api/admin/ip-unban" && request.method === "POST") {
+     const actor=await staffUser(request,env);
+     if(!actor||!isFounderIdentity(actor,env.ADMIN_EMAIL))return json({error:"Founder permission required."},403,headers);
+     const body=await request.json().catch(()=>({}));
+     const ip=validIpAddress(body.ipAddress);
+     if(!ip)return json({error:"Enter a valid IPv4 or IPv6 address."},400,headers);
+     await env.DB.prepare("DELETE FROM ip_bans WHERE ip_address=?").bind(ip).run();
+     return json({ok:true,ipAddress:ip},200,headers);
+    }
    if (url.pathname === "/api/admin/email-bans" && request.method === "GET") {
     const actor = await staffUser(request,env);
     if (!actor) return json({error:"Founder permission required."},403,headers);
