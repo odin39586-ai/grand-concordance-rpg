@@ -446,3 +446,23 @@ test("V3 character equipment migration persists per-character inventory and load
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_equipment_loadouts").get().count,0);
   }finally{db.close();}
 });
+
+const v3CharacterEvolutionMigration = readFileSync(new URL("../worker/migrations/0025_v3_character_evolution.sql", import.meta.url), "utf8");
+
+test("V3 evolution and awakening claims are unique per character and cascade on deletion",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v2_character_roster(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,slot INTEGER NOT NULL,PRIMARY KEY(user_id,slot)); CREATE TABLE v3_character_progression(user_id TEXT NOT NULL,slot INTEGER NOT NULL,PRIMARY KEY(user_id,slot),FOREIGN KEY(user_id,slot) REFERENCES v2_character_roster(user_id,slot) ON DELETE CASCADE);");
+    db.exec("INSERT INTO users(id) VALUES('player-a'); INSERT INTO v2_character_roster(user_id,slot) VALUES('player-a',1); INSERT INTO v3_character_progression(user_id,slot) VALUES('player-a',1);");
+    db.exec(v3CharacterEvolutionMigration);
+    db.exec(v3CharacterEvolutionMigration);
+    db.prepare("INSERT INTO v3_character_material_claims(user_id,slot,mission_id,claimed_at) VALUES(?,?,?,?)").run("player-a",1,"aether-01",100);
+    db.prepare("INSERT INTO v3_character_evolution_claims(user_id,slot,stage,mission_id,created_at) VALUES(?,?,?,?,?)").run("player-a",1,1,"aether-01",101);
+    db.prepare("INSERT INTO v3_character_awakening_claims(user_id,slot,mission_id,awakened_at) VALUES(?,?,?,?)").run("player-a",1,"frost-03",102);
+    assert.throws(()=>db.prepare("INSERT INTO v3_character_evolution_claims(user_id,slot,stage,mission_id,created_at) VALUES(?,?,?,?,?)").run("player-a",1,1,"aether-02",103));
+    db.prepare("DELETE FROM users WHERE id=?").run("player-a");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_material_claims").get().count,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_evolution_claims").get().count,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_awakening_claims").get().count,0);
+  }finally{db.close();}
+});
