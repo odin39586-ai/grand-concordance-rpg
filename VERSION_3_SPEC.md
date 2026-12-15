@@ -43,6 +43,16 @@ Each side has three starting military branches and one high-difficulty specialis
 - Unlock a character-specific banner emblem after character creation; allow the player to switch between the original and unlocked emblem.
 - Remove explanatory placeholder text about counts of variants/lineages; let the artwork and labels communicate choices.
 
+## Species-specific equipment and 3D visual deliverables
+- Equipment is character-lineage-specific, not a human equipment model rescaled for every creature. Every one of the five human variants and thirty magical creature lineages must have its own signature weapon, armor set and gathering tool.
+- Each item must declare its compatible lineage/species family, exact anatomical attachment point, rig, equipment slot and animation constraints. The server must reject cross-lineage equipment assignment.
+- Dragons use dragon anatomy: claw- or jaw-mounted weapons, breath foci, horn regalia, scale/wing/tail armor and claw/tail-braced gathering tools. They do not equip ordinary human swords, helmets, chestplates or hand-held pickaxes.
+- Winged, quadrupedal, serpentine, aquatic, insectoid, golem and spirit lineages each require equipment designed for their own joints, appendages and locomotion.
+- Preserve articulation and clearance during idle, movement, attack, dodge, casting, gathering, flight and swimming animations.
+- Produce 3D character and equipment assets for a visual showcase: GLB/glTF meshes, lineage-specific rigs, PBR materials, turntable renders, equipment close-ups and animation/clipping review. Clearly label concept art, prototypes and final assets.
+- The 3D asset showcase is a visual deliverable. The current playable-world direction remains the approved top-down 2D action RPG unless a separate engine/camera change is explicitly approved.
+
+
 ## Onboarding visuals and music
 - Account creation and character/banner creation use a calm blue base theme with smoothly moving cinematic visuals: battle previews, landscapes, creatures and magical details.
 - UTC days 1–15: calm blue onboarding visuals on registration and character/banner creation; remain silent until the player chooses a branch.
