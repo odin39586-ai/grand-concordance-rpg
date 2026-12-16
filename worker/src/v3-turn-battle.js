@@ -111,9 +111,9 @@ export function resolveV3TurnAction(value,{actorId,action,targetId="",connectedP
     if(!target||target.team!=="enemy"||!alive(target))return fail("Choose a living enemy target.");
     if(action==="ability"&&Number(actor.cooldowns.ability)>0)return fail("This signature ability is still recharging.");
     const rally=actor.buffs?.includes("rally"),exposed=status(target,"exposed");
-    const base=action==="ability"?30:18;
-    const damage=Math.max(1,Math.round(base*(rally?1.3:1)*(exposed?1.4:1)));
-    target.hp=Math.max(0,target.hp-damage);if(rally)actor.buffs=actor.buffs.filter(item=>item!=="rally");if(exposed)removeStatus(target,"exposed");
+    const base=action==="ability"?30:18,slowed=status(actor,"slowed");
+    const damage=Math.max(1,Math.round(base*(rally?1.3:1)*(exposed?1.4:1)*(slowed?.8:1)));
+    target.hp=Math.max(0,target.hp-damage);if(rally)actor.buffs=actor.buffs.filter(item=>item!=="rally");if(exposed)removeStatus(target,"exposed");if(slowed)removeStatus(actor,"slowed");
     if(action==="ability"){actor.cooldowns.ability=2;if(target.hp>0)addStatus(target,"exposed",1,1);}
     pushEvent(state,{type:"party-"+action,actorId:actor.id,targetId:target.id,amount:damage,text:actor.name+" uses "+(action==="ability"?"a signature technique":"a focused strike")+" against "+target.name+" for "+damage+" damage."});
   }else if(action==="guard"){
