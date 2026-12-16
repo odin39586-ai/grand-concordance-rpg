@@ -1,4 +1,4 @@
-import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer } from "./v3-ranks.js";
+import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS } from "./v3-ranks.js";
 
 const json = (data, status, headers) => new Response(JSON.stringify(data), {
   status,
@@ -6,7 +6,7 @@ const json = (data, status, headers) => new Response(JSON.stringify(data), {
 });
 
 export async function handleV3Progression(request, env, url, user, headers) {
-  if (url.pathname === "/api/v3/progression" && request.method === "GET") {
+  if ((url.pathname === "/api/v3/progression" && request.method === "GET") || (url.pathname === "/api/v3/progression/rewards/claim" && request.method === "POST")) {
     const identity = await env.DB.prepare(
       "SELECT campaign,branch FROM v3_player_identity WHERE user_id=?"
     ).bind(user.id).first();
@@ -17,6 +17,20 @@ export async function handleV3Progression(request, env, url, user, headers) {
     ).bind(user.id).first();
     const progress = getV3RankProgress(world?.xp || 0);
     const now = Date.now();
+    if(url.pathname==="/api/v3/progression/rewards/claim"){
+      let body;try{body=await request.json();}catch{return json({error:"Invalid rank reward request."},400,headers);}
+      const rank=Math.floor(Number(body?.rank));
+      const reward=V3_RANK_REWARDS.find(item=>item.rank===rank);
+      if(!reward)return json({error:"That rank has no milestone reward."},400,headers);
+      if(progress.rank<rank)return json({error:"Reach the required world rank before claiming this reward."},403,headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
+      const results=await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO v3_rank_reward_claims(user_id,rank,claimed_at) VALUES(?,?,?)").bind(user.id,rank,now),
+        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(10000,wood+?),stone=MIN(10000,stone+?),essence=MIN(10000,essence+?),updated_at=? WHERE user_id=? AND changes()=1").bind(reward.wood,reward.stone,reward.essence,now,user.id)
+      ]);
+      if(!results?.[0]?.meta?.changes)return json({error:"This rank milestone reward has already been claimed."},409,headers);
+      return json({ok:true,claimed:true,reward,worldRank:progress.rank},200,headers);
+    }
 
     await env.DB.prepare(
       "INSERT OR IGNORE INTO v3_branch_progress(user_id,branch,xp,branch_rank,updated_at) VALUES(?,?,0,1,?)"
@@ -44,6 +58,9 @@ export async function handleV3Progression(request, env, url, user, headers) {
       }
     }
 
+    const claimedRewards=await env.DB.prepare("SELECT rank FROM v3_rank_reward_claims WHERE user_id=?").bind(user.id).all();
+    const claimedRanks=new Set((claimedRewards.results||[]).map(row=>Number(row.rank)));
+    const rankRewards=V3_RANK_REWARDS.map(reward=>({...reward,claimed:claimedRanks.has(reward.rank),claimable:progress.rank>=reward.rank&&!claimedRanks.has(reward.rank)}));
     const branchProgress = await env.DB.prepare(
       "SELECT branch,xp,branch_rank,updated_at FROM v3_branch_progress WHERE user_id=? AND branch=?"
     ).bind(user.id, identity.branch).first();
@@ -89,7 +106,8 @@ export async function handleV3Progression(request, env, url, user, headers) {
           xp: Number(branchProgress?.xp || 0),
           rank: Number(branchProgress?.branch_rank || 1)
         },
-        specialist
+        specialist,
+        rankRewards
       }
     }, 200, headers);
   }
