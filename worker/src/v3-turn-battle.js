@@ -125,6 +125,11 @@ export function resolveV3TurnAction(value,{actorId,action,targetId="",connectedP
     const ally=target&&target.team==="party"&&alive(target)?target:actor;
     const restored=Math.min(26,ally.maxHp-ally.hp);if(restored<=0)return fail("That commander does not need healing.");
     ally.hp+=restored;actor.cooldowns.heal=2;pushEvent(state,{type:"party-heal",actorId:actor.id,targetId:ally.id,amount:restored,text:actor.name+" restores "+ally.name+" for "+restored+" vitality."});
+  }else if(action==="revive"){
+    if(Number(actor.cooldowns.revive)>0)return fail("Revival is still recharging.");
+    if(!target||target.team!=="party"||alive(target))return fail("Choose a fallen party member to revive.");
+    target.hp=Math.max(30,Math.round(target.maxHp*.35));target.statusEffects=[];actor.cooldowns.revive=3;
+    pushEvent(state,{type:"party-revive",actorId:actor.id,targetId:target.id,amount:target.hp,text:actor.name+" revives "+target.name+" and restores "+target.hp+" vitality."});
   }else if(action==="cleanse"){
     const ally=target&&target.team==="party"&&alive(target)?target:actor;
     const before=(ally.statusEffects||[]).length;ally.statusEffects=(ally.statusEffects||[]).filter(effect=>!["marked","poison","burning","slowed"].includes(effect.id));
