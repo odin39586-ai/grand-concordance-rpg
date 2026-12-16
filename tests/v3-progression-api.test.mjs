@@ -81,3 +81,34 @@ test("rank milestone rewards require the rank and can only be claimed once",asyn
  const second=await handleV3Progression(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rank:20})}),{DB:duplicate.DB},url,{id:"player-1"},{});
  assert.equal(second.status,409);
 });
+
+test("branch promotion requires XP eligibility and a passing faction examination",async()=>{
+ const {getV3BranchExam}=await import("../worker/src/v3-branch-exams.js");
+ const questions=getV3BranchExam("Terrafort Legion");
+ const answers=Object.fromEntries(questions.map(question=>[question.id,question.correct]));
+ let branchRank=1;
+ const DB={prepare(sql){let values=[];const statement={bind(...args){values=args;return statement;},async first(){if(sql.includes("SELECT campaign,branch FROM v3_player_identity"))return {campaign:"light",branch:"Terrafort Legion"};if(sql.includes("SELECT xp FROM v2_world_progress"))return {xp:xpRequiredForV3Rank(10)};if(sql.includes("SELECT xp,branch_rank FROM v3_branch_progress"))return {xp:1000,branch_rank:branchRank};return null;},async run(){if(sql.includes("UPDATE v3_branch_progress SET branch_rank")){branchRank=values[0];return {meta:{changes:1}};}return {meta:{changes:1}};}};return statement;}};
+ const url=new URL("https://game.test/api/v3/progression/branch-exam");
+ const response=await handleV3Progression(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})}),{DB},url,{id:"player-1"},{});
+ const payload=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(payload.passed,true);
+ assert.equal(payload.branchRank,2);
+ assert.equal(branchRank,2);
+});
+
+test("a failed branch exam does not promote the branch",async()=>{
+ const {getV3BranchExam}=await import("../worker/src/v3-branch-exams.js");
+ const questions=getV3BranchExam("Naval Defence");
+ const answers=Object.fromEntries(questions.map(question=>[question.id,question.correct]));
+ answers[questions[0].id]=(questions[0].correct+1)%3;
+ answers[questions[1].id]=(questions[1].correct+1)%3;
+ let branchRank=1;
+ const DB={prepare(sql){let values=[];const statement={bind(...args){values=args;return statement;},async first(){if(sql.includes("SELECT campaign,branch FROM v3_player_identity"))return {campaign:"light",branch:"Naval Defence"};if(sql.includes("SELECT xp FROM v2_world_progress"))return {xp:xpRequiredForV3Rank(10)};if(sql.includes("SELECT xp,branch_rank FROM v3_branch_progress"))return {xp:1000,branch_rank:branchRank};return null;},async run(){if(sql.includes("UPDATE v3_branch_progress SET branch_rank")){branchRank=values[0];return {meta:{changes:1}};}return {meta:{changes:1}};}};return statement;}};
+ const url=new URL("https://game.test/api/v3/progression/branch-exam");
+ const response=await handleV3Progression(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})}),{DB},url,{id:"player-1"},{});
+ const payload=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(payload.passed,false);
+ assert.equal(branchRank,1);
+});
