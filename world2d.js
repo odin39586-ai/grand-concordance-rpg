@@ -1235,6 +1235,7 @@
     if(mission?.id===activeMission().id){
       state.coopMission={...mission};
       if(message?.type==='welcome'||message?.type==='shared_world_state'||message?.type==='shared_mission_state')restoreSharedMissionState(mission,world);
+      if(world?.mission?.campaignBriefing&&state.campaignBriefingMissionId!==mission.id){const briefing=world.mission.campaignBriefing;state.campaignBriefingMissionId=mission.id;state.message=String(briefing.title||'Campaign operation')+': '+String(briefing.brief||'')+' '+String(briefing.branchOperation||'');}
       updateHud();
     }
     if(world?.mission?.id===activeMission().id&&Array.isArray(world.mission.relays)){state.beacons.forEach((beacon,index)=>{beacon.active=!!world.mission.relays[index]})}
