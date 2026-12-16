@@ -710,3 +710,26 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .academy-graduation h3{font-size:1.5rem}
 .academy-graduation strong{display:block;margin-top:14px;color:#e8cf9f;letter-spacing:.08em}
 @media(max-width:560px){.academy-lesson{grid-template-columns:32px minmax(0,1fr)}.academy-lesson-status{grid-column:2}.academy-progress-top{align-items:flex-start;flex-direction:column}}
+
+
+/* Version 3 faction campaign chronicle */
+.campaign-summary{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:20px;margin:14px 0}
+.campaign-summary h3{margin:5px 0}
+.campaign-xp{text-align:right;display:grid;gap:3px}
+.campaign-xp strong{font-size:1.6rem;color:#e8cf9f;font-variant-numeric:tabular-nums}
+.campaign-xp span,.campaign-xp small{color:var(--muted,#aab4c0)}
+.campaign-chapter-list{display:grid;gap:14px}
+.campaign-chapter{padding:18px;border-color:rgba(205,177,124,.25)}
+.campaign-chapter.is-complete{border-color:rgba(121,181,141,.48)}
+.campaign-chapter.is-locked{opacity:.78}
+.campaign-chapter-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.campaign-chapter h3{margin:5px 0 8px}
+.campaign-chapter>p{line-height:1.55;color:var(--muted,#aab4c0)}
+.campaign-operation,.campaign-difficulty{margin:12px 0;padding:12px 14px;border-radius:10px;background:rgba(83,103,128,.13)}
+.campaign-operation strong,.campaign-difficulty strong{color:#e5ca96}
+.campaign-operation p,.campaign-difficulty p{margin:5px 0 0;color:var(--muted,#aab4c0);line-height:1.5}
+.campaign-objectives{margin:12px 0}
+.campaign-objectives ol{padding-left:22px;color:var(--muted,#aab4c0);line-height:1.7}
+.campaign-progress-row{display:flex;justify-content:space-between;gap:12px;font-size:.86rem;margin:14px 0 6px}
+.campaign-progress-row strong{color:#e8cf9f;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.campaign-summary,.campaign-chapter-top{align-items:flex-start;flex-direction:column}.campaign-xp{text-align:left}}
