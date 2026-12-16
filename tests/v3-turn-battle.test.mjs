@@ -16,7 +16,7 @@ test('turn order includes the full squad, enemy roles and the guardian with play
  const state=battle();
  assert.equal(state.round,1);
  assert.equal(state.activeActorId,'one');
- assert.deepEqual(state.turnOrder,['one','two','sentinel','medic','guardian']);
+ assert.deepEqual(state.turnOrder,['one','two','sentinel','guardian','medic']);
  assert.deepEqual(state.actors.filter(actor=>actor.team==='party').map(actor=>actor.characterId),['one:slot:1','two:slot:2']);
 });
 
