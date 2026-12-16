@@ -409,7 +409,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.keyboard.press('q');
   await page.keyboard.press('r');
   await page.keyboard.press('f');
-  expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.map(raw=>{try{return JSON.parse(raw)}catch{return {}}}))).toEqual(expect.arrayContaining([expect.objectContaining({type:'tactical_action',action:'guard'}),expect.objectContaining({type:'tactical_action',action:'dodge'})]));
+  expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.map(raw=>{try{return JSON.parse(raw)}catch{return {}}}))).toEqual(expect.arrayContaining([expect.objectContaining({type:'tactical_action',action:'guard'}),expect.objectContaining({type:'tactical_action',action:'evade'})]));
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('.gc2d-mobile-controls')).toBeVisible();
   const touchSize=await page.locator('#gc2d-touch-guard').boundingBox();
