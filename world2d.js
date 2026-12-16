@@ -91,7 +91,7 @@
     realm:'verdant', missionId:'verdant-01', missionStep:0, width:1920, height:1200, viewportWidth:960, viewportHeight:600, cameraX:0, cameraY:0, last:0, running:false,
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0,hitUntil:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], abilityBursts:[], chest:{x:760,y:180,opened:false},
-    scout:{x:220,y:185,spoken:false}, complete:false, failed:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
+    scout:{x:220,y:185,spoken:false}, complete:false, failed:false, tacticalMode:false, tacticalBattle:null, playerId:null, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
     cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, enemyComboTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, worldEvent:null, seasonalApplied:false, realmEchoSeen:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
@@ -372,7 +372,7 @@
     }
     state.chest={x:state.width*layout.cache[0],y:state.height*layout.cache[1],opened:false};
     state.scout={x:state.width*layout.scout[0],y:state.height*layout.scout[1],spoken:false};
-    state.particles=[];state.abilityBursts=[];state.complete=false;state.failed=false;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
+    state.particles=[];state.abilityBursts=[];state.complete=false;state.failed=false;state.tacticalMode=false;state.tacticalBattle=null;state.dialogue=false;state.cooldown=0;state.hazardCooldown=0;state.hazards=realmHazards();
     state.message='Mission briefing: '+activeMission().brief;
     startServerMission(true);
     state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
@@ -398,7 +398,25 @@
     const tacticalText=encounter?' · '+String(encounter.difficulty||'medium').toUpperCase()+' tactics: '+(encounter.tacticalWarnings||[]).slice(0,2).join(' '):'';
     const comboText=tactical?.combos?.length?' · Formation: '+tactical.combos[0].telegraph+' Counter: '+tactical.combos[0].counterplay.join('; '):'';
     $('gc2d-status').textContent=state.message+party+worldEvent+tacticalText+comboText+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
+    renderTacticalPanel();
   }
+  function renderTacticalPanel(){
+    const enter=$('gc2d-tactical-enter'),panel=$('gc2d-tactical-panel');if(!enter||!panel)return;
+    const available=!!state.coopMission?.id&&state.missionStep>=2&&!state.complete&&!state.failed;
+    enter.hidden=!available;enter.disabled=state.tacticalMode;enter.textContent=state.tacticalMode?'Tactical Squad Mode Active':'Enter Tactical Squad Mode';panel.hidden=!state.tacticalMode;
+    const battle=state.tacticalBattle;if(!state.tacticalMode||!battle)return;
+    $('gc2d-tactical-round').textContent='Round '+Number(battle.round||1);
+    const active=battle.actors?.find(actor=>actor.id===battle.activeActorId);
+    $('gc2d-tactical-turn').textContent=active?(active.playerId===state.playerId?'Your turn — '+active.name:active.name+' is acting. Prepare your counterplay.'):'Waiting for a connected commander to take the next turn.';
+    const select=$('gc2d-tactical-target'),previous=select.value;select.replaceChildren();
+    for(const actor of (battle.actors||[]).filter(item=>item.hp>0||item.team==='party')){const option=document.createElement('option');option.value=actor.id;option.textContent=(actor.team==='enemy'?'Enemy · ':'Ally · ')+actor.name+' ('+Math.max(0,Math.ceil(actor.hp))+'/'+actor.maxHp+')';select.append(option);}
+    if([...select.options].some(option=>option.value===previous))select.value=previous;
+    const canAct=!!state.playerId&&battle.activeActorId===state.playerId&&battle.outcome==null,target=battle.actors?.find(actor=>actor.id===select.value);
+    document.querySelectorAll('[data-tactical-action]').forEach(button=>{const action=button.dataset.tacticalAction;let valid=canAct;if(['attack','ability'].includes(action))valid=valid&&target?.team==='enemy'&&target.hp>0;if(['heal','cleanse'].includes(action))valid=valid&&(!target||target.team==='party');if(action==='revive')valid=valid&&target?.team==='party'&&target.hp<=0;if(action==='ability')valid=valid&&!(Number(active?.cooldowns?.ability)>0);if(action==='heal')valid=valid&&!(Number(active?.cooldowns?.heal)>0);button.disabled=!valid;});
+    const log=$('gc2d-tactical-log');log.replaceChildren();for(const item of (battle.events||[]).slice(-6)){const li=document.createElement('li');li.textContent=item.text||item.type;log.append(li);}
+    if(battle.outcome)$('gc2d-tactical-turn').textContent=battle.outcome==='victory'?'Squad victory — return to the field objective to file the extraction report.':'Squad defeated — field recovery will begin.';
+  }
+  function sendTacticalAction(action){const socket=window.gcV2GetWorldRoomSocket?.();if(socket?.readyState!==1||!state.tacticalMode)return;const targetId=$('gc2d-tactical-target')?.value||'';try{socket.send(JSON.stringify({type:'tactical_action',action,targetId}));}catch{state.message='The tactical command could not reach the party room.';updateHud();}}
   function roundedRect(x,y,w,h,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
   }
@@ -799,12 +817,14 @@
   }
   function reviveNearbyAlly(){
     const socket=window.gcV2GetWorldRoomSocket?.();if(socket?.readyState!==1||state.downed)return;
+    if(state.tacticalMode){sendTacticalAction('revive');return;}
     const nearby=(window.gcV2GetCoopPlayers?.()||[]).filter(player=>player.downed&&player.playerId).map(player=>({...player,distance:Math.hypot(state.player.x/state.width-Number(player.x),state.player.y/state.height-Number(player.y))})).sort((a,b)=>a.distance-b.distance)[0];
     if(!nearby||nearby.distance>.065){state.message='Move close to a fallen ally before attempting a field revival.';updateHud();return;}
     try{socket.send(JSON.stringify({type:'revive',playerId:nearby.playerId}));state.message='Attempting to revive '+String(nearby.username||'your ally')+'…';updateHud()}catch{}
   }
   function defensiveStance(type){
     if(state.downed||state.dialogue||state.complete)return;
+    if(state.tacticalMode){sendTacticalAction(type==='guard'?'guard':'end');return;}
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type}))}catch{}}
     else if(type==='dodge'){state.evadeUntil=Date.now()+520;state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';}
@@ -836,6 +856,7 @@
   }
   function attack(){
     if(state.cooldown>0||state.dialogue||state.complete||state.downed)return;
+    if(state.tacticalMode){sendTacticalAction('attack');return;}
     if(state.missionStep<1){state.message='Speak with the field contact before engaging the corrupted forces.';updateHud();return;}
     const roomSocket=window.gcV2GetWorldRoomSocket?.();
     if(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<1){state.message='Waiting for the party contact to synchronize before combat.';updateHud();return;}
@@ -873,6 +894,7 @@
   }
   function signatureAbility(){
     if(state.dialogue||state.complete||state.downed||state.missionStep<2)return;
+    if(state.tacticalMode){sendTacticalAction('ability');return;}
     const active=window.gcV2GetActiveCharacter?.()||{};
     const job=String(active.job||'Commander');
     const definitions={
@@ -1146,7 +1168,7 @@
     state.sigils.forEach(sigil=>{sigil.found=sigil.order<=collected});
     state.scout.spoken=stage>=1;
     state.chest.opened=stage>=4||mission.completed===true;
-    state.complete=mission.completed===true;state.failed=mission.failed===true||mission.outcome==='defeat';
+    state.complete=mission.completed===true;state.failed=mission.failed===true||mission.outcome==='defeat';state.tacticalBattle=world?.turnBattle||state.tacticalBattle;state.tacticalMode=mission.tacticalMode===true;
     if(state.complete){const panel=$('gc2d-completion');const heading=panel?.querySelector('strong');if(heading)heading.textContent=state.failed?'Expedition failed':'Frontier expedition complete';$('gc2d-completion-text').textContent=state.failed?(mission.failureReport?.reason||'The party was defeated. No victory rewards were issued. Your commanders have been recovered at the field camp.'):(activeMission().reveal||'Your findings have been recorded for the Concordance.');panel.hidden=false;}
     if(Array.isArray(mission.relays))state.beacons.forEach((beacon,index)=>{beacon.active=!!mission.relays[index]});
     if(mission.trialSolved&&state.trial)state.trial.solved=true;
@@ -1168,9 +1190,12 @@
   window.addEventListener('gc-v2-room-update',event=>{
     const message=event.detail?.message;
     const world=message?.world;
-    if(world&&Object.hasOwn(world,'worldEvent'))state.worldEvent=world.worldEvent||null;
+    if(world&&Object.hasOwn(world,'worldEvent'))state.worldEvent=world.worldEvent||null;if(world?.turnBattle)state.tacticalBattle=world.turnBattle;
     if(message?.type==='shared_world_event_state'){state.worldEvent=message.event||null;updateHud();}
     const mission=message?.mission||world?.mission;
+    if(message?.type==='welcome'&&message.player?.playerId)state.playerId=String(message.player.playerId);
+    if(message?.type==='tactical_battle_state'){state.tacticalBattle=message.battle||state.tacticalBattle;state.tacticalMode=message.enabled===true;updateHud();}
+    if(message?.type==='tactical_mode_rejected'||message?.type==='tactical_action_rejected'){state.message=String(message.reason||'Tactical order rejected.');updateHud();}
     if(message?.type==='mission_failed'&&message.mission?.id===activeMission().id){state.failed=true;state.complete=true;state.coopMission={...message.mission};const panel=$('gc2d-completion');const heading=panel?.querySelector('strong');if(heading)heading.textContent='Expedition failed';$('gc2d-completion-text').textContent=message.report?.reason||'The party was defeated. No victory rewards were issued. Your commanders have been recovered at the field camp.';panel.hidden=false;state.message='Mission failed. Your party was recovered at the field camp; no victory rewards were issued.';updateHud();}
     if(message?.type==='movement_authority'&&message.player){
       state.player.x=clamp(Number(message.player.x)*state.width,22,state.width-22);
@@ -1271,6 +1296,8 @@
   $('gc2d-mission-select').addEventListener('change',e=>{state.missionId=e.target.value;reset();state.message='Mission briefing: '+activeMission().brief;updateHud();startServerMission(true);});
   $('gc2d-dialogue-close').addEventListener('click',()=>{$('gc2d-dialogue').hidden=true;state.dialogue=false;});
   $('gc2d-restart').addEventListener('click',reset);
+  $('gc2d-tactical-enter')?.addEventListener('click',()=>{const socket=window.gcV2GetWorldRoomSocket?.();if(socket?.readyState===1){try{socket.send(JSON.stringify({type:'tactical_mode',enabled:true}));}catch{}}});
+  document.querySelectorAll('[data-tactical-action]').forEach(button=>button.addEventListener('click',()=>sendTacticalAction(button.dataset.tacticalAction)));
   $('gc2d-touch-attack').addEventListener('click',attack);
   $('gc2d-touch-ability')?.addEventListener('click',signatureAbility);
   $('gc2d-touch-tonic')?.addEventListener('click',consumeFieldTonic);
