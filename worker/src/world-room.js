@@ -10,6 +10,7 @@ import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-system
 import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
 import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3TeamComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
+import { createV3TurnBattle, addV3TurnParticipant, resolveV3TurnAction } from './v3-turn-battle.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -102,11 +103,24 @@ export class WorldRoom {
       lastMoveAt: 0
     };
     if(expiredDowned){player.hp=30;player.downed=false;}
+    if(world.turnBattle&&!world.mission?.completed){const joined=addV3TurnParticipant(world.turnBattle,characterRecord,[...sockets.map(socket=>socket.deserializeAttachment()?.playerId).filter(Boolean),playerId],Date.now());if(joined.ok){world.turnBattle=joined.state;world.updatedAt=Date.now();await this.state.storage.put("shared-world",world);}}
     server.serializeAttachment(player);
     await this.persistPlayerPosition(player);
     server.send(JSON.stringify({ type: "welcome", player, players: this.getPlayers().filter(item => item.playerId !== playerId), world }));
     this.broadcast({ type: "player_joined", player }, server);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  ensureTurnBattle(world, now=Date.now()) {
+    if(!world?.mission?.id||world.mission.completed||Number(world.mission.stage)<2||world.turnBattle)return false;
+    const records=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
+    const participants=(world.mission.participants||[]).map(playerId=>records.find(item=>item.playerId===playerId)||{playerId,characterId:playerId+":slot:1",characterSlot:1,name:"Commander",kind:"Human",variant:"Hybrid"});
+    world.turnBattle=createV3TurnBattle({missionId:world.mission.id,difficulty:world.mission.difficulty||"medium",participants,enemies:world.enemies||[],boss:world.boss,now});
+    const connectedIds=this.state.getWebSockets().map(socket=>socket.deserializeAttachment()?.playerId).filter(Boolean);
+    const current=participants.find(item=>connectedIds.includes(item.playerId));
+    if(current){const joined=addV3TurnParticipant(world.turnBattle,current,connectedIds,now);if(joined.ok)world.turnBattle=joined.state;}
+    world.mission.tacticalMode=!!world.mission.tacticalMode;
+    return true;
   }
 
   missionTargets(missionId) {
@@ -228,7 +242,8 @@ export class WorldRoom {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[{playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant}], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        world.turnBattle=null;
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[{playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant}], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
@@ -265,6 +280,7 @@ export class WorldRoom {
       const characterIndex=world.mission.participantCharacters.findIndex(item=>item.playerId===player.playerId);
       const characterRecord={playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant};
       if(characterIndex>=0)world.mission.participantCharacters[characterIndex]=characterRecord;else world.mission.participantCharacters.push(characterRecord);
+      this.ensureTurnBattle(world,now);
       if(world.worldEvent?.missionId===missionId){world.worldEvent.participants=[...(world.worldEvent.participants||[])];}
       await this.state.storage.put("shared-world", world);
       await this.persistPlayerPosition(player);
@@ -356,6 +372,7 @@ export class WorldRoom {
       }
       if (!accepted) return;
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
+      this.ensureTurnBattle(world,now);
       let sharedEvent=world.worldEvent;
       if(sharedEvent?.missionId===mission.id){
         sharedEvent.progress=mission.stage;
