@@ -27,6 +27,45 @@ export const V3_BASE_MOVE_TEMPLATES = Object.freeze({
   colossal: ["ground-quake","stonehide-guard","heavy-charge"],
   spectral: ["phase-touch","veil-step","soul-lantern"]
 });
+const lineageSkillRows = [
+ ["human-hybrid",["adaptive-arc","dualsigil-guard"],"hybrid-prismatic-counter","Turn a guarded stance into a shifting two-element counter."],
+ ["human-mage",["aether-lattice","mana-thread"],"mage-astral-convergence","Bind two spell patterns into one precise arcane cast."],
+ ["human-knight",["oathwall-stance","valor-cleave"],"knight-unbroken-oath","Convert a perfectly timed guard into a disciplined riposte."],
+ ["human-ranger",["farstride-shot","windmark-trail"],"ranger-horizon-piercer","Release a long-range shot guided by a marked wind path."],
+ ["human-scholar",["rune-index","memory-sigil"],"scholar-living-archive","Recall a studied weakness and expose an enemy opening."],
+ ["aetherwing-dragon",["starcrest-breath","aetherwing-spiral"],"aetherwing-celestial-tempest","Unleash a spiralling starfire breath along the dragon's flight path."],
+ ["ember-dragon",["cinderheart-roar","magma-claw"],"ember-dragon-caldera-burst","Release a focused volcanic eruption through the dragon's foreclaws."],
+ ["frost-dragon",["rimefang-exhale","glacier-scale"],"frost-dragon-whiteout","Create a blinding frost gale that slows advancing enemies."],
+ ["verdant-dragon",["worldroot-breath","thornwing-sweep"],"verdant-dragon-rootbind","Raise living roots to bind and disrupt a marked enemy."],
+ ["storm-dragon",["thundercrest-dive","ion-breath"],"storm-dragon-tempest-circuit","Chain lightning between enemies struck by the storm breath."],
+ ["phoenix",["dawnrebirth-flare","sunfeather-ward"],"phoenix-solar-rekindling","Restore a portion of allied vitality with a radiant rebirth flare."],
+ ["moon-phoenix",["lunar-ember-drift","crescent-plume"],"moon-phoenix-eclipse-wing","Fold into moonlight and return with a sweeping crescent strike."],
+ ["griffon",["royal-talon-pounce","highwind-guard"],"griffon-crownfall-dive","Dive from above with a talon strike that breaks enemy guard."],
+ ["hippogriff",["ridgewind-charge","skyhoof-feint"],"hippogriff-gale-run","Dash through a formation and leave a protective wind wake."],
+ ["kitsune",["ninefold-foxfire","mirage-step"],"kitsune-ninefold-mirage","Create a foxfire double that draws enemy attention."],
+ ["fox",["starlit-pawstep","astral-fang"],"fox-starpath-crossing","Trace a constellation path that reveals nearby hidden clues."],
+ ["wolf",["duskpack-howl","umbra-pounce"],"wolf-nightfall-coordination","Mark a target for a coordinated companion follow-up."],
+ ["dire-wolf",["direfang-rend","alpha-breaker-howl"],"dire-wolf-alpha-onslaught","Lead a powerful pack assault against a weakened foe."],
+ ["moon-stag",["silverhoof-leap","moonantler-ward"],"moon-stag-lunar-sanctuary","Create a restorative moonlit ward around nearby allies."],
+ ["crystal-elk",["prism-antler-resonance","geode-charge"],"crystal-elk-shardstorm","Send a controlled fan of resonant crystal shards forward."],
+ ["thunder-roc",["thunderpinion-dive","stormtalon-grip"],"thunder-roc-skybreaker","Strike from the clouds with a thunderous talon impact."],
+ ["basilisk",["stonegaze-pulse","venom-coil"],"basilisk-petrifying-gaze","Build a brief petrifying pressure against a telegraphed foe."],
+ ["wyvern",["razortail-sweep","cliffwind-swoop"],"wyvern-tail-tempest","Whip the tail through a wide arc while maintaining flight."],
+ ["drake",["stonejaw-crush","burrowfire-burst"],"drake-earthshatter","Drive a compact shockwave into the ground beneath an enemy."],
+ ["serpent-wyrm",["worldcoil-bind","echo-scale"],"serpent-wyrm-ancient-coil","Wrap a target in resonant coils and interrupt its next action."],
+ ["leviathan",["abyssal-current","tidal-maw"],"leviathan-maelstrom-call","Summon a controlled current that pulls enemies out of formation."],
+ ["siren",["tide-songbind","gillglass-ward"],"siren-chorus-of-depths","Weave a resonant song that steadies allies and disrupts foes."],
+ ["naga",["serpentguard-coil","venom-trident"],"naga-tempest-thrust","Drive a coil-braced thrust through a guarded target."],
+ ["faerie",["glimmerstep","star-mote-lantern"],"faerie-starfall-weave","Scatter guiding motes that reveal hidden paths and weak points."],
+ ["dryad",["rootwhisper","barkskin-bloom"],"dryad-ancient-grove","Raise a living grove that protects allies and slows foes."],
+ ["golem",["runic-core-pulse","granite-fist"],"golem-mountain-heart","Release stored core energy through a heavy stone strike."],
+ ["stoneborn-giant",["titan-stomp","basalt-guard"],"stoneborn-worldbreaker","Deliver a deliberate ground shock that destabilizes enemy lines."],
+ ["unicorn",["radiant-horn","gracebound-charge"],"unicorn-purifying-light","Focus a cleansing beam through the unicorn's natural horn."],
+ ["pegasus",["cloudwing-guard","skyward-gallop"],"pegasus-heavenward-flight","Carry an ally through a swift aerial repositioning manoeuvre."],
+ ["manticore",["venom-tail-flick","spineburst-pounce"],"manticore-venom-crown","Mark a foe with a venomous tail strike and retreat beyond reach."]
+];
+export const V3_LINEAGE_SKILL_KITS = Object.freeze(Object.fromEntries(lineageSkillRows.map(([id,moves,skillId,description])=>[id,Object.freeze({moves:Object.freeze(moves),skill:Object.freeze({id:skillId,description})})])));
+
 export const V3_UNLOCKABLE_MOVE_CATALOG = Object.freeze([
   {id:"counterflow",tree:"combat",cost:2,requires:["guarded-strike"],description:"Counter after a timed guard."},
   {id:"spellweave",tree:"magic",cost:2,requires:["focused-breath"],description:"Weave a second resonant effect into a cast."},
@@ -36,16 +75,21 @@ export const V3_UNLOCKABLE_MOVE_CATALOG = Object.freeze([
   {id:"restoration-hand",tree:"realm-restoration",cost:3,requires:[],world:true,description:"Improve the impact of verified restoration work."},
   {id:"settlement-planner",tree:"settlement",cost:2,requires:[],world:true,description:"Unlock additional settlement project choices."},
   {id:"trade-routes",tree:"trade",cost:2,requires:[],world:true,description:"Improve lawful trade-route efficiency."},
-  {id:"concordant-aura",tree:"concordance",cost:4,requires:[],world:true,description:"Strengthen cooperative realm contributions."}
+  {id:"concordant-aura",tree:"concordance",cost:4,requires:[],world:true,description:"Strengthen cooperative realm contributions."},
+  ...Object.entries(V3_LINEAGE_SKILL_KITS).map(([lineage,kit])=>({id:kit.skill.id,tree:"lineage",cost:3,requires:[kit.moves[0]],description:kit.skill.description,lineage}))
 ]);
-export function getV3BaseMoves({speciesFamily="humanoid",lineageMoves=[]}={}) {
+export function getV3BaseMoves({speciesFamily="humanoid",lineage="human-hybrid",lineageMoves=[]}={}) {
   const family=V3_BASE_MOVE_TEMPLATES[speciesFamily] ? speciesFamily : "humanoid";
-  return [...V3_BASE_MOVE_TEMPLATES[family],...lineageMoves].filter((v,i,a)=>a.indexOf(v)===i);
+  const key=String(lineage||"human-hybrid").toLowerCase().replaceAll(" ","-");
+  const unique=V3_LINEAGE_SKILL_KITS[key]?.moves||[];
+  return [...V3_BASE_MOVE_TEMPLATES[family],...unique,...lineageMoves].filter((v,i,a)=>a.indexOf(v)===i);
 }
-export function validateV3SkillUnlock({moveId,availablePoints=0,unlockedMoves=[],characterMoves=[]}={}) {
+export function validateV3SkillUnlock({moveId,availablePoints=0,unlockedMoves=[],characterMoves=[],lineage="human-hybrid"}={}) {
   const move=V3_UNLOCKABLE_MOVE_CATALOG.find(x=>x.id===moveId);
   if(!move)return {ok:false,error:"Unknown skill."};
   const availableMoves=new Set([...characterMoves,...unlockedMoves]);
+  const lineageId=String(lineage||"human-hybrid").toLowerCase().replaceAll(" ","-");
+  if(move.lineage&&move.lineage!==lineageId)return {ok:false,error:"This technique belongs to a different character lineage."};
   if(move.requires.some(id=>!availableMoves.has(id)))return {ok:false,error:"Required move has not been unlocked."};
   if(unlockedMoves.includes(moveId))return {ok:false,error:"This skill is already unlocked."};
   if(Math.max(0,Math.floor(Number(availablePoints)||0))<move.cost)return {ok:false,error:"Not enough skill points.",cost:move.cost};
