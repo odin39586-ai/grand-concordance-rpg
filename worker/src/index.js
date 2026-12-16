@@ -1047,6 +1047,7 @@ export default {
     const stub=env.WORLD_ROOMS.get(id);
     const internalHeaders=new Headers(request.headers);
     internalHeaders.set("X-Player-Id",ticketRow.user_id);
+    internalHeaders.set("X-World-Room-Id",ticketRow.room_id);
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
     internalHeaders.set("X-Player-Branch",savedBranch);
     internalHeaders.set("X-Player-Job",savedJob);
