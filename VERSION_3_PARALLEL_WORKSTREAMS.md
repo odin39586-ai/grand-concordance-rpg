@@ -149,3 +149,13 @@ Every stream must include:
 - Officer and enlisted appointments are constrained by the existing rank hierarchy and position caps. Duties use server-side delegation checks and a 30-day due-date limit.
 - Migration 0026 enforces one active guild membership per player at the database level.
 - Treasury operations, leadership transfer, guild leveling/rewards and full social UI remain outstanding.
+
+
+## Development update — Guild treasury foundation (16 December 2026)
+
+- Built on the guild API workstream branch so the treasury feature retains the pending guild membership, roles and duties implementation.
+- Added migration 0027 for account-owned gold wallets, guild withdrawal requests and distinct officer approvals. Wallet balances cannot become negative; approval rows are unique per request and officer.
+- Added authenticated treasury read, deposit, withdrawal-request and approval routes. Deposits atomically debit a player's wallet and credit the guild. Withdrawals require a separate officer approval; requests of 1,000 gold or more require two distinct officer approvals. Every completed transfer writes an audit-ledger row with the approving officer IDs.
+- Added Worker integration coverage for treasury permissions, insufficient personal funds, withdrawal request creation and self-approval rejection, plus D1 migration integrity tests.
+- This is a dependent draft: it is based on the guild API branch and should be merged only after PR #49 passes and is integrated into `version-3-development`. It does not add gold-earning gameplay or the treasury user interface yet.
+- No production branch, Worker deployment or GitHub Pages backup was changed.
