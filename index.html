@@ -29,6 +29,7 @@
           <button class="nav-item" data-view="field2d"><span>✦</span> 2D Adventure</button>
           <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
           <button class="nav-item" data-view="crafting"><span>⚒</span> Crafting & Professions</button>
+          <button class="nav-item" data-view="gathering"><span>⛏</span> Gathering & Tools</button>
           <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
           <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
         </nav>
@@ -65,6 +66,15 @@
         <section class="view" id="view-combat"><div class="page-heading"><div class="eyebrow">TACTICAL TRAINING GROUNDS</div><h2>Combat Arena</h2><p class="muted">Test your abilities against a training opponent. Combat is turn-based.</p></div><div id="combatArea" class="combat-area panel"></div></section>
         <section class="view" id="view-inventory"><div class="page-heading"><div class="eyebrow">QUARTERMASTER'S STORES</div><h2>Inventory</h2><p class="muted">Review your equipment, field supplies, and collected artifacts.</p></div><div class="inventory-summary stat-grid" id="inventoryStats"></div><div class="panel"><div class="panel-heading"><div><div class="eyebrow">PERSONAL STORES</div><h3>Items carried</h3></div></div><div id="inventoryList" class="inventory-list"></div></div></section>
         
+        
+        <section class="view" id="view-gathering">
+          <div class="page-heading"><div class="eyebrow">FRONTIER RESOURCE OPERATIONS</div><h2>Gathering & Tools</h2><p class="muted">Use the correct tool at each resource site. Tool rarity limits the quality of material you can recover.</p></div>
+          <div id="gatheringStatus" class="notice" role="status" aria-live="polite">Sign in to load your tools and resource sites.</div>
+          <div class="stat-grid" id="gatheringSummary"></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">YOUR EQUIPMENT</div><h3>Gathering tools</h3></div></div><div id="gatheringTools"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">CURRENT REALM</div><h3>Resource sites</h3></div></div><div id="gatheringNodes"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">FIELD STORES</div><h3>Recovered materials</h3></div></div><div id="gatheringMaterials"></div></div>
+        </section>
         <section class="view" id="view-crafting">
           <div class="page-heading"><div class="eyebrow">THE ARTISANS' CONCORDANCE</div><h2>Crafting & Professions</h2><p class="muted">Develop eight professions, use gathered materials, and craft useful supplies or anatomy-compatible equipment for your character.</p></div>
           <div id="craftingStatus" class="notice" role="status" aria-live="polite">Sign in to load your profession records and workshop recipes.</div>
