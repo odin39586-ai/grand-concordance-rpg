@@ -14,7 +14,7 @@ export async function handleV3Campaigns(request,env,url,user,headers){
  const claims=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=?").bind(user.id).all();
  const claimed=new Set((claims.results||[]).map(row=>String(row.mission_id||"")));
  const chapters=V3_CAMPAIGN_REALMS.map(realm=>{
-  const missionIds=Object.values(V2_WORLD_MISSIONS).filter(mission=>mission.realm===realm.id).map(mission=>mission.id);
+  const missionIds=Object.entries(V2_WORLD_MISSIONS).filter(([,mission])=>mission.realm===realm.id).map(([id,mission])=>mission.id||id);
   const completedMissions=missionIds.filter(id=>claimed.has(id)).length;
   const chapter=getV3CampaignChapter({campaign:identity.campaign,branch:identity.branch,realmId:realm.id,rank:rank.rank,difficulty:rank.tier});
   return {...chapter,completedMissions,totalMissions:missionIds.length,completed:missionIds.length>0&&completedMissions>=missionIds.length};
