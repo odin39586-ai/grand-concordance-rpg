@@ -177,3 +177,11 @@ Every stream must include:
 - Guild level advances every 500 experience, capped at level 20. Members can receive at most three newly assigned duties per 24-hour window to limit reward farming.
 - Added D1 migration checks and unit coverage for XP awards and replay protection.
 - Guild level reward catalogue, guild UI, warfare and a full member activity/contribution system remain outstanding.
+
+
+## Development update — Transport ownership rebased after guild progression (16 December 2026)
+
+- Rebased the transport ownership API onto the latest development branch after guild progression merged.
+- Adds authenticated branch-specific vehicle state and rank/resource-gated ownership claims; Concordant Vanguard access is tied to accepted specialist status.
+- Mounts remain cosmetic-only. Unit and Worker integration coverage verify branch-specific blueprint visibility and rank restrictions.
+- Vehicle travel/navigation, damage/repair, mount collection and player-facing UI remain outstanding.
