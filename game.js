@@ -113,7 +113,7 @@ window.gcV2Save=function(version2){state.version2=version2;if(version2?.characte
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 function logActivity(msg){state.activity.unshift(msg);state.activity=state.activity.slice(0,8);saveState();renderDashboard()}
 function realmById(id){return REALMS.find(r=>r.id===id)}
-function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='world')renderWorld();if(name==='quests')renderQuests();if(name==='combat')renderCombat();if(name==='inventory')renderInventory();if(name==='magic')renderMagic();if(name==='profile')renderProfile();if(name==='study')renderStudy();if(name==='crafting')renderCrafting();if(name==='guilds')renderGuilds();if(name==='gathering')renderGathering();if(name==='skills')renderSkills();if(name==='battle-reports')renderBattleReports();}
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='world')renderWorld();if(name==='quests')renderQuests();if(name==='combat')renderCombat();if(name==='inventory')renderInventory();if(name==='magic')renderMagic();if(name==='profile')renderProfile();if(name==='study')renderStudy();if(name==='crafting')renderCrafting();if(name==='guilds')renderGuilds();if(name==='gathering')renderGathering();if(name==='skills')renderSkills();if(name==='battle-reports')renderBattleReports();if(name==='housing')renderHousing();if(name==='transport')renderTransport();}
 function renderDashboard(){const c=state.character;document.getElementById('sideName').textContent=c.name;document.getElementById('sideRank').textContent=`Rank ${c.rank} · ${c.branch}`;document.getElementById('avatarInitial').textContent=(c.name[0]||'C').toUpperCase();document.getElementById('dashboardStats').innerHTML=[['Military rank',c.rank,'of 50'],['Merit Marks',c.merit,'earned'],['Successful missions',c.successfulMissions,'completed'],['Realms discovered',new Set(state.discovered.map(id=>realmById(String(id).split(':')[0])?.id).filter(Boolean)).size,'of 7 realms']].map(s=>`<div class="stat-card"><span>${s[0]}</span><strong>${s[1]}</strong><small>${s[2]}</small></div>`).join('');const active=QUESTS.filter(q=>state.accepted.includes(q.id)&&!state.completed.includes(q.id));document.getElementById('dashboardQuests').innerHTML=active.length?active.slice(0,3).map(q=>`<div class="quest-row"><div class="quest-symbol">${q.icon}</div><div><strong>${q.title}</strong><p>${q.type} · ${realmById(q.realm).name}</p></div><div class="quest-meta">+${q.marks} marks</div></div>`).join(''):'<p class="muted">No active assignments. Visit Missions & Quests to accept an order.</p>';document.getElementById('activityFeed').innerHTML=state.activity.slice(0,5).map(a=>`<div class="activity-item"><i>✦</i><span>${escapeHtml(a)}</span></div>`).join('');}
 function renderWorld(){document.querySelectorAll('.map-node').forEach(n=>{const r=realmById(n.dataset.realm),open=rankAllowed(state.character.rank,r.rank);n.classList.toggle('selected',n.dataset.realm===selectedRealm);n.classList.toggle('realm-locked',!open);n.style.opacity=open?1:.58;n.title=open?'Accessible':'Requires Rank '+(51-r.rank)+' or better'});renderRealmDetail(selectedRealm);renderStoryline()}
 function renderRealmDetail(id){const r=realmById(id);if(!r)return;const unlocked=rankAllowed(state.character.rank,r.rank);const el=document.getElementById('realmDetail');el.innerHTML=`<div class="realm-symbol">${r.symbol}</div><div class="eyebrow">${r.direction.toUpperCase()}</div><h3>${r.name}</h3><p class="muted">${r.desc}</p><div class="realm-facts"><div class="realm-fact"><span>Capital</span><strong>${r.capital}</strong></div><div class="realm-fact"><span>Minimum rank</span><strong>Rank ${51-r.rank}</strong></div><div class="realm-fact"><span>Terrain</span><strong>${r.theme}</strong></div><div class="realm-fact"><span>Access</span><strong class="${unlocked?'':'locked-label'}">${unlocked?'Accessible':'Restricted'}</strong></div></div>${!unlocked?'<p class="realm-lock-note">This realm remains sealed until you reach Rank '+(51-r.rank)+' or better.</p>':''}<div class="eyebrow">KNOWN DESTINATIONS · ${r.places.filter((p,i)=>state.discovered.includes(r.id+':'+i)||(r.id==='aether'&&i===0&&state.discovered.includes('aether'))).length}/${r.places.length} SURVEYED</div>${r.places.map((p,i)=>{const can=unlocked&&rankAllowed(state.character.rank,p[2]);const found=state.discovered.includes(r.id+':'+i)||(r.id==='aether'&&i===0&&state.discovered.includes('aether'));return `<div class="destination"><div><strong>${p[0]}</strong><small>${p[1]} · Rank ${Math.max(51-r.rank,51-p[2])}${found?' · Discovered':''}</small></div>${found?'<span class="locked-label" style="color:var(--green)">Discovered</span>':can?`<button class="button" onclick="discoverPlace('${r.id}',${i})">Explore</button>`:'<span class="locked-label">'+(!unlocked?'Realm locked · Rank '+(51-r.rank):'Requires Rank '+(51-p[2]))+'</span>'}</div>`}).join('')}`}
@@ -128,6 +128,57 @@ function renderMagic(){document.getElementById('manaValue').textContent=state.ma
 
 
 
+
+async function renderHousing(){
+ const status=document.getElementById('housingStatus'),summary=document.getElementById('housingSummary'),owned=document.getElementById('housingOwned'),available=document.getElementById('housingAvailable');
+ if(!status||!summary||!owned||!available)return;
+ status.textContent='Loading homesteads and farms…';
+ try{
+  const data=await cloudRequest('/api/v3/housing/state');
+  summary.innerHTML=[['Current realm',escapeHtml(data.currentRealm),'homestead territory'],['World rank',data.worldRank,'plot eligibility'],['Owned plots',(data.ownedPlots||[]).length,'personal homesteads'],['Available plots',(data.availablePlots||[]).length,'in this realm']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
+  owned.innerHTML=(data.ownedPlots||[]).map(plot=>{
+   const ready=(Number(plot.stored_yield)||0)+(Number(plot.projectedYield)||0)>=1;
+   return '<div class="item-row"><div class="item-icon">⌂</div><div style="flex:1"><strong>'+escapeHtml(plot.id.replaceAll('-',' '))+'</strong><small>Farm level '+Number(plot.level||1)+' · Stored '+Number(plot.stored_yield||0)+' · Projected '+Number(plot.projectedYield||0)+' · Realm '+escapeHtml(plot.realm_id)+'</small></div><button class="button '+(ready?'button-gold':'button-quiet')+'" data-collect-farm="'+escapeHtml(plot.id)+'" '+(ready?'':'disabled')+'>Collect produce</button></div>';
+  }).join('')||'<p class="muted">You do not own a homestead yet.</p>';
+  available.innerHTML=(data.availablePlots||[]).map(plot=>{
+   const canClaim=!!plot.ok;
+   return '<div class="item-row"><div class="item-icon">⌂</div><div style="flex:1"><strong>'+escapeHtml(plot.name||plot.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(plot.realm)+' · Required rank '+Number(plot.requiredRank||1)+' · '+escapeHtml(plot.description||'Homestead plot')+'</small></div><button class="button '+(canClaim?'button-gold':'button-quiet')+'" data-claim-plot="'+escapeHtml(plot.id)+'" '+(canClaim?'':'disabled')+'>'+(canClaim?'Claim plot':escapeHtml(plot.error||'Locked'))+'</button></div>';
+  }).join('')||'<p class="muted">No additional plots are listed in this realm.</p>';
+  status.textContent='Your farms produce within a bounded storage and offline-time cap. Travel to another realm to view its available plots.';
+  owned.querySelectorAll('[data-collect-farm]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Collecting…';
+   try{const result=await cloudRequest('/api/v3/housing/farm/collect',{method:'POST',body:JSON.stringify({plotId:button.dataset.collectFarm})});toast('Collected '+result.totalCollected+' farm produce.');await renderHousing();}
+   catch(error){status.textContent=error.message||'Farm collection failed.';button.disabled=false;button.textContent='Try again';}
+  }));
+  available.querySelectorAll('[data-claim-plot]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Claiming…';
+   try{await cloudRequest('/api/v3/housing/claim',{method:'POST',body:JSON.stringify({plotId:button.dataset.claimPlot})});toast('Homestead claimed.');await renderHousing();}
+   catch(error){status.textContent=error.message||'Plot claim failed.';button.disabled=false;button.textContent='Try again';}
+  }));
+ }catch(error){status.textContent=error.message||'Could not load housing records.';summary.innerHTML='';owned.innerHTML='';available.innerHTML='';}
+}
+
+async function renderTransport(){
+ const status=document.getElementById('transportStatus'),summary=document.getElementById('transportSummary'),vehicles=document.getElementById('transportVehicles');
+ if(!status||!summary||!vehicles)return;
+ status.textContent='Loading branch transport blueprints…';
+ try{
+  const data=await cloudRequest('/api/v3/transport/state');
+  const ownedCount=(data.owned||[]).length;
+  summary.innerHTML=[['Military branch',escapeHtml(data.branch||'unselected'),'vehicle restrictions'],['World rank',data.worldRank,'acquisition eligibility'],['Owned vehicles',ownedCount,'in your hangar'],['Specialist access',data.specialistUnlocked?'Accepted':'Not accepted','Vanguard gate']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
+  vehicles.innerHTML=(data.vehicles||[]).map(vehicle=>{
+   const cost=vehicle.cost||{},costText='Wood '+Number(cost.wood||0)+' · Stone '+Number(cost.stone||0)+' · Essence '+Number(cost.essence||0);
+   const canClaim=!vehicle.owned&&Number(data.worldRank)>=Number(vehicle.requiredRank);
+   return '<div class="item-row"><div class="item-icon">➤</div><div style="flex:1"><strong>'+escapeHtml(vehicle.name||vehicle.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(vehicle.type)+' · Required rank '+Number(vehicle.requiredRank)+' · '+costText+'</small></div><button class="button '+(canClaim?'button-gold':'button-quiet')+'" data-claim-vehicle="'+escapeHtml(vehicle.id)+'" '+(canClaim?'':'disabled')+'>'+(vehicle.owned?'Owned':canClaim?'Acquire':'Rank locked')+'</button></div>';
+  }).join('')||'<p class="muted">No vehicle blueprints are currently available to this branch.</p>';
+  status.textContent='Vehicle ownership is available. Actual travel routes, navigation, vehicle condition and crew operations are still in development.';
+  vehicles.querySelectorAll('[data-claim-vehicle]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Acquiring…';
+   try{await cloudRequest('/api/v3/transport/claim',{method:'POST',body:JSON.stringify({blueprintId:button.dataset.claimVehicle})});toast('Vehicle added to your hangar.');await renderTransport();}
+   catch(error){status.textContent=error.message||'Vehicle acquisition failed.';button.disabled=false;button.textContent='Try again';}
+  }));
+ }catch(error){status.textContent=error.message||'Could not load transport options.';summary.innerHTML='';vehicles.innerHTML='';}
+}
 async function renderBattleReports(){
  const status=document.getElementById('battleReportsStatus'),list=document.getElementById('battleReportsList');
  if(!status||!list)return;
