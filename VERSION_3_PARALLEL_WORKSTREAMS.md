@@ -149,3 +149,12 @@ Every stream must include:
 - Officer and enlisted appointments are constrained by the existing rank hierarchy and position caps. Duties use server-side delegation checks and a 30-day due-date limit.
 - Migration 0026 enforces one active guild membership per player at the database level.
 - Treasury operations, leadership transfer, guild leveling/rewards and full social UI remain outstanding.
+
+
+## Development update — Transport API rebased (16 December 2026)
+
+- Rebased the branch-authorized transport ownership API onto the current development branch after guild management was merged.
+- Added the authenticated transport state and claim routes, branch-specific vehicle blueprints, rank/resource gates, specialist access for the Concordant Vanguard, and explicit cosmetic-only mount metadata.
+- Added API unit tests, Worker integration assertions and CI syntax/test coverage.
+- This provides vehicle ownership only: route navigation, actual vehicle travel, vehicle damage/repair, mount collection and the transport UI remain unfinished.
+- No production deployment or GitHub Pages update.
