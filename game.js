@@ -293,11 +293,24 @@ async function renderCharacterGrowth(){
    const roster=relationshipData.roster||[],pairs=relationshipData.relationships||[];
    if(roster.length<2)relationshipsEl.innerHTML='<p class="muted">Create another character to begin developing bonds.</p>';
    else{
-    const first=roster[0],second=roster[1],pair=pairs.find(item=>(item.characterA.slot===first.slot&&item.characterB.slot===second.slot)||(item.characterA.slot===second.slot&&item.characterB.slot===first.slot));
+    const first=roster[0],second=roster[1];
+    const pairKey=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
     const participants=report=>Array.isArray(report.participants)?report.participants.map(value=>String(typeof value==='string'?value:value?.name||'').trim().toLowerCase()):[];
-    const shared=victories.find(report=>participants(report).includes(String(first.name).toLowerCase())&&participants(report).includes(String(second.name).toLowerCase()));
-    relationshipsEl.innerHTML='<p><strong>'+escapeHtml(first.name)+'</strong> & <strong>'+escapeHtml(second.name)+'</strong></p><div class="bond-track"><i style="width:'+Number(pair?.bond||0)+'%"></i></div><p class="muted">Bond '+Number(pair?.bond||0)+'/100 · Bonds increase only when both characters appear in the same verified mission report. Each mission can strengthen this pair once.</p>'+(shared?'<button class="button button-quiet" id="strengthenCharacterBond" data-mission="'+escapeHtml(shared.missionId)+'">Strengthen bond from '+escapeHtml(shared.missionId)+'</button>':'<p class="muted">A shared victory with both characters recorded in the battle report is required.</p>')+'<div class="relationship-history">'+pairs.map(item=>'<p>'+escapeHtml(item.characterA.name)+' & '+escapeHtml(item.characterB.name)+' · Bond '+Number(item.bond)+'/100</p>').join('')+'</div>';
-    relationshipsEl.querySelector('#strengthenCharacterBond')?.addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;try{await cloudRequest('/api/v3/characters/relationships',{method:'POST',body:JSON.stringify({slotA:first.slot,slotB:second.slot,missionId:button.dataset.mission})});toast('Character bond strengthened.');await renderCharacterGrowth();}catch(error){status.textContent=error.message||'Bond could not be strengthened.';button.disabled=false;}});
+    const renderPair=()=>{
+     const slotA=Number(relationshipsEl.querySelector('#bondCharacterA')?.value)||first.slot,slotB=Number(relationshipsEl.querySelector('#bondCharacterB')?.value)||second.slot;
+     const a=roster.find(item=>item.slot===slotA)||first,b=roster.find(item=>item.slot===slotB)||second;
+     if(a.slot===b.slot){relationshipsEl.querySelector('#bondStatus').textContent='Choose two different characters.';relationshipsEl.querySelector('#strengthenCharacterBond')?.remove();return;}
+     const pair=pairs.find(item=>pairKey(item.characterA.slot,item.characterB.slot)===pairKey(a.slot,b.slot));
+     const shared=victories.find(report=>participants(report).includes(String(a.name).toLowerCase())&&participants(report).includes(String(b.name).toLowerCase()));
+     const details=relationshipsEl.querySelector('#bondDetails');
+     details.innerHTML='<p><strong>'+escapeHtml(a.name)+'</strong> & <strong>'+escapeHtml(b.name)+'</strong></p><div class="bond-track"><i style="width:'+Number(pair?.bond||0)+'%"></i></div><p class="muted">Bond '+Number(pair?.bond||0)+'/100 · Each shared verified victory increases the bond by five, once per mission.</p>'+(shared?'<button class="button button-quiet" id="strengthenCharacterBond" data-mission="'+escapeHtml(shared.missionId)+'">Strengthen bond from '+escapeHtml(shared.missionId)+'</button>':'<p class="muted">A shared victory with both characters recorded in the battle report is required.</p>');
+     details.querySelector('#strengthenCharacterBond')?.addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;try{await cloudRequest('/api/v3/characters/relationships',{method:'POST',body:JSON.stringify({slotA:a.slot,slotB:b.slot,missionId:button.dataset.mission})});toast('Character bond strengthened.');await renderCharacterGrowth();}catch(error){status.textContent=error.message||'Bond could not be strengthened.';button.disabled=false;}});
+     relationshipsEl.querySelector('#bondStatus').textContent='Select any two characters in your roster to review their shared history.';
+    };
+    relationshipsEl.innerHTML='<div class="equipment-loadout-grid"><label class="gc-field"><span>Character A</span><select id="bondCharacterA">'+roster.map(item=>'<option value="'+item.slot+'">'+escapeHtml(item.name)+'</option>').join('')+'</select></label><label class="gc-field"><span>Character B</span><select id="bondCharacterB">'+roster.map(item=>'<option value="'+item.slot+'" '+(item.slot===second.slot?'selected':'')+'>'+escapeHtml(item.name)+'</option>').join('')+'</select></label></div><div id="bondDetails"></div><p class="muted" id="bondStatus">Bonds are account-persistent and cannot be farmed with the same mission.</p><div class="relationship-history">'+pairs.map(item=>'<p>'+escapeHtml(item.characterA.name)+' & '+escapeHtml(item.characterB.name)+' · Bond '+Number(item.bond)+'/100</p>').join('')+'</div>';
+    relationshipsEl.querySelector('#bondCharacterA')?.addEventListener('change',renderPair);
+    relationshipsEl.querySelector('#bondCharacterB')?.addEventListener('change',renderPair);
+    renderPair();
    }
   }
   if(equipmentEl){
