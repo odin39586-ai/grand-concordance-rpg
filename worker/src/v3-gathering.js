@@ -2,15 +2,26 @@ const TOOL_TYPES = Object.freeze({
   axe: { label: "Axe", materials: ["wood"] },
   pickaxe: { label: "Pickaxe", materials: ["ore", "stone", "crystal"] },
   shovel: { label: "Shovel", materials: ["earth", "root"] },
-  sickle: { label: "Sickle", materials: ["herb", "fibre"] }
+  sickle: { label: "Sickle", materials: ["herb", "fibre"] },
+  "skinning-knife": { label: "Skinning Knife", materials: ["hide"] }
 });
 
 const NODES = Object.freeze([
   { id: "aether-crownwatch-pine", realm: "aether", name: "Crownwatch Pine", tool: "axe", material: "wood", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
   { id: "aether-dawnmeadow-ore", realm: "aether", name: "Dawnmeadow Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
   { id: "aether-archive-stone", realm: "aether", name: "Archive Foundation Stone", tool: "pickaxe", material: "stone", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-resonance-well", realm: "aether", name: "Resonance Spring", tool: "pickaxe", material: "realm-essence", grade: "common", minimumRarity: 1, amount: 1, cooldownMs: 120000 },
+  { id: "aether-eastfield-ore", realm: "aether", name: "Eastfield Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-eastfield-pine", realm: "aether", name: "Eastfield Pine", tool: "axe", material: "wood", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
+  { id: "aether-iron-shelf", realm: "aether", name: "Lower Iron Shelf", tool: "pickaxe", material: "ore", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 150000 },
+  { id: "aether-mooncrystal-bed", realm: "aether", name: "Mooncrystal Bed", tool: "pickaxe", material: "crystal", grade: "uncommon", minimumRarity: 2, amount: 1, cooldownMs: 180000 },
   { id: "verdant-whisperleaf-herbs", realm: "verdant", name: "Whisperleaf Herbs", tool: "sickle", material: "herb", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
   { id: "verdant-elderroot", realm: "verdant", name: "Elderroot Patch", tool: "shovel", material: "root", grade: "uncommon", minimumRarity: 2, amount: 1, cooldownMs: 180000 },
+  { id: "verdant-tenderroot", realm: "verdant", name: "Tenderroot Beds", tool: "shovel", material: "root", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "verdant-moonbloom-herb", realm: "verdant", name: "Moonbloom Terrace", tool: "sickle", material: "herb", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
+  { id: "verdant-silkgrass", realm: "verdant", name: "Silkgrass Meadow", tool: "sickle", material: "fibre", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "tide-sailweave-reeds", realm: "tide", name: "Sailweave Reeds", tool: "sickle", material: "fibre", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
+  { id: "umbra-wyrdscale-molt", realm: "umbra", name: "Wyrdscale Molt", tool: "skinning-knife", material: "hide", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 180000 },
   { id: "pyra-emberglass-crystal", realm: "pyra", name: "Emberglass Crystal Seam", tool: "pickaxe", material: "crystal", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },
   { id: "tide-saltwind-driftwood", realm: "tide", name: "Saltwind Driftwood", tool: "axe", material: "wood", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
   { id: "sky-thunderstep-ore", realm: "sky", name: "Thunderstep Storm-Iron", tool: "pickaxe", material: "ore", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },
@@ -61,8 +72,8 @@ export function getV3GatheringNode(nodeId) {
 export async function handleV3Gathering(request, env, url, user, headers) {
   if (url.pathname === "/api/v3/gathering/state" && request.method === "GET") {
     const now = Date.now();
-    await env.DB.prepare("INSERT OR IGNORE INTO v3_gathering_tools(id,user_id,tool_type,rarity,durability,max_durability,created_at) VALUES(?,?,'axe',1,100,100,?), (?,?,'pickaxe',1,100,100,?), (?,?,'shovel',1,100,100,?), (?,?,'sickle',1,100,100,?)")
-      .bind(user.id + ":starter-axe", user.id, now, user.id + ":starter-pickaxe", user.id, now, user.id + ":starter-shovel", user.id, now, user.id + ":starter-sickle", user.id, now).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO v3_gathering_tools(id,user_id,tool_type,rarity,durability,max_durability,created_at) VALUES(?,?,'axe',1,100,100,?), (?,?,'pickaxe',1,100,100,?), (?,?,'shovel',1,100,100,?), (?,?,'sickle',1,100,100,?), (?,?,'skinning-knife',1,100,100,?)")
+      .bind(user.id + ":starter-axe", user.id, now, user.id + ":starter-pickaxe", user.id, now, user.id + ":starter-shovel", user.id, now, user.id + ":starter-sickle", user.id, now, user.id + ":starter-skinning-knife", user.id, now).run();
     const tools = await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? ORDER BY tool_type,rarity DESC").bind(user.id).all();
     const realm = await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(user.id).first();
     const materials = await env.DB.prepare("SELECT material_id,grade,quantity FROM v3_gathering_materials WHERE user_id=? AND quantity>0 ORDER BY material_id,grade").bind(user.id).all();

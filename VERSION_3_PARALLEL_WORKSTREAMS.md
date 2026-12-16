@@ -26,7 +26,7 @@ A feature may be coded in parallel but cannot be marked integrated until its dep
 | 5 | Seven Realms exploration, secrets and archaeology | In progress | Seven-realm map, authored destinations and exploration records. Add hidden sites, excavation/puzzles, persistent codex/discovery rewards, route planning and field-camp loops. |
 | 6 | Shared-world simulation and realm consequences | In progress | Existing world-event and contribution primitives. Add durable shared realm/settlement state, bounded offline simulation, control/influence, supply/defence operations and return reports. |
 | 7 | Active resource gathering and tool progression | In progress | First server-side gathering slice and migration 0014. Expand tool families/nodes across realms, player-facing actions, durability/repair, ecology, anti-monopoly and end-to-end anti-replay validation. |
-| 8 | Crafting, professions and resource economy | In progress | Existing basic recipes, materials and equipment crafting. Add eight professions, grade-aware refining/recipes, atomic transactions, market/trade protections and economy source/sink balance. |
+| 8 | Crafting, professions and resource economy | In progress | All eight profession recipes are now exposed through authenticated crafting state; general crafted goods persist in a stackable player inventory with account-deletion cascade, and crafting consumes grade-specific materials, awards profession XP and records idempotent requests. Equipment recipes remain anatomy-compatible. Remaining: actual station/location proof, refining chains, market/trade protections, wider recipe catalogue, and full player-facing crafting UI/economy balance. |
 | 9 | Command posts, housing, farms and settlements | In progress | Existing outposts, upgrades, storage and decorations. Add faction-distinct explorable command posts, plot-based housing, bounded farms and persistent settlement construction. |
 | 10 | Fleets, vehicles, mounts and transportation | In progress | Existing naval/base decorative hooks only. Author branch-restricted fantasy vehicle blueprints, crew/operations/upgrades and cosmetic-only mounts. |
 | 11 | Companions, collection banners and item advancement | In progress | Existing character roster, companion gear and progression. Add companion ownership/team rules, Classic/Supreme/Master banners, 100-roll Supreme pity, disclosed probabilities, duplicates, limited 7-star releases and evolution/item advancement. |
@@ -194,11 +194,3 @@ Every stream must include:
 - Support units heal nearby wounded allies; bulwarks protect nearby enemies; role-specific movement and guard interactions are applied server-side.
 - The previous implementation passed all three CI jobs, including browser onboarding and Worker/D1 integration. This rebased branch requires its own fresh CI run before merge.
 - Coordinated combo telegraphs/execution, battlefield control zones, formation planning UI and additional authored boss phases remain outstanding.
-
-
-## Development update — Branch and seasonal field ambience (16 December 2026)
-
-- First half of each UTC month: subtle branch motifs for Terrafort, Naval Defence, Aerial Defence and Concordant Vanguard.
-- Second half: current UTC season effects — spring petals, summer sun shafts/dust, autumn leaves or winter snow.
-- Deterministic placement and reduced-motion preference support retained.
-- This is a 2D atmosphere overlay, not final 3D realm scenery or geometry.

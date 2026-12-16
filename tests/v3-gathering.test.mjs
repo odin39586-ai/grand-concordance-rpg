@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { getV3GatheringNodes, getV3GatheringToolTypes, getV3MaterialGrade, validateV3Harvest } from "../worker/src/v3-gathering.js";
 
 test("gathering exposes distinct tool categories", () => {
-  assert.deepEqual(getV3GatheringToolTypes().map(tool => tool.id).sort(), ["axe", "pickaxe", "shovel", "sickle"]);
+  assert.deepEqual(getV3GatheringToolTypes().map(tool => tool.id).sort(), ["axe", "pickaxe", "shovel", "sickle", "skinning-knife"]);
 });
 
 test("node catalogue is filtered by realm", () => {
@@ -45,4 +45,13 @@ test("top-tier tools unlock supreme and special resource grades", () => {
   const specialNode = getV3GatheringNodes("frost").find(node => node.id === "frost-worldroot-heartwood");
   assert.equal(validateV3Harvest({ node: supremeNode, tool: { tool_type: "pickaxe", rarity: 6, durability: 10 }, currentRealm: "pyra", requestId: "supreme_harvest_001" }).grade, "supreme");
   assert.equal(validateV3Harvest({ node: specialNode, tool: { tool_type: "axe", rarity: 7, durability: 10 }, currentRealm: "frost", requestId: "special_harvest_001" }).grade, "special");
+});
+
+
+test("gathering catalogue supplies every material grade required by the eight profession recipes",async()=>{
+ const {getV3CraftingRecipes}=await import("../worker/src/v3-crafting.js");
+ const nodes=["aether","verdant","pyra","tide","sky","umbra","frost"].flatMap(realm=>getV3GatheringNodes(realm));
+ const available=new Set(nodes.map(node=>node.material+":"+node.grade));
+ for(const recipe of getV3CraftingRecipes())for(const material of Object.keys(recipe.inputs))assert.ok(available.has(material),recipe.id+" requires ungatherable "+material);
+ assert.ok(nodes.some(node=>node.material==="hide"&&node.tool==="skinning-knife"));
 });

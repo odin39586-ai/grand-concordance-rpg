@@ -277,7 +277,7 @@ export default {
     const worldStateResponse = await handleV3WorldState(request,env,url,user,headers);
     if (worldStateResponse) return worldStateResponse;
    }
-   if (url.pathname === "/api/v3/crafting/state" || url.pathname === "/api/v3/crafting/craft") {
+   if (url.pathname === "/api/v3/crafting/state" || url.pathname === "/api/v3/crafting/craft" || url.pathname === "/api/v3/crafting/inventory") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const craftingResponse = await handleV3Crafting(request,env,url,user,headers);
