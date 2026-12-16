@@ -61,6 +61,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       activeQuest:{id:'academy-lore',title:'The Concordance Chronicle',topic:'History & lore',brief:'Study the founding pact.',step:0,totalSteps:2,question:{prompt:'What is the Concordance?',options:['A pact between realms','A single ruler','A sealed road']}},
       exam:{unlocked:false,step:0,total:5,correct:0,attempts:0,passed:false,passMark:4,question:null},complete:false
     }};
+    else if (url.pathname === '/api/v3/progression') data = {progression:{campaign:'light',selectedBranch:'Terrafort Legion',world:{rank:21,xp:3900,tier:'Medium',xpToNextRank:300,progressPercent:0},branchProgress:{rank:2,xp:900},specialist:{status:'unavailable',eligible:false}}};
     else if (url.pathname === '/api/v3/campaigns') data = {campaign:{
       campaign:'light',branch:'Terrafort Legion',worldRank:21,worldXp:3900,rankTier:'Medium',branchProgress:{xp:900,rank:2},
       completedChapters:0,totalChapters:7,
@@ -506,4 +507,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('[data-view="campaigns"]').click();
   await expect(page.locator('#campaignContent')).toContainText('The Fractured Accord');
   await expect(page.locator('.campaign-chapter')).toHaveCount(7);
+  await page.locator('[data-view="career"]').click();
+  await expect(page.locator('#v3ProgressionPanel')).toContainText('Rank 21 / 100');
+  await expect(page.locator('.v3-rank-cell')).toHaveCount(100);
 });
