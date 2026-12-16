@@ -81,9 +81,9 @@ export function createV3TurnBattle({missionId,difficulty="medium",participants=[
   }
   for(const enemy of enemies){
     if(!enemy?.id)continue;
-    actors.push({id:String(enemy.id),name:String(enemy.name||enemy.archetype||"Enemy"),team:"enemy",role:String(enemy.role||"striker"),initiative:12+(enemy.role==="flanker"?2:0),hp:clamp(enemy.hp||enemy.maxHp||40,0,99999),maxHp:clamp(enemy.maxHp||enemy.hp||40,1,99999),damage:clamp(enemy.attackDamage||10,6,28),statusEffects:[],cooldowns:{},buffs:[],isBoss:false});
+    actors.push({id:String(enemy.id),name:String(enemy.name||enemy.archetype||"Enemy"),team:"enemy",role:String(enemy.role||"striker"),initiative:12+(enemy.role==="flanker"?2:0),hp:clamp(Number.isFinite(Number(enemy.hp))?Number(enemy.hp):(enemy.maxHp||40),0,99999),maxHp:clamp(Number.isFinite(Number(enemy.maxHp))?Number(enemy.maxHp):(enemy.hp||40),1,99999),damage:clamp(enemy.attackDamage||10,6,28),statusEffects:[],cooldowns:{},buffs:[],isBoss:false});
   }
-  if(boss?.id)actors.push({id:String(boss.id),name:String(boss.name||"Realm Guardian"),team:"enemy",role:"guardian",initiative:10,hp:clamp(boss.hp||boss.maxHp||180,0,99999),maxHp:clamp(boss.maxHp||boss.hp||180,1,99999),damage:clamp(boss.attackDamage||18,8,30),statusEffects:[],cooldowns:{},buffs:[],isBoss:true});
+  if(boss?.id)actors.push({id:String(boss.id),name:String(boss.name||"Realm Guardian"),team:"enemy",role:"guardian",initiative:10,hp:clamp(Number.isFinite(Number(boss.hp))?Number(boss.hp):(boss.maxHp||180),0,99999),maxHp:clamp(Number.isFinite(Number(boss.maxHp))?Number(boss.maxHp):(boss.hp||180),1,99999),damage:clamp(boss.attackDamage||18,8,30),statusEffects:[],cooldowns:{},buffs:[],isBoss:true});
   const state={version:1,missionId:String(missionId||""),difficulty:["easy","medium","hard"].includes(difficulty)?difficulty:"medium",round:1,turnIndex:0,turnOrder:[],activeActorId:null,actors,outcome:null,events:[],startedAt:now,updatedAt:now};
   state.turnOrder=actorOrder(state);state.activeActorId=state.turnOrder[0]||null;
   return state;
