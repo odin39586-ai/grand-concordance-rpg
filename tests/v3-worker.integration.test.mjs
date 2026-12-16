@@ -46,6 +46,12 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(myGuild.data.guild.memberCount,1);
   const duty = await api("/api/v3/guilds/duties",{method:"POST",body:{userId:me.data.user.id,duty:"recruitment"}});
   assert.equal(duty.status,201);
+  const transportState = await api("/api/v3/transport/state");
+  assert.equal(transportState.status,200);
+  assert.deepEqual(transportState.data.vehicles.map(item=>item.id),["dreadmarch-war-wagon"]);
+  const lockedVehicle = await api("/api/v3/transport/claim",{method:"POST",body:{blueprintId:"dreadmarch-war-wagon"}});
+  assert.equal(lockedVehicle.status,403);
+  assert.equal(lockedVehicle.data.requiredRank,10);
   const founderExit = await api("/api/v3/guilds/leave",{method:"POST",body:{}});
   assert.equal(founderExit.status,409);
 
