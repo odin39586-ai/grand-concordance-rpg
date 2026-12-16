@@ -25,6 +25,10 @@ function makeDb({offerStatus="offered",expiresAt=Date.now()-1,acceptedAt=null,cl
             if(offer.status==="offered" && offer.expires_at<=values[1])offer.status="locked";
             return {meta:{changes:offer.status==="locked"?1:0}};
           }
+          if(sql.includes("UPDATE v3_specialist_offers SET status='accepted'")){
+            if(offer.status!=="offered"||offer.expires_at<=values[2])return {meta:{changes:0}};
+            offer.status="accepted";offer.accepted_at=values[0];return {meta:{changes:1}};
+          }
           return {meta:{changes:0}};
         }
       };
@@ -121,4 +125,41 @@ test("a failed branch exam does not promote the branch",async()=>{
  assert.equal(response.status,200);
  assert.equal(payload.passed,false);
  assert.equal(branchRank,1);
+});
+
+test("the Rank 47 specialist offer exposes questions but never answer keys",async()=>{
+ const {DB}=makeDb({expiresAt:Date.now()+60000});
+ const url=new URL("https://game.test/api/v3/progression");
+ const response=await handleV3Progression(new Request(url),{DB},url,{id:"player-1"},{});
+ const payload=await response.json();
+ assert.equal(payload.progression.specialist.status,"offered");
+ assert.equal(payload.progression.specialist.questions.length,5);
+ assert.ok(payload.progression.specialist.questions.every(question=>!Object.hasOwn(question,"correct")));
+});
+
+test("the Vanguard specialist commission requires a passing five-question examination",async()=>{
+ const {getV3SpecialistExam}=await import("../worker/src/v3-branch-exams.js");
+ const questions=getV3SpecialistExam(),answers=Object.fromEntries(questions.map(question=>[question.id,question.correct]));
+ const {DB,offer}=makeDb({expiresAt:Date.now()+60000});
+ const url=new URL("https://game.test/api/v3/progression/specialist/accept");
+ const response=await handleV3Progression(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})}),{DB},url,{id:"player-1"},{});
+ const payload=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(payload.passed,true);
+ assert.equal(payload.status,"accepted");
+ assert.equal(offer.status,"accepted");
+});
+
+test("a failed Vanguard specialist examination leaves the commission unaccepted",async()=>{
+ const {getV3SpecialistExam}=await import("../worker/src/v3-branch-exams.js");
+ const questions=getV3SpecialistExam(),answers=Object.fromEntries(questions.map(question=>[question.id,question.correct]));
+ answers[questions[0].id]=(questions[0].correct+1)%3;
+ answers[questions[1].id]=(questions[1].correct+1)%3;
+ const {DB,offer}=makeDb({expiresAt:Date.now()+60000});
+ const url=new URL("https://game.test/api/v3/progression/specialist/accept");
+ const response=await handleV3Progression(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})}),{DB},url,{id:"player-1"},{});
+ const payload=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(payload.passed,false);
+ assert.equal(offer.status,"offered");
 });
