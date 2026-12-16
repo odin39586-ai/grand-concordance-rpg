@@ -30,6 +30,7 @@
           <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
           <button class="nav-item" data-view="crafting"><span>⚒</span> Crafting & Professions</button>
           <button class="nav-item" data-view="gathering"><span>⛏</span> Gathering & Tools</button>
+          <button class="nav-item" data-view="skills"><span>✧</span> Skills & Disciplines</button>
           <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
           <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
         </nav>
@@ -82,6 +83,15 @@
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">YOUR DISCIPLINES</div><h3>Profession progression</h3></div></div><div class="study-module-grid" id="craftingProfessions"></div></div>
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">WORKSHOP CATALOGUE</div><h3>Available recipes</h3></div></div><div id="craftingRecipes"></div></div>
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">PERSONAL STORES</div><h3>Crafted goods</h3></div></div><div id="craftingInventory"></div></div>
+        </section>
+        
+        <section class="view" id="view-skills">
+          <div class="page-heading"><div class="eyebrow">CONCORDANCE TRAINING</div><h2>Skills & Disciplines</h2><p class="muted">Develop your character's personal techniques and unlock world skills through meaningful milestones. The ten Concordance disciplines are non-elemental tactical identities.</p></div>
+          <div id="skillsStatus" class="notice" role="status" aria-live="polite">Sign in to load your skill trees.</div>
+          <div class="stat-grid" id="skillsWallet"></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">CHARACTER IDENTITY</div><h3>Lineage techniques & Concordance typing</h3></div></div><div id="skillsIdentity"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">PERSONAL DEVELOPMENT</div><h3>Character skill tree</h3></div></div><div id="personalSkillList"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">WORLD DEVELOPMENT</div><h3>Concordance skill tree</h3></div></div><div id="worldSkillList"></div></div>
         </section>
         <section class="view" id="view-guilds">
           <div class="page-heading"><div class="eyebrow">ALLIANCES & FELLOWSHIP</div><h2>Guilds & Alliances</h2><p class="muted">Build a community, take on shared responsibilities, and grow your guild through completed duties.</p></div>
