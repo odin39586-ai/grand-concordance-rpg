@@ -7,7 +7,7 @@ async function membership(env,userId){
 }
 export async function handleV3Guilds(request,env,url,user,headers){
  const path=url.pathname;
- if(!["/api/v3/guilds","/api/v3/guilds/mine","/api/v3/guilds/create","/api/v3/guilds/join","/api/v3/guilds/leave","/api/v3/guilds/member/rank","/api/v3/guilds/duties"].includes(path))return null;
+ if(!["/api/v3/guilds","/api/v3/guilds/mine","/api/v3/guilds/create","/api/v3/guilds/join","/api/v3/guilds/leave","/api/v3/guilds/leadership/transfer","/api/v3/guilds/member/rank","/api/v3/guilds/duties"].includes(path))return null;
  if(request.method==="GET"&&path==="/api/v3/guilds"){
   const rows=await env.DB.prepare("SELECT g.id,g.name,g.level,g.created_at,COUNT(m.user_id) AS member_count FROM v3_guilds g LEFT JOIN v3_guild_members m ON m.guild_id=g.id GROUP BY g.id ORDER BY g.level DESC,g.name LIMIT 100").all();
   const mine=await membership(env,user.id);
@@ -55,6 +55,21 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(mine.founder_user_id===user.id)return json({error:"The Guild Warden must transfer leadership before leaving."},409,headers);
   const result=await env.DB.prepare("DELETE FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,user.id).run();
   return json({ok:Boolean(result?.meta?.changes),leftGuild:mine.name},200,headers);
+ }
+ if(path==="/api/v3/guilds/leadership/transfer"){
+  if(mine.founder_user_id!==user.id||mine.officer_rank!=="Guild Warden")return json({error:"Only the current Guild Warden can transfer leadership."},403,headers);
+  const targetId=String(body?.userId||"");
+  if(!targetId||targetId===user.id)return json({error:"Choose another active guild member to receive leadership."},400,headers);
+  const target=await env.DB.prepare("SELECT user_id FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
+  if(!target)return json({error:"The new Guild Warden must already be a member of your guild."},404,headers);
+  const now=Date.now();
+  const result=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_guilds SET founder_user_id=? WHERE id=? AND founder_user_id=? AND EXISTS(SELECT 1 FROM v3_guild_members WHERE guild_id=? AND user_id=?)").bind(targetId,mine.guild_id,user.id,mine.guild_id,targetId),
+   env.DB.prepare("UPDATE v3_guild_members SET officer_rank='Guild Warden' WHERE guild_id=? AND user_id=? AND changes()=1").bind(mine.guild_id,targetId),
+   env.DB.prepare("UPDATE v3_guild_members SET officer_rank='Guild Archon' WHERE guild_id=? AND user_id=? AND changes()=1").bind(mine.guild_id,user.id)
+  ]);
+  if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes)return json({error:"Leadership transfer could not be completed. Refresh and try again."},409,headers);
+  return json({ok:true,guildId:mine.guild_id,formerWardenUserId:user.id,newWardenUserId:targetId,transferredAt:now},200,headers);
  }
  if(path==="/api/v3/guilds/member/rank"){
   if(mine.officer_rank!=="Guild Warden")return json({error:"Only the Guild Warden can appoint guild ranks."},403,headers);
