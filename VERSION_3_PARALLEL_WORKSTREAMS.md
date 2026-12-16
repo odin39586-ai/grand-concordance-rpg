@@ -1,0 +1,149 @@
+# Version 3 — Parallel Development Workstreams
+
+This tracker coordinates all approved Version 3 phases (Phase 0 through Phase 16) as concurrent workstreams. It does not change the release gate: all work remains on `version-3-development`; production `main`, the production Worker and the GitHub Pages backup remain untouched until the user explicitly authorizes the combined release.
+
+## Parallel execution model
+
+Work proceeds in parallel across independent feature families, with integration dependencies respected:
+- **Character and playable loop:** Phases 2, 3 and 4.
+- **World and discovery:** Phases 5, 6 and 14.
+- **Resources and construction:** Phases 7, 8, 9 and 10.
+- **Collection and community:** Phases 11, 12 and 13.
+- **Quality and release:** Phases 15 and 16.
+- **Shared foundation:** Phase 0 supports every stream; Phase 1 is the completed first-player-journey baseline.
+
+A feature may be coded in parallel but cannot be marked integrated until its dependencies and end-to-end tests pass. A phase status is never upgraded on the basis of documentation or a stub alone.
+
+## Phase status
+
+| Phase | Scope | Status | Existing foundation / next implementation focus |
+|---|---|---|---|
+| 0 | Project foundation, architecture and safety | In progress | Development branch, Worker/D1 migration chain, CI and baseline regression suite exist. Finish development-environment verification, domain contracts, observability, recovery and accessibility/performance budgets. |
+| 1 | Account identity, onboarding and faction entry | In progress | Identity/onboarding, six starting branches, character/banner entry, moderation, seasonal presentation and pre-branch audio silence have a passing automated baseline. Do not close this phase until full character animation coverage, physical-device visual review and account/save regression are re-verified on the current branch head. |
+| 2 | Character roster, lineage and personal progression | In progress | Existing three-slot roster and companion progression. Add main-character ownership rules, exactly three visual evolution stages, main-only Awakening, unique materials, personal campaigns and relationship progression; connect the anatomy-specific equipment catalogue to persisted character loadouts. A skill-rule foundation now defines distinct starter moves for humanoid, dragon, winged, quadruped, serpentine, insectoid, aquatic, golem and spirit families; personal unlocks and world-development skills use separate point pools. D1 persistence for wallets, one-time milestone claims and per-character/world unlocks is in migration 0023. Authenticated read/unlock APIs enforce prerequisites, costs and lineage-derived starter moves. Skill point awards are not yet connected to verified game milestones, and the full skill UI remains outstanding. |
+| 3 | Core playable world, movement and battle engine | In progress | Existing 2D canvas world, mission field proofs, touch/keyboard movement and server-side encounter scripts. Complete controller support, encounter state, party validation, extraction/recovery and authoritative battle resolution. New tactical-combat rules define Easy/Medium/Hard enemy coordination, role-based team combos, readable counterplay and boss-phase complexity without stat inflation; custom Concordance character typings define ten non-elemental disciplines with a balanced matchup wheel. These are rule foundations only until integrated into live character saves, move damage, enemy AI and encounter settlement. |
+| 4 | Academy, campaigns, missions and rank progression | In progress | Existing campaign content and rank/exam foundation. Authenticated `/api/v3/progression` now reads the 100-rank curve and persistent branch-rank record; Light specialist offers are created at Rank 47, accepted server-side, and expired offers now persist a locked state when progression is read; add rank-award integration and branch XP/promotions. Still add rank-award integration, branch XP/promotions, ten playable Academy quests/final practical exam and distinct Easy/Medium/Hard campaigns. A battle-report foundation covers rewards, companions encountered, discoveries, objectives, performance, unlocks and injuries. A new custom type system defines Bastion, Hunt, Veil, Echo, Oracle, Rift, Crown, Wyrd, Concord and Hollow, with primary/secondary typing and advantage/disadvantage calculations. Migration 0023 stores immutable report snapshots and an authenticated, account-scoped history-read API exists; report creation is deliberately not exposed to clients and still needs wiring to authoritative battle settlement plus player-facing report screens. |
+| 5 | Seven Realms exploration, secrets and archaeology | In progress | Seven-realm map, authored destinations and exploration records. Add hidden sites, excavation/puzzles, persistent codex/discovery rewards, route planning and field-camp loops. |
+| 6 | Shared-world simulation and realm consequences | In progress | Existing world-event and contribution primitives. Add durable shared realm/settlement state, bounded offline simulation, control/influence, supply/defence operations and return reports. |
+| 7 | Active resource gathering and tool progression | In progress | First server-side gathering slice and migration 0014. Expand tool families/nodes across realms, player-facing actions, durability/repair, ecology, anti-monopoly and end-to-end anti-replay validation. |
+| 8 | Crafting, professions and resource economy | In progress | Existing basic recipes, materials and equipment crafting. Add eight professions, grade-aware refining/recipes, atomic transactions, market/trade protections and economy source/sink balance. |
+| 9 | Command posts, housing, farms and settlements | In progress | Existing outposts, upgrades, storage and decorations. Add faction-distinct explorable command posts, plot-based housing, bounded farms and persistent settlement construction. |
+| 10 | Fleets, vehicles, mounts and transportation | In progress | Existing naval/base decorative hooks only. Author branch-restricted fantasy vehicle blueprints, crew/operations/upgrades and cosmetic-only mounts. |
+| 11 | Companions, collection banners and item advancement | In progress | Existing character roster, companion gear and progression. Add companion ownership/team rules, Classic/Supreme/Master banners, 100-roll Supreme pity, disclosed probabilities, duplicates, limited 7-star releases and evolution/item advancement. |
+| 12 | Guilds, social systems and community responsibilities | In progress | Existing account/presence/community primitives. Add guild creation/cost, capped hierarchy, delegated duties, treasury controls, workshops, alliances, succession and abuse safeguards. |
+| 13 | Optional PvP, faction warfare and tournaments | In progress | Existing tactical combat primitives. Add opt-in arena and marked territory warfare, normalized matchmaking, disconnect recovery, anti-collusion and cosmetic/prestige rewards. |
+| 14 | Seasonal events, world spectacles and ongoing content | In progress | Existing seasonal modifiers, holiday content and shared world events. Add named event catalogue, UTC schedules, seasonal realm transformations, invasions, bosses and server-controlled rewards/expiry. |
+| 15 | Visual, audio, animation and interaction polish | In progress | Existing 2D renderer, SVG atlas, branch themes and procedural music; species-aware equipment fit catalogue and 3D art manifest added. Still produce final 3D meshes/renders for 5 human variants and 30 creature lineages, complete equipment sets and animation sets, realm/weather effects, adaptive audio, photo mode, accessibility and device/performance review. |
+| 16 | Full integration, security, balance and release readiness | In progress | Existing automated regression, browser and Worker/D1 checks. Build cross-system E2E coverage, security/economy/load audits, migration/backup recovery rehearsal, release notes and rollback verification. |
+
+## Shared acceptance gates
+
+Every stream must include:
+1. Server-authoritative ownership, permissions, progression, rewards and costs.
+2. Versioned D1 migrations that preserve existing Version 2 accounts and saves.
+3. Unit and Worker/D1 integration tests; browser tests for player-facing flows.
+4. Idempotency/replay protection for actions that grant or spend resources.
+5. Keyboard, touch and controller behavior where relevant; reduced-motion and readable feedback.
+6. Explicit status labels: Planned, In progress, Implemented, Tested, Integrated, Released.
+
+## Current verified baseline
+
+- Branch: `version-3-development`.
+- Section 1 automated onboarding gate: passed in CI run [#49674036281](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49674036281), including the real-browser onboarding flow, gathering/syntax checks and Worker/D1 integration. This does not replace physical-device visual review or full animation coverage.
+
+- Progression API slice: `worker/src/v3-progression-api.js` exposes server-derived world rank, selected campaign/branch, branch progress and Light specialist-offer state/acceptance. Dark specialist branch remains design-pending.
+- Skill-point awards now include server-verified Academy graduation and first-clear mission milestones, using unique claim records and separate personal/world wallets. The mission reward settlement path creates persistent after-action reports in `v3_battle_reports`; the existing authenticated history endpoint retrieves them. Current reports contain mission/realm/campaign/branch, objectives, rewards and duration; per-action combat telemetry, injuries, equipment durability and companion changes still need integration.
+- Species equipment foundation: `worker/src/v3-equipment.js` defines anatomy/rig families, attachment points and 35 lineage-specific kits (5 human variants + 30 magical creature lineages). Draft PR [#35](https://github.com/odin39586-ai/grand-concordance-rpg/pull/35) adds per-character equipment inventory and saved loadouts, seeds each character's unique signature weapon/armor/tool kit, and enforces server-side fit and ownership. PR checks are pending; not yet merged.
+- 3D art deliverables specified in `docs/V3_3D_CHARACTER_EQUIPMENT_ART_MANIFEST.md`: five human variants, thirty magical creature lineages, and species-specific weapons, armor and gathering tools. Final 3D meshes/renders are not yet produced; current playable-world direction remains 2D unless separately approved.
+- Dark specialist branch naming remains intentionally pending; no placeholder branch name has been promoted to canon.
+- Physical-device review and full character animation coverage remain part of Phase 15 quality work; automated browser tests do not replace real-device visual review.
+
+- Latest fully completed development-branch CI: [#49674036281](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49674036281) — all three jobs passed: `v3-gathering`, `v3-worker-d1-integration` and `v3-browser-onboarding`.
+- The newer equipment draft PR has its own checks running. An initial migration-stack assertion failed because migration 0024 had not yet been added to the expected list; the list was updated and a fresh PR run is pending.
+- Draft incoming synchronization PR [#34](https://github.com/odin39586-ai/grand-concordance-rpg/pull/34) proposes syncing the four newer `main` commits into `version-3-development`; it does not target production and remains unmerged pending review.
+- No Version 3 deployment or production merge is authorized.
+
+
+## Newly approved progression requirements
+
+- Every character lineage has unique base moves and a personal skill tree. Unlockable moves must respect lineage, anatomy, role and prerequisites; dragons do not receive human weapon techniques as their default kit.
+- A separate World Skill Tree develops exploration, realm restoration, settlement building, trade and Concordance-wide progression. Track personal and world skill points separately.
+- Award skill points for server-verified milestones: Academy/story chapters, first-clear quests and bosses, realm discoveries and hidden-site puzzles, profession milestones, companion bonds, settlement projects and realm restoration. Claims must be idempotent. Repeating the same battle cannot farm skill points indefinitely; practice/mastery and bounded diminishing material rewards can remain. Avoid punitive daily hard locks; pace progress through meaningful content, prerequisites and reasonable costs.
+- Every completed battle produces an after-action report: outcome/duration, party/enemies, XP and rank progress, skill points, currency/materials/loot, companions encountered/recruited and relationship changes, discoveries/codex clues, objectives/bonus conditions, performance metrics, injuries/status effects, equipment durability, unlocks/achievements, realm consequences and next leads. The server calculates rewards and report contents from authoritative battle settlement.
+- Rules are in `worker/src/v3-skills.js`; persistence is in `worker/migrations/0023_v3_skills_and_battle_reports.sql`; authenticated endpoints are in `worker/src/v3-skills-api.js`. Academy and first-quest milestone award integration and mission-clear report creation are implemented on the development branch. Still required: additional verified milestone sources (boss, discovery, profession, bonds, settlement/restoration), full battle telemetry, report UI, balance pass and cross-system end-to-end verification.
+
+
+## Newly approved strategic battle and character typing requirements
+
+- Battles must require preparation and tactical decisions rather than a simple attack loop. Enemies have roles (bulwark, striker, flanker, controller, disruptor, marksman and support), coordinated tactics, readable telegraphs, boss phases, battlefield hazards and counterplay.
+- Easy/Medium/Hard combat profiles change telegraph windows, coordination, adaptation, focus-fire and combo/phase complexity. Enemy base-stat multiplier remains 1.0 in all three profiles; difficulty is not a health/damage sponge.
+- The custom Concordance typing wheel has ten original non-elemental disciplines: Bastion, Hunt, Veil, Echo, Oracle, Rift, Crown, Wyrd, Concord and Hollow. Each type has two matchup advantages and two vulnerabilities. Characters may have a primary type and optional secondary type; dual-type effectiveness is multiplicative with safe bounds.
+- Typing should eventually influence attacks, defensive mitigation, status effects, companion synergy and enemy telegraphs. Players should be able to inspect enemy types and plan party composition, equipment and moves before major encounters.
+- Current integration: `worker/src/v3-affinities.js` assigns authored primary/secondary non-elemental types by species family and `/api/v3/skills` returns the type profile and matchup chart. Authenticated V3 world sessions receive server-derived types; live player attacks and incoming enemy/boss damage apply bounded matchup multipliers. `worker/src/v3-tactics.js` supplies Easy/Medium/Hard profiles, role-based encounter briefs and counterplay options; co-op mission state carries the brief and the field HUD displays difficulty warnings and counterplay. Still required: richer role-specific enemy AI, coordinated combo execution, player-facing type/formation planning screens, status-effect synergy and complete combat telemetry.
+
+## Current development snapshot — 15 December 2026
+
+- Automated Section 1 onboarding/browser checks passed in run #49674036281; physical-device review and complete animation polish remain open.
+- Mission clear rewards now create persistent after-action reports and first-clear skill-point claims. Academy graduation awards its own one-time personal skill point.
+- The custom Concordance typing system is connected to authenticated V3 world combat, with lineage-derived player types and typed enemy/guardian defenses. Tactical encounter briefs and difficulty-aware telegraphs are integrated into the shared field flow.
+- Species-specific equipment inventory/loadout persistence is under review in draft PR #35. It is not merged into `version-3-development` yet.
+- Other sections remain in progress. The 3D asset manifest exists, but actual 3D meshes, rigs, textures and rendered equipment showcases have not been produced.
+- No production merge or deployment has occurred.
+
+## Development update — 15 December 2026 (continued)
+
+- Character equipment inventory/loadout PR [#35](https://github.com/odin39586-ai/grand-concordance-rpg/pull/35) passed all three CI jobs and was squash-merged into `version-3-development` as `e833b933673995459d0bd7b9234ee1e99f5bbdb8`. This integrates per-character persisted inventory, signature weapon/armor/tool starter kits and server-side anatomy/lineage/ownership validation. Equipment acquisition through crafting, gathering and mission rewards remains outstanding.
+- New exploration work is on `version-3-exploration-api`, proposed for development only. It adds authenticated `GET/POST /api/v3/exploration`, a Seven Realms codex response, and discovery claims requiring both a current visit to the matching realm and a server-recorded completed mission in that realm. Client-supplied proof strings are ignored; hidden evidence is not returned by the codex.
+- A successful first discovery grants one world-skill point through the existing unique milestone claim ledger. The award is tied to the persistent codex record and is protected against duplicate claims.
+- Added pure tests for Seven Realms coverage, correct-realm/mission evidence and codex output, plus Worker integration coverage that checks the default Aether visit and rejects forged discovery evidence. The branch is awaiting CI; do not mark this stream tested or integrated until the workflow passes and the PR is merged.
+- Production `main`, the production Worker and GitHub Pages backup remain unchanged. No production deployment has been authorized.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Shared-world simulation API work is on `version-3-shared-world-api`, awaiting CI. It adds an authenticated Seven Realms state read and a server-authoritative contribution route.
+- A player can contribute only by referencing a mission already claimed on their account in the current realm. The server applies a fixed, bounded effect (morale +1, stability +1, threat -1); client-supplied metrics or amounts are ignored.
+- Contribution IDs are deterministic per player/mission and stored in `v3_realm_action_claims`; shared state updates and simulation log records are written in a D1 batch. Replays cannot grant another contribution.
+- Shared realm reads apply capped six-hour offline drift and persist only at hourly boundaries to avoid needless version churn. No client can directly set realm control or metrics.
+- This is a backend integration slice; a visible world map/status UI, faction control objectives, settlement consequences and full simulation scheduling remain outstanding.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Crafting integration was rebased onto the latest development base after the shared-world API merge. The original draft PR #37 is superseded by the current branch.
+- Added 105 lineage-specific masterwork items (weapon, armor and tool for each of 35 lineages), three authenticated crafting recipes, server-checked materials and profession rank, per-character inventory acquisition, profession XP and replay protection.
+- CI includes catalogue compatibility tests and a real Worker/D1 gathering-to-crafting flow with replay and duplicate ownership checks.
+- The Founder Command Room browser test fixture closes the unrelated character-creation overlay before navigating to staff tools, isolating moderation coverage from onboarding behavior.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Character evolution/awakening implementation rebased onto the latest development base after crafting integration.
+- Migration 0025 persists per-character unique material claims, evolution-stage claims and Awakening claims.
+- Authenticated progression reads initialize and return role, rarity, evolution stage, materials and next-stage requirements. Material claims require a claimed mission and server-generated guardian victory report.
+- Three evolution stages consume exact seal and realm-essence costs through conditional D1 batch statements. Awakening is limited to 7-star main characters after all stages, with a unique awakening core and the Frost final guardian mission.
+- Dedicated evolution questlines and rarity advancement remain outstanding; current proof uses existing guardian mission reports.
+
+
+## Consolidated development checkpoint — 16 December 2026
+
+### Merged into `version-3-development`
+- PR #35 — per-character equipment inventory and saved loadouts, with lineage/anatomy fit checks.
+- PR #36 — Seven Realms exploration codex, server-verified discoveries and one-time world skill-point awards.
+- PR #38 — shared realm state, bounded offline simulation and verified mission contributions.
+- PR #40 — 105 additional lineage-specific masterwork items plus authenticated crafting, profession XP, and real D1 gathering-to-crafting flow.
+- PR #43 — authenticated character progression, server-verified guardian material claims, three evolution stages and Awakening gates.
+
+### Awaiting verification/integration
+- PR #46 — housing plot claims and bounded farm collection; Worker/D1 and gathering tests passed, browser onboarding still running at last check.
+- PR #45 — guild membership/duty API draft is based on an older development head and its migration-stack assertion needs a current-base rebase before it can be considered merge-ready.
+
+### Important remaining gaps
+- Character rarity advancement, dedicated evolution questlines, complete profession recipes/stations and crafting UI.
+- Housing construction, decor, crops, upgrades and social visits.
+- Guild treasury, leadership transfer, progression rewards and social UI.
+- Full guild/world/faction UI integration, more mission/boss variety, deeper tactical enemy AI, battle telemetry and end-to-end balance.
+- Actual 3D meshes, rigs, textures, animations and visual showcases for all species-specific characters, tools, weapons and armor have not been produced.
+- Complete campaign content, full Seven Realms art/level design, seasonal events, multiplayer, device testing and release QA remain in progress.
+
+No production branch merge or production Worker deployment has occurred. The development branch is not yet a release candidate.
