@@ -776,3 +776,9 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .academy-practical.is-ready{border-color:rgba(121,181,141,.5);background:rgba(91,151,112,.08)}
 .academy-practical.is-ready strong{color:#9cdbac}
 .academy-practical.is-pending{border-color:rgba(205,177,124,.38)}
+
+
+.v3-specialist-exam{margin:16px 0;padding:16px;border:1px solid rgba(214,180,113,.48);border-radius:10px;background:rgba(214,180,113,.07)}
+.v3-specialist-exam h4{margin:6px 0}
+.v3-specialist-exam>p{color:var(--muted,#aab4c0);line-height:1.5}
+.v3-specialist-exam>[data-v3-specialist-accept]{margin-top:12px}
