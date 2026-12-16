@@ -64,3 +64,17 @@ export function gradeV3BranchExam(branch,answers){
 export function getV3BranchExamPublic(branch){
  return (getV3BranchExam(branch)||[]).map(({id,prompt,options})=>({id,prompt,options}));
 }
+
+const PROMOTION_REWARDS=Object.freeze({
+ "Terrafort Legion":{wood:6,stone:7,essence:2},
+ "Naval Defence":{wood:3,stone:5,essence:7},
+ "Aerial Defence":{wood:5,stone:2,essence:7},
+ "Dreadmarch Covenant":{wood:7,stone:6,essence:2},
+ "Abyssal Dominion":{wood:2,stone:5,essence:8},
+ "Ebonwing Host":{wood:5,stone:3,essence:7}
+});
+export function getV3BranchPromotionReward(branch,rank){
+ const base=PROMOTION_REWARDS[String(branch)];if(!base)return null;
+ const multiplier=1+Math.floor(Math.max(0,Number(rank)-2)/5);
+ return {wood:base.wood*multiplier,stone:base.stone*multiplier,essence:base.essence*multiplier};
+}
