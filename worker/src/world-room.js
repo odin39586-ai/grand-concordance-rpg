@@ -11,6 +11,7 @@ import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
 import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3TeamComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
 import { createV3TurnBattle, addV3TurnParticipant, resolveV3TurnAction } from './v3-turn-battle.js';
+import { getV3CampaignChapter } from './v3-campaigns.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -31,10 +32,12 @@ export class WorldRoom {
     const username = request.headers.get("X-Player-Name") || "Commander";
     const savedBranch = String(request.headers.get("X-Player-Branch") || "vanguard").toLowerCase();
     const branch = ["terrafort", "naval", "aerial", "vanguard"].includes(savedBranch) ? savedBranch : "vanguard";
+    const campaign=request.headers.get("X-Player-Campaign")==="dark"?"dark":"light";
+    const campaignBranch=String(request.headers.get("X-Player-Campaign-Branch")||"Terrafort Legion").slice(0,64);
     const job=normalizeV2CharacterJob(request.headers.get("X-Player-Job"));
     let concordanceTypes=[];
     try { const parsedTypes=JSON.parse(request.headers.get("X-Player-Types")||"[]"); const checked=validateV3CharacterTyping(parsedTypes); if(checked.ok)concordanceTypes=[checked.primaryType,...(checked.secondaryType?[checked.secondaryType]:[])]; } catch {}
-    const worldRank=Math.max(0,Math.min(60,Math.floor(Number(request.headers.get("X-Player-World-Rank"))||0)));
+    const worldRank=Math.max(0,Math.min(100,Math.floor(Number(request.headers.get("X-Player-World-Rank"))||0)));
     const characterSlot=Math.max(1,Math.min(3,Math.floor(Number(request.headers.get("X-Player-Character-Slot"))||1)));
     const characterId=String(request.headers.get("X-Player-Character-Id")||playerId+":slot:"+characterSlot).slice(0,96);
     const characterName=String(request.headers.get("X-Player-Character-Name")||username||"Commander").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,24)||"Commander";
@@ -84,6 +87,7 @@ export class WorldRoom {
       playerId,
       username: String(username).slice(0, 24),
       characterId,characterSlot,characterName,characterKind,characterVariant,characterRole,roomId,
+      campaign,campaignBranch,
       x: Number.isFinite(Number(savedPosition?.x)) ? Math.max(0.01, Math.min(0.99, Number(savedPosition.x))) : 0.5,
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
@@ -259,8 +263,10 @@ export class WorldRoom {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
+        const campaignDifficulty=({easy:"Easy",medium:"Medium",hard:"Hard"})[difficulty]||"Medium";
+        const campaignBriefing=getV3CampaignChapter({campaign:player.campaign,branch:player.campaignBranch,realmId:missionRealm,rank:player.worldRank,difficulty:campaignDifficulty});
         world.turnBattle=null;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, campaign:player.campaign, campaignBranch:player.campaignBranch, campaignBriefing, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
