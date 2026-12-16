@@ -1036,6 +1036,10 @@ export default {
     const branch=String(activeCharacter.branch||"").toLowerCase();
     const savedBranch=branch.includes("terra")?"terrafort":branch.includes("naval")?"naval":branch.includes("aerial")?"aerial":branch.includes("vanguard")?"vanguard":"vanguard";
     const savedJob=normalizeV2CharacterJob(activeCharacter.job||"commander");
+    const activeCharacterId=ticketRow.user_id+":slot:"+activeCompanionSlot;
+    const activeCharacterName=String(activeCharacter.name||"Commander").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,24)||"Commander";
+    const activeCharacterKind=activeCharacter.kind==="Magical Creature"?"Magical Creature":"Human";
+    const activeCharacterVariant=String(activeCharacter.variant||"Hybrid").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,40)||"Hybrid";
     const companionRow=activeCompanionSlot>1?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first():null;
     const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
     const stub=env.WORLD_ROOMS.get(id);
@@ -1044,6 +1048,11 @@ export default {
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
     internalHeaders.set("X-Player-Branch",savedBranch);
     internalHeaders.set("X-Player-Job",savedJob);
+    internalHeaders.set("X-Player-Character-Id",activeCharacterId);
+    internalHeaders.set("X-Player-Character-Slot",String(activeCompanionSlot));
+    internalHeaders.set("X-Player-Character-Name",activeCharacterName);
+    internalHeaders.set("X-Player-Character-Kind",activeCharacterKind);
+    internalHeaders.set("X-Player-Character-Variant",activeCharacterVariant);
     const v3Identity=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(ticketRow.user_id).first();
     if(v3Identity){const typing=getV3SpeciesTyping(getV3SpeciesFamily(activeCharacter));internalHeaders.set("X-Player-Types",JSON.stringify(typing.types));}
     internalHeaders.set("X-Player-World-Rank",String(rankState.rank));
