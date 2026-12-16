@@ -131,3 +131,10 @@ Every stream must include:
 - Adds authenticated plot state and claim endpoints with server-derived current realm and rank gates, one plot per player per realm, and unique per-player plot instance IDs.
 - Farm collection applies a 24-hour production cap, credits produce into gathering materials and uses optimistic timestamp checks to prevent duplicate collection.
 - This backend slice does not yet include construction, decor, crops, upgrades, storage expansion or social visits.
+
+
+## Development update — 16 December 2026 (continued)
+
+- Transport ownership API work is on `version-3-transport-api`, awaiting CI. It exposes branch-authorized vehicle blueprints and persistent ownership claims.
+- Vehicle claims use server-derived branch, world rank and specialist-offer status, and deduct wood/stone/essence costs in a conditional D1 batch. Duplicate claims and wrong-branch vehicles are rejected.
+- Mounts are explicitly marked appearance-only with zero travel, combat or progression bonuses. Full mount ownership/collection, vehicle travel routes, vehicle damage/repair, transport UI and visual models remain outstanding.
