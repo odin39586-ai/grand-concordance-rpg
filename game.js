@@ -137,14 +137,24 @@ async function renderHousing(){
   const data=await cloudRequest('/api/v3/housing/state');
   summary.innerHTML=[['Current realm',escapeHtml(data.currentRealm),'homestead territory'],['World rank',data.worldRank,'plot eligibility'],['Owned plots',(data.ownedPlots||[]).length,'personal homesteads'],['Available plots',(data.availablePlots||[]).length,'in this realm']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
   owned.innerHTML=(data.ownedPlots||[]).map(plot=>{
-   const ready=(Number(plot.stored_yield)||0)+(Number(plot.projectedYield)||0)>=1;
-   return '<div class="item-row"><div class="item-icon">⌂</div><div style="flex:1"><strong>'+escapeHtml(plot.id.replaceAll('-',' '))+'</strong><small>Farm level '+Number(plot.level||1)+' · Stored '+Number(plot.stored_yield||0)+' · Projected '+Number(plot.projectedYield||0)+' · Realm '+escapeHtml(plot.realm_id)+'</small></div><button class="button '+(ready?'button-gold':'button-quiet')+'" data-collect-farm="'+escapeHtml(plot.id)+'" '+(ready?'':'disabled')+'>Collect produce</button></div>';
+   const ready=(Number(plot.stored_yield)||0)+(Number(plot.projectedYield)||0)>=1,houseCost=plot.houseUpgradeCost,farmCost=plot.farmUpgradeCost,resources=data.resources||{};
+   const canHouse=!!houseCost&&Number(data.worldRank)>=Number(houseCost.requiredRank)&&['wood','stone','essence'].every(key=>Number(resources[key]||0)>=Number(houseCost[key]||0));
+   const canFarm=!!farmCost&&Number(data.worldRank)>=Number(farmCost.requiredRank)&&['wood','stone','essence'].every(key=>Number(resources[key]||0)>=Number(farmCost[key]||0));
+   const costText=cost=>cost?'Wood '+cost.wood+' · Stone '+cost.stone+' · Essence '+cost.essence:'Maximum level';
+   return '<div class="item-row housing-plot-row"><div class="item-icon">⌂</div><div style="flex:1"><strong>'+escapeHtml(plot.id.replaceAll('-',' '))+'</strong><small>House level '+Number(plot.house_level||1)+' · Farm level '+Number(plot.level||1)+' · Stored '+Number(plot.stored_yield||0)+' · Projected '+Number(plot.projectedYield||0)+' · Realm '+escapeHtml(plot.realm_id)+'</small><small>House upgrade: '+escapeHtml(costText(houseCost))+' · Farm upgrade: '+escapeHtml(costText(farmCost))+'</small></div><div class="housing-actions"><button class="button button-quiet" data-upgrade-house="'+escapeHtml(plot.id)+'" '+(canHouse?'':'disabled')+'>Upgrade house</button><button class="button button-quiet" data-upgrade-farm="'+escapeHtml(plot.id)+'" '+(canFarm?'':'disabled')+'>Upgrade farm</button><button class="button '+(ready?'button-gold':'button-quiet')+'" data-collect-farm="'+escapeHtml(plot.id)+'" '+(ready?'':'disabled')+'>Collect</button></div></div>';
   }).join('')||'<p class="muted">You do not own a homestead yet.</p>';
   available.innerHTML=(data.availablePlots||[]).map(plot=>{
    const canClaim=!!plot.ok;
    return '<div class="item-row"><div class="item-icon">⌂</div><div style="flex:1"><strong>'+escapeHtml(plot.name||plot.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(plot.realm)+' · Required rank '+Number(plot.requiredRank||1)+' · '+escapeHtml(plot.description||'Homestead plot')+'</small></div><button class="button '+(canClaim?'button-gold':'button-quiet')+'" data-claim-plot="'+escapeHtml(plot.id)+'" '+(canClaim?'':'disabled')+'>'+(canClaim?'Claim plot':escapeHtml(plot.error||'Locked'))+'</button></div>';
   }).join('')||'<p class="muted">No additional plots are listed in this realm.</p>';
   status.textContent='Your farms produce within a bounded storage and offline-time cap. Travel to another realm to view its available plots.';
+  owned.querySelectorAll('[data-upgrade-house],[data-upgrade-farm]').forEach(button=>button.addEventListener('click',async()=>{
+   const operation=button.hasAttribute('data-upgrade-house')?'upgrade':'farm/upgrade';
+   const plotId=button.getAttribute(operation==='upgrade'?'data-upgrade-house':'data-upgrade-farm');
+   button.disabled=true;button.textContent='Upgrading…';
+   try{const requestId='home_'+(crypto.randomUUID?crypto.randomUUID().replaceAll('-',''):String(Date.now())+Math.random().toString(36).slice(2));const result=await cloudRequest('/api/v3/housing/'+operation,{method:'POST',body:JSON.stringify({plotId,requestId})});toast((operation==='upgrade'?'House':'Farm')+' upgraded to level '+result.level+'.');await renderHousing();}
+   catch(error){status.textContent=error.message||'Housing upgrade failed.';button.disabled=false;button.textContent=operation==='upgrade'?'Upgrade house':'Upgrade farm';}
+  }));
   owned.querySelectorAll('[data-collect-farm]').forEach(button=>button.addEventListener('click',async()=>{
    button.disabled=true;button.textContent='Collecting…';
    try{const result=await cloudRequest('/api/v3/housing/farm/collect',{method:'POST',body:JSON.stringify({plotId:button.dataset.collectFarm})});toast('Collected '+result.totalCollected+' farm produce.');await renderHousing();}
