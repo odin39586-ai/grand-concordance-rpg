@@ -76,3 +76,21 @@ export function selectV3SupportHealTarget({enemy,allies=[],range=.13}={}){
   .filter(ally=>ally&&ally.id!==enemy?.id&&!ally.defeated&&Number(ally.hp)<Number(ally.maxHp)&&Math.hypot(Number(ally.x||0)-Number(enemy?.x||0),Number(ally.y||0)-Number(enemy?.y||0))<=range)
   .sort((a,b)=>(Number(a.hp)/Math.max(1,Number(a.maxHp)))-(Number(b.hp)/Math.max(1,Number(b.maxHp))))[0]||null;
 }
+
+
+export function buildV3EnemyComboTelegraph({combo,target,enemy,difficulty="medium",now=Date.now()}={}){
+ if(!combo?.id||!target?.playerId)return null;
+ const profile=getV3CombatDifficulty(difficulty);
+ const damage=profile.key==="hard"?18:profile.key==="easy"?10:14;
+ return {id:String(combo.id)+":"+String(now)+":"+String(target.playerId),comboId:String(combo.id),targetPlayerId:String(target.playerId),enemyId:String(enemy?.id||""),x:Number(target.x)||0,y:Number(target.y)||0,radius:0.085,damage,impactAt:Number(now)+scaleV3EnemyTelegraph(2600,profile.key),warning:String(combo.telegraph||"Enemy combo incoming."),counterplay:Array.isArray(combo.counterplay)?combo.counterplay.slice(0,4):[]};
+}
+export function resolveV3EnemyComboStrike({telegraph,player,now=Date.now(),typeMultiplier=1}={}){
+ if(!telegraph||!player)return {ok:false,error:"Combo telegraph and target player are required."};
+ if(Number(now)<Number(telegraph.impactAt))return {ok:false,pending:true,error:"The enemy combo has not reached impact time."};
+ const distance=Math.hypot((Number(player.x)||0)-Number(telegraph.x||0),(Number(player.y)||0)-Number(telegraph.y||0));
+ const escaped=distance>Math.max(0.01,Number(telegraph.radius)||0.085);
+ const evaded=Number(player.evadeUntil||0)>Number(now);
+ const guarded=Number(player.guardUntil||0)>Number(now);
+ const damage=escaped||evaded?0:Math.max(1,Math.round(Math.max(1,Number(telegraph.damage)||1)*Math.max(0.64,Math.min(1.56,Number(typeMultiplier)||1))*(guarded?0.45:1)));
+ return {ok:true,damage,escaped,evaded,guarded,distance};
+}
