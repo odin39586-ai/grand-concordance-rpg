@@ -78,22 +78,34 @@ export function selectV3SupportHealTarget({enemy,allies=[],range=.13}={}){
 }
 
 
-export function buildV3EnemyComboTelegraph({combo,target,enemy,difficulty="medium",now=Date.now()}={}){
+export function buildV3EnemyComboTelegraph({combo,target,enemy,partner,difficulty="medium",now=Date.now()}={}) {
  if(!combo?.id||!target?.playerId)return null;
  const profile=getV3CombatDifficulty(difficulty);
  const damage=profile.key==="hard"?18:profile.key==="easy"?10:14;
- return {id:String(combo.id)+":"+String(now)+":"+String(target.playerId),comboId:String(combo.id),targetPlayerId:String(target.playerId),enemyId:String(enemy?.id||""),x:Number(target.x)||0,y:Number(target.y)||0,radius:0.085,damage,impactAt:Number(now)+scaleV3EnemyTelegraph(2600,profile.key),warning:String(combo.telegraph||"Enemy combo incoming."),counterplay:Array.isArray(combo.counterplay)?combo.counterplay.slice(0,4):[]};
+ return {id:String(combo.id)+":"+String(now)+":"+String(target.playerId),comboId:String(combo.id),targetPlayerId:String(target.playerId),enemyId:String(enemy?.id||""),partnerEnemyId:String(partner?.id||""),partnerRole:String(partner?.role||combo.roles?.[1]||""),x:Number(target.x)||0,y:Number(target.y)||0,radius:0.085,damage,impactAt:Number(now)+scaleV3EnemyTelegraph(2600,profile.key),warning:String(combo.telegraph||"Enemy combo incoming."),counterplay:Array.isArray(combo.counterplay)?combo.counterplay.slice(0,4):[]};
 }
-export function resolveV3EnemyComboStrike({telegraph,player,now=Date.now(),typeMultiplier=1}={}){
+export function resolveV3EnemyComboStrike({telegraph,player,now=Date.now(),typeMultiplier=1}={}) {
  if(!telegraph||!player)return {ok:false,error:"Combo telegraph and target player are required."};
  if(Number(now)<Number(telegraph.impactAt))return {ok:false,pending:true,error:"The enemy combo has not reached impact time."};
- const distance=Math.hypot((Number(player.x)||0)-Number(telegraph.x||0),(Number(player.y)||0)-Number(telegraph.y||0));
+ const distance=Math.hypot((Number(player.x)||0)-(Number(telegraph.x)||0),(Number(player.y)||0)-(Number(telegraph.y)||0));
  const escaped=distance>Math.max(0.01,Number(telegraph.radius)||0.085);
  const evaded=Number(player.evadeUntil||0)>Number(now);
  const guarded=Number(player.guardUntil||0)>Number(now);
  const damage=escaped||evaded?0:Math.max(1,Math.round(Math.max(1,Number(telegraph.damage)||1)*Math.max(0.64,Math.min(1.56,Number(typeMultiplier)||1))*(guarded?0.45:1)));
  return {ok:true,damage,escaped,evaded,guarded,distance};
 }
+
+export function resolveV3TeamComboStrike({telegraph,player,leadEnemy,partnerEnemy,now=Date.now(),typeMultiplier=1}={}) {
+ const strike=resolveV3EnemyComboStrike({telegraph,player,now,typeMultiplier});
+ if(!strike.ok||strike.pending||strike.damage===0)return {...strike,coordinated:false,disrupted:false};
+ // Preserve older in-progress room snapshots that predate partner tracking.
+ if(!telegraph?.partnerEnemyId)return {...strike,coordinated:false,disrupted:false};
+ if(!leadEnemy||leadEnemy.defeated||!partnerEnemy||partnerEnemy.defeated)
+  return {...strike,damage:0,coordinated:false,disrupted:true};
+ // Two surviving roles apply a modest coordination bonus, not a stat/health boost.
+ return {...strike,damage:Math.round(strike.damage*1.15),coordinated:true,disrupted:false};
+}
+
 
 
 const V3_BOSS_PHASES=Object.freeze({
