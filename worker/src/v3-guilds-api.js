@@ -63,10 +63,14 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const target=await env.DB.prepare("SELECT user_id FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
   if(!target)return json({error:"That player is not in your guild."},404,headers);
   if(targetId===mine.founder_user_id&&officerRank!=="Guild Warden")return json({error:"The founder must retain the Guild Warden position."},409,headers);
+  const members=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(mine.guild_id).first();
+  const caps=getV3GuildPositionCaps(mine.level,members?.count||1);
+  const enlistedCount=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=? AND enlisted_rank=? AND user_id<>?").bind(mine.guild_id,enlistedRank,targetId).first();
+  const enlistedCap=caps.enlisted.find(item=>item.rank===enlistedRank)?.cap||0;
+  if((Number(enlistedCount?.count)||0)>=(Number(enlistedCap)||0))return json({error:"That enlisted position is already filled."},409,headers);
   if(officerRank){
    const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=? AND officer_rank=? AND user_id<>?").bind(mine.guild_id,officerRank,targetId).first();
-   const members=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(mine.guild_id).first();
-   const cap=getV3GuildPositionCaps(mine.level,members?.count||1).officers.find(item=>item.rank===officerRank)?.cap||0;
+   const cap=caps.officers.find(item=>item.rank===officerRank)?.cap||0;
    if((Number(count?.count)||0)>=(Number(cap)||0))return json({error:"That officer position is already filled."},409,headers);
   }
   await env.DB.prepare("UPDATE v3_guild_members SET enlisted_rank=?,officer_rank=? WHERE guild_id=? AND user_id=?").bind(enlistedRank,officerRank,mine.guild_id,targetId).run();
