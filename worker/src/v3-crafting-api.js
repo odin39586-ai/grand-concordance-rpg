@@ -85,7 +85,7 @@ export async function handleV3Crafting(request,env,url,user,headers){
     const whereParts=entries.map(()=>"(material_id=? AND grade=? AND quantity>=?)");
     const whereArgs=entries.flatMap(([key,quantity])=>{const [id,grade]=key.split(":");return [id,grade,quantity]});
     const consumeSql="UPDATE v3_gathering_materials SET quantity=quantity-(CASE "+caseParts.join(" ")+" ELSE 0 END),updated_at=? WHERE user_id=? AND ("+whereParts.join(" OR ")+") AND (SELECT COUNT(*) FROM v3_gathering_materials WHERE user_id=? AND ("+whereParts.join(" OR ")+"))=? AND NOT EXISTS(SELECT 1 FROM v3_character_equipment_inventory WHERE user_id=? AND slot=? AND equipment_id=?)";
-    const consumeArgs=[...caseArgs,now,user.id,...whereArgs,user.id,...whereArgs,entries.length,user.id,slot,output.id];
+    const consumeArgs=[...caseArgs,now,user.id,...whereArgs,user.id,...whereArgs,entries.length,user.id,slot,output?.id||""];
     const resultOutput=equipmentRecipe?{id:output.id,name:output.name,slot:output.slot,speciesFamily:output.speciesFamily,lineageId:output.lineageId}:{id:recipe.output.id,quantity:recipe.output.quantity,kind:"item"};
     const resultData={ok:true,requestId,slot,recipeId:recipe.id,profession:recipe.profession,professionXpAwarded:recipe.xp,output:resultOutput,craftedAt:now};
     const resultJson=JSON.stringify(resultData);
