@@ -318,3 +318,30 @@ test('legacy players without Concordance typing keep neutral damage',async()=>{
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'enemy_strike',enemyId:'sentinel'}));
   assert.ok(values.get('shared-world').enemies[0].hp>0);
 });
+
+
+test('world room schedules a role-aware pincer combo with a readable counterplay telegraph',async()=>{
+ const now=Date.now();
+ const {room,sockets,values}=fixture({world:{version:2,mission:{id:'aether-01',stage:2,collectCount:3,completed:false,difficulty:'hard',participants:['one'],targets:{},updatedAt:now},enemies:[
+  {id:'flanker-a',role:'flanker',x:.2,y:.2,hp:50,maxHp:50,defeated:false,nextAttackAt:now+10000,moveSpeed:0},
+  {id:'striker-a',role:'striker',x:.8,y:.8,hp:50,maxHp:50,defeated:false,nextAttackAt:now+10000,moveSpeed:0}
+ ],boss:{id:'guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false,nextAttackAt:now+10000},updatedAt:now}});
+ await room.alarm();
+ const saved=values.get('shared-world');
+ assert.equal(saved.enemyCombo.comboId,'pincer');
+ assert.ok(saved.enemyCombo.impactAt>now);
+ assert.ok(sockets[0].messages.some(message=>message.type==='enemy_combo_telegraph'&&message.warning.includes('Counterplay')));
+});
+
+test('world room resolves a guarded enemy combo through server-owned player health',async()=>{
+ const now=Date.now();
+ const {room,sockets,values}=fixture({world:{version:2,mission:{id:'aether-01',stage:2,collectCount:3,completed:false,difficulty:'hard',participants:['one'],targets:{},updatedAt:now},enemies:[
+  {id:'flanker-a',role:'flanker',x:.2,y:.2,hp:50,maxHp:50,defeated:false,nextAttackAt:now+10000,moveSpeed:0}
+ ],boss:{id:'guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false,nextAttackAt:now+10000},enemyCombo:{id:'pincer:test',comboId:'pincer',targetPlayerId:'one',enemyId:'flanker-a',x:.5,y:.5,radius:.085,damage:18,impactAt:now-5,counterplay:['guard']},updatedAt:now}});
+ sockets[0].player.guardUntil=now+5000;
+ await room.alarm();
+ assert.equal(sockets[0].player.hp,92);
+ assert.ok(sockets[0].messages.some(message=>message.type==='self_combat_state'&&message.source==='enemy-combo'&&message.guarded));
+ assert.ok(sockets[0].messages.some(message=>message.type==='enemy_combo_resolved'&&message.damage===8));
+ assert.equal(values.get('shared-world').enemyCombo,null);
+});
