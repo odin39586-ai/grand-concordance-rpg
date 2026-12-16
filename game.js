@@ -113,7 +113,7 @@ window.gcV2Save=function(version2){state.version2=version2;if(version2?.characte
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 function logActivity(msg){state.activity.unshift(msg);state.activity=state.activity.slice(0,8);saveState();renderDashboard()}
 function realmById(id){return REALMS.find(r=>r.id===id)}
-function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='world')renderWorld();if(name==='quests')renderQuests();if(name==='combat')renderCombat();if(name==='inventory')renderInventory();if(name==='magic')renderMagic();if(name==='profile')renderProfile();if(name==='study')renderStudy();if(name==='crafting')renderCrafting();if(name==='guilds')renderGuilds();if(name==='gathering')renderGathering();}
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='world')renderWorld();if(name==='quests')renderQuests();if(name==='combat')renderCombat();if(name==='inventory')renderInventory();if(name==='magic')renderMagic();if(name==='profile')renderProfile();if(name==='study')renderStudy();if(name==='crafting')renderCrafting();if(name==='guilds')renderGuilds();if(name==='gathering')renderGathering();if(name==='skills')renderSkills();}
 function renderDashboard(){const c=state.character;document.getElementById('sideName').textContent=c.name;document.getElementById('sideRank').textContent=`Rank ${c.rank} · ${c.branch}`;document.getElementById('avatarInitial').textContent=(c.name[0]||'C').toUpperCase();document.getElementById('dashboardStats').innerHTML=[['Military rank',c.rank,'of 50'],['Merit Marks',c.merit,'earned'],['Successful missions',c.successfulMissions,'completed'],['Realms discovered',new Set(state.discovered.map(id=>realmById(String(id).split(':')[0])?.id).filter(Boolean)).size,'of 7 realms']].map(s=>`<div class="stat-card"><span>${s[0]}</span><strong>${s[1]}</strong><small>${s[2]}</small></div>`).join('');const active=QUESTS.filter(q=>state.accepted.includes(q.id)&&!state.completed.includes(q.id));document.getElementById('dashboardQuests').innerHTML=active.length?active.slice(0,3).map(q=>`<div class="quest-row"><div class="quest-symbol">${q.icon}</div><div><strong>${q.title}</strong><p>${q.type} · ${realmById(q.realm).name}</p></div><div class="quest-meta">+${q.marks} marks</div></div>`).join(''):'<p class="muted">No active assignments. Visit Missions & Quests to accept an order.</p>';document.getElementById('activityFeed').innerHTML=state.activity.slice(0,5).map(a=>`<div class="activity-item"><i>✦</i><span>${escapeHtml(a)}</span></div>`).join('');}
 function renderWorld(){document.querySelectorAll('.map-node').forEach(n=>{const r=realmById(n.dataset.realm),open=rankAllowed(state.character.rank,r.rank);n.classList.toggle('selected',n.dataset.realm===selectedRealm);n.classList.toggle('realm-locked',!open);n.style.opacity=open?1:.58;n.title=open?'Accessible':'Requires Rank '+(51-r.rank)+' or better'});renderRealmDetail(selectedRealm);renderStoryline()}
 function renderRealmDetail(id){const r=realmById(id);if(!r)return;const unlocked=rankAllowed(state.character.rank,r.rank);const el=document.getElementById('realmDetail');el.innerHTML=`<div class="realm-symbol">${r.symbol}</div><div class="eyebrow">${r.direction.toUpperCase()}</div><h3>${r.name}</h3><p class="muted">${r.desc}</p><div class="realm-facts"><div class="realm-fact"><span>Capital</span><strong>${r.capital}</strong></div><div class="realm-fact"><span>Minimum rank</span><strong>Rank ${51-r.rank}</strong></div><div class="realm-fact"><span>Terrain</span><strong>${r.theme}</strong></div><div class="realm-fact"><span>Access</span><strong class="${unlocked?'':'locked-label'}">${unlocked?'Accessible':'Restricted'}</strong></div></div>${!unlocked?'<p class="realm-lock-note">This realm remains sealed until you reach Rank '+(51-r.rank)+' or better.</p>':''}<div class="eyebrow">KNOWN DESTINATIONS · ${r.places.filter((p,i)=>state.discovered.includes(r.id+':'+i)||(r.id==='aether'&&i===0&&state.discovered.includes('aether'))).length}/${r.places.length} SURVEYED</div>${r.places.map((p,i)=>{const can=unlocked&&rankAllowed(state.character.rank,p[2]);const found=state.discovered.includes(r.id+':'+i)||(r.id==='aether'&&i===0&&state.discovered.includes('aether'));return `<div class="destination"><div><strong>${p[0]}</strong><small>${p[1]} · Rank ${Math.max(51-r.rank,51-p[2])}${found?' · Discovered':''}</small></div>${found?'<span class="locked-label" style="color:var(--green)">Discovered</span>':can?`<button class="button" onclick="discoverPlace('${r.id}',${i})">Explore</button>`:'<span class="locked-label">'+(!unlocked?'Realm locked · Rank '+(51-r.rank):'Requires Rank '+(51-p[2]))+'</span>'}</div>`}).join('')}`}
@@ -126,6 +126,39 @@ function renderMagic(){document.getElementById('manaValue').textContent=state.ma
 
 
 
+
+async function renderSkills(){
+ const status=document.getElementById('skillsStatus'),walletEl=document.getElementById('skillsWallet'),identity=document.getElementById('skillsIdentity'),personal=document.getElementById('personalSkillList'),world=document.getElementById('worldSkillList');
+ if(!status||!walletEl||!identity||!personal||!world)return;
+ status.textContent='Loading skill trees and character typing…';
+ try{
+  const data=await cloudRequest('/api/v3/skills?slot=1');
+  walletEl.innerHTML=[['Personal skill points',data.wallet.personalPoints,'character development'],['World skill points',data.wallet.worldPoints,'Concordance development']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
+  const typing=(data.typing||[]).map(type=>escapeHtml(type)).join(' · ');
+  identity.innerHTML='<p><strong>Species family:</strong> '+escapeHtml(data.speciesFamily||'unknown')+'</p><p><strong>Primary discipline:</strong> '+escapeHtml(data.typing?.[0]||'unassigned')+(data.typing?.[1]?' · Secondary: '+escapeHtml(data.typing[1]):'')+'</p><p><strong>Available techniques:</strong> '+(data.baseMoves||[]).map(escapeHtml).join(' · ')+'</p><p class="muted">Your matchup disciplines: '+typing+'. Advantages and vulnerabilities are calculated by the server during combat.</p>';
+  const personalUnlocked=new Set((data.personalUnlocks||[]).map(item=>item.skill_id));
+  const worldUnlocked=new Set((data.worldUnlocks||[]).map(item=>item.skill_id));
+  const baseMoves=new Set(data.baseMoves||[]);
+  const renderMove=(move,isWorld)=>{
+   const unlocked=(isWorld?worldUnlocked:personalUnlocked).has(move.id);
+   const requirements=(move.requires||[]),requirementsMet=requirements.every(id=>baseMoves.has(id)||personalUnlocked.has(id));
+   const points=isWorld?data.wallet.worldPoints:data.wallet.personalPoints;
+   const canUnlock=!unlocked&&requirementsMet&&points>=move.cost;
+   const label=unlocked?'Unlocked':canUnlock?'Unlock · '+move.cost+' points':requirementsMet?'Need '+move.cost+' points':'Requires '+requirements.join(', ');
+   return '<div class="item-row skill-row"><div class="item-icon">✧</div><div style="flex:1"><strong>'+escapeHtml(move.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(move.tree)+' · Cost '+move.cost+' · '+escapeHtml(move.description)+'</small>'+(requirements.length?'<small>Prerequisites: '+requirements.map(escapeHtml).join(', ')+'</small>':'')+'</div><button class="button '+(canUnlock?'button-gold':'button-quiet')+'" data-unlock-skill="'+escapeHtml(move.id)+'" data-world-skill="'+(isWorld?'1':'0')+'" '+(canUnlock?'':'disabled')+'>'+label+'</button></div>';
+  };
+  personal.innerHTML=(data.catalogue||[]).filter(move=>!move.world).map(move=>renderMove(move,false)).join('')||'<p class="muted">No personal skills are published.</p>';
+  world.innerHTML=(data.catalogue||[]).filter(move=>move.world).map(move=>renderMove(move,true)).join('')||'<p class="muted">No world skills are published.</p>';
+  status.textContent='Skill points are awarded by verified milestones. Repeating battles does not grant repeatable skill points.';
+  document.querySelectorAll('[data-unlock-skill]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Unlocking…';
+   try{
+    const result=await cloudRequest('/api/v3/skills/unlock',{method:'POST',body:JSON.stringify({skillId:button.dataset.unlockSkill,slot:1})});
+    toast('Skill unlocked: '+result.unlocked.replaceAll('-',' '));await renderSkills();
+   }catch(error){status.textContent=error.message||'Skill unlock failed.';button.disabled=false;button.textContent='Try again';}
+  }));
+ }catch(error){status.textContent=error.message||'Could not load skill trees.';walletEl.innerHTML='';identity.innerHTML='';personal.innerHTML='';world.innerHTML='';}
+}
 async function renderGathering(){
  const status=document.getElementById('gatheringStatus'),summary=document.getElementById('gatheringSummary'),tools=document.getElementById('gatheringTools'),nodes=document.getElementById('gatheringNodes'),materials=document.getElementById('gatheringMaterials');
  if(!status||!summary||!tools||!nodes||!materials)return;
