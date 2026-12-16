@@ -733,3 +733,20 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .campaign-progress-row{display:flex;justify-content:space-between;gap:12px;font-size:.86rem;margin:14px 0 6px}
 .campaign-progress-row strong{color:#e8cf9f;font-variant-numeric:tabular-nums}
 @media(max-width:560px){.campaign-summary,.campaign-chapter-top{align-items:flex-start;flex-direction:column}.campaign-xp{text-align:left}}
+
+
+/* Version 3 100-rank career progression */
+.v3-career-panel{margin:16px 0;padding:20px}
+.v3-career-heading{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.v3-career-heading h3{font-size:1.5rem;margin:5px 0}
+.v3-branch-rank{display:grid;justify-items:center;gap:2px;padding:10px 16px;border:1px solid rgba(205,177,124,.4);border-radius:12px;min-width:112px}
+.v3-branch-rank strong{font-size:1.8rem;color:#e8cf9f}
+.v3-branch-rank span,.v3-branch-rank small{color:var(--muted,#aab4c0);font-size:.8rem}
+.v3-rank-ladder{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:16px 0}
+.v3-rank-cell{display:grid;place-items:center;min-height:30px;border:1px solid rgba(205,177,124,.15);border-radius:6px;color:var(--muted,#aab4c0);font-size:.72rem;font-variant-numeric:tabular-nums;background:rgba(27,39,52,.55)}
+.v3-rank-cell.earned{border-color:rgba(121,181,141,.28);color:#9cdbac;background:rgba(91,151,112,.1)}
+.v3-rank-cell.current{border-color:#e0bf7e;background:rgba(205,177,124,.2);color:#ffe2a5;font-weight:800;box-shadow:0 0 12px rgba(205,177,124,.18)}
+.v3-specialist-offer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding:14px;border-radius:10px;background:rgba(205,177,124,.08)}
+.v3-specialist-offer strong{color:#e8cf9f}
+.v3-specialist-offer p{margin:5px 0 0;color:var(--muted,#aab4c0);line-height:1.45}
+@media(max-width:560px){.v3-career-heading,.v3-specialist-offer{align-items:flex-start;flex-direction:column}.v3-rank-ladder{grid-template-columns:repeat(5,minmax(0,1fr))}}
