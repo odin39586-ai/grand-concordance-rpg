@@ -9,7 +9,7 @@ import { initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2Sha
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
-import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions } from './v3-tactics.js';
+import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget } from './v3-tactics.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -361,7 +361,8 @@ export class WorldRoom {
       const exposed = Number(enemy.vulnerableUntil||0) > now;
       const rallied = Number(world.mission.rallyUntil||0) > now;
       const typingScale=player.concordanceTypes?.length?getV3TypeEffectiveness(player.concordanceTypes[0],enemy.concordanceTypes||[]).multiplier:1;
-      const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * typingScale * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1));
+      const protectedByBulwark=world.enemies.some(ally=>ally.id!==enemy.id&&!ally.defeated&&ally.role==="bulwark"&&Math.hypot(ally.x-enemy.x,ally.y-enemy.y)<=.14);
+      const damage = Math.round((branchDamage[player.branch] || 32) * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * typingScale * (marked?1.3:1) * (exposed?1.2:1) * (rallied?1.1:1) * (protectedByBulwark?.75:1));
       if(marked)enemy.markedUntil=0;
       enemy.hp = Math.max(0,enemy.hp-damage);
       enemy.defeated = enemy.hp===0;
@@ -441,7 +442,8 @@ export class WorldRoom {
         : ({terrafort:43,naval:32,aerial:30,vanguard:37}[player.branch] || 32);
       const seasonalScale = isBoss ? Number(mission.seasonal?.guardianDamage || 1) : Number(mission.seasonal?.enemyDamage || 1);
       const typingScale=player.concordanceTypes?.length?getV3TypeEffectiveness(player.concordanceTypes[0],target.concordanceTypes||[]).multiplier:1;
-      const damage = Math.max(1,Math.round(branchDamage * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (1+Math.min(.2,Number(player.companionBonuses?.abilityDamage)||0)) * ability.damageScale * seasonalScale * typingScale));
+      const protectedByBulwark=!isBoss&&world.enemies.some(ally=>ally.id!==enemy.id&&!ally.defeated&&ally.role==="bulwark"&&Math.hypot(ally.x-enemy.x,ally.y-enemy.y)<=.14);
+      const damage = Math.max(1,Math.round(branchDamage * v2JobProfile(player.job).damage * (1+Math.min(.2,Number(player.companionBonuses?.damage)||0)) * (1+Math.min(.2,Number(player.companionBonuses?.abilityDamage)||0)) * ability.damageScale * seasonalScale * typingScale * (protectedByBulwark?.75:1)));
       target.hp = Math.max(0,Number(target.hp || 0)-damage);
       target.defeated = target.hp === 0;
       if (isBoss) {
@@ -586,14 +588,39 @@ export class WorldRoom {
     // Patrols pressure the nearest commander, but only the room may apply their damage.
     for (const enemy of world.enemies) {
       if(enemy.defeated)continue;
-      const target=live.filter(entry=>!entry.player.downed).sort((a,b)=>Math.hypot(a.player.x-enemy.x,a.player.y-enemy.y)-Math.hypot(b.player.x-enemy.x,b.player.y-enemy.y))[0];
+      if(enemy.role==="support"&&now>=Number(enemy.nextAttackAt||0)){
+        const ally=selectV3SupportHealTarget({enemy,allies:world.enemies,range:.13});
+        if(ally){
+          const restored=Math.min(12,Number(ally.maxHp)-Number(ally.hp));
+          ally.hp=Number(ally.hp)+restored;enemy.nextAttackAt=now+Math.max(2200,Number(enemy.attackCooldownMs)||2600);
+          this.broadcast({type:"enemy_support_action",enemyId:enemy.id,allyId:ally.id,healed:restored,warning:"Support unit restored a nearby ally. Interrupt it or focus the support."});
+          changed=true;continue;
+        }
+      }
+      const candidates=live.filter(entry=>!entry.player.downed);
+      const targetId=selectV3EnemyTarget({role:enemy.role,enemy,players:candidates.map(entry=>entry.player),now});
+      const target=candidates.find(entry=>entry.player.playerId===targetId);
       if(!target)continue;
       const d=Math.hypot(target.player.x-enemy.x,target.player.y-enemy.y);
-      const attackRange=Math.max(.045,Math.min(.15,Number(enemy.attackRange)||.055));
-      if(d>attackRange){const step=Math.min(Number(enemy.moveSpeed)||.0028,(d-attackRange)*.045);enemy.x+=(target.player.x-enemy.x)/d*step;enemy.y+=(target.player.y-enemy.y)/d*step;changed=true;}
+      const roleRange=enemy.role==="marksman"?.12:enemy.role==="controller"?.085:enemy.role==="support"?.06:enemy.attackRange;
+      const attackRange=Math.max(.045,Math.min(.15,Number(roleRange)||.055));
+      if(d>attackRange){
+        const roleSpeed=enemy.role==="flanker"?1.35:enemy.role==="bulwark"?.78:1;
+        const step=Math.min((Number(enemy.moveSpeed)||.0028)*roleSpeed,(d-attackRange)*.045);
+        enemy.x+=(target.player.x-enemy.x)/d*step;enemy.y+=(target.player.y-enemy.y)/d*step;changed=true;
+      }
       else if(now>=Number(enemy.nextAttackAt||0)){
         enemy.nextAttackAt=now+Math.max(1200,Number(enemy.attackCooldownMs)||1850);const p=target.player;
-        if(now>=Number(p.evadeUntil||0)){const guarded=now<Number(p.guardUntil||0),baseDamage=Math.max(4,Math.min(18,Number(enemy.attackDamage)||9)),typingScale=p.concordanceTypes?.length?getV3TypeEffectiveness(enemy.concordanceTypes?.[0]||"bastion",p.concordanceTypes).multiplier:1,damage=Math.max(1,Math.round(baseDamage*typingScale*(guarded?.45:1)*(1-Math.min(.2,Number(p.companionBonuses?.damageReduction)||0))));p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;target.socket.serializeAttachment(p);const combatState={playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol",enemyArchetype:enemy.archetype,enemyStyle:enemy.style};target.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});}
+        if(now>=Number(p.evadeUntil||0)){
+          const guarded=now<Number(p.guardUntil||0),baseDamage=Math.max(4,Math.min(18,Number(enemy.attackDamage)||9));
+          const guardScale=guarded?(enemy.role==="disruptor"?.75:.45):1;
+          const typingScale=p.concordanceTypes?.length?getV3TypeEffectiveness(enemy.concordanceTypes?.[0]||"bastion",p.concordanceTypes).multiplier:1;
+          const damage=Math.max(1,Math.round(baseDamage*typingScale*guardScale*(1-Math.min(.2,Number(p.companionBonuses?.damageReduction)||0))));
+          p.hp=Math.max(0,Number(p.hp??100)-damage);p.downed=p.hp===0;if(p.downed)p.downedAt=now;
+          target.socket.serializeAttachment(p);
+          const combatState={playerId:p.playerId,hp:p.hp,maxHp:p.maxHp||100,downed:p.downed,damage,guarded,source:"patrol",enemyArchetype:enemy.archetype,enemyRole:enemy.role,enemyStyle:enemy.style};
+          target.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});
+        }
         changed=true;
       }
     }
