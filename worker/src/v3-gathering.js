@@ -11,6 +11,8 @@ const NODES = Object.freeze([
   { id: "aether-dawnmeadow-ore", realm: "aether", name: "Dawnmeadow Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
   { id: "aether-archive-stone", realm: "aether", name: "Archive Foundation Stone", tool: "pickaxe", material: "stone", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
   { id: "aether-resonance-well", realm: "aether", name: "Resonance Spring", tool: "pickaxe", material: "realm-essence", grade: "common", minimumRarity: 1, amount: 1, cooldownMs: 120000 },
+  { id: "aether-eastfield-ore", realm: "aether", name: "Eastfield Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-eastfield-pine", realm: "aether", name: "Eastfield Pine", tool: "axe", material: "wood", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
   { id: "aether-iron-shelf", realm: "aether", name: "Lower Iron Shelf", tool: "pickaxe", material: "ore", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 150000 },
   { id: "aether-mooncrystal-bed", realm: "aether", name: "Mooncrystal Bed", tool: "pickaxe", material: "crystal", grade: "uncommon", minimumRarity: 2, amount: 1, cooldownMs: 180000 },
   { id: "verdant-whisperleaf-herbs", realm: "verdant", name: "Whisperleaf Herbs", tool: "sickle", material: "herb", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
