@@ -24,6 +24,7 @@
           <button class="nav-item" data-view="career"><span>⚔</span> Military Career</button>
           <button class="nav-item" data-view="study"><span>▤</span> Study & Examinations</button>
           <button class="nav-item" data-view="academy"><span>✦</span> Grand Academy</button>
+          <button class="nav-item" data-view="campaigns"><span>⚑</span> Campaign Chronicle</button>
           <button class="nav-item" data-view="quests"><span>✧</span> Missions & Quests</button>
           <button class="nav-item" data-view="magic"><span>✺</span> Elemental Magic</button>
           <button class="nav-item" data-view="combat"><span>⚡</span> Combat Arena</button>
@@ -94,6 +95,10 @@
         <section class="view" id="view-academy">
           <div class="page-heading"><div class="eyebrow">MANDATORY COMMAND TRAINING</div><h2>The Grand Concordance Academy</h2><p class="muted">Complete ten interactive field-doctrine scenarios, then pass the final practical examination. Your results and experience are saved to your account.</p></div>
           <div id="academyContent" aria-live="polite"><div class="notice">Sign in to load your Academy record.</div></div>
+        </section>
+        <section class="view" id="view-campaigns">
+          <div class="page-heading"><div class="eyebrow">THE SEVEN REALMS CAMPAIGN</div><h2>Campaign Chronicle</h2><p class="muted">Follow your faction's story across the shared Seven Realms. Each chapter reflects your campaign, starting branch, current rank tier and verified mission record.</p></div>
+          <div id="campaignContent" aria-live="polite"><div class="notice">Sign in to load your campaign orders.</div></div>
         </section>
         <section class="view" id="view-quests"><div class="page-heading"><div class="eyebrow">ORDERS & OBJECTIVES</div><h2>Missions & Quests</h2><p class="muted">Accept assignments, complete objectives, and earn Merit Marks for the Legion.</p></div><div class="quest-tabs"><button class="tab active" data-quest-filter="all">All assignments</button><button class="tab" data-quest-filter="available">Available</button><button class="tab" data-quest-filter="complete">Completed</button></div><div class="quest-list" id="questList"></div></section>
         <section class="view" id="view-magic"><div class="page-heading"><div class="eyebrow">ARCANE STUDIES</div><h2>Elemental Magic</h2><p class="muted">Channel the primal forces. Your elemental specialty is the foundation of your spellcraft.</p></div><div class="magic-overview panel"><div class="magic-orb">✺</div><div><div class="eyebrow gold">SPECIALTY</div><h3>Elemental Magic</h3><p class="muted">A balanced discipline drawing upon the forces of the natural world.</p><div class="mana-line"><span>Mana</span><strong id="manaValue">100 / 100</strong></div><div class="progress-track mana-track"><span id="manaBar" style="width:100%"></span></div></div></div><div class="spell-grid" id="spellGrid"></div><p class="notice">Spells use mana in combat. Mana is restored when you leave combat in this prototype.</p></section>
