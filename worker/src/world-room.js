@@ -281,7 +281,7 @@ export class WorldRoom {
         await this.state.storage.put("shared-world", world);
         if(world.worldEvent?.nextPhaseAt)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
       }
-      world.mission.maxPartySize = partyLimit;
+      world.mission.maxPartySize = Math.max(Number(world.mission.maxPartySize)||0,partyLimit);
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       world.mission.participantCharacters=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
       const characterIndex=world.mission.participantCharacters.findIndex(item=>item.playerId===player.playerId);
