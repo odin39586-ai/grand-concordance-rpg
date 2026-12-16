@@ -54,7 +54,19 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     } else if (url.pathname === '/api/v3/identity/stage') {
       v3Identity={...v3Identity,stage:body.stage};
       data={ok:true,identity:v3Identity};
-    } else if (url.pathname === '/api/save') {
+    } else if (url.pathname === '/api/v3/academy') data = {academy:{
+      campaign:'light',branch:'Terrafort Legion',
+      curriculum:Array.from({length:10},(_,index)=>({id:index===0?'academy-lore':'academy-lesson-'+index,title:index===0?'The Concordance Chronicle':'Academy lesson '+(index+1),topic:'Command doctrine',brief:'A required field lesson.',steps:2})),
+      completedCount:0,totalQuests:10,completed:[],
+      activeQuest:{id:'academy-lore',title:'The Concordance Chronicle',topic:'History & lore',brief:'Study the founding pact.',step:0,totalSteps:2,question:{prompt:'What is the Concordance?',options:['A pact between realms','A single ruler','A sealed road']}},
+      exam:{unlocked:false,step:0,total:5,correct:0,attempts:0,passed:false,passMark:4,question:null},complete:false
+    }};
+    else if (url.pathname === '/api/v3/campaigns') data = {campaign:{
+      campaign:'light',branch:'Terrafort Legion',worldRank:21,worldXp:3900,rankTier:'Medium',branchProgress:{xp:900,rank:2},
+      completedChapters:0,totalChapters:7,
+      chapters:Array.from({length:7},(_,index)=>({realm:['aether','verdant','pyra','tide','sky','umbra','frost'][index],realmName:['Aetherion Crown','Verdant Reach','Pyraxis Dominion','Tidemarch Expanse','Skyrend Heights','Umbral Veil','Frostbound Marches'][index],minRank:1,title:index===0?'The Fractured Accord':'Realm chapter '+(index+1),brief:'Protect the realm and uncover the campaign mystery.',unlocked:true,completed:false,completedMissions:0,totalMissions:20,branch:'Terrafort Legion',branchRole:'Ground command',branchOperation:'Hold defensive lines and protect civilian corridors.',objectives:['Secure the archive','Protect the witnesses','Restore the realm seal'],difficulty:'Medium',difficultyBriefing:'Enemy squads coordinate role-based attacks. Reconnaissance and target priority matter.'}))
+    }};
+    else if (url.pathname === '/api/save') {
       if (request.method() === 'GET') data = { ok: true, save: cloudSave };
       else { cloudSave = body.save || null; data = { ok: true }; }
     } else if (url.pathname === '/api/v2/exam/status') data = { ok: true, progress: examProgress };
@@ -488,4 +500,10 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   const recovered=await secondPage.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')));
   expect(recovered.inventory.map(item=>item.name)).toContain('Terrafort Fieldblade');
   await secondDevice.close();
+  await page.locator('[data-view="academy"]').click();
+  await expect(page.locator('#academyContent')).toContainText('The Concordance Chronicle');
+  await expect(page.locator('.academy-option')).toHaveCount(3);
+  await page.locator('[data-view="campaigns"]').click();
+  await expect(page.locator('#campaignContent')).toContainText('The Fractured Accord');
+  await expect(page.locator('.campaign-chapter')).toHaveCount(7);
 });
