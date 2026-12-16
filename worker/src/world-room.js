@@ -41,6 +41,7 @@ export class WorldRoom {
     const characterKind=request.headers.get("X-Player-Character-Kind")==="Magical Creature"?"Magical Creature":"Human";
     const characterVariant=String(request.headers.get("X-Player-Character-Variant")||"Hybrid").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,40)||"Hybrid";
     const characterRole=request.headers.get("X-Player-Character-Role")==="main"||characterSlot===1?"main":"companion";
+    const roomId=String(request.headers.get("X-World-Room-Id")||"").slice(0,64);
     const characterRecord={playerId,characterId,characterSlot,name:characterName,kind:characterKind,variant:characterVariant,role:characterRole};
     let companionBonuses={};
     try {
@@ -82,7 +83,7 @@ export class WorldRoom {
     const player = {
       playerId,
       username: String(username).slice(0, 24),
-      characterId,characterSlot,characterName,characterKind,characterVariant,characterRole,
+      characterId,characterSlot,characterName,characterKind,characterVariant,characterRole,roomId,
       x: Number.isFinite(Number(savedPosition?.x)) ? Math.max(0.01, Math.min(0.99, Number(savedPosition.x))) : 0.5,
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
@@ -229,6 +230,15 @@ export class WorldRoom {
       const missionId = String(message.missionId || "");
       if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)$/.test(missionId)) return;
       const world = await this.getWorldState();
+      if(message.attemptId!==undefined){
+        const attemptId=String(message.attemptId||"");
+        if(!/^[0-9a-f-]{36}$/i.test(attemptId)||!player.roomId||!this.env.DB){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"The authenticated mission attempt could not be bound to this co-op room."}));return;}
+        const membership=await this.env.DB.prepare("SELECT room_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(player.roomId,player.playerId).first();
+        if(!membership){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"The commander is no longer a member of this co-op room."}));return;}
+        const attempt=await this.env.DB.prepare("SELECT room_id,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,player.playerId,missionId).first();
+        if(!attempt||attempt.completed_at||attempt.room_id&&attempt.room_id!==player.roomId){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"This mission attempt is missing, completed or already bound to another room."}));return;}
+        await this.env.DB.prepare("UPDATE v2_mission_attempts SET room_id=?,updated_at=? WHERE id=? AND user_id=? AND mission_id=? AND completed_at IS NULL AND (room_id IS NULL OR room_id=?)").bind(player.roomId,now,attemptId,player.playerId,missionId,player.roomId).run();
+      }
       const characterRecord={playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot||1,name:player.characterName||player.username||"Commander",kind:player.characterKind||"Human",variant:player.characterVariant||"Hybrid",role:player.characterRole==="main"||Number(player.characterSlot||1)===1?"main":"companion"};
       const missionRealm=missionId.split("-")[0];
       const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
