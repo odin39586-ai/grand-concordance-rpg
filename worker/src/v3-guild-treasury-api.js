@@ -49,15 +49,16 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
   const now=Date.now();
   const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_treasury_approvals(request_id,user_id,approved_at) VALUES(?,?,?)").bind(requestId,user.id,now).run();
   if(!inserted?.meta?.changes)return json({error:"You have already approved this request."},409,headers);
-  const approvals=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_treasury_approvals WHERE request_id=?").bind(requestId).first();
-  const count=Number(approvals?.count)||0;
+  const approvals=await env.DB.prepare("SELECT user_id FROM v3_guild_treasury_approvals WHERE request_id=? ORDER BY approved_at,user_id").bind(requestId).all();
+  const approverIds=(approvals.results||[]).map(row=>row.user_id);
+  const count=approverIds.length;
   await env.DB.prepare("UPDATE v3_guild_treasury_requests SET approval_count=? WHERE id=? AND status='pending'").bind(count,requestId).run();
   if(count<Number(pending.required_approvals))return json({ok:true,status:"pending",approvalCount:count,requiredApprovals:Number(pending.required_approvals)},200,headers);
   const logId="treasury-"+crypto.randomUUID();
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_guild_treasury_requests SET status='approved',completed_at=? WHERE id=? AND status='pending' AND approval_count>=required_approvals").bind(now,requestId),
    env.DB.prepare("UPDATE v3_guilds SET gold_balance=gold_balance-? WHERE id=? AND gold_balance>=? AND changes()=1").bind(pending.amount,mine.guild_id,pending.amount),
-   env.DB.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) SELECT ?,?,?, 'withdrawal',?,?,? WHERE changes()=1").bind(logId,mine.guild_id,user.id,pending.amount,JSON.stringify([user.id]),now),
+   env.DB.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) SELECT ?,?,?, 'withdrawal',?,?,? WHERE changes()=1").bind(logId,mine.guild_id,user.id,pending.amount,JSON.stringify(approverIds),now),
    env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) SELECT ?,0,? WHERE EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE id=?)").bind(pending.requested_by,now,logId),
    env.DB.prepare("UPDATE v3_player_wallets SET gold=gold+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE id=?)").bind(pending.amount,now,pending.requested_by,logId)
   ]);
