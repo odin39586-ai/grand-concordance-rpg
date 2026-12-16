@@ -74,3 +74,8 @@ export function getV3EvolutionAppearance({lineage="human",speciesFamily="humanoi
   const [form,detail]=stage===0&&!awakened?["Base Lineage Form","The character's original lineage silhouette and anatomy-specific equipment fit."]:EVOLUTION_APPEARANCE[family][index];
   return Object.freeze({lineage:String(lineage).slice(0,48),speciesFamily:family,evolutionStage:stage,awakened:Boolean(awakened),form,detail,visualKey:family+"-"+(awakened?"awakened":stage)});
 }
+
+export function getV3AwakeningMaterialId(lineage="human") {
+  const slug=String(lineage||"human").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48)||"human";
+  return "awakening-core-"+slug;
+}
