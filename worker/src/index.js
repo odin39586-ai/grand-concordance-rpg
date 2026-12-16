@@ -16,6 +16,7 @@ import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
 import { handleV3Progression } from './v3-progression-api.js';
 import { handleV3Academy } from './v3-academy-api.js';
+import { handleV3Campaigns } from './v3-campaigns-api.js';
 import { handleV3Skills } from './v3-skills-api.js';
 import { handleV3Equipment } from './v3-equipment-api.js';
 import { handleV3Exploration } from './v3-exploration-api.js';
@@ -242,6 +243,12 @@ export default {
     const staffHeaders=new Headers(staffResponse.headers);
     for(const [key,value] of Object.entries(headers))staffHeaders.set(key,value);
     return new Response(staffResponse.body,{status:staffResponse.status,headers:staffHeaders});
+   }
+   if (url.pathname === "/api/v3/campaigns") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const campaignsResponse = await handleV3Campaigns(request,env,url,user,headers);
+    if (campaignsResponse) return campaignsResponse;
    }
    if (url.pathname === "/api/v3/academy" || url.pathname === "/api/v3/academy/answer") {
     const user = await sessionUser(request,env);
