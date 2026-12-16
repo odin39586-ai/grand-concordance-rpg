@@ -395,7 +395,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       {id:'one',playerId:'one',name:'Aster',team:'party',hp:100,maxHp:100,cooldowns:{},statusEffects:[]},
       {id:'enemy-1',name:'Rootbound Sentinel',team:'enemy',hp:40,maxHp:40,role:'striker',cooldowns:{},statusEffects:[]}
     ]};
-    window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{message:{type:'tactical_battle_state',enabled:true,battle}}}));
+    window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{message:{type:'tactical_battle_state',enabled:true,playerId:'one',battle}}}));
   });
   await expect(page.locator('#gc2d-tactical-panel')).toBeVisible();
   await page.locator('#gc2d-tactical-target').selectOption('enemy-1');
