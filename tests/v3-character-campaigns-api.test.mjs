@@ -61,8 +61,11 @@ test("main-character role changes enforce the three-main and one-main limits",as
  const request=new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slot:2,role:"main"})});
  const result=await handleV3CharacterCampaigns(request,{DB},url,{id:"p1"},headers);
  assert.equal(result.status,200);assert.equal(progress.get(2).character_role,"main");
- const demote=new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slot:1,role:"companion"})});
- const denied=await handleV3CharacterCampaigns(demote,{DB},url,{id:"p1"},headers);
+ const demoteSecond=new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slot:2,role:"companion"})});
+ const allowed=await handleV3CharacterCampaigns(demoteSecond,{DB},url,{id:"p1"},headers);
+ assert.equal(allowed.status,200);
+ const demoteLast=new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slot:1,role:"companion"})});
+ const denied=await handleV3CharacterCampaigns(demoteLast,{DB},url,{id:"p1"},headers);
  assert.equal(denied.status,409);
 });
 
