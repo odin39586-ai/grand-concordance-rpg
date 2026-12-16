@@ -636,11 +636,14 @@ export class WorldRoom {
     }
     for(const [playerId,saved] of Object.entries(world.playerStates||{})){
       if(!saved?.downed||now-Number(saved.downedAt||now)<30000)continue;
-      saved.hp=30;saved.downed=false;saved.downedAt=0;saved.recoveredAt=now;world.playerStates[playerId]=saved;changed=true;
+      saved.hp=30;saved.downed=false;saved.downedAt=0;saved.recoveredAt=now;world.playerStates[playerId]=saved;
+      const tacticalActor=world.turnBattle?.actors?.find(actor=>actor.playerId===playerId);if(tacticalActor){tacticalActor.hp=30;tacticalActor.statusEffects=[];}
+      changed=true;
       const entry=live.find(item=>item.player.playerId===playerId);
       if(entry){entry.player.hp=30;entry.player.downed=false;entry.player.downedAt=0;entry.player.recoveredAt=now;entry.socket.serializeAttachment(entry.player);entry.socket.send(JSON.stringify({type:"self_combat_state",playerId,hp:30,maxHp:100,downed:false,source:"field-recovery"}));}
       this.broadcast({type:"player_recovered",playerId,hp:30,maxHp:100,by:"field-recovery"});
     }
+    if(mission.tacticalMode){if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle});}await this.state.storage.setAlarm(now+1000);return;}
     if (!live.length) { if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);} await this.state.storage.setAlarm(now + 1200); return; }
     const boss = world.boss;
     if (!boss || boss.defeated || boss.missionId !== mission.id) { if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});} await this.state.storage.setAlarm(now + 650); return; }
