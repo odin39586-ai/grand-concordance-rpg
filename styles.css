@@ -579,3 +579,9 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .gathering-node-row small{display:block;line-height:1.5}
 .gathering-node-row button{flex:0 0 auto}
 @media(max-width:640px){.gathering-node-row{align-items:flex-start;flex-wrap:wrap}.gathering-node-row button{margin-left:54px}}
+
+.gathering-tool-row{align-items:center;gap:14px}
+.gathering-tool-row>div:nth-child(2){min-width:0}
+.gathering-tool-row small{display:block;line-height:1.5}
+.gathering-tool-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.gathering-tool-row{align-items:flex-start;flex-wrap:wrap}.gathering-tool-actions{margin-left:54px}}
