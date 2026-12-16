@@ -678,3 +678,5 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 #gc2d-tactical-log{max-height:130px;overflow:auto;margin:10px 0;padding-left:22px;color:#cbd7e5;font-size:.82rem}
 #gc2d-tactical-note{display:block;color:#aebdcd;line-height:1.4}
 @media(max-width:560px){.gc2d-tactical-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.gc2d-tactical-panel{padding:10px}}
+
+#gc2d-tactical-lineup{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:8px;border-radius:8px;background:rgba(95,119,145,.18);color:#dce5ef;font-size:.78rem;line-height:1.5}
