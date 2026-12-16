@@ -91,7 +91,7 @@
     realm:'verdant', missionId:'verdant-01', missionStep:0, width:1920, height:1200, viewportWidth:960, viewportHeight:600, cameraX:0, cameraY:0, last:0, running:false,
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0,hitUntil:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], abilityBursts:[], chest:{x:760,y:180,opened:false},
-    scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
+    scout:{x:220,y:185,spoken:false}, complete:false, failed:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
     cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, enemyComboTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, worldEvent:null, seasonalApplied:false, realmEchoSeen:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
@@ -1146,8 +1146,8 @@
     state.sigils.forEach(sigil=>{sigil.found=sigil.order<=collected});
     state.scout.spoken=stage>=1;
     state.chest.opened=stage>=4||mission.completed===true;
-    state.complete=mission.completed===true;
-    if(state.complete){$('gc2d-completion-text').textContent=activeMission().reveal||'Your findings have been recorded for the Concordance.';$('gc2d-completion').hidden=false;}
+    state.complete=mission.completed===true;state.failed=mission.failed===true||mission.outcome==='defeat';
+    if(state.complete){const panel=$('gc2d-completion');const heading=panel?.querySelector('strong');if(heading)heading.textContent=state.failed?'Expedition failed':'Frontier expedition complete';$('gc2d-completion-text').textContent=state.failed?(mission.failureReport?.reason||'The party was defeated. No victory rewards were issued. Your commanders have been recovered at the field camp.'):(activeMission().reveal||'Your findings have been recorded for the Concordance.');panel.hidden=false;}
     if(Array.isArray(mission.relays))state.beacons.forEach((beacon,index)=>{beacon.active=!!mission.relays[index]});
     if(mission.trialSolved&&state.trial)state.trial.solved=true;
     if(Array.isArray(world?.enemies)){
@@ -1171,6 +1171,7 @@
     if(world&&Object.hasOwn(world,'worldEvent'))state.worldEvent=world.worldEvent||null;
     if(message?.type==='shared_world_event_state'){state.worldEvent=message.event||null;updateHud();}
     const mission=message?.mission||world?.mission;
+    if(message?.type==='mission_failed'&&message.mission?.id===activeMission().id){state.failed=true;state.complete=true;state.coopMission={...message.mission};const panel=$('gc2d-completion');const heading=panel?.querySelector('strong');if(heading)heading.textContent='Expedition failed';$('gc2d-completion-text').textContent=message.report?.reason||'The party was defeated. No victory rewards were issued. Your commanders have been recovered at the field camp.';panel.hidden=false;state.message='Mission failed. Your party was recovered at the field camp; no victory rewards were issued.';updateHud();}
     if(message?.type==='movement_authority'&&message.player){
       state.player.x=clamp(Number(message.player.x)*state.width,22,state.width-22);
       state.player.y=clamp(Number(message.player.y)*state.height,55,state.height-22);
