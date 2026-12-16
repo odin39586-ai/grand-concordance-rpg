@@ -143,6 +143,7 @@ jobs:
           db = sqlite3.connect(":memory:")
           db.execute("PRAGMA foreign_keys=ON")
           db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY); CREATE TABLE v2_character_roster (user_id TEXT NOT NULL, slot INTEGER NOT NULL, PRIMARY KEY(user_id,slot), FOREIGN KEY(user_id) REFERENCES users(id));")
+          db.execute("CREATE TABLE v3_character_relationships (user_id TEXT NOT NULL, character_a INTEGER NOT NULL, character_b INTEGER NOT NULL, PRIMARY KEY(user_id,character_a,character_b))")
           db.executescript(Path("worker/migrations/0034_v3_character_relationship_claims.sql").read_text())
           names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
           if "v3_character_relationship_claims" not in names:
