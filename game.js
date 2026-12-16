@@ -230,7 +230,7 @@ async function renderCharacterGrowth(){
  status.textContent='Loading character evolution records…';
  try{
   const [data,reports,world]=await Promise.all([cloudRequest('/api/v3/characters/progression?slot='+slot),cloudRequest('/api/v3/battle-reports?limit=20'),cloudRequest('/api/v3/housing/state')]);
-  const progress=data.progress||{},items=data.materials||{},latestVictory=(reports.reports||[]).map(item=>item.report||{}).find(report=>report.outcome==='victory');
+  const progress=data.progress||{},items=data.materials||{};
   const latestRealm=world.currentRealm||'aether';
   const latestRealmVictory=(reports.reports||[]).map(item=>item.report||{}).find(report=>report.outcome==='victory'&&report.realm===latestRealm);
   const latestMission=latestRealmVictory?.missionId||'';
@@ -241,7 +241,7 @@ async function renderCharacterGrowth(){
   const next=data.nextEvolution,required=next?.requiredMaterials||{},hasRequired=Object.entries(required).every(([id,quantity])=>(Number(items[id])||0)>=Number(quantity));
   const claimButton=latestMission?'<button class="button button-quiet" id="claimEvolutionMaterials">Claim materials from latest victory</button>':'';
   const evolveButton=next&&hasRequired&&latestMission?'<button class="button button-gold" id="evolveCharacter">Complete '+escapeHtml(next.label)+'</button>':'';
-  const awakenButton=data.awakening?.eligible&&(Number(items['awakening-core'])||0)>0?'<button class="button button-gold" id="awakenCharacter">Awaken main character</button>':'';
+  const awakenButton=data.awakening?.eligible&&latestRealm==='frost'&&(Number(items['awakening-core'])||0)>0?'<button class="button button-gold" id="awakenCharacter">Awaken main character</button>':'';
   stages.innerHTML='<div class="evolution-stage-list">'+[1,2,3].map(stage=>'<div class="evolution-stage '+(Number(progress.evolutionStage)>=stage?'complete':'')+'"><span>'+stage+'</span><strong>'+['First Evolution','Second Evolution','Final Evolution'][stage-1]+'</strong><small>'+(Number(progress.evolutionStage)>=stage?'Completed':'Not yet completed')+'</small></div>').join('')+'</div>'+(next?'<p><strong>Next:</strong> '+escapeHtml(next.label)+' · Requires evolution-seal '+required['evolution-seal']+' and realm-essence '+required['realm-essence']+'.</p>':'<p class="muted">All three evolution stages are complete.</p>')+(latestMission?'<p class="muted">Latest verified victory: '+escapeHtml(latestMission)+'. The server checks the actual mission claim and guardian battle report.</p>':'<p class="muted">Complete a realm guardian mission to earn evolution materials.</p>')+'<div class="character-growth-actions">'+claimButton+evolveButton+awakenButton+'</div>'+(progress.role!=='main'?'<p class="muted">Companions can evolve but cannot awaken.</p>':'');
   status.textContent='Current realm: '+latestRealm+'. Evolution and awakening are server-validated; material claims require a verified guardian victory in this realm.';
   slotSelect.onchange=renderCharacterGrowth;
