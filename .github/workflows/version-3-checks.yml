@@ -21,7 +21,7 @@ on:
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   pull_request:
-    branches: [version-3-development]
+    branches: [version-3-development, version-3-phase-3-completion]
     paths:
       - "worker/src/**"
       - "worker/migrations/**"
