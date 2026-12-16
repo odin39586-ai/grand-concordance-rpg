@@ -634,3 +634,8 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .evolution-stage.complete{border-color:var(--gold,#b89a55)}
 .character-growth-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 @media(max-width:640px){.evolution-stage-list{grid-template-columns:1fr}}
+
+/* Version 3 seasonal event calendar */
+.seasonal-event-card{margin-bottom:16px}
+.seasonal-event-card .pill{white-space:normal;text-align:center}
+.seasonal-event-card p{line-height:1.55}
