@@ -1172,7 +1172,7 @@
     state.sigils.forEach(sigil=>{sigil.found=sigil.order<=collected});
     state.scout.spoken=stage>=1;
     state.chest.opened=stage>=4||mission.completed===true;
-    state.complete=mission.completed===true;state.failed=mission.failed===true||mission.outcome==='defeat';state.tacticalBattle=world?.turnBattle||state.tacticalBattle;state.tacticalMode=mission.tacticalMode===true;
+    state.complete=mission.completed===true;state.failed=mission.failed===true||mission.outcome==='defeat';state.tacticalBattle=world?.turnBattle||state.tacticalBattle;state.tacticalMode=mission.tacticalMode===true&&!mission.completed;
     if(state.complete){const panel=$('gc2d-completion');const heading=panel?.querySelector('strong');if(heading)heading.textContent=state.failed?'Expedition failed':'Frontier expedition complete';$('gc2d-completion-text').textContent=state.failed?(mission.failureReport?.reason||'The party was defeated. No victory rewards were issued. Your commanders have been recovered at the field camp.'):(activeMission().reveal||'Your findings have been recorded for the Concordance.');panel.hidden=false;}
     if(Array.isArray(mission.relays))state.beacons.forEach((beacon,index)=>{beacon.active=!!mission.relays[index]});
     if(mission.trialSolved&&state.trial)state.trial.solved=true;
