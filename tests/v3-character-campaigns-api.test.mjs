@@ -39,15 +39,16 @@ function makeDb(){
    };return st;
   },
   async batch(statements){
-   const results=[];
+   const results=[];let previousChanges=0;
    for(const st of statements){
     const sql=st.sql||"";
     if(sql.includes("v3_character_relationship_claims")){
      const key=st.args[1]+"-"+st.args[2]+"-"+st.args[3];
-     if(claims.has(key)){results.push({meta:{changes:0}});continue;}
-     claims.add(key);results.push({meta:{changes:1}});
+     if(claims.has(key)){previousChanges=0;results.push({meta:{changes:0}});continue;}
+     claims.add(key);previousChanges=1;results.push({meta:{changes:1}});
     }else if(sql.includes("INSERT INTO v3_character_relationships")){
-     const [user,a,b]=st.args;const key=a+"-"+b; bonds.set(key,Math.min(100,(bonds.get(key)||0)+5));results.push({meta:{changes:1}});
+     if(previousChanges!==1){results.push({meta:{changes:0}});continue;}
+     const [user,a,b]=st.args;const key=a+"-"+b;bonds.set(key,Math.min(100,(bonds.get(key)||0)+5));previousChanges=1;results.push({meta:{changes:1}});
     }
    }
    return results;
