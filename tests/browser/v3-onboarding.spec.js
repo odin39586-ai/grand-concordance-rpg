@@ -233,3 +233,22 @@ test('Character Growth presents lineage evolution, personal campaign and anatomy
   await expect(page.locator('#characterGrowthEquipment')).toContainText('Emberclaw Runes');
   await expect(page.locator('#characterGrowthEquipment')).not.toContainText("Warden's Longblade");
 });
+
+test('personal skill trees switch to the selected character lineage', async ({page}) => {
+  await signInWithMockAccount(page);
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
+    const url=new URL(route.request().url());
+    if(url.pathname==='/api/v3/skills'){
+      const slot=Number(url.searchParams.get('slot')||1),dragon=slot===1;
+      const data={ok:true,slot,speciesFamily:dragon?'dragon':'humanoid',lineageId:dragon?'aetherwing-dragon':'human-mage',baseMoves:dragon?['claw-rend','starcrest-breath']:['focused-breath','aether-lattice'],typing:{primaryType:'wyrd',secondaryType:'hunt',types:['wyrd','hunt']},wallet:{personalPoints:3,worldPoints:0},personalUnlocks:[],worldUnlocks:[],catalogue:[{id:'aetherwing-celestial-tempest',tree:'lineage',cost:3,requires:['starcrest-breath'],description:'Dragon-only technique.',lineage:'aetherwing-dragon'},{id:'mage-astral-convergence',tree:'lineage',cost:3,requires:['aether-lattice'],description:'Mage-only technique.',lineage:'human-mage'}]};
+      return route.fulfill({status:200,headers:{'access-control-allow-origin':'http://127.0.0.1:4173'},contentType:'application/json',body:JSON.stringify(data)});
+    }
+    return route.fallback();
+  });
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('skills')});
+  await expect(page.locator('#personalSkillList')).toContainText('aetherwing celestial tempest');
+  await expect(page.locator('#personalSkillList')).not.toContainText('mage astral convergence');
+  await page.locator('#skillsCharacterSlot').selectOption('2');
+  await expect(page.locator('#personalSkillList')).toContainText('mage astral convergence');
+  await expect(page.locator('#personalSkillList')).not.toContainText('aetherwing celestial tempest');
+});
