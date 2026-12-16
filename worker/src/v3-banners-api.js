@@ -62,8 +62,10 @@ export async function handleV3Banners(request,env,url,user,headers){
  if(url.pathname==="/api/v3/banners/roll"&&request.method==="POST"){
   const body=await request.json().catch(()=>({})),tier=String(body.tier||""),category=String(body.category||""),bannerId=String(body.bannerId||""),requestId=String(body.requestId||"");
   if(!requestIdOk(requestId))return json({error:"A valid unique roll request ID is required."},400,headers);
-  const prior=await env.DB.prepare("SELECT tier,category,reward_id,stars,created_at FROM v3_banner_rolls WHERE request_id=? AND user_id=?").bind(requestId,user.id).first();
+  const prior=await env.DB.prepare("SELECT user_id,tier,category,reward_id,stars,created_at FROM v3_banner_rolls WHERE request_id=?").bind(requestId).first();
+  if(prior&&prior.user_id!==user.id)return json({error:"This roll request identifier has already been used."},409,headers);
   if(prior)return json({ok:true,alreadyRolled:true,reward:{id:prior.reward_id,stars:Number(prior.stars)},tier:prior.tier,category:prior.category,createdAt:Number(prior.created_at)},200,headers);
+  await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,Date.now()).run();
   const [identity,world,banner]=await Promise.all([
    env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
