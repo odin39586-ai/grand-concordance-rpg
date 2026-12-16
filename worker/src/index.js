@@ -1211,9 +1211,15 @@ export default {
     const now=Date.now();
     const priorWorldProgress=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
     const identityForReport=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+    const [mainCharacterRow,activePartyCharacterRow]=await Promise.all([
+      env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=1").bind(user.id).first(),
+      activeCompanionSlot?env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():Promise.resolve(null)
+    ]);
+    const characterName=row=>{try{return String(JSON.parse(row?.character_json||"{}").name||"").trim()}catch{return ""}};
+    const missionParticipants=[user.username||"Commander",characterName(mainCharacterRow),characterName(activePartyCharacterRow)].map(String).map(value=>value.trim()).filter(Boolean);
     const reportResult=buildV3BattleSummary({
       battleId:attemptId,startedAt:Number(attempt.started_at)||now,endedAt:now,outcome:"victory",
-      participants:[String(user.username||"Commander")],
+      participants:[...new Set(missionParticipants)],
       enemies:[String(mission.realm)+" patrol force","Realm guardian"],
       rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence},
       discoveries:[String(mission.realm)+" mission record"],
