@@ -56,6 +56,8 @@ export class WorldRoom {
     }
     const activeMission = world.mission?.id && !world.mission.completed;
     const partyLimit = world.worldEvent?.missionId === world.mission?.id && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > Date.now() ? 6 : 4;
+    const otherMainCharacter=(world.mission?.participantCharacters||[]).some(item=>item.playerId!==playerId&&item.role==="main");
+    if(activeMission&&characterRole!=="main"&&!otherMainCharacter)return new Response("At least one designated main character must remain in the active mission party.",{status:409});
     if (activeMission && !world.mission.participants.includes(playerId) && world.mission.participants.length >= partyLimit) {
       return new Response("This mission party is full. Standard operations support four commanders; designated world events support six.", { status: 409 });
     }
