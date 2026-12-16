@@ -603,3 +603,11 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 #housingOwned .item-row>div:nth-child(2),#housingAvailable .item-row>div:nth-child(2),#transportVehicles .item-row>div:nth-child(2){min-width:0}
 #housingOwned small,#housingAvailable small,#transportVehicles small{display:block;line-height:1.5}
 @media(max-width:640px){#housingOwned .item-row,#housingAvailable .item-row,#transportVehicles .item-row{align-items:flex-start;flex-wrap:wrap}}
+
+/* Version 3 vehicle travel interface */
+.transport-history{border-top:1px solid var(--border);margin-top:14px;padding-top:12px}
+.transport-history p{margin:6px 0;color:var(--muted)}
+#transportTravel .item-row{align-items:center;gap:14px}
+#transportTravel .item-row>div:nth-child(2){min-width:0}
+#transportTravel .item-row small{display:block;line-height:1.5}
+@media(max-width:640px){#transportTravel .item-row{align-items:flex-start;flex-wrap:wrap}}
