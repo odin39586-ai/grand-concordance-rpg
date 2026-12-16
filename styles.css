@@ -585,3 +585,9 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .gathering-tool-row small{display:block;line-height:1.5}
 .gathering-tool-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:640px){.gathering-tool-row{align-items:flex-start;flex-wrap:wrap}.gathering-tool-actions{margin-left:54px}}
+
+/* Version 3 skills and discipline interface */
+.skill-row{align-items:center;gap:14px}
+.skill-row>div:nth-child(2){min-width:0}
+.skill-row small{display:block;line-height:1.5}
+@media(max-width:640px){.skill-row{align-items:flex-start;flex-wrap:wrap}.skill-row button{margin-left:54px}}
