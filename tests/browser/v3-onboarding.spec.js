@@ -211,3 +211,57 @@ test('all 35 human and magical-creature lineages render animated, balanced creat
     await expect(page.locator('#gc-character-preview-caption')).not.toBeEmpty();
   }
 });
+
+test('collection screen shows server-published odds and campaign rules, then refreshes after a roll', async ({page}) => {
+  await signInWithMockAccount(page, {
+    selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()
+  });
+  const now=Date.now();
+  const calls={rolls:[],gets:0};
+  let rolled=false;
+  const wallet={classic_gems:5,supreme_gems:15,master_gems:30,diamonds:0};
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/banners**',async route=>{
+    const request=route.request();
+    const headers={
+      'access-control-allow-origin':'http://127.0.0.1:4173',
+      'access-control-allow-methods':'GET,POST,OPTIONS',
+      'access-control-allow-headers':'authorization,content-type'
+    };
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(request.method()==='POST'){
+      const body=request.postDataJSON();
+      calls.rolls.push(body);
+      rolled=true;
+      return route.fulfill({status:201,headers,contentType:'application/json',body:JSON.stringify({
+        ok:true,reward:{id:'light-companion-001',stars:3,campaign:'light'},
+        pityTriggered:false,pityCount:1,wallet:{...wallet,classic_gems:0}
+      })});
+    }
+    calls.gets++;
+    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({
+      ok:true,campaign:'light',worldRank:8,wallet,
+      pity:[],
+      banners:[{
+        banner_id:'light-classic-001',tier:'Classic',category:'Characters',campaign:'light',
+        title:'Light Companions',startsAt:now-60000,endsAt:now+86400000,
+        publishedOdds:{'1':5000,'2':3000,'3':2000},available:true
+      }],
+      collection:rolled?[{item_id:'light-companion-001',category:'Characters',stars:3,quantity:1}]:[]
+    })});
+  });
+  await page.locator('[data-view="collection"]').click();
+  await expect(page.locator('#view-collection')).toBeVisible();
+  await expect(page.locator('#collectionStatus')).toContainText('Campaign: light');
+  await expect(page.locator('#collectionBanners')).toContainText('Light Companions');
+  await expect(page.locator('#collectionBanners')).toContainText('50.00%');
+  await expect(page.locator('#collectionBanners')).toContainText('30.00%');
+  await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeVisible();
+  await page.locator('#collectionBanners [data-banner-roll="light-classic-001"]').click();
+  await expect.poll(()=>calls.rolls.length).toBe(1);
+  expect(calls.rolls[0]).toMatchObject({
+    bannerId:'light-classic-001',tier:'Classic',category:'Characters'
+  });
+  expect(calls.rolls[0].requestId).toMatch(/^banner_[A-Za-z0-9]{32}$/);
+  await expect(page.locator('#collectionOwned')).toContainText('light-companion-001');
+  expect(calls.gets).toBeGreaterThanOrEqual(2);
+});
