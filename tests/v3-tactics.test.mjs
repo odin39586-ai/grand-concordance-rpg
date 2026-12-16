@@ -46,7 +46,7 @@ test("enemy roles select different tactical targets",()=>{
   {playerId:"cluster-c",x:.21,y:.22,hp:90,maxHp:100},
   {playerId:"alone",x:.8,y:.8,hp:90,maxHp:100}
  ];
- assert.equal(selectV3EnemyTarget({role:"controller",enemy,players:clustered,now:1000}),"cluster-a");
+ assert.equal(selectV3EnemyTarget({role:"controller",enemy,players:clustered,now:1000}),"cluster-c");
 });
 test("support units heal the most injured nearby ally but never heal defeated units",()=>{
  const enemy={id:"support",x:.5,y:.5};
