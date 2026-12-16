@@ -398,6 +398,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{message:{type:'tactical_battle_state',enabled:true,playerId:'one',battle}}}));
   });
   await expect(page.locator('#gc2d-tactical-panel')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.gcV2Get2DFieldStatus().playerId)).toBe('one');
   await page.locator('#gc2d-tactical-target').selectOption('enemy-1');
   await expect(page.locator('[data-tactical-action="attack"]')).toBeEnabled();
   await page.locator('[data-tactical-action="attack"]').click();
