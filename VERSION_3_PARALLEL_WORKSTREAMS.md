@@ -53,13 +53,13 @@ Every stream must include:
 
 - Progression API slice: `worker/src/v3-progression-api.js` exposes server-derived world rank, selected campaign/branch, branch progress and Light specialist-offer state/acceptance. Dark specialist branch remains design-pending.
 - Skill-point awards now include server-verified Academy graduation and first-clear mission milestones, using unique claim records and separate personal/world wallets. The mission reward settlement path creates persistent after-action reports in `v3_battle_reports`; the existing authenticated history endpoint retrieves them. Current reports contain mission/realm/campaign/branch, objectives, rewards and duration; per-action combat telemetry, injuries, equipment durability and companion changes still need integration.
-- Species equipment foundation: `worker/src/v3-equipment.js` defines anatomy/rig families, attachment points and 35 lineage-specific kits (5 human variants + 30 magical creature lineages). Draft PR [#35](https://github.com/odin39586-ai/grand-concordance-rpg/pull/35) adds per-character equipment inventory and saved loadouts, seeds each character's unique signature weapon/armor/tool kit, and enforces server-side fit and ownership. PR checks are pending; not yet merged.
+- Species equipment foundation: `worker/src/v3-equipment.js` defines anatomy/rig families, attachment points and 35 lineage-specific kits (5 human variants + 30 magical creature lineages). PR [#35](https://github.com/odin39586-ai/grand-concordance-rpg/pull/35) is merged into `version-3-development`; per-character equipment inventory/loadouts, lineage starter kits and server-side fit/ownership validation are present. Final GLB meshes, turntable renders and animation-fit evidence remain outstanding.
 - 3D art deliverables specified in `docs/V3_3D_CHARACTER_EQUIPMENT_ART_MANIFEST.md`: five human variants, thirty magical creature lineages, and species-specific weapons, armor and gathering tools. Final 3D meshes/renders are not yet produced; current playable-world direction remains 2D unless separately approved.
 - Dark specialist branch naming remains intentionally pending; no placeholder branch name has been promoted to canon.
 - Full character animation coverage remains part of Phase 15 quality work.
 
 - Latest fully completed Phase 1 acceptance CI: [#49888491176](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49888491176) — all three jobs passed: `v3-gathering`, `v3-worker-d1-integration` and `v3-browser-onboarding`.
-- The newer equipment draft PR has its own checks running. An initial migration-stack assertion failed because migration 0024 had not yet been added to the expected list; the list was updated and a fresh PR run is pending.
+- The equipment implementation and migration 0024 are merged. Automated tests validate lineage-specific fit and the complete migration stack; final 3D art assets are still production work.
 - Draft incoming synchronization PR [#34](https://github.com/odin39586-ai/grand-concordance-rpg/pull/34) proposes syncing the four newer `main` commits into `version-3-development`; it does not target production and remains unmerged pending review.
 - No Version 3 deployment or production merge is authorized.
 
@@ -86,7 +86,7 @@ Every stream must include:
 - Automated Section 1 onboarding/browser checks passed in run #49674036281; complete animation polish remains open.
 - Mission clear rewards now create persistent after-action reports and first-clear skill-point claims. Academy graduation awards its own one-time personal skill point.
 - The custom Concordance typing system is connected to authenticated V3 world combat, with lineage-derived player types and typed enemy/guardian defenses. Tactical encounter briefs and difficulty-aware telegraphs are integrated into the shared field flow.
-- Species-specific equipment inventory/loadout persistence is under review in draft PR #35. It is not merged into `version-3-development` yet.
+- Species-specific equipment inventory/loadout persistence is merged into `version-3-development` through PR #35. Each character receives a lineage-specific starter kit and server validation rejects incompatible equipment.
 - Other sections remain in progress. The 3D asset manifest exists, but actual 3D meshes, rigs, textures and rendered equipment showcases have not been produced.
 - No production merge or deployment has occurred.
 
@@ -136,8 +136,8 @@ Every stream must include:
 ## Development checkpoint — 16 December 2026
 
 - PR #46 (housing plot state/claims and farm collection) is now merged into `version-3-development` after all three CI jobs passed.
-- PR #47 (guild directory, founding/joining/leaving, rank appointments and duty delegation) is rebased on the current development head; Worker/D1 and syntax/unit tests passed, browser test was still running at last poll.
-- PR #48 adds branch-authorized vehicle ownership, rank and resource gates, and cosmetic-only mount flags; CI is running.
+- The earlier guild-management PR #47 was superseded by merged PR #49, which integrated guild directory, founding/joining/leaving, rank appointments and duty delegation.
+- The earlier transport PR #48 was superseded and closed after its functionality was integrated and expanded on `version-3-development`: branch-authorized vehicle ownership, rank/resource gates, travel routes, ETA settlement and cosmetic-only mount flags are present. Vehicle repair, crew operations, route events and mount collections remain.
 - Production `main`, the production Worker and GitHub Pages backup remain untouched. Version 3 is not yet a release candidate.
 
 
@@ -148,7 +148,7 @@ Every stream must include:
 - Founders receive Guild Warden authority and cannot leave or lose the founder position before leadership transfer exists.
 - Officer and enlisted appointments are constrained by the existing rank hierarchy and position caps. Duties use server-side delegation checks and a 30-day due-date limit.
 - Migration 0026 enforces one active guild membership per player at the database level.
-- Treasury operations, leadership transfer, guild leveling/rewards and full social UI remain outstanding.
+- Guild treasury read/deposit/withdrawal approvals, leadership transfer and guild progression foundations are integrated. Remaining guild work includes invitations, alliances, workshops, richer social messaging and full duty/economy balancing.
 
 
 
@@ -158,7 +158,7 @@ Every stream must include:
 - Rebased the treasury implementation onto the resulting development branch as `version-3-guild-treasury-integrated` to avoid a stacked PR with a stale base.
 - Added migration 0027 for player gold wallets, withdrawal requests and distinct officer approvals; added authenticated treasury read/deposit/request/approve routes and CI syntax/integration/migration coverage.
 - Large withdrawals (1,000 gold or more) require two different officers. A requester cannot approve their own request. Deposits use conditional balance updates and completed transfers are recorded in the existing guild treasury audit log.
-- Gold earning and rewards, a player-facing treasury interface, leadership transfer and guild progression are still outstanding. This is a backend foundation, not a finished guild economy.
+- Treasury backend operations are integrated with the Guilds & Alliances screen. Gold-earning loops, richer guild rewards and economy balancing remain; this is not yet a finished guild economy.
 - Production `main`, the production Worker and GitHub Pages backup remain untouched.
 
 
