@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleV3Transport } from "../worker/src/v3-transport-api.js";
+import { getV3TravelRoutes, validateV3TravelRoute } from "../worker/src/v3-transport.js";
 function makeDb(){
  const DB={prepare(sql){const s={sql,bind(...args){s.args=args;return s;},async first(){if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};if(sql.includes("v2_world_progress"))return {xp:0};if(sql.includes("v3_specialist_offers"))return null;if(sql.includes("v3_vehicle_ownership"))return null;return null;},async all(){if(sql.includes("v3_vehicle_ownership"))return {results:[]};return {results:[]};}};return s;}};
  return DB;
@@ -24,4 +25,16 @@ test("vehicle claims enforce branch and world-rank gates",async()=>{
  assert.equal((await locked.json()).requiredRank,10);
  const wrongBranch=await handleV3Transport(claimReq("terrafort-bastion-wagon"),{DB:db},new URL("https://game.test/api/v3/transport/claim"),user,headers);
  assert.equal(wrongBranch.status,403);
+});
+
+
+test("vehicle route graph connects all seven realms with compatible transport modes",()=>{
+ const routes=getV3TravelRoutes("aether");
+ assert.ok(routes.some(route=>route.to==="verdant"&&route.vehicleTypes.includes("ground")));
+ assert.ok(routes.some(route=>route.to==="tide"&&route.vehicleTypes.includes("ship")));
+ assert.ok(routes.some(route=>route.to==="sky"&&route.vehicleTypes.includes("airship")));
+ assert.equal(validateV3TravelRoute({routeId:"aether-verdant-road",currentRealm:"aether",vehicleType:"ground"}).ok,true);
+ assert.equal(validateV3TravelRoute({routeId:"aether-verdant-road",currentRealm:"aether",vehicleType:"ship"}).ok,false);
+ assert.equal(validateV3TravelRoute({routeId:"aether-verdant-road",currentRealm:"verdant",vehicleType:"ground"}).ok,false);
+ assert.equal(getV3TravelRoutes("frost").length,3);
 });
