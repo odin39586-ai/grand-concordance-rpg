@@ -64,6 +64,8 @@ jobs:
           node --check worker/src/v3-exploration.js
           node --check worker/src/v3-exploration-api.js
           node --check worker/src/v3-character-progression-api.js
+          node --check worker/src/v3-character-campaigns.js
+          node --check worker/src/v3-character-campaigns-api.js
           node --check worker/src/v3-crafting-api.js
           node --check worker/src/v3-world-state-api.js
           node --check worker/src/v3-housing-api.js
@@ -83,7 +85,7 @@ jobs:
           npm run test:v3:presentation
           node --test tests/v3-parallel-systems.test.mjs
           node --test tests/v3-banners-api.test.mjs
-          node --test tests/v3-equipment.test.mjs tests/v3-progression-api.test.mjs tests/v3-skills.test.mjs tests/v3-affinities.test.mjs tests/v3-tactics.test.mjs tests/v3-exploration-api.test.mjs
+          node --test tests/v3-equipment.test.mjs tests/v3-progression-api.test.mjs tests/v3-skills.test.mjs tests/v3-affinities.test.mjs tests/v3-tactics.test.mjs tests/v3-exploration-api.test.mjs tests/v3-character-campaigns.test.mjs tests/v3-character-campaigns-api.test.mjs
           node --test tests/contracts.test.js tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/v2-*.test.mjs tests/version-1-audit.test.mjs tests/version-2-prototype-audit.test.mjs tests/d1-migrations.test.mjs
       - name: Validate identity migration SQL
         run: |
@@ -130,6 +132,22 @@ jobs:
               raise SystemExit(f"Missing verification fields: {sorted(missing)}")
           print("Founder email verification schema validated.")
           PY
+
+      - name: Validate character relationship claim migration
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.execute("PRAGMA foreign_keys=ON")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY); CREATE TABLE v2_character_roster (user_id TEXT NOT NULL, slot INTEGER NOT NULL, PRIMARY KEY(user_id,slot), FOREIGN KEY(user_id) REFERENCES users(id));")
+          db.executescript(Path("worker/migrations/0034_v3_character_relationship_claims.sql").read_text())
+          names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          if "v3_character_relationship_claims" not in names:
+              raise SystemExit("Missing character relationship claim ledger")
+          print("Character relationship claim migration validated.")
+          PY
+
       - name: Validate gathering migration SQL
         run: |
           python - <<'PY'
