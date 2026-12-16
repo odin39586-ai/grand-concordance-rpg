@@ -93,10 +93,8 @@ test('a living squad member can revive a fallen ally during the ally turn',()=>{
 });
 
 test('evade avoids the next telegraphed enemy strike without taking damage',()=>{
- let state=battle();
- let result=resolveV3TurnAction(state,{actorId:'one',action:'evade',connectedPlayerIds:['one','two'],now:1100});
- assert.equal(result.ok,true);state=result.state;
- result=resolveV3TurnAction(state,{actorId:'two',action:'end',connectedPlayerIds:['one','two'],now:1200});
+ let state=createV3TurnBattle({missionId:'aether-01',participants:[lineup[0]],enemies:[{id:'sentinel',role:'striker',hp:40,maxHp:40,attackDamage:12}],now:1000});
+ let result=resolveV3TurnAction(state,{actorId:'one',action:'evade',connectedPlayerIds:['one'],now:1100});
  assert.equal(result.ok,true);state=result.state;
  const aster=state.actors.find(actor=>actor.id==='one');
  assert.equal(aster.hp,100);
