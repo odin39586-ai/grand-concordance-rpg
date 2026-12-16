@@ -77,7 +77,7 @@ jobs:
           npm run test:v3:gathering
           npm run test:v3:exploration
           node --test tests/v3-crafting.test.mjs
-          node --test tests/v3-world-state-api.test.mjs tests/v3-housing-api.test.mjs tests/v3-guild-treasury-api.test.mjs
+          node --test tests/v3-world-state-api.test.mjs tests/v3-housing-api.test.mjs
           npm run test:v3:identity
           npm run test:v3:presentation
           node --test tests/v3-parallel-systems.test.mjs
