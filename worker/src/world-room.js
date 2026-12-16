@@ -194,7 +194,7 @@ export class WorldRoom {
     const player = socket.deserializeAttachment();
     if (!player?.playerId) return;
     const now = Date.now();
-    const validatedFastEvents = ["mission_objective","enemy_strike","boss_strike","ability"].includes(message.type);
+    const validatedFastEvents = ["mission_objective","enemy_strike","boss_strike","ability","tactical_action"].includes(message.type);
     if (now - Number(player.lastMessageAt || 0) < 65 && !validatedFastEvents) return;
     player.lastMessageAt = now;
 
@@ -317,6 +317,48 @@ export class WorldRoom {
       await Promise.all([this.persistPlayerPosition(player),this.persistPlayerPosition(target)]);
       targetSocket.send(JSON.stringify({type:"self_combat_state",playerId:targetId,hp:target.hp,maxHp:target.maxHp||100,downed:false,source:"revive"}));
       this.broadcast({type:"player_recovered",playerId:targetId,hp:target.hp,maxHp:target.maxHp,by:player.playerId});
+      return;
+    }
+
+    if(message.type==="tactical_mode"){
+      const world=await this.getWorldState(),mission=world.mission;
+      if(!mission?.id||mission.stage<2||mission.completed||!mission.participants.includes(player.playerId)||!world.turnBattle){socket.send(JSON.stringify({type:"tactical_mode_rejected",reason:"A verified active encounter and party membership are required."}));return;}
+      mission.tacticalMode=true;
+      const connectedIds=this.state.getWebSockets().map(item=>item.deserializeAttachment()?.playerId).filter(Boolean);
+      const record=(mission.participantCharacters||[]).find(item=>item.playerId===player.playerId)||{playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant};
+      const joined=addV3TurnParticipant(world.turnBattle,record,connectedIds,now);if(joined.ok)world.turnBattle=joined.state;
+      world.updatedAt=now;await this.state.storage.put("shared-world",world);
+      this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle});
+      this.broadcast({type:"shared_world_state",world});
+      return;
+    }
+
+    if(message.type==="tactical_action"){
+      const world=await this.getWorldState(),mission=world.mission;
+      if(!mission?.tacticalMode||mission.completed||!world.turnBattle||!mission.participants.includes(player.playerId)){socket.send(JSON.stringify({type:"tactical_action_rejected",reason:"Enter Tactical Squad mode from an active mission before issuing orders."}));return;}
+      const connectedIds=this.state.getWebSockets().map(item=>item.deserializeAttachment()?.playerId).filter(Boolean);
+      const result=resolveV3TurnAction(world.turnBattle,{actorId:player.playerId,action:String(message.action||""),targetId:String(message.targetId||""),connectedPlayerIds:connectedIds,now});
+      if(!result.ok){socket.send(JSON.stringify({type:"tactical_action_rejected",reason:result.error||"That tactical order was rejected."}));return;}
+      world.turnBattle=result.state;
+      for(const actor of world.turnBattle.actors){
+        if(actor.team==="enemy"){
+          const enemy=world.enemies.find(item=>item.id===actor.id);
+          if(enemy){enemy.hp=actor.hp;enemy.defeated=actor.hp<=0;}
+          if(world.boss?.id===actor.id){world.boss.hp=actor.hp;world.boss.defeated=actor.hp<=0;}
+          continue;
+        }
+        const downed=actor.hp<=0,prior=world.playerStates?.[actor.playerId]||{};
+        world.playerStates[actor.playerId]={...prior,hp:actor.hp,maxHp:100,downed,downedAt:downed?(Number(prior.downedAt)||now):0,recoveredAt:downed?Number(prior.recoveredAt)||0:now,savedAt:now};
+        const entry=this.state.getWebSockets().find(item=>item.deserializeAttachment()?.playerId===actor.playerId);
+        if(entry){const attached=entry.deserializeAttachment();attached.hp=actor.hp;attached.downed=downed;attached.downedAt=downed?world.playerStates[actor.playerId].downedAt:0;attached.recoveredAt=downed?attached.recoveredAt:now;entry.serializeAttachment(attached);entry.send(JSON.stringify({type:"self_combat_state",playerId:actor.playerId,hp:actor.hp,maxHp:100,downed,source:"tactical-turn"}));}
+      }
+      if(world.turnBattle.outcome==="victory"){
+        world.enemies.forEach(enemy=>{enemy.hp=0;enemy.defeated=true;});
+        if(world.boss){world.boss.hp=0;world.boss.defeated=true;}
+      }
+      world.updatedAt=now;await this.state.storage.put("shared-world",world);
+      this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle,outcome:world.turnBattle.outcome});
+      this.broadcast({type:"shared_world_state",world});
       return;
     }
 
