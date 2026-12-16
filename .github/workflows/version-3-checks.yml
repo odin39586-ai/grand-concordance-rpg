@@ -67,6 +67,7 @@ jobs:
           node --check worker/src/v3-crafting-api.js
           node --check worker/src/v3-world-state-api.js
           node --check worker/src/v3-housing-api.js
+          node --check worker/src/v3-transport-api.js
           node --check worker/src/v3-skills.js
           node --check worker/src/v3-affinities.js
           node --check worker/src/v3-tactics.js
@@ -76,7 +77,7 @@ jobs:
           npm run test:v3:gathering
           npm run test:v3:exploration
           node --test tests/v3-crafting.test.mjs
-          node --test tests/v3-world-state-api.test.mjs tests/v3-housing-api.test.mjs
+          node --test tests/v3-world-state-api.test.mjs tests/v3-housing-api.test.mjs tests/v3-transport-api.test.mjs
           npm run test:v3:identity
           npm run test:v3:presentation
           node --test tests/v3-parallel-systems.test.mjs
