@@ -60,7 +60,7 @@ export async function handleV3Housing(request,env,url,user,headers){
   const resultData={ok:true,operation,plotId,level:nextLevel,cost,upgradedAt:now};
   const resultJson=JSON.stringify(resultData);
   const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence),
+   env.DB.prepare(operation==="farm-upgrade"?"UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_housing_project_requests WHERE user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v3_farm_state WHERE plot_id=? AND level=?)":"UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_housing_project_requests WHERE user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v3_housing_plots WHERE user_id=? AND plot_id=? AND house_level=?)").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence,user.id,requestId,...(operation==="farm-upgrade"?[instanceId,currentLevel]:[user.id,instanceId,currentLevel])),
    env.DB.prepare(updateSql).bind(...updateArgs),
    env.DB.prepare("INSERT INTO v3_housing_project_requests(user_id,request_id,plot_id,operation,result_json,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,instanceId,operation,resultJson,now)
   ]);
