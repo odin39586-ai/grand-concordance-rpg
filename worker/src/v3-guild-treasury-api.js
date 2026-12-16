@@ -57,9 +57,9 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_guild_treasury_requests SET status='approved',completed_at=? WHERE id=? AND status='pending' AND approval_count>=required_approvals").bind(now,requestId),
    env.DB.prepare("UPDATE v3_guilds SET gold_balance=gold_balance-? WHERE id=? AND gold_balance>=? AND changes()=1").bind(pending.amount,mine.guild_id,pending.amount),
-   env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) SELECT ?,0,? WHERE changes()=1").bind(pending.requested_by,now),
-   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_guild_treasury_requests WHERE id=? AND status='approved') AND EXISTS(SELECT 1 FROM v3_guilds WHERE id=? AND gold_balance>=0)").bind(pending.amount,now,pending.requested_by,requestId,mine.guild_id),
-   env.DB.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) SELECT ?,?,?, 'withdrawal',?,?,? WHERE EXISTS(SELECT 1 FROM v3_guild_treasury_requests WHERE id=? AND status='approved')").bind(logId,mine.guild_id,user.id,pending.amount,JSON.stringify([user.id]),now,requestId)
+   env.DB.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) SELECT ?,?,?, 'withdrawal',?,?,? WHERE changes()=1").bind(logId,mine.guild_id,user.id,pending.amount,JSON.stringify([user.id]),now),
+   env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) SELECT ?,0,? WHERE EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE id=?)").bind(pending.requested_by,now,logId),
+   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE id=?)").bind(pending.amount,now,pending.requested_by,logId)
   ]);
   if(!result[0]?.meta?.changes)return json({error:"The withdrawal request could not be finalized."},409,headers);
   if(!result[1]?.meta?.changes){
