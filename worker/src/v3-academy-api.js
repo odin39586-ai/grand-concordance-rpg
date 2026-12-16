@@ -56,7 +56,7 @@ export async function handleV3Academy(request,env,url,user,headers){
  const statements=[
   env.DB.prepare("UPDATE v3_academy_progress SET state_json=?,updated_at=? WHERE user_id=? AND state_json=?").bind(JSON.stringify(next),now,user.id,row.state_json)
  ];
- statements.push(env.DB.prepare("INSERT INTO v3_academy_attempts(user_id,request_id,result_json,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,requestId,JSON.stringify(result),now));
+ statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_academy_attempts(user_id,request_id,result_json,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,requestId,JSON.stringify(result),now));
  if(rewardXp>0){
   await env.DB.prepare("INSERT OR IGNORE INTO v2_world_progress(user_id,xp,completed_count,updated_at) VALUES(?,0,0,?)").bind(user.id,now).run();
   await env.DB.prepare("INSERT OR IGNORE INTO v3_branch_progress(user_id,branch,xp,branch_rank,updated_at) VALUES(?,?,0,1,?)").bind(user.id,identity.branch,now).run();
