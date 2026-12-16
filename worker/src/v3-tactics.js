@@ -53,3 +53,26 @@ export function buildV3EncounterBrief({difficulty="medium",enemyName="Unknown en
     tacticalWarnings:profile.key==="hard"?["Enemies coordinate role-based combos.","Bosses can change patterns as the battle progresses.","Repeated tactics are more likely to be countered."]:profile.key==="easy"?["Enemy wind-ups are longer.","Enemy coordination is less frequent."]:["Enemies coordinate when roles complement one another.","Watch telegraphs and protect exposed allies."],
     statMultiplier:profile.statMultiplier};
 }
+
+export function selectV3EnemyTarget({role="striker",enemy={x:0,y:0},players=[],now=Date.now()}={}){
+ const candidates=(Array.isArray(players)?players:[]).filter(player=>player&&player.playerId&&!player.downed);
+ if(!candidates.length)return null;
+ const distance=player=>Math.hypot(Number(player.x||0)-Number(enemy.x||0),Number(player.y||0)-Number(enemy.y||0));
+ const isolation=player=>candidates.length<2?0:Math.min(...candidates.filter(other=>other.playerId!==player.playerId).map(other=>Math.hypot(Number(player.x||0)-Number(other.x||0),Number(player.y||0)-Number(other.y||0))));
+ const cluster=player=>candidates.filter(other=>other.playerId!==player.playerId&&Math.hypot(Number(player.x||0)-Number(other.x||0),Number(player.y||0)-Number(other.y||0))<=.14).length;
+ const score=player=>{
+  const d=distance(player),hpRatio=Math.max(0,Number(player.hp??100))/Math.max(1,Number(player.maxHp??100));
+  if(role==="striker")return (1-hpRatio)*100-d;
+  if(role==="flanker")return isolation(player)*100-d;
+  if(role==="disruptor")return (Number(player.guardUntil||0)>now?100:0)-d;
+  if(role==="marksman")return d*100;
+  if(role==="controller")return cluster(player)*100-d;
+  return -d;
+ };
+ return [...candidates].sort((a,b)=>score(b)-score(a))[0].playerId;
+}
+export function selectV3SupportHealTarget({enemy,allies=[],range=.13}={}){
+ return (Array.isArray(allies)?allies:[])
+  .filter(ally=>ally&&ally.id!==enemy?.id&&!ally.defeated&&Number(ally.hp)<Number(ally.maxHp)&&Math.hypot(Number(ally.x||0)-Number(enemy?.x||0),Number(ally.y||0)-Number(enemy?.y||0))<=range)
+  .sort((a,b)=>(Number(a.hp)/Math.max(1,Number(a.maxHp)))-(Number(b.hp)/Math.max(1,Number(b.maxHp))))[0]||null;
+}
