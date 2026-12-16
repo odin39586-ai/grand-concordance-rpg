@@ -168,3 +168,12 @@ Every stream must include:
 - Uses a conditional D1 batch to update the guild founder record, incoming Warden rank and outgoing Guild Archon rank together.
 - Added an integration scenario that registers a second player, joins them to the guild, transfers leadership and verifies the resulting ranks.
 - Guild progression/rewards, warfare and full social UI remain outstanding.
+
+
+## Development update — Strategic enemy role behavior (16 December 2026)
+
+- Added role-aware target selection: strikers pressure low-health players, flankers seek isolated players, disruptors prioritize guarded players, marksmen pressure distant players, and controllers target clustered groups.
+- Support enemies now restore health to nearby wounded allies, making them a priority target. Bulwarks reduce damage to nearby protected enemies until the formation is broken.
+- Disruptors partially pierce guard rather than ignoring it entirely. Flankers move faster while bulwarks advance more deliberately.
+- Added unit tests for role target selection and support healing. Existing Easy/Medium/Hard profiles continue to alter coordination and telegraph timing without enemy health inflation.
+- Full multi-enemy combo telegraphs, battlefield control zones, formation UI and additional boss phase patterns remain outstanding.
