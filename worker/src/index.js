@@ -19,6 +19,7 @@ import { handleV3Skills } from './v3-skills-api.js';
 import { handleV3Equipment } from './v3-equipment-api.js';
 import { handleV3Exploration } from './v3-exploration-api.js';
 import { handleV3Guilds } from './v3-guilds-api.js';
+import { handleV3Transport } from './v3-transport-api.js';
 import { handleV3GuildTreasury } from './v3-guild-treasury-api.js';
 import { handleV3Housing } from './v3-housing-api.js';
 import { handleV3CharacterProgression } from './v3-character-progression-api.js';
@@ -263,6 +264,12 @@ export default {
     if (guildResponse) return guildResponse;
     const treasuryResponse = await handleV3GuildTreasury(request,env,url,user,headers);
     if (treasuryResponse) return treasuryResponse;
+   }
+   if (url.pathname === "/api/v3/transport/state" || url.pathname === "/api/v3/transport/claim") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const transportResponse = await handleV3Transport(request,env,url,user,headers);
+    if (transportResponse) return transportResponse;
    }
    if (url.pathname === "/api/v3/world-state" || url.pathname === "/api/v3/world-state/contribute") {
     const user = await sessionUser(request,env);
