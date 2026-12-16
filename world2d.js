@@ -1095,7 +1095,7 @@
   function startServerMission(force=false,syncRoom=true){
     if(!window.gcV2IsAuthenticated?.()||!window.gcV2StartAuthoredMission)return null;
     const missionId=activeMission().id;
-    if(!force&&state.serverAttemptId&&state.serverAttemptMissionId===missionId)return Promise.resolve(state.serverAttemptId);
+    if(!force&&state.serverAttemptId&&state.serverAttemptMissionId===missionId){sendCoopMission('mission_start',missionId,{attemptId:state.serverAttemptId});return Promise.resolve(state.serverAttemptId);}
     if(!force&&state.serverStartPromise&&state.serverAttemptMissionId===missionId)return state.serverStartPromise;
     state.serverAttemptId=null;state.serverAttemptMissionId=missionId;state.serverSyncError='';state.serverQueue=Promise.resolve();
     const generation=++state.serverAttemptGeneration;
