@@ -24,3 +24,32 @@ export function validateV3VehicleOperation({ blueprintId, branch, specialistUnlo
 export function normalizeV3Mount(value = {}) {
   return Object.freeze({ mountId: String(value.mountId || "").slice(0, 64), appearanceOnly: true, travelSpeedBonus: 0, combatBonus: 0, progressionBonus: 0 });
 }
+
+const TRAVEL_ROUTES=Object.freeze([
+ {id:"aether-verdant-road",from:"aether",to:"verdant",vehicleTypes:["ground","siege"],durationMs:45000},
+ {id:"verdant-aether-road",from:"verdant",to:"aether",vehicleTypes:["ground","siege"],durationMs:45000},
+ {id:"aether-pyra-road",from:"aether",to:"pyra",vehicleTypes:["ground","siege"],durationMs:75000},
+ {id:"pyra-aether-road",from:"pyra",to:"aether",vehicleTypes:["ground","siege"],durationMs:75000},
+ {id:"aether-tide-crossing",from:"aether",to:"tide",vehicleTypes:["ship","underwater"],durationMs:90000},
+ {id:"tide-aether-crossing",from:"tide",to:"aether",vehicleTypes:["ship","underwater"],durationMs:90000},
+ {id:"aether-skyway",from:"aether",to:"sky",vehicleTypes:["airship","flying-vessel"],durationMs:90000},
+ {id:"sky-aether-skyway",from:"sky",to:"aether",vehicleTypes:["airship","flying-vessel"],durationMs:90000},
+ {id:"verdant-umbra-trail",from:"verdant",to:"umbra",vehicleTypes:["ground","siege"],durationMs:90000},
+ {id:"umbra-verdant-trail",from:"umbra",to:"verdant",vehicleTypes:["ground","siege"],durationMs:90000},
+ {id:"pyra-tide-passage",from:"pyra",to:"tide",vehicleTypes:["ship","underwater"],durationMs:120000},
+ {id:"tide-pyra-passage",from:"tide",to:"pyra",vehicleTypes:["ship","underwater"],durationMs:120000},
+ {id:"sky-frost-airway",from:"sky",to:"frost",vehicleTypes:["airship","flying-vessel"],durationMs:120000},
+ {id:"frost-sky-airway",from:"frost",to:"sky",vehicleTypes:["airship","flying-vessel"],durationMs:120000},
+ {id:"umbra-frost-shadow-route",from:"umbra",to:"frost",vehicleTypes:["airship","flying-vessel"],durationMs:150000},
+ {id:"frost-umbra-shadow-route",from:"frost",to:"umbra",vehicleTypes:["airship","flying-vessel"],durationMs:150000},
+ {id:"tide-frost-north-passage",from:"tide",to:"frost",vehicleTypes:["ship","underwater"],durationMs:150000},
+ {id:"frost-tide-south-passage",from:"frost",to:"tide",vehicleTypes:["ship","underwater"],durationMs:150000}
+]);
+export function getV3TravelRoutes(fromRealm){return TRAVEL_ROUTES.filter(route=>route.from===String(fromRealm||"")).map(route=>({...route,vehicleTypes:[...route.vehicleTypes]}));}
+export function validateV3TravelRoute({routeId,currentRealm,vehicleType}={}){
+ const route=TRAVEL_ROUTES.find(item=>item.id===String(routeId||""));
+ if(!route)return {ok:false,error:"Unknown travel route."};
+ if(route.from!==String(currentRealm||""))return {ok:false,error:"Travel must begin in your current realm."};
+ if(!route.vehicleTypes.includes(String(vehicleType||"")))return {ok:false,error:"This vehicle cannot operate the selected route."};
+ return {ok:true,route:{...route,vehicleTypes:[...route.vehicleTypes]}};
+}
