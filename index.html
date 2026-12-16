@@ -28,6 +28,8 @@
           <button class="nav-item" data-view="combat"><span>⚡</span> Combat Arena</button>
           <button class="nav-item" data-view="field2d"><span>✦</span> 2D Adventure</button>
           <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
+          <button class="nav-item" data-view="crafting"><span>⚒</span> Crafting & Professions</button>
+          <button class="nav-item" data-view="gathering"><span>⛏</span> Gathering & Tools</button>
           <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
           <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
         </nav>
@@ -63,7 +65,30 @@
         <section class="view" id="view-magic"><div class="page-heading"><div class="eyebrow">ARCANE STUDIES</div><h2>Elemental Magic</h2><p class="muted">Channel the primal forces. Your elemental specialty is the foundation of your spellcraft.</p></div><div class="magic-overview panel"><div class="magic-orb">✺</div><div><div class="eyebrow gold">SPECIALTY</div><h3>Elemental Magic</h3><p class="muted">A balanced discipline drawing upon the forces of the natural world.</p><div class="mana-line"><span>Mana</span><strong id="manaValue">100 / 100</strong></div><div class="progress-track mana-track"><span id="manaBar" style="width:100%"></span></div></div></div><div class="spell-grid" id="spellGrid"></div><p class="notice">Spells use mana in combat. Mana is restored when you leave combat in this prototype.</p></section>
         <section class="view" id="view-combat"><div class="page-heading"><div class="eyebrow">TACTICAL TRAINING GROUNDS</div><h2>Combat Arena</h2><p class="muted">Test your abilities against a training opponent. Combat is turn-based.</p></div><div id="combatArea" class="combat-area panel"></div></section>
         <section class="view" id="view-inventory"><div class="page-heading"><div class="eyebrow">QUARTERMASTER'S STORES</div><h2>Inventory</h2><p class="muted">Review your equipment, field supplies, and collected artifacts.</p></div><div class="inventory-summary stat-grid" id="inventoryStats"></div><div class="panel"><div class="panel-heading"><div><div class="eyebrow">PERSONAL STORES</div><h3>Items carried</h3></div></div><div id="inventoryList" class="inventory-list"></div></div></section>
-        <section class="view" id="view-guilds"><div class="page-heading"><div class="eyebrow">ALLIANCES & FELLOWSHIP</div><h2>Guilds & Alliances</h2><p class="muted">The alliance network is reserved for a future online multiplayer update.</p></div><div class="panel future-panel"><div class="future-icon">♜</div><h3>Online alliances are coming</h3><p>Guild creation, invitations, shared objectives, competitions, and live leaderboards require an online service and player accounts. This offline version keeps the foundations separate so multiplayer can be added without replacing your single-player progress.</p><span class="pill">Planned development stage</span></div></section>
+        
+        
+        <section class="view" id="view-gathering">
+          <div class="page-heading"><div class="eyebrow">FRONTIER RESOURCE OPERATIONS</div><h2>Gathering & Tools</h2><p class="muted">Use the correct tool at each resource site. Tool rarity limits the quality of material you can recover.</p></div>
+          <div id="gatheringStatus" class="notice" role="status" aria-live="polite">Sign in to load your tools and resource sites.</div>
+          <div class="stat-grid" id="gatheringSummary"></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">YOUR EQUIPMENT</div><h3>Gathering tools</h3></div></div><div id="gatheringTools"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">CURRENT REALM</div><h3>Resource sites</h3></div></div><div id="gatheringNodes"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">FIELD STORES</div><h3>Recovered materials</h3></div></div><div id="gatheringMaterials"></div></div>
+        </section>
+        <section class="view" id="view-crafting">
+          <div class="page-heading"><div class="eyebrow">THE ARTISANS' CONCORDANCE</div><h2>Crafting & Professions</h2><p class="muted">Develop eight professions, use gathered materials, and craft useful supplies or anatomy-compatible equipment for your character.</p></div>
+          <div id="craftingStatus" class="notice" role="status" aria-live="polite">Sign in to load your profession records and workshop recipes.</div>
+          <div class="stat-grid" id="craftingSummary"></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">YOUR DISCIPLINES</div><h3>Profession progression</h3></div></div><div class="study-module-grid" id="craftingProfessions"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">WORKSHOP CATALOGUE</div><h3>Available recipes</h3></div></div><div id="craftingRecipes"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">PERSONAL STORES</div><h3>Crafted goods</h3></div></div><div id="craftingInventory"></div></div>
+        </section>
+        <section class="view" id="view-guilds">
+          <div class="page-heading"><div class="eyebrow">ALLIANCES & FELLOWSHIP</div><h2>Guilds & Alliances</h2><p class="muted">Build a community, take on shared responsibilities, and grow your guild through completed duties.</p></div>
+          <div id="guildStatus" class="notice" role="status" aria-live="polite">Sign in to view guilds.</div>
+          <div id="guildMembership"></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">COMMUNITY DIRECTORY</div><h3>Find a guild</h3></div></div><div id="guildDirectory"></div></div>
+        </section>
         <section class="view gc-settings-view" id="view-settings" aria-label="Game settings">
           <div class="page-heading"><div class="eyebrow">PERSONAL PREFERENCES</div><h2>Settings</h2><p class="muted">Control your game audio, visual effects, and motion preferences. Changes are saved to your account.</p></div>
           <div class="panel gc-settings-panel">
