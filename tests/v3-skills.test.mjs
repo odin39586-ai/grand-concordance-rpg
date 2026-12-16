@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from "../worker/src/v3-skill-awards.js";
-import {getV3BaseMoves,validateV3SkillUnlock,validateV3SkillPointAward,buildV3BattleSummary,V3_REPEATABLE_REWARD_POLICY} from "../worker/src/v3-skills.js";
+import {getV3BaseMoves,validateV3SkillUnlock,validateV3SkillPointAward,buildV3BattleSummary,V3_REPEATABLE_REWARD_POLICY,V3_LINEAGE_SKILL_KITS} from "../worker/src/v3-skills.js";
 
 test("every species family receives its own base-move identity",()=>{
  assert.ok(getV3BaseMoves({speciesFamily:"dragon"}).includes("resonant-breath"));
@@ -67,4 +67,18 @@ test("first-quest skill award requires a newly claimed server mission",()=>{
   calls.length=0;
   assert.deepEqual(buildV3FirstQuestAwardStatements(DB,{userId:"player-1",missionId:"aether-01",claimedAt:null}),[]);
   assert.equal(calls.length,0);
+});
+
+test("all 35 character lineages have distinct base techniques and a lineage-locked signature skill",()=>{
+ const entries=Object.entries(V3_LINEAGE_SKILL_KITS);
+ assert.equal(entries.length,35);
+ const uniqueBaseMoves=entries.flatMap(([,kit])=>kit.moves);
+ assert.equal(new Set(uniqueBaseMoves).size,70);
+ for(const [lineage,kit] of entries){
+  const family=lineage.startsWith("human-")?"humanoid":lineage.includes("dragon")?"dragon":lineage==="phoenix"||lineage.includes("phoenix")||["griffon","hippogriff","thunder-roc","pegasus"].includes(lineage)?"winged":["kitsune","fox","wolf","dire-wolf","moon-stag","crystal-elk","unicorn","manticore"].includes(lineage)?"quadruped":["leviathan","siren"].includes(lineage)?"aquatic":["basilisk","serpent-wyrm","naga"].includes(lineage)?"serpentine":["faerie","dryad"].includes(lineage)?"spirit":["golem","stoneborn-giant"].includes(lineage)?"golem":"dragon";
+  const moves=getV3BaseMoves({speciesFamily:family,lineage});
+  assert.ok(moves.includes(kit.moves[0]),lineage+" missing its signature base move");
+  assert.equal(validateV3SkillUnlock({moveId:kit.skill.id,availablePoints:3,characterMoves:moves,lineage}).ok,true,lineage+" cannot unlock its own skill");
+  assert.equal(validateV3SkillUnlock({moveId:kit.skill.id,availablePoints:3,characterMoves:moves,lineage:"human-mage"}).ok,false,lineage+" skill leaked to another lineage");
+ }
 });
