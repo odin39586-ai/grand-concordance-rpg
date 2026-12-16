@@ -73,7 +73,9 @@ export async function handleV3CharacterCampaigns(request,env,url,user,headers){
   const state=parse(row?.story_state_json),completed=Array.isArray(state.completedChapters)?state.completedChapters:[];
   const validation=validateV3PersonalCampaignAdvance({campaign:identity.campaign,completedChapters:completed,chapterId,verifiedVictory:Boolean(report)});
   if(!validation.ok)return json({error:validation.error},409,headers);
-  const usedMissionIds=Array.isArray(state.usedMissionIds)?state.usedMissionIds:[];\n  if(usedMissionIds.includes(missionId))return json({error:"Use a different verified mission victory for each personal story chapter."},409,headers);\n  const next={...state,completedChapters:[...completed,chapterId],usedMissionIds:[...usedMissionIds,missionId],lastMissionId:missionId,updatedAt:now};
+  const usedMissionIds=Array.isArray(state.usedMissionIds)?state.usedMissionIds:[];
+  if(usedMissionIds.includes(missionId))return json({error:"Use a different verified mission victory for each personal story chapter."},409,headers);
+  const next={...state,completedChapters:[...completed,chapterId],usedMissionIds:[...usedMissionIds,missionId],lastMissionId:missionId,updatedAt:now};
   const update=await env.DB.prepare("UPDATE v3_character_stories SET story_state_json=?,updated_at=? WHERE user_id=? AND slot=? AND story_state_json=?").bind(JSON.stringify(next),now,user.id,slot,row.story_state_json).run();
   if(!update.meta?.changes)return json({error:"The personal story changed in another session. Refresh and try again."},409,headers);
   return json({ok:true,slot,completedChapter:chapterId,completedChapters:next.completedChapters,story:getV3PersonalCampaign({campaign:identity.campaign,character,completedChapters:next.completedChapters})},200,headers);
