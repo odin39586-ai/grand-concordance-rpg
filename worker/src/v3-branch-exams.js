@@ -45,7 +45,14 @@ const BANKS=Object.freeze({
 
 export function getV3BranchExam(branch){
  const questions=BANKS[String(branch)]||[];
- return questions.length===5?questions:null;
+ if(questions.length!==5)return null;
+ return questions.map((question,index)=>{
+  const correctAnswer=question.options[question.correct];
+  const distractors=question.options.filter((option,optionIndex)=>optionIndex!==question.correct);
+  const correct=(index*2+1)%3;
+  const options=distractors.slice();options.splice(correct,0,correctAnswer);
+  return {...question,options,correct};
+ });
 }
 export function gradeV3BranchExam(branch,answers){
  const questions=getV3BranchExam(branch);
