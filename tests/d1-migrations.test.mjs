@@ -340,7 +340,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0025_v3_character_evolution.sql",
       "0026_v3_guild_membership_unique.sql",
       "0027_v3_guild_treasury.sql",
-      "0028_v3_guild_progression.sql"
+      "0028_v3_guild_progression.sql",
+      "0029_v3_profession_item_inventory.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -352,7 +353,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v3_character_progression", "v3_character_materials", "v3_character_stories", "v3_character_relationships",
       "v3_skill_wallets", "v3_skill_point_claims", "v3_character_skill_unlocks", "v3_world_skill_unlocks", "v3_battle_reports",
       "v3_branch_progress", "v3_specialist_offers", "v3_codex_discoveries", "v3_realm_state", "v3_realm_action_claims",
-      "v3_world_simulation_log", "v3_profession_progress", "v3_crafting_requests", "v3_housing_plots", "v3_farm_state",
+      "v3_world_simulation_log", "v3_profession_progress", "v3_crafting_requests", "v3_player_crafted_inventory", "v3_housing_plots", "v3_farm_state",
       "v3_character_equipment_inventory", "v3_character_equipment_loadouts", "v3_character_material_claims", "v3_character_evolution_claims", "v3_character_awakening_claims",
       "v3_vehicle_ownership", "v3_banner_wallet", "v3_banner_pity", "v3_banner_rolls", "v3_collection_items",
       "v3_guilds", "v3_guild_members", "v3_guild_duties", "v3_guild_treasury_log", "v3_player_wallets", "v3_guild_treasury_requests", "v3_guild_treasury_approvals", "v3_pvp_matches", "v3_pvp_participants", "v3_named_events", "v3_event_claims",
@@ -516,5 +517,22 @@ test("guild progression migration adds persistent XP and duty completion state",
   const progressed=db.prepare("SELECT level,experience FROM v3_guilds WHERE id='guild-a'").get();
   assert.equal(progressed.level,2);
   assert.equal(progressed.experience,500);
+ }finally{db.close();}
+});
+
+
+const v3CraftedInventoryMigration=readFileSync(new URL("../worker/migrations/0029_v3_profession_item_inventory.sql",import.meta.url),"utf8");
+test("V3 crafted goods inventory stacks by item, rejects negative quantities and cascades on account deletion",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('crafter-a'),('crafter-b');");
+  db.exec(v3CraftedInventoryMigration);db.exec(v3CraftedInventoryMigration);
+  db.prepare("INSERT INTO v3_player_crafted_inventory(user_id,item_id,quantity,updated_at) VALUES(?,?,?,?)").run("crafter-a","healing-draught",2,100);
+  db.prepare("INSERT INTO v3_player_crafted_inventory(user_id,item_id,quantity,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,item_id) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").run("crafter-a","healing-draught",3,200);
+  assert.equal(db.prepare("SELECT quantity FROM v3_player_crafted_inventory WHERE user_id=? AND item_id=?").get("crafter-a","healing-draught").quantity,5);
+  assert.throws(()=>db.prepare("UPDATE v3_player_crafted_inventory SET quantity=-1 WHERE user_id=?").run("crafter-a"));
+  db.prepare("DELETE FROM users WHERE id=?").run("crafter-a");
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_player_crafted_inventory WHERE user_id=?").get("crafter-a").count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_player_crafted_inventory WHERE user_id=?").get("crafter-b").count,0);
  }finally{db.close();}
 });
