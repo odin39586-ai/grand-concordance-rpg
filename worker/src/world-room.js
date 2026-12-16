@@ -9,7 +9,7 @@ import { initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2Sha
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
-import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3EnemyComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
+import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3TeamComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -596,8 +596,9 @@ export class WorldRoom {
       const targetEntry=activeComboPlayers.find(entry=>entry.player.playerId===combo.targetPlayerId);
       if(targetEntry){
         const player=targetEntry.player,lead=world.enemies.find(enemy=>enemy.id===combo.enemyId);
+        const partner=combo.partnerEnemyId?world.enemies.find(enemy=>enemy.id===combo.partnerEnemyId):null;
         const typeMultiplier=player.concordanceTypes?.length?getV3TypeEffectiveness(lead?.concordanceTypes?.[0]||"bastion",player.concordanceTypes).multiplier:1;
-        const strike=resolveV3EnemyComboStrike({telegraph:combo,player,now,typeMultiplier});
+        const strike=resolveV3TeamComboStrike({telegraph:combo,player,leadEnemy:lead,partnerEnemy:partner,now,typeMultiplier});
         if(strike.ok&&strike.damage>0){
           player.hp=Math.max(0,Number(player.hp??100)-strike.damage);player.downed=player.hp===0;if(player.downed)player.downedAt=now;
           targetEntry.socket.serializeAttachment(player);
@@ -610,13 +611,14 @@ export class WorldRoom {
     }else if(!world.enemyCombo&&now>=Number(world.nextEnemyComboAt||0)&&tacticalCombos.length&&activeComboPlayers.length){
       const combo=tacticalCombos[Number(world.enemyComboIndex||0)%tacticalCombos.length];
       const lead=world.enemies.find(enemy=>!enemy.defeated&&enemy.role===combo.roles[0]);
-      if(lead){
+      const partner=world.enemies.find(enemy=>!enemy.defeated&&enemy!==lead&&enemy.role===combo.roles[1]);
+      if(lead&&partner){
         const targetId=selectV3EnemyTarget({role:combo.roles[0],enemy:lead,players:activeComboPlayers.map(entry=>entry.player),now});
         const target=activeComboPlayers.find(entry=>entry.player.playerId===targetId);
-        const telegraph=target?buildV3EnemyComboTelegraph({combo,target:target.player,enemy:lead,difficulty:mission.difficulty||"medium",now}):null;
+        const telegraph=target?buildV3EnemyComboTelegraph({combo,target:target.player,enemy:lead,partner,difficulty:mission.difficulty||"medium",now}):null;
         if(telegraph){
           world.enemyCombo=telegraph;world.enemyComboIndex=Number(world.enemyComboIndex||0)+1;
-          this.broadcast({type:"enemy_combo_telegraph",comboId:telegraph.comboId,targetPlayerId:telegraph.targetPlayerId,x:telegraph.x,y:telegraph.y,radius:telegraph.radius,impactAt:telegraph.impactAt,warning:telegraph.warning+" Counterplay: "+telegraph.counterplay.join("; ")+". Move outside the marked zone or guard before impact."});
+          this.broadcast({type:"enemy_combo_telegraph",comboId:telegraph.comboId,targetPlayerId:telegraph.targetPlayerId,partnerEnemyId:telegraph.partnerEnemyId,partnerRole:telegraph.partnerRole,x:telegraph.x,y:telegraph.y,radius:telegraph.radius,impactAt:telegraph.impactAt,warning:telegraph.warning+" The "+telegraph.partnerRole+" is coordinating with the lead attacker. Counterplay: "+telegraph.counterplay.join("; ")+". Move outside the marked zone, guard, or interrupt either attacker before impact."});
           changed=true;
         }
       }
