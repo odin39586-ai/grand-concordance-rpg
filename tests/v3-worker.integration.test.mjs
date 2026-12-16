@@ -48,6 +48,17 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(duty.status,201);
   const founderExit = await api("/api/v3/guilds/leave",{method:"POST",body:{}});
   assert.equal(founderExit.status,409);
+  const treasury = await api("/api/v3/guilds/treasury");
+  assert.equal(treasury.status,200);
+  assert.equal(treasury.data.guild.goldBalance,0);
+  assert.equal(treasury.data.canManage,true);
+  const emptyDeposit = await api("/api/v3/guilds/treasury/deposit",{method:"POST",body:{amount:10}});
+  assert.equal(emptyDeposit.status,409);
+  const withdrawal = await api("/api/v3/guilds/treasury/withdraw-request",{method:"POST",body:{amount:1000}});
+  assert.equal(withdrawal.status,201);
+  assert.equal(withdrawal.data.request.requiredApprovals,2);
+  const selfApproval = await api("/api/v3/guilds/treasury/approve",{method:"POST",body:{requestId:withdrawal.data.request.id}});
+  assert.equal(selfApproval.status,403);
 
   const initialIdentity = await api("/api/v3/identity");
   assert.equal(initialIdentity.status,200);
