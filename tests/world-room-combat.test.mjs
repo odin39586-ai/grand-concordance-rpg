@@ -536,3 +536,13 @@ test('mission start attaches the selected Light or Dark campaign briefing to the
  assert.equal(world.mission.campaignBriefing.title,'The Winter Throne');
  assert.equal(world.mission.campaignBriefing.difficulty,'Hard');
 });
+
+test('Light and Dark commanders cannot join the same active campaign operation',async()=>{
+ const players=[{playerId:'dark-commander',username:'Dark Commander',branch:'terrafort',campaign:'dark',campaignBranch:'Dreadmarch Covenant',worldRank:41,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'dark-commander:slot:1',characterName:'Commander',characterKind:'Human',characterVariant:'Hybrid'}];
+ const world={version:2,mission:{id:'aether-01',completed:false,campaign:'light',participants:['light-commander'],participantCharacters:[{playerId:'light-commander',role:'main'}]},enemies:[],boss:{id:'aether-01-guardian',missionId:'aether-01',hp:100,maxHp:100,defeated:false}};
+ const {room,sockets,values}=fixture({players,world});
+ await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+ assert.equal(sockets[0].messages.at(-1)?.type,'mission_start_rejected');
+ assert.match(sockets[0].messages.at(-1)?.reason,/Light and Dark/i);
+ assert.equal(values.get('shared-world').mission.participants.length,1);
+});
