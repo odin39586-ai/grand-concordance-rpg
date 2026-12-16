@@ -40,14 +40,14 @@ function enemyTurn(state,enemy,now){
   const target=[...party].sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp)||a.id.localeCompare(b.id))[0];
   const damageBase=clamp(enemy.damage||enemy.attackDamage||14,6,28);
   const damageScale=state.difficulty==="hard"?1.25:state.difficulty==="easy"?.75:1;
-  const marked=status(target,"marked"),guarded=status(target,"guarded");
-  const damage=Math.max(1,Math.round(damageBase*damageScale*(marked?1.2:1)*(guarded?.5:1)));
+  const marked=status(target,"marked"),guarded=status(target,"guarded"),evading=status(target,"evading");
+  const damage=evading?0:Math.max(1,Math.round(damageBase*damageScale*(marked?1.2:1)*(guarded?.5:1)));
   pushEvent(state,{type:"enemy-telegraph",actorId:enemy.id,targetId:target.id,attack:enemy.isBoss?"guardian technique":"enemy formation strike",text:enemy.name+" telegraphs an attack against "+target.name+". Counterplay: guard, cleanse a mark, or defeat the attacker."});
   target.hp=Math.max(0,target.hp-damage);
-  removeStatus(target,"guarded");removeStatus(target,"marked");
+  removeStatus(target,"guarded");removeStatus(target,"marked");removeStatus(target,"evading");
   if(target.hp>0&&enemy.role==="controller")addStatus(target,"slowed",1,1);
   if(target.hp>0&&enemy.role==="disruptor")addStatus(target,"marked",1,1);
-  pushEvent(state,{type:"enemy-hit",actorId:enemy.id,targetId:target.id,amount:damage,text:enemy.name+" hits "+target.name+" for "+damage+".",status:target.hp>0?(status(target,"marked")?"marked":status(target,"slowed")?"slowed":null):null});
+  pushEvent(state,{type:evading?"party-evade":"enemy-hit",actorId:enemy.id,targetId:target.id,amount:damage,text:evading?target.name+" evades "+enemy.name+"’s telegraphed strike.":enemy.name+" hits "+target.name+" for "+damage+".",status:target.hp>0?(status(target,"marked")?"marked":status(target,"slowed")?"slowed":null):null});
 }
 function advance(state,connectedPlayerIds,now){
   const connected=new Set((connectedPlayerIds||[]).map(String));
@@ -118,6 +118,8 @@ export function resolveV3TurnAction(value,{actorId,action,targetId="",connectedP
     pushEvent(state,{type:"party-"+action,actorId:actor.id,targetId:target.id,amount:damage,text:actor.name+" uses "+(action==="ability"?"a signature technique":"a focused strike")+" against "+target.name+" for "+damage+" damage."});
   }else if(action==="guard"){
     addStatus(actor,"guarded",1,1);pushEvent(state,{type:"party-guard",actorId:actor.id,text:actor.name+" braces behind a defensive guard."});
+  }else if(action==="evade"){
+    addStatus(actor,"evading",1,1);pushEvent(state,{type:"party-evade-ready",actorId:actor.id,text:actor.name+" prepares to evade the next telegraphed strike."});
   }else if(action==="rally"){
     actor.buffs=Array.isArray(actor.buffs)?actor.buffs:[];if(!actor.buffs.includes("rally"))actor.buffs.push("rally");pushEvent(state,{type:"party-rally",actorId:actor.id,text:actor.name+" rallies for a stronger next strike."});
   }else if(action==="heal"){
