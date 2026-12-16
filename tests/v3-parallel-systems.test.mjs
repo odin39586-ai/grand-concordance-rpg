@@ -79,7 +79,7 @@ test("all eight crafting professions have authored recipe validation", () => {
   assert.equal(getV3CraftingProfessions().length, 8);
   assert.equal(getV3CraftingRecipes().length, 8);
   const recipe = getV3CraftingRecipes("Blacksmith")[0];
-  assert.equal(validateV3Craft({ recipeId: recipe.id, professionRanks: { Blacksmith: 1 }, stations: ["forge"], materials: { "iron-ore:common": 3, "wood:common": 2 }, requestId: "craft_request_0001" }).ok, true);
+  assert.equal(validateV3Craft({ recipeId: recipe.id, professionRanks: { Blacksmith: 1 }, stations: ["forge"], materials: { "ore:common": 2, "wood:common": 2 }, requestId: "craft_request_0001" }).ok, true);
   assert.equal(validateV3Craft({ recipeId: recipe.id, professionRanks: {}, stations: ["forge"], materials: {}, requestId: "craft_request_0002" }).ok, false);
 });
 
