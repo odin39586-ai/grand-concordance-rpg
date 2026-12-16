@@ -62,7 +62,7 @@ export async function handleV3Academy(request,env,url,user,headers){
   await env.DB.prepare("INSERT OR IGNORE INTO v3_branch_progress(user_id,branch,xp,branch_rank,updated_at) VALUES(?,?,0,1,?)").bind(user.id,identity.branch,now).run();
   statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_academy_claims(user_id,claim_id,reward_xp,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,claimId,rewardXp,now));
   statements.push(env.DB.prepare("UPDATE v2_world_progress SET xp=xp+?,completed_count=completed_count+?,updated_at=? WHERE user_id=? AND changes()=1").bind(rewardXp,mode==="quest"&&next.completed.length>state.completed.length?1:0,now,user.id));
-  statements.push(env.DB.prepare("UPDATE v3_branch_progress SET xp=xp+?,branch_rank=MIN(100,MAX(branch_rank,1+CAST((xp+?)/500 AS INTEGER))),updated_at=? WHERE user_id=? AND branch=? AND changes()=1").bind(rewardXp,rewardXp,now,user.id,identity.branch));
+  statements.push(env.DB.prepare("UPDATE v3_branch_progress SET xp=xp+?,updated_at=? WHERE user_id=? AND branch=? AND changes()=1").bind(rewardXp,now,user.id,identity.branch));
  }
  const batch=await env.DB.batch(statements);
  if(!batch?.[0]?.meta?.changes)return json({error:"Your Academy record changed in another session. Refresh and continue from the saved step."},409,headers);
