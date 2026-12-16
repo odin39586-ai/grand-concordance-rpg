@@ -56,7 +56,7 @@ export async function handleV3Crafting(request,env,url,user,headers){
       professions:V3_PROFESSIONS.map(name=>({name,...(progress.get(name)||{xp:0,rank:1,updatedAt:0})})),
       materials:materials.results||[],
       craftedItems:craftedItems.results||[],
-      recipes:[...RECIPES.map(recipe=>({id:recipe.id,kind:"equipment",profession:recipe.profession,requiredRank:recipe.rank,requiredRealm:recipe.realm,inputs:recipe.materials,outputSlot:recipe.slot,xp:recipe.xp,available:realm===recipe.realm&&Boolean(outputFor(character,recipe.slot))})),...PROFESSION_RECIPES.map(recipe=>({id:recipe.id,kind:"item",profession:recipe.profession,station:recipe.station,requiredRank:recipe.rank,requiredRealm:recipe.realm,inputs:recipe.materials,output:recipe.output,xp:recipe.xp,available:realm===recipe.realm}))]},200,headers);
+      recipes:[...RECIPES.map(recipe=>({id:recipe.id,kind:"equipment",profession:recipe.profession,requiredRank:recipe.rank,requiredRealm:recipe.realm,inputs:recipe.materials,outputSlot:recipe.slot,xp:recipe.xp,available:realm===recipe.realm&&(progress.get(recipe.profession)?.rank||1)>=recipe.rank&&Boolean(outputFor(character,recipe.slot))})),...PROFESSION_RECIPES.map(recipe=>({id:recipe.id,kind:"item",profession:recipe.profession,station:recipe.station,requiredRank:recipe.rank,requiredRealm:recipe.realm,inputs:recipe.materials,output:recipe.output,xp:recipe.xp,available:realm===recipe.realm&&(progress.get(recipe.profession)?.rank||1)>=recipe.rank}))]},200,headers);
   }
   if(request.method==="POST"&&url.pathname==="/api/v3/crafting/craft"){
     const body=await request.json().catch(()=>({}));
