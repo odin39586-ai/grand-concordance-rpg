@@ -25,3 +25,43 @@ export function validateV3CollectionParty({ members = [], mode = "standard" }) {
 export function isV3SevenStarReleaseEligible({ stars, releaseActive = false, namedEventActive = false }) {
   return Number(stars) !== 7 || Boolean(releaseActive || namedEventActive);
 }
+
+const V3_CAMPAIGNS = Object.freeze(["light", "dark"]);
+
+/**
+ * Enforce account-side collection ownership before a banner reward is granted.
+ * Ordinary shared rewards may be used by either campaign; faction rewards are
+ * restricted to their campaign. Seven-star rewards must always be faction
+ * aligned and cannot be published as shared rewards.
+ */
+export function validateV3BannerRewardEligibility({
+  playerCampaign,
+  rewardCampaign = "shared",
+  stars,
+  releaseActive = false,
+  namedEventActive = false
+}) {
+  const playerSide = String(playerCampaign || "").toLowerCase();
+  const rewardSide = String(rewardCampaign || "").toLowerCase();
+  const rarity = Math.floor(Number(stars) || 0);
+
+  if (!V3_CAMPAIGNS.includes(playerSide)) {
+    return { ok: false, error: "Choose a valid Light or Dark campaign before claiming banner rewards." };
+  }
+  if (![...V3_CAMPAIGNS, "shared"].includes(rewardSide)) {
+    return { ok: false, error: "This reward has an invalid faction assignment." };
+  }
+  if (rarity < 1 || rarity > 7) {
+    return { ok: false, error: "This reward has an invalid star rarity." };
+  }
+  if (rarity === 7 && rewardSide === "shared") {
+    return { ok: false, error: "Seven-star characters and items must belong to one campaign." };
+  }
+  if (rewardSide !== "shared" && rewardSide !== playerSide) {
+    return { ok: false, error: "This reward is exclusive to the opposing campaign." };
+  }
+  if (rarity === 7 && !isV3SevenStarReleaseEligible({ stars: rarity, releaseActive, namedEventActive })) {
+    return { ok: false, error: "Seven-star rewards are only available during their published release or named event." };
+  }
+  return { ok: true, campaign: playerSide, rewardCampaign: rewardSide, stars: rarity };
+}
