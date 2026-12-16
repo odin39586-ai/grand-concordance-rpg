@@ -116,6 +116,7 @@ export class WorldRoom {
     const records=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
     const participants=(world.mission.participants||[]).map(playerId=>records.find(item=>item.playerId===playerId)||{playerId,characterId:playerId+":slot:1",characterSlot:1,name:"Commander",kind:"Human",variant:"Hybrid"});
     world.turnBattle=createV3TurnBattle({missionId:world.mission.id,difficulty:world.mission.difficulty||"medium",participants,enemies:world.enemies||[],boss:world.boss,now});
+    for(const actor of world.turnBattle.actors){if(actor.team==="party"){const saved=world.playerStates?.[actor.playerId];if(saved){actor.hp=Math.max(0,Math.min(100,Number(saved.hp)||0));if(saved.downed)actor.hp=0;}}else{const enemy=world.enemies?.find(item=>item.id===actor.id);if(enemy)actor.hp=Math.max(0,Number(enemy.hp)||0);if(world.boss?.id===actor.id)actor.hp=Math.max(0,Number(world.boss.hp)||0);}}
     const connectedIds=this.state.getWebSockets().map(socket=>socket.deserializeAttachment()?.playerId).filter(Boolean);
     const current=participants.find(item=>connectedIds.includes(item.playerId));
     if(current){const joined=addV3TurnParticipant(world.turnBattle,current,connectedIds,now);if(joined.ok)world.turnBattle=joined.state;}
@@ -324,6 +325,7 @@ export class WorldRoom {
       const world=await this.getWorldState(),mission=world.mission;
       if(!mission?.id||mission.stage<2||mission.completed||!mission.participants.includes(player.playerId)||!world.turnBattle){socket.send(JSON.stringify({type:"tactical_mode_rejected",reason:"A verified active encounter and party membership are required."}));return;}
       mission.tacticalMode=true;
+      for(const actor of world.turnBattle.actors){if(actor.team==="party"){const saved=world.playerStates?.[actor.playerId];if(saved){actor.hp=Math.max(0,Math.min(100,Number(saved.hp)||0));if(saved.downed)actor.hp=0;}}else{const enemy=world.enemies?.find(item=>item.id===actor.id);if(enemy)actor.hp=Math.max(0,Number(enemy.hp)||0);if(world.boss?.id===actor.id)actor.hp=Math.max(0,Number(world.boss.hp)||0);}}
       const connectedIds=this.state.getWebSockets().map(item=>item.deserializeAttachment()?.playerId).filter(Boolean);
       const record=(mission.participantCharacters||[]).find(item=>item.playerId===player.playerId)||{playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant};
       const joined=addV3TurnParticipant(world.turnBattle,record,connectedIds,now);if(joined.ok)world.turnBattle=joined.state;
