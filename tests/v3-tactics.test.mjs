@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
-import {V3_COMBAT_DIFFICULTIES,V3_TACTICAL_COMBOS,getV3CombatDifficulty,scaleV3EnemyTelegraph,evaluateV3TacticalOptions,buildV3EncounterBrief,selectV3EnemyTarget,selectV3SupportHealTarget,buildV3EnemyComboTelegraph,resolveV3EnemyComboStrike,getV3BossEncounter,getV3BossPhase,getV3BossMove} from "../worker/src/v3-tactics.js";
+import {V3_COMBAT_DIFFICULTIES,V3_TACTICAL_COMBOS,getV3CombatDifficulty,scaleV3EnemyTelegraph,evaluateV3TacticalOptions,buildV3EncounterBrief,selectV3EnemyTarget,selectV3SupportHealTarget,buildV3EnemyComboTelegraph,resolveV3EnemyComboStrike,resolveV3TeamComboStrike,getV3BossEncounter,getV3BossPhase,getV3BossMove} from "../worker/src/v3-tactics.js";
 
 test("difficulty raises tactical coordination without inflating enemy stats",()=>{
  assert.equal(V3_COMBAT_DIFFICULTIES.easy.statMultiplier,1);
@@ -100,4 +100,20 @@ test("each of the Seven Realms has a distinct authored three-phase guardian enco
   }
  }
  assert.equal(names.size,7);
+});
+
+
+test("team combos require both enemy roles and can be disrupted before impact",()=>{
+ const combo=V3_TACTICAL_COMBOS.find(item=>item.id==="pincer");
+ const target={playerId:"commander",x:.5,y:.5};
+ const lead={id:"flanker-1",role:"flanker",defeated:false};
+ const partner={id:"striker-1",role:"striker",defeated:false};
+ const telegraph=buildV3EnemyComboTelegraph({combo,target,enemy:lead,partner,difficulty:"hard",now:1000});
+ assert.equal(telegraph.partnerEnemyId,"striker-1");
+ const active=resolveV3TeamComboStrike({telegraph,player:{x:.5,y:.5},leadEnemy:lead,partnerEnemy:partner,now:telegraph.impactAt+1});
+ const interrupted=resolveV3TeamComboStrike({telegraph,player:{x:.5,y:.5},leadEnemy:lead,partnerEnemy:{...partner,defeated:true},now:telegraph.impactAt+1});
+ assert.equal(active.coordinated,true);
+ assert.ok(active.damage>resolveV3EnemyComboStrike({telegraph,player:{x:.5,y:.5},now:telegraph.impactAt+1}).damage);
+ assert.equal(interrupted.damage,0);
+ assert.equal(interrupted.disrupted,true);
 });
