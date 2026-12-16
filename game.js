@@ -135,7 +135,7 @@ async function renderBattleReports(){
  try{
   const data=await cloudRequest('/api/v3/battle-reports?limit=20');
   const reports=data.reports||[];
-  status.textContent=reports.length+' recorded after-action report'+(reports.length===1?'':'s')+'.';
+  status.textContent=reports.length+' recorded after-action report'+(reports.length===1?'':'s')+'. Detailed action-by-action combat telemetry is still being integrated.';
   list.innerHTML=reports.map(entry=>{
    const report=entry.report||{},performance=report.performance||{},rewards=Object.entries(report.rewards||{}).map(([key,value])=>escapeHtml(key.replaceAll('-',' '))+': '+Number(value)).join(' · ');
    const objectives=(report.objectives||[]).map(item=>'<li>'+escapeHtml(item)+'</li>').join('');
