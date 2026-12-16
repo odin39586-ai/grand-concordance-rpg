@@ -88,7 +88,7 @@ export function createV3TurnBattle({missionId,difficulty="medium",participants=[
   return state;
 }
 export function addV3TurnParticipant(value,participant,connectedPlayerIds=[],now=Date.now()){
-  const state=copy(value);const playerId=String(participant?.playerId||"");
+  const state=copy(value);const previousActiveId=state.activeActorId;const playerId=String(participant?.playerId||"");
   if(!playerId)return {ok:false,error:"An authenticated party member is required."};
   let actor=state.actors.find(item=>item.playerId===playerId);
   if(!actor){
@@ -97,6 +97,7 @@ export function addV3TurnParticipant(value,participant,connectedPlayerIds=[],now
   }else{
     actor.characterId=String(participant.characterId||actor.characterId);actor.characterSlot=clamp(participant.characterSlot||actor.characterSlot||1,1,3);actor.name=String(participant.name||actor.name).slice(0,32);actor.kind=participant.kind==="Magical Creature"?"Magical Creature":"Human";actor.variant=String(participant.variant||actor.variant||"Hybrid").slice(0,40);actor.characterRole=participant.role==="main"||Number(participant.characterSlot||actor.characterSlot||1)===1?"main":"companion";
   }
+  state.turnOrder=actorOrder(state);const previousIndex=state.turnOrder.indexOf(previousActiveId);if(previousIndex>=0)state.turnIndex=previousIndex;else state.turnIndex=Math.max(0,Math.min(Number(state.turnIndex)||0,state.turnOrder.length-1));
   state.updatedAt=now;advance(state,connectedPlayerIds,now);return {ok:true,state};
 }
 export function resolveV3TurnAction(value,{actorId,action,targetId="",connectedPlayerIds=[],now=Date.now()}={}){
