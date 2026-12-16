@@ -78,7 +78,10 @@ export async function handleV3CharacterCampaigns(request,env,url,user,headers){
   if(!validation.ok)return json({error:validation.error},409,headers);
   const usedMissionIds=Array.isArray(state.usedMissionIds)?state.usedMissionIds:[];
   if(usedMissionIds.includes(missionId))return json({error:"Use a different verified mission victory for each personal story chapter."},409,headers);
-  const choices=Array.isArray(state.choices)?state.choices:[];\n  const allowedChoices={origin:["protect-roots","seek-truth"],conviction:["mercy-first","unyielding-duty"],legacy:["restore-realms","forge-unity"]};\n  if(!allowedChoices[chapterId]?.includes(choiceId))return json({error:"Choose one of the available personal-story decisions."},400,headers);\n  const next={...state,completedChapters:[...completed,chapterId],usedMissionIds:[...usedMissionIds,missionId],choices:[...choices,{chapterId,choiceId,chosenAt:now}],lastMissionId:missionId,updatedAt:now};
+  const choices=Array.isArray(state.choices)?state.choices:[];
+  const allowedChoices={origin:["protect-roots","seek-truth"],conviction:["mercy-first","unyielding-duty"],legacy:["restore-realms","forge-unity"]};
+  if(!allowedChoices[chapterId]?.includes(choiceId))return json({error:"Choose one of the available personal-story decisions."},400,headers);
+  const next={...state,completedChapters:[...completed,chapterId],usedMissionIds:[...usedMissionIds,missionId],choices:[...choices,{chapterId,choiceId,chosenAt:now}],lastMissionId:missionId,updatedAt:now};
   const update=await env.DB.prepare("UPDATE v3_character_stories SET story_state_json=?,updated_at=? WHERE user_id=? AND slot=? AND story_state_json=?").bind(JSON.stringify(next),now,user.id,slot,row.story_state_json).run();
   if(!update.meta?.changes)return json({error:"The personal story changed in another session. Refresh and try again."},409,headers);
   return json({ok:true,slot,completedChapter:chapterId,completedChapters:next.completedChapters,story:getV3PersonalCampaign({campaign:identity.campaign,character,completedChapters:next.completedChapters,completedChoices:next.choices})},200,headers);
