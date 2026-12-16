@@ -177,3 +177,10 @@ Every stream must include:
 - Guild level advances every 500 experience, capped at level 20. Members can receive at most three newly assigned duties per 24-hour window to limit reward farming.
 - Added D1 migration checks and unit coverage for XP awards and replay protection.
 - Guild level reward catalogue, guild UI, warfare and a full member activity/contribution system remain outstanding.
+
+
+## Development update — Branch and seasonal field ambience (16 December 2026)
+
+- Added a calendar-driven field ambience layer: the first half of each UTC month emphasizes the selected branch's scenery motif (Terrafort earth motes, Naval water rings, Aerial wind trails, Concordant Vanguard sigils); the second half switches to the current UTC season (spring petals, summer sun shafts/dust, autumn leaves, winter snow).
+- Effects are deterministic, low-opacity canvas layers and honor the device's reduced-motion preference.
+- This is an atmospheric visual layer over the existing Seven Realms environments, not a replacement for the final 3D realm backdrops, character models or seasonal geometry.
