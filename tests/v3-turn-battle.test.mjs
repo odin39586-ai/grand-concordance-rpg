@@ -123,3 +123,15 @@ test('a controller slow effect weakens the next strike until cleansed or consume
  assert.equal(result.state.actors.find(actor=>actor.id==='controller').hp,86);
  assert.equal(result.state.actors.find(actor=>actor.id==='one').statusEffects.some(effect=>effect.id==='slowed'),false);
 });
+
+test('flankers pressure companion backliners instead of always selecting the lowest-health target',()=>{
+ const party=[
+  {...lineup[0],playerId:'one',characterSlot:1,role:'main'},
+  {...lineup[1],playerId:'two',characterSlot:2,role:'companion'}
+ ];
+ let state=createV3TurnBattle({missionId:'aether-01',participants:party,enemies:[{id:'flanker',role:'flanker',hp:60,maxHp:60,attackDamage:10}],now:1000});
+ state.actors.find(actor=>actor.id==='one').hp=45;
+ let result=resolveV3TurnAction(state,{actorId:'one',action:'end',connectedPlayerIds:['one','two'],now:1100});state=result.state;
+ result=resolveV3TurnAction(state,{actorId:'two',action:'end',connectedPlayerIds:['one','two'],now:1200});state=result.state;
+ assert.ok(state.events.some(event=>event.type==='enemy-hit'&&event.targetId==='two'));
+});
