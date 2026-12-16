@@ -338,7 +338,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0023_v3_skills_and_battle_reports.sql",
       "0024_v3_character_equipment.sql",
       "0025_v3_character_evolution.sql",
-      "0026_v3_guild_membership_unique.sql"
+      "0026_v3_guild_membership_unique.sql",
+      "0027_v3_guild_treasury.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -353,7 +354,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v3_world_simulation_log", "v3_profession_progress", "v3_crafting_requests", "v3_housing_plots", "v3_farm_state",
       "v3_character_equipment_inventory", "v3_character_equipment_loadouts", "v3_character_material_claims", "v3_character_evolution_claims", "v3_character_awakening_claims",
       "v3_vehicle_ownership", "v3_banner_wallet", "v3_banner_pity", "v3_banner_rolls", "v3_collection_items",
-      "v3_guilds", "v3_guild_members", "v3_guild_duties", "v3_guild_treasury_log", "v3_pvp_matches", "v3_pvp_participants", "v3_named_events", "v3_event_claims",
+      "v3_guilds", "v3_guild_members", "v3_guild_duties", "v3_guild_treasury_log", "v3_player_wallets", "v3_guild_treasury_requests", "v3_guild_treasury_approvals", "v3_pvp_matches", "v3_pvp_participants", "v3_named_events", "v3_event_claims",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
       "v2_season_shop_purchases", "v2_base_decorations", "v2_operation_claims",
       "staff_positions", "staff_personnel_cases", "staff_case_evidence",
@@ -491,8 +492,11 @@ test("guild treasury migration enforces nonnegative wallets and unique approvals
   db.prepare("INSERT INTO v3_guild_treasury_approvals(request_id,user_id,approved_at) VALUES(?,?,?)").run("request-a","officer",3);
   assert.throws(()=>db.prepare("INSERT INTO v3_guild_treasury_approvals(request_id,user_id,approved_at) VALUES(?,?,?)").run("request-a","officer",4));
   assert.throws(()=>db.prepare("UPDATE v3_player_wallets SET gold=-1 WHERE user_id='founder'").run());
+  db.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) VALUES(?,?,?,?,?,?,?)").run("log-a","guild-a","founder","deposit",50,"[]",5);
   db.prepare("DELETE FROM users WHERE id='founder'").run();
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_player_wallets").get().count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_guild_treasury_requests").get().count,0);
+  assert.equal(db.prepare("SELECT actor_user_id FROM v3_guild_treasury_log WHERE id='log-a'").get().actor_user_id,null);
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_guild_treasury_requests").get().count,0);
  }finally{db.close();}
 });
