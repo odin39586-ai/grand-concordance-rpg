@@ -32,6 +32,7 @@ test("Academy requires campaign identity and exposes ten ordered playable quests
   assert.equal(result.data.academy.totalQuests,10);
   assert.equal(result.data.academy.activeQuest.id,V3_ACADEMY_QUESTS[0].id);
   assert.equal(result.data.academy.activeQuest.totalSteps,2);
+  assert.equal(Object.hasOwn(result.data.academy.activeQuest.question,'correct'),false);
  }finally{raw.close();}
 });
 
