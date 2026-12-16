@@ -1,5 +1,5 @@
 import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS } from "./v3-ranks.js";
-import { gradeV3BranchExam, getV3BranchExamPublic } from "./v3-branch-exams.js";
+import { gradeV3BranchExam, getV3BranchExamPublic, getV3BranchPromotionReward } from "./v3-branch-exams.js";
 
 const json = (data, status, headers) => new Response(JSON.stringify(data), {
   status,
@@ -41,9 +41,15 @@ export async function handleV3Progression(request, env, url, user, headers) {
       const graded=gradeV3BranchExam(identity.branch,(await request.json().catch(()=>null))?.answers);
       if(!graded.ok)return json({error:graded.error},400,headers);
       if(!graded.passed)return json({ok:true,passed:false,score:graded.correct,total:graded.total,required:4,message:"The branch examination was not passed. Review your doctrine and try again.",branchRank:currentRank},200,headers);
-      const promoted=await env.DB.prepare("UPDATE v3_branch_progress SET branch_rank=?,updated_at=? WHERE user_id=? AND branch=? AND branch_rank=? AND xp>=?").bind(nextRank,now,user.id,identity.branch,currentRank,requiredXp).run();
-      if(!promoted?.meta?.changes)return json({error:"Your branch record changed during the examination. Refresh and try again."},409,headers);
-      return json({ok:true,passed:true,score:graded.correct,total:graded.total,branch:identity.branch,branchRank:nextRank,message:"Branch promotion approved. Your new rank is now recorded."},200,headers);
+      const reward=getV3BranchPromotionReward(identity.branch,nextRank);
+      if(!reward)return json({error:"No approved promotion reward exists for this branch."},409,headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
+      const promotion=await env.DB.batch([
+        env.DB.prepare("UPDATE v3_branch_progress SET branch_rank=?,updated_at=? WHERE user_id=? AND branch=? AND branch_rank=? AND xp>=?").bind(nextRank,now,user.id,identity.branch,currentRank,requiredXp),
+        env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(10000,wood+?),stone=MIN(10000,stone+?),essence=MIN(10000,essence+?),updated_at=? WHERE user_id=? AND changes()=1").bind(reward.wood,reward.stone,reward.essence,now,user.id)
+      ]);
+      if(!promotion?.[0]?.meta?.changes)return json({error:"Your branch record changed during the examination. Refresh and try again."},409,headers);
+      return json({ok:true,passed:true,score:graded.correct,total:graded.total,branch:identity.branch,branchRank:nextRank,reward,message:"Branch promotion approved. Your new rank and branch supplies are now recorded."},200,headers);
     }
 
     await env.DB.prepare(
