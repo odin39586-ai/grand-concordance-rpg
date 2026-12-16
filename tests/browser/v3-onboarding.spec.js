@@ -180,3 +180,34 @@ test('character workshop remains usable on a narrow mobile viewport with reduced
   const reducedAnimation=await page.locator('.gc-character-preview-art').evaluate(el=>getComputedStyle(el).animationDuration);
   expect(['0.01ms','1e-05s','0s']).toContain(reducedAnimation);
 });
+
+
+test('all 35 human and magical-creature lineages render animated, balanced creation previews', async ({page}) => {
+  await page.setViewportSize({width:1280,height:900});
+  await signInWithMockAccount(page);
+  const human=page.locator('#gc-human-variant');
+  const species=page.locator('#gc-creature-species');
+  const preview=page.locator('#gc-character-preview-art');
+  const total=page.locator('.gc-lineage-stat-total b');
+
+  const humanOptions=await human.locator('option').evaluateAll(options=>options.map(option=>option.value));
+  expect(humanOptions).toHaveLength(5);
+  for(const variant of humanOptions){
+    await human.selectOption(variant);
+    await expect(page.locator('#gc-character-preview-name')).toHaveText(variant);
+    await expect(total).toHaveText('525');
+    const animation=await preview.evaluate(element=>getComputedStyle(element).animationName);
+    expect(animation).toBe('gcV3CharacterIdle');
+  }
+
+  await page.locator('#gc-character-kind').selectOption('Creature');
+  const creatureOptions=await species.locator('option').evaluateAll(options=>options.map(option=>option.value));
+  expect(creatureOptions).toHaveLength(30);
+  for(const lineage of creatureOptions){
+    await species.selectOption(lineage);
+    await expect(total).toHaveText('525');
+    const animation=await preview.evaluate(element=>getComputedStyle(element).animationName);
+    expect(animation).toBe('gcV3CharacterIdle');
+    await expect(page.locator('#gc-character-preview-caption')).not.toBeEmpty();
+  }
+});
