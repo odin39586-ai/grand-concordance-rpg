@@ -375,3 +375,26 @@ test('world room cancels a coordinated combo when its partner is defeated before
  assert.ok(sockets[0].messages.some(message=>message.type==='enemy_combo_resolved'&&message.damage===0));
  assert.equal(values.get('shared-world').enemyCombo,null);
 });
+
+test('standard mission parties reject a fifth commander before joining the shared encounter',async()=>{
+  const world={version:2,mission:{id:'aether-01',stage:1,collectCount:0,trialSolved:false,completed:false,participants:['two','three','four','five'],targets:{},updatedAt:Date.now()},enemies:[],boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false},updatedAt:Date.now()};
+  const {room,sockets,values}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  assert.equal(sockets[0].messages.at(-1)?.type,'mission_start_rejected');
+  assert.equal(sockets[0].messages.at(-1)?.partyLimit,4);
+  assert.deepEqual(values.get('shared-world').mission.participants,['two','three','four','five']);
+});
+
+test('designated six-commander world events accept a sixth participant but reject a seventh',async()=>{
+  const participants=['two','three','four','five','six'];
+  const world={version:2,mission:{id:'aether-01',stage:1,collectCount:0,trialSolved:false,completed:false,participants,targets:{},updatedAt:Date.now()},worldEvent:{missionId:'aether-01',completed:false,participants:[],contributions:{},progress:1},enemies:[],boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false},updatedAt:Date.now()};
+  const {room,sockets,values}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  assert.equal(values.get('shared-world').mission.participants.includes('one'),true);
+  assert.equal(values.get('shared-world').mission.maxPartySize,6);
+  const seventhWorld={...values.get('shared-world'),mission:{...values.get('shared-world').mission,participants:['two','three','four','five','six','seven']}};
+  const second=fixture({world:seventhWorld});
+  await second.room.webSocketMessage(second.sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  assert.equal(second.sockets[0].messages.at(-1)?.type,'mission_start_rejected');
+  assert.equal(second.sockets[0].messages.at(-1)?.partyLimit,6);
+});
