@@ -1198,6 +1198,8 @@
     if(world&&Object.hasOwn(world,'worldEvent'))state.worldEvent=world.worldEvent||null;if(world?.turnBattle)state.tacticalBattle=world.turnBattle;
     if(message?.type==='shared_world_event_state'){state.worldEvent=message.event||null;updateHud();}
     const mission=message?.mission||world?.mission;
+    const attemptMissionId=state.serverAttemptMissionId||activeMission().id;
+    if(message?.type==='welcome'&&state.serverAttemptId&&!mission?.completed&&(!mission?.id||mission.id===attemptMissionId))sendCoopMission('mission_start',attemptMissionId,{attemptId:state.serverAttemptId});
     if(message?.type==='welcome'&&message.player?.playerId)state.playerId=String(message.player.playerId);if(message?.playerId)state.playerId=String(message.playerId);
     if(message?.type==='tactical_battle_state'){state.tacticalBattle=message.battle||state.tacticalBattle;state.tacticalMode=message.enabled===true;updateHud();}
     if(message?.type==='tactical_mode_rejected'||message?.type==='tactical_action_rejected'){state.message=String(message.reason||'Tactical order rejected.');updateHud();}
