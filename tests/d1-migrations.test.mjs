@@ -480,3 +480,21 @@ test("a player can belong to only one guild at a time",()=>{
   assert.throws(()=>db.exec("INSERT INTO v3_guild_members VALUES('guild-two','player-one');"));
  }finally{db.close();}
 });
+
+
+test("guild treasury migration enforces nonnegative wallets and unique officer approvals",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_guilds(id TEXT PRIMARY KEY);");
+  db.exec("INSERT INTO users(id) VALUES('founder'),('officer'); INSERT INTO v3_guilds(id) VALUES('guild-a');");
+  db.exec(v3GuildTreasuryMigration);db.exec(v3GuildTreasuryMigration);
+  db.prepare("INSERT INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,?,?)").run("founder",500,1);
+  db.prepare("INSERT INTO v3_guild_treasury_requests(id,guild_id,requested_by,amount,status,approval_count,required_approvals,created_at) VALUES(?,?,?,?,'pending',0,2,?)").run("request-a","guild-a","founder",1000,2);
+  db.prepare("INSERT INTO v3_guild_treasury_approvals(request_id,user_id,approved_at) VALUES(?,?,?)").run("request-a","officer",3);
+  assert.throws(()=>db.prepare("INSERT INTO v3_guild_treasury_approvals(request_id,user_id,approved_at) VALUES(?,?,?)").run("request-a","officer",4));
+  assert.throws(()=>db.prepare("UPDATE v3_player_wallets SET gold=-1 WHERE user_id='founder'").run());
+  db.prepare("DELETE FROM users WHERE id='founder'").run();
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_player_wallets").get().count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_guild_treasury_requests").get().count,0);
+ }finally{db.close();}
+});
