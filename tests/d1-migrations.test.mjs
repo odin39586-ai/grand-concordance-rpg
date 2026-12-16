@@ -518,3 +518,20 @@ test("guild progression migration adds persistent XP and duty completion state",
   assert.equal(progressed.experience,500);
  }finally{db.close();}
 });
+
+
+const v3CraftedInventoryMigration=readFileSync(new URL("../worker/migrations/0029_v3_profession_item_inventory.sql",import.meta.url),"utf8");
+test("V3 crafted goods inventory stacks by item, rejects negative quantities and cascades on account deletion",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('crafter-a'),('crafter-b');");
+  db.exec(v3CraftedInventoryMigration);db.exec(v3CraftedInventoryMigration);
+  db.prepare("INSERT INTO v3_player_crafted_inventory(user_id,item_id,quantity,updated_at) VALUES(?,?,?,?)").run("crafter-a","healing-draught",2,100);
+  db.prepare("INSERT INTO v3_player_crafted_inventory(user_id,item_id,quantity,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,item_id) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").run("crafter-a","healing-draught",3,200);
+  assert.equal(db.prepare("SELECT quantity FROM v3_player_crafted_inventory WHERE user_id=? AND item_id=?").get("crafter-a","healing-draught").quantity,5);
+  assert.throws(()=>db.prepare("UPDATE v3_player_crafted_inventory SET quantity=-1 WHERE user_id=?").run("crafter-a"));
+  db.prepare("DELETE FROM users WHERE id=?").run("crafter-a");
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_player_crafted_inventory WHERE user_id=?").get("crafter-a").count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_player_crafted_inventory WHERE user_id=?").get("crafter-b").count,0);
+ }finally{db.close();}
+});
