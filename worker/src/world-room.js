@@ -337,6 +337,7 @@ export class WorldRoom {
       const joined=addV3TurnParticipant(world.turnBattle,record,connectedIds,now);if(joined.ok)world.turnBattle=joined.state;
       world.updatedAt=now;await this.state.storage.put("shared-world",world);
       this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle});
+      socket.send(JSON.stringify({type:"tactical_battle_state",enabled:true,playerId:player.playerId,battle:world.turnBattle}));
       this.broadcast({type:"shared_world_state",world});
       return;
     }
