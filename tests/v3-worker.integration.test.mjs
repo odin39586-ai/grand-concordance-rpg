@@ -50,6 +50,11 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(selected.status,201);
   assert.equal(selected.data.identity.campaign,"dark");
   assert.equal(selected.data.identity.branch,"Dreadmarch Covenant");
+  const transportState = await api("/api/v3/transport/state");
+  assert.equal(transportState.status,200);
+  assert.deepEqual(transportState.data.vehicles.map(item=>item.id),["dreadmarch-war-wagon"]);
+  const earlyVehicleClaim = await api("/api/v3/transport/claim",{method:"POST",body:{blueprintId:"dreadmarch-war-wagon"}});
+  assert.equal(earlyVehicleClaim.status,403);
   const characterRoster = await api("/api/v2/characters");
   assert.equal(characterRoster.status,200);
   const characterProgression = await api("/api/v3/characters/progression?slot=1");
