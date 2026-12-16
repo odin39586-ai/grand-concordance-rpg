@@ -46,6 +46,11 @@ export class WorldRoom {
     if (sockets.some(socket => socket.deserializeAttachment()?.playerId === playerId)) {
       return new Response("This commander is already connected to the room.", { status: 409 });
     }
+    const activeMission = world.mission?.id && !world.mission.completed;
+    const partyLimit = world.worldEvent?.missionId === world.mission?.id && !world.worldEvent.completed ? 6 : 4;
+    if (activeMission && !world.mission.participants.includes(playerId) && world.mission.participants.length >= partyLimit) {
+      return new Response("This mission party is full. Standard operations support four commanders; designated world events support six.", { status: 409 });
+    }
 
     const pair = new WebSocketPair();
     const client = pair[0];
@@ -203,11 +208,17 @@ export class WorldRoom {
         socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
         return;
       }
+      const eventParty = world.worldEvent?.missionId === missionId && !world.worldEvent.completed;
+      const partyLimit = eventParty ? 6 : 4;
+      if (world.mission.id === missionId && !world.mission.completed && !world.mission.participants.includes(player.playerId) && world.mission.participants.length >= partyLimit) {
+        socket.send(JSON.stringify({type:"mission_start_rejected",missionId,partyLimit,reason:"This mission party is full. Standard operations support four commanders; designated world events support six."}));
+        return;
+      }
       if (world.mission.id !== missionId || world.mission.completed) {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, difficulty, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed ? 6 : 4, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
