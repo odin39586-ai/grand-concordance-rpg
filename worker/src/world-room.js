@@ -249,6 +249,7 @@ export class WorldRoom {
         await this.state.storage.put("shared-world", world);
         if(world.worldEvent?.nextPhaseAt)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
       }
+      world.mission.maxPartySize = partyLimit;
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       if(world.worldEvent?.missionId===missionId){world.worldEvent.participants=[...(world.worldEvent.participants||[])];}
       await this.state.storage.put("shared-world", world);
