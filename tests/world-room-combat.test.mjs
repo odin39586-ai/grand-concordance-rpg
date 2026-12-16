@@ -475,3 +475,13 @@ test('turn-based squad mode pauses the real-time guardian alarm while preserving
   assert.equal(sockets[0].player.hp,100);
   assert.ok(alarms.includes(Date.now()+1000)||alarms.some(value=>value>Date.now()&&value<=Date.now()+1100));
 });
+
+test('a companion-only lineup cannot start a battle without a designated main character',async()=>{
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false},updatedAt:Date.now()};
+  const players=[{playerId:'companion-only',username:'Companion',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:2,characterRole:'companion',characterId:'companion-only:slot:2',characterName:'Ashwing',characterKind:'Magical Creature',characterVariant:'Ember Dragon'}];
+  const {room,sockets,values}=fixture({players,world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  assert.equal(sockets[0].messages.at(-1)?.type,'mission_start_rejected');
+  assert.match(sockets[0].messages.at(-1)?.reason,/main character/i);
+  assert.equal(values.get('shared-world').mission.id,null);
+});
