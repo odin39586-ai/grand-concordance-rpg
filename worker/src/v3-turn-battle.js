@@ -77,7 +77,7 @@ export function createV3TurnBattle({missionId,difficulty="medium",participants=[
   const actors=[];
   for(const participant of participants){
     const playerId=String(participant.playerId||"");if(!playerId||actors.some(actor=>actor.playerId===playerId))continue;
-    actors.push({id:playerId,playerId,characterId:String(participant.characterId||playerId),characterSlot:clamp(participant.characterSlot||1,1,3),name:String(participant.name||"Commander").slice(0,32),kind:participant.kind==="Magical Creature"?"Magical Creature":"Human",variant:String(participant.variant||"Hybrid").slice(0,40),team:"party",initiative:16,hp:100,maxHp:100,statusEffects:[],cooldowns:{},buffs:[]});
+    actors.push({id:playerId,playerId,characterId:String(participant.characterId||playerId),characterSlot:clamp(participant.characterSlot||1,1,3),name:String(participant.name||"Commander").slice(0,32),kind:participant.kind==="Magical Creature"?"Magical Creature":"Human",variant:String(participant.variant||"Hybrid").slice(0,40),characterRole:participant.role==="main"||Number(participant.characterSlot||1)===1?"main":"companion",team:"party",initiative:16,hp:100,maxHp:100,statusEffects:[],cooldowns:{},buffs:[]});
   }
   for(const enemy of enemies){
     if(!enemy?.id)continue;
@@ -96,7 +96,7 @@ export function addV3TurnParticipant(value,participant,connectedPlayerIds=[],now
     actor={id:playerId,playerId,characterId:String(participant.characterId||playerId),characterSlot:clamp(participant.characterSlot||1,1,3),name:String(participant.name||"Commander").slice(0,32),kind:participant.kind==="Magical Creature"?"Magical Creature":"Human",variant:String(participant.variant||"Hybrid").slice(0,40),team:"party",initiative:16,hp:100,maxHp:100,statusEffects:[],cooldowns:{},buffs:[]};
     state.actors.push(actor);pushEvent(state,{type:"party-joined",actorId:playerId,text:actor.name+" joins the tactical lineup."});
   }else{
-    actor.characterId=String(participant.characterId||actor.characterId);actor.characterSlot=clamp(participant.characterSlot||actor.characterSlot||1,1,3);actor.name=String(participant.name||actor.name).slice(0,32);actor.kind=participant.kind==="Magical Creature"?"Magical Creature":"Human";actor.variant=String(participant.variant||actor.variant||"Hybrid").slice(0,40);
+    actor.characterId=String(participant.characterId||actor.characterId);actor.characterSlot=clamp(participant.characterSlot||actor.characterSlot||1,1,3);actor.name=String(participant.name||actor.name).slice(0,32);actor.kind=participant.kind==="Magical Creature"?"Magical Creature":"Human";actor.variant=String(participant.variant||actor.variant||"Hybrid").slice(0,40);actor.characterRole=participant.role==="main"||Number(participant.characterSlot||actor.characterSlot||1)===1?"main":"companion";
   }
   state.updatedAt=now;advance(state,connectedPlayerIds,now);return {ok:true,state};
 }
