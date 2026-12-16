@@ -827,7 +827,7 @@
   }
   function defensiveStance(type){
     if(state.downed||state.dialogue||state.complete)return;
-    if(state.tacticalMode){sendTacticalAction(type==='guard'?'guard':'end');return;}
+    if(state.tacticalMode){sendTacticalAction(type==='guard'?'guard':'evade');return;}
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type}))}catch{}}
     else if(type==='dodge'){state.evadeUntil=Date.now()+520;state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';}
