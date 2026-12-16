@@ -251,6 +251,7 @@ export class WorldRoom {
         socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
         return;
       }
+      if(world.mission.id===missionId&&!world.mission.completed&&world.mission.campaign&&world.mission.campaign!==player.campaign){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"Light and Dark campaign parties cannot be mixed in the same operation."}));return;}
       const existingCharacters=world.mission.id===missionId&&!world.mission.completed&&Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters.filter(item=>item.playerId!==player.playerId):[];
       if(![...existingCharacters,characterRecord].some(item=>item.role==="main")){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"At least one designated main character must lead the battle party."}));return;}
       const eventParty = world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now;
