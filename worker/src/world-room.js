@@ -227,6 +227,7 @@ export class WorldRoom {
       const missionId = String(message.missionId || "");
       if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)$/.test(missionId)) return;
       const world = await this.getWorldState();
+      const characterRecord={playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot||1,name:player.characterName||player.username||"Commander",kind:player.characterKind||"Human",variant:player.characterVariant||"Hybrid",role:player.characterRole==="main"||Number(player.characterSlot||1)===1?"main":"companion"};
       const missionRealm=missionId.split("-")[0];
       const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
       if(Number(player.worldRank||0)<requiredRank){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,requiredRank,reason:"Your verified world rank does not unlock this realm mission."}));return;}
@@ -247,7 +248,7 @@ export class WorldRoom {
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
         world.turnBattle=null;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[{playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant,role:player.characterRole}], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
@@ -282,7 +283,7 @@ export class WorldRoom {
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       world.mission.participantCharacters=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
       const characterIndex=world.mission.participantCharacters.findIndex(item=>item.playerId===player.playerId);
-      const characterRecord={playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant,role:player.characterRole};
+
       if(characterIndex>=0)world.mission.participantCharacters[characterIndex]=characterRecord;else world.mission.participantCharacters.push(characterRecord);
       this.ensureTurnBattle(world,now);
       if(world.worldEvent?.missionId===missionId){world.worldEvent.participants=[...(world.worldEvent.participants||[])];}
