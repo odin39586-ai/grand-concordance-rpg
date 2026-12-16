@@ -512,5 +512,6 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('#v3ProgressionPanel')).toContainText('Rank 21 / 100');
   await expect(page.locator('.v3-rank-cell')).toHaveCount(100);
   await expect(page.locator('.v3-branch-exam-question')).toHaveCount(5);
+  for(const select of await page.locator('[data-branch-exam-answer]').all())await select.selectOption('0');
   await page.locator('[data-v3-branch-exam-submit]').click();
 });
