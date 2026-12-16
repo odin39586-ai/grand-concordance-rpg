@@ -27,7 +27,7 @@ export function getV3PersonalCampaign({campaign="light",character={},completedCh
   const chapters=CAMPAIGN_CHAPTERS.map(chapter=>({
     id:chapter.id,title:chapter.title,order:chapter.order,
     description:chapter.kind==="origin"?origin:chapter.kind==="decision"?CONVICTION_BY_CAMPAIGN[side]:"Define the legacy this character leaves in the shared history of the Seven Realms.",
-    status:completedChapters.includes(chapter.id)?"complete":completedChapters.length===chapter.order-1?"available":"locked"
+    status:completedChapters.includes(chapter.id)?"complete":completedChapters.length===chapter.order-1?"available":"locked",choices:({origin:[{id:"protect-roots",label:"Protect the homeland"},{id:"seek-truth",label:"Uncover the forgotten truth"}],conviction:[{id:"mercy-first",label:"Choose mercy where possible"},{id:"unyielding-duty",label:"Put duty before mercy"}],legacy:[{id:"restore-realms",label:"Restore what was broken"},{id:"forge-unity",label:"Forge a new concord"}]})[chapter.id]
   }));
   return {campaign:side,lineage,characterName:String(character.name||"Unnamed Hero").slice(0,24),chapters};
 }
