@@ -90,6 +90,15 @@ test("a personal story cannot reuse a victory or skip chapters",async()=>{
  assert.equal(response.status,409);
 });
 
+test("a verified mission can advance only one personal story chapter",async()=>{
+ const {DB}=makeDb(),url=new URL("https://game.test/api/v3/characters/story/advance?slot=1");
+ const send=(chapterId)=>new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chapterId,missionId:"aether-01",choiceId:chapterId==="origin"?"protect-roots":"mercy-first"})});
+ const first=await handleV3CharacterCampaigns(send("origin"),{DB},url,{id:"p1"},headers);
+ assert.equal(first.status,200);
+ const replay=await handleV3CharacterCampaigns(send("conviction"),{DB},url,{id:"p1"},headers);
+ assert.equal(replay.status,409);
+});
+
 test("relationship growth requires both named characters in a claimed victory and is replay-safe",async()=>{
  const {DB,bonds}=makeDb(),url=new URL("https://game.test/api/v3/characters/relationships");
  const request=()=>new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slotA:1,slotB:2,missionId:"aether-01"})});
