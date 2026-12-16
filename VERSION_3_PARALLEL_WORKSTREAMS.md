@@ -149,3 +149,12 @@ Every stream must include:
 - Officer and enlisted appointments are constrained by the existing rank hierarchy and position caps. Duties use server-side delegation checks and a 30-day due-date limit.
 - Migration 0026 enforces one active guild membership per player at the database level.
 - Treasury operations, leadership transfer, guild leveling/rewards and full social UI remain outstanding.
+
+
+## Development update — Guild leadership transfer (16 December 2026)
+
+- Added an authenticated Guild Warden-only leadership transfer endpoint.
+- Transfer requires an existing member of the same guild and uses a conditional D1 batch so the guild founder record, incoming Warden rank and outgoing Guild Archon rank change together.
+- The former Warden can now leave after transfer; the guild cannot be left without a designated founder/Warden through this route.
+- Added a real Worker integration scenario that creates a second account, joins it to the guild, transfers leadership and verifies both resulting ranks.
+- This does not yet add guild leveling, rewards, treasury earning, social UI or guild warfare.
