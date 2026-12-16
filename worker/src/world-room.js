@@ -560,6 +560,19 @@ export class WorldRoom {
     const sockets = this.state.getWebSockets();
     const live = sockets.map(socket=>({socket,player:socket.deserializeAttachment()})).filter(entry=>entry.player?.playerId);
     let changed=false;
+    const participants=Array.isArray(mission.participants)?mission.participants:[];
+    const wipeStates=participants.map(playerId=>({playerId,state:world.playerStates?.[playerId]}));
+    const partyWiped=participants.length>0&&wipeStates.every(item=>item.state?.downed===true&&Number(item.state.downedAt)>0&&now-Number(item.state.downedAt)>=30000);
+    if(partyWiped){
+      const report={missionId:mission.id,outcome:"defeat",difficulty:mission.difficulty||"medium",endedAt:now,participants:participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:Math.max(0,Number(mission.stage)||0),reason:"Every participating commander was downed and the party could not recover within the field recovery window.",rewards:{experience:0,wood:0,stone:0,essence:0}};
+      mission.completed=true;mission.failed=true;mission.outcome="defeat";mission.failedAt=now;mission.failureReport=report;mission.partyRewards=null;mission.updatedAt=now;
+      for(const {playerId,state} of wipeStates){state.hp=30;state.downed=false;state.downedAt=0;state.recoveredAt=now;world.playerStates[playerId]=state;const entry=live.find(item=>item.player.playerId===playerId);if(entry){entry.player.hp=30;entry.player.downed=false;entry.player.downedAt=0;entry.player.recoveredAt=now;entry.socket.serializeAttachment(entry.player);entry.socket.send(JSON.stringify({type:"self_combat_state",playerId,hp:30,maxHp:100,downed:false,source:"party-defeat-recovery"}));}}
+      if(world.worldEvent?.missionId===mission.id)world.worldEvent.objectivePhase="defeat";
+      world.updatedAt=now;await this.state.storage.put("shared-world",world);
+      this.broadcast({type:"mission_failed",mission:mission,report});
+      this.broadcast({type:"shared_world_state",world});
+      return;
+    }
     for(const [playerId,saved] of Object.entries(world.playerStates||{})){
       if(!saved?.downed||now-Number(saved.downedAt||now)<30000)continue;
       saved.hp=30;saved.downed=false;saved.downedAt=0;saved.recoveredAt=now;world.playerStates[playerId]=saved;changed=true;
