@@ -116,7 +116,7 @@ test("a failed branch exam does not promote the branch",async()=>{
   async batch(items){branchRank=items[0].args[0];return [{meta:{changes:1}},{meta:{changes:1}}];}
  };
  const url=new URL("https://game.test/api/v3/progression/branch-exam");
- const response=await handleV3Progression(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})}),{DB},url,{id:"player-1"},{});
+ const response=await handleV3Progression(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({targetRank:2,answers})}),{DB},url,{id:"player-1"},{});
  const payload=await response.json();
  assert.equal(response.status,200);
  assert.equal(payload.passed,false);
