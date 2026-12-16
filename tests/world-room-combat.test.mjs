@@ -525,3 +525,14 @@ test('mission start binds the active server attempt to its validated room before
   assert.deepEqual(updates[0].args,[roomId,updates[0].args[1],attemptId,'one','aether-01',roomId]);
   assert.equal(values.get('shared-world').mission.id,'aether-01');
 });
+
+test('mission start attaches the selected Light or Dark campaign briefing to the live realm mission',async()=>{
+ const players=[{playerId:'dark-commander',username:'Dark Commander',branch:'terrafort',campaign:'dark',campaignBranch:'Dreadmarch Covenant',worldRank:41,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'dark-commander:slot:1',characterName:'Commander',characterKind:'Human',characterVariant:'Hybrid'}];
+ const {room,sockets,values}=fixture({players});
+ await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-01',difficulty:'hard'}));
+ const world=JSON.parse(values.get('shared-world'));
+ assert.equal(world.mission.campaign,'dark');
+ assert.equal(world.mission.campaignBranch,'Dreadmarch Covenant');
+ assert.equal(world.mission.campaignBriefing.title,'The Winter Throne');
+ assert.equal(world.mission.campaignBriefing.difficulty,'Hard');
+});
