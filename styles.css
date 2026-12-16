@@ -566,3 +566,9 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 #craftingRecipes .item-row small{display:block;line-height:1.5}
 #craftingRecipes .item-row button{flex:0 0 auto}
 @media(max-width:640px){#craftingRecipes .item-row{align-items:flex-start;flex-wrap:wrap}#craftingRecipes .item-row button{margin-left:54px}}
+
+/* Version 3 guild community interface */
+.guild-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:20px 0}
+.guild-create-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.guild-create-form .gc-field{flex:1;min-width:220px}
+@media(max-width:680px){.guild-columns{grid-template-columns:1fr}.guild-create-form .button{width:100%}}
