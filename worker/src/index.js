@@ -1182,7 +1182,7 @@ export default {
     const mission=V2_WORLD_MISSIONS[missionId];
     if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
     if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
-    const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
+    const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at,room_id FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
     if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
     const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
     const rank=(await getV2WorldRank(env,user.id)).rank;
@@ -1191,6 +1191,10 @@ export default {
     if (rank<Math.max(mission.minRank,realmMinRank)) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
     let partyBonus=null, sharedWorldEvent=null;
     const roomId=String(body?.roomId||"");
+    const boundRoomId=String(attempt.room_id||"");
+    if(boundRoomId&&boundRoomId!==roomId)return json({error:"This mission attempt is bound to a different co-op room. Use its original room ID."},403,headers);
+    if(roomId&&!boundRoomId)return json({error:"This mission attempt was not bound to the supplied co-op room."},403,headers);
+    if(boundRoomId&&!roomId)return json({error:"This co-op mission reward requires its original room ID."},403,headers);
     if(!roomId){
       const memberships=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE user_id=?").bind(user.id).all();
       for(const membershipRow of memberships.results||[]){
