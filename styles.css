@@ -750,3 +750,11 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .v3-specialist-offer strong{color:#e8cf9f}
 .v3-specialist-offer p{margin:5px 0 0;color:var(--muted,#aab4c0);line-height:1.45}
 @media(max-width:560px){.v3-career-heading,.v3-specialist-offer{align-items:flex-start;flex-direction:column}.v3-rank-ladder{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+
+.v3-rank-rewards{margin:18px 0;padding-top:14px;border-top:1px solid rgba(205,177,124,.2)}
+.v3-rank-rewards>.eyebrow{margin-bottom:8px}
+.v3-rank-reward{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(205,177,124,.12)}
+.v3-rank-reward strong,.v3-rank-reward small{display:block}
+.v3-rank-reward small{margin-top:4px;color:var(--muted,#aab4c0);font-size:.8rem}
+@media(max-width:560px){.v3-rank-reward{align-items:flex-start;flex-direction:column}}
