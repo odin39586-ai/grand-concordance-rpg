@@ -251,7 +251,7 @@ export default {
     const gatheringResponse = await handleV3Gathering(request,env,url,user,headers);
     if (gatheringResponse) return gatheringResponse;
    }
-   if (url.pathname === "/api/v3/housing/state" || url.pathname === "/api/v3/housing/claim" || url.pathname === "/api/v3/housing/farm/collect") {
+   if (url.pathname === "/api/v3/housing/state" || url.pathname === "/api/v3/housing/claim" || url.pathname === "/api/v3/housing/farm/collect" || url.pathname === "/api/v3/housing/upgrade" || url.pathname === "/api/v3/housing/farm/upgrade") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const housingResponse = await handleV3Housing(request,env,url,user,headers);
