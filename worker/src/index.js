@@ -1271,11 +1271,13 @@ export default {
         "Combat telemetry such as per-action damage and equipment durability is not yet captured by this mission path."
       ]
     });
+    if(identityForReport?.branch)await env.DB.prepare("INSERT OR IGNORE INTO v3_branch_progress(user_id,branch,xp,branch_rank,updated_at) VALUES(?,?,0,1,?)").bind(user.id,identityForReport.branch,now).run();
     const claimStatements=[
       env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
       env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,storageCapacity,storageCapacity,storageCapacity),
       env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
     ];
+    if(identityForReport?.branch)claimStatements.push(env.DB.prepare("UPDATE v3_branch_progress SET xp=xp+?,branch_rank=MIN(100,MAX(branch_rank,1+CAST((xp+?)/500 AS INTEGER))),updated_at=? WHERE user_id=? AND branch=? AND changes()=1").bind(reward.xp,reward.xp,now,user.id,identityForReport.branch));
     if(activeCompanionSlot){
       claimStatements.push(env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,updated_at) SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,slot) DO UPDATE SET xp=MIN(9999,v2_companion_progress.xp+excluded.xp),updated_at=excluded.updated_at").bind(user.id,activeCompanionSlot,Math.ceil(reward.xp*(1+companionXpBonus)),now));
     }
