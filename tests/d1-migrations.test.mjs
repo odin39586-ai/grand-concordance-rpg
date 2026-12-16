@@ -579,7 +579,7 @@ const v3HousingUpgradesMigration=readFileSync(new URL("../worker/migrations/0032
 test("housing upgrades migration adds capped house levels and idempotent project records",()=>{
  const db=new DatabaseSync(":memory:");
  try{
-  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_housing_plots(plot_id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),realm_id TEXT NOT NULL,house_id TEXT NOT NULL,claimed_at INTEGER NOT NULL); INSERT INTO users(id) VALUES('homesteader'); INSERT INTO v3_housing_plots VALUES('plot-1','homesteader','aether','house-1',100);");
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_housing_plots(plot_id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,realm_id TEXT NOT NULL,house_id TEXT NOT NULL,claimed_at INTEGER NOT NULL); INSERT INTO users(id) VALUES('homesteader'); INSERT INTO v3_housing_plots VALUES('plot-1','homesteader','aether','house-1',100);");
   db.exec(v3HousingUpgradesMigration);db.exec(v3HousingUpgradesMigration.replace("ALTER TABLE v3_housing_plots ADD COLUMN house_level INTEGER NOT NULL DEFAULT 1 CHECK(house_level BETWEEN 1 AND 10);",""));
   assert.equal(db.prepare("SELECT house_level FROM v3_housing_plots WHERE plot_id='plot-1'").get().house_level,1);
   db.prepare("INSERT INTO v3_housing_project_requests(user_id,request_id,plot_id,operation,result_json,created_at) VALUES(?,?,?,?,?,?)").run("homesteader","house_upgrade_001","plot-1","house-upgrade",'{"level":2}',100);
