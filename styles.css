@@ -639,3 +639,27 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .seasonal-event-card{margin-bottom:16px}
 .seasonal-event-card .pill{white-space:normal;text-align:center}
 .seasonal-event-card p{line-height:1.55}
+
+/* Version 3 lineage evolution, personal story, bond and loadout presentation */
+.evolution-form-preview{display:flex;align-items:center;gap:18px;margin:16px 0;padding:18px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(135deg,rgba(45,75,112,.18),rgba(16,24,39,.42));min-height:112px;overflow:hidden}
+.evolution-form-preview .evolution-form-glyph{display:grid;place-items:center;flex:0 0 76px;height:76px;border-radius:50%;font-size:42px;color:var(--gold,#e7c77a);background:radial-gradient(circle,rgba(231,199,122,.22),transparent 68%);text-shadow:0 0 18px currentColor}
+.evolution-form-preview strong{font-size:1.05rem}
+.evolution-form-preview p{margin:6px 0 0;line-height:1.5}
+.evolution-form-preview.stage-1 .evolution-form-glyph{filter:drop-shadow(0 0 8px rgba(105,188,255,.7))}
+.evolution-form-preview.stage-2 .evolution-form-glyph{filter:drop-shadow(0 0 12px rgba(174,137,255,.85));transform:scale(1.06)}
+.evolution-form-preview.stage-3 .evolution-form-glyph,.evolution-form-preview.awakened .evolution-form-glyph{filter:drop-shadow(0 0 16px rgba(255,203,108,.95));transform:scale(1.12)}
+.evolution-form-preview.family-dragon .evolution-form-glyph{color:#f0a16d}
+.evolution-form-preview.family-aquatic .evolution-form-glyph{color:#79d7e8}
+.evolution-form-preview.family-spirit .evolution-form-glyph{color:#c5b0ff}
+.personal-story-chapter{padding:14px 0;border-bottom:1px solid var(--border)}
+.personal-story-chapter:last-child{border-bottom:0}
+.personal-story-chapter h4{margin:5px 0}
+.personal-story-chapter p{line-height:1.55}
+.personal-story-chapter .gc-field{max-width:420px;margin:10px 0}
+.bond-track{height:9px;border-radius:99px;background:rgba(130,145,165,.2);overflow:hidden;margin:12px 0}
+.bond-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6c9fca,#e7c77a)}
+.relationship-history{margin-top:12px}
+.equipment-loadout-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.lineage-equipment-list{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+.lineage-equipment-list p{margin:4px 0;font-size:.9rem}
+@media(max-width:640px){.evolution-form-preview{align-items:flex-start;gap:10px;padding:12px}.evolution-form-preview .evolution-form-glyph{flex-basis:52px;height:52px;font-size:30px}.equipment-loadout-grid,.lineage-equipment-list{grid-template-columns:1fr}}
