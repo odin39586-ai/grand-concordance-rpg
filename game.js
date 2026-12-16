@@ -324,15 +324,16 @@ async function renderCharacterGrowth(){
  }catch(error){status.textContent=error.message||'Could not load this character slot.';overview.innerHTML='';if(appearance)appearance.innerHTML='';materials.innerHTML='';stages.innerHTML='';if(storyEl)storyEl.innerHTML='';if(relationshipsEl)relationshipsEl.innerHTML='';if(equipmentEl)equipmentEl.innerHTML='';}
 }
 async function renderSkills(){
- const status=document.getElementById('skillsStatus'),walletEl=document.getElementById('skillsWallet'),identity=document.getElementById('skillsIdentity'),personal=document.getElementById('personalSkillList'),world=document.getElementById('worldSkillList');
+ const status=document.getElementById('skillsStatus'),walletEl=document.getElementById('skillsWallet'),identity=document.getElementById('skillsIdentity'),personal=document.getElementById('personalSkillList'),world=document.getElementById('worldSkillList'),slotSelect=document.getElementById('skillsCharacterSlot');
  if(!status||!walletEl||!identity||!personal||!world)return;
+ const slot=Number(slotSelect?.value)||1;
  status.textContent='Loading skill trees and character typing…';
  try{
-  const data=await cloudRequest('/api/v3/skills?slot=1');
+  const data=await cloudRequest('/api/v3/skills?slot='+slot);
   walletEl.innerHTML=[['Personal skill points',data.wallet.personalPoints,'character development'],['World skill points',data.wallet.worldPoints,'Concordance development']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
   const typingList=data.typing?.types||[];
   const typing=typingList.map(type=>escapeHtml(type)).join(' · ');
-  identity.innerHTML='<p><strong>Species family:</strong> '+escapeHtml(data.speciesFamily||'unknown')+'</p><p><strong>Primary discipline:</strong> '+escapeHtml(data.typing?.primaryType||'unassigned')+(data.typing?.secondaryType?' · Secondary: '+escapeHtml(data.typing.secondaryType):'')+'</p><p><strong>Available techniques:</strong> '+(data.baseMoves||[]).map(escapeHtml).join(' · ')+'</p><p class="muted">Your matchup disciplines: '+typing+'. Advantages and vulnerabilities are calculated by the server during combat.</p>';
+  identity.innerHTML='<p><strong>Lineage:</strong> '+escapeHtml(data.lineageId||'unknown')+' · <strong>Species family:</strong> '+escapeHtml(data.speciesFamily||'unknown')+'</p><p><strong>Primary discipline:</strong> '+escapeHtml(data.typing?.primaryType||'unassigned')+(data.typing?.secondaryType?' · Secondary: '+escapeHtml(data.typing.secondaryType):'')+'</p><p><strong>Available techniques:</strong> '+(data.baseMoves||[]).map(escapeHtml).join(' · ')+'</p><p class="muted">Your matchup disciplines: '+typing+'. Advantages and vulnerabilities are calculated by the server during combat.</p>';
   const personalUnlocked=new Set((data.personalUnlocks||[]).map(item=>item.skill_id));
   const worldUnlocked=new Set((data.worldUnlocks||[]).map(item=>item.skill_id));
   const baseMoves=new Set(data.baseMoves||[]);
@@ -344,16 +345,17 @@ async function renderSkills(){
    const label=unlocked?'Unlocked':canUnlock?'Unlock · '+move.cost+' points':requirementsMet?'Need '+move.cost+' points':'Requires '+requirements.join(', ');
    return '<div class="item-row skill-row"><div class="item-icon">✧</div><div style="flex:1"><strong>'+escapeHtml(move.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(move.tree)+' · Cost '+move.cost+' · '+escapeHtml(move.description)+'</small>'+(requirements.length?'<small>Prerequisites: '+requirements.map(escapeHtml).join(', ')+'</small>':'')+'</div><button class="button '+(canUnlock?'button-gold':'button-quiet')+'" data-unlock-skill="'+escapeHtml(move.id)+'" data-world-skill="'+(isWorld?'1':'0')+'" '+(canUnlock?'':'disabled')+'>'+label+'</button></div>';
   };
-  personal.innerHTML=(data.catalogue||[]).filter(move=>!move.world).map(move=>renderMove(move,false)).join('')||'<p class="muted">No personal skills are published.</p>';
+  personal.innerHTML=(data.catalogue||[]).filter(move=>!move.world&&(!move.lineage||move.lineage===data.lineageId)).map(move=>renderMove(move,false)).join('')||'<p class="muted">No personal skills are published.</p>';
   world.innerHTML=(data.catalogue||[]).filter(move=>move.world).map(move=>renderMove(move,true)).join('')||'<p class="muted">No world skills are published.</p>';
   status.textContent='Skill points are awarded by verified milestones. Repeating battles does not grant repeatable skill points.';
   document.querySelectorAll('[data-unlock-skill]').forEach(button=>button.addEventListener('click',async()=>{
    button.disabled=true;button.textContent='Unlocking…';
    try{
-    const result=await cloudRequest('/api/v3/skills/unlock',{method:'POST',body:JSON.stringify({skillId:button.dataset.unlockSkill,slot:1})});
+    const result=await cloudRequest('/api/v3/skills/unlock',{method:'POST',body:JSON.stringify({skillId:button.dataset.unlockSkill,slot})});
     toast('Skill unlocked: '+result.unlocked.replaceAll('-',' '));await renderSkills();
    }catch(error){status.textContent=error.message||'Skill unlock failed.';button.disabled=false;button.textContent='Try again';}
   }));
+  if(slotSelect)slotSelect.onchange=renderSkills;
  }catch(error){status.textContent=error.message||'Could not load skill trees.';walletEl.innerHTML='';identity.innerHTML='';personal.innerHTML='';world.innerHTML='';}
 }
 async function renderGathering(){
