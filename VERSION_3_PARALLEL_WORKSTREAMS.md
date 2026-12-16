@@ -194,3 +194,11 @@ Every stream must include:
 - Support units heal nearby wounded allies; bulwarks protect nearby enemies; role-specific movement and guard interactions are applied server-side.
 - The previous implementation passed all three CI jobs, including browser onboarding and Worker/D1 integration. This rebased branch requires its own fresh CI run before merge.
 - Coordinated combo telegraphs/execution, battlefield control zones, formation planning UI and additional authored boss phases remain outstanding.
+
+
+## Development update — Branch and seasonal field ambience (16 December 2026)
+
+- First half of each UTC month: subtle branch motifs for Terrafort, Naval Defence, Aerial Defence and Concordant Vanguard.
+- Second half: current UTC season effects — spring petals, summer sun shafts/dust, autumn leaves or winter snow.
+- Deterministic placement and reduced-motion preference support retained.
+- This is a 2D atmosphere overlay, not final 3D realm scenery or geometry.
