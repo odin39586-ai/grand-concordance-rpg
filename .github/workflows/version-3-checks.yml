@@ -66,6 +66,7 @@ jobs:
           node --check staff-room.js
           node --check worker/src/v3-gathering.js
           node --check worker/src/v3-progression-api.js
+          node --check worker/src/v3-ranks.js
           node --check worker/src/v3-academy.js
           node --check worker/src/v3-academy-api.js
           node --check worker/src/v3-campaigns.js
@@ -178,6 +179,20 @@ jobs:
           if missing:
               raise SystemExit(f"Missing Academy tables: {sorted(missing)}")
           print("Version 3 Academy migration schema validated.")
+          PY
+
+      - name: Validate rank reward migration SQL
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY);")
+          db.executescript(Path("worker/migrations/0037_v3_rank_reward_claims.sql").read_text())
+          names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          if "v3_rank_reward_claims" not in names:
+              raise SystemExit("Missing v3_rank_reward_claims table")
+          print("Version 3 rank reward migration schema validated.")
           PY
 
       - name: Validate rank reward migration SQL
