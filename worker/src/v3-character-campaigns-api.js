@@ -1,4 +1,5 @@
 import { getV3PersonalCampaign, validateV3PersonalCampaignAdvance, validateV3RelationshipBond } from "./v3-character-campaigns.js";
+import { getV3SpeciesFamily } from "./v3-equipment.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const parse=value=>{try{return JSON.parse(value||"{}")}catch{return {}}};
@@ -53,7 +54,7 @@ export async function handleV3CharacterCampaigns(request,env,url,user,headers){
   const row=await env.DB.prepare("SELECT story_state_json,updated_at FROM v3_character_stories WHERE user_id=? AND slot=?").bind(user.id,slot).first();
   const state=parse(row?.story_state_json);
   const completed=Array.isArray(state.completedChapters)?state.completedChapters:[];
-  return json({ok:true,slot,story:getV3PersonalCampaign({campaign:identity.campaign,character,completedChapters:completed}),completedChoices:state.choices||[],usedMissionIds:Array.isArray(state.usedMissionIds)?state.usedMissionIds:[],updatedAt:Number(row?.updated_at)||0},200,headers);
+  return json({ok:true,slot,story:getV3PersonalCampaign({campaign:identity.campaign,character:{...character,speciesFamily:getV3SpeciesFamily(character)},completedChapters:completed}),completedChoices:state.choices||[],usedMissionIds:Array.isArray(state.usedMissionIds)?state.usedMissionIds:[],updatedAt:Number(row?.updated_at)||0},200,headers);
  }
  if(path==="/api/v3/characters/story/advance"){
   if(request.method!=="POST")return json({error:"Method not allowed."},405,headers);
