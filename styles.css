@@ -618,3 +618,9 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .housing-plot-row small{display:block;line-height:1.5}
 .housing-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:640px){.housing-plot-row{align-items:flex-start;flex-wrap:wrap}.housing-actions{margin-left:54px}}
+
+/* Version 3 guild treasury interface */
+.guild-treasury-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:14px 0}
+.guild-treasury-form .gc-field{flex:1;min-width:200px}
+#guildTreasury .item-row{align-items:center;gap:12px}
+@media(max-width:640px){.guild-treasury-form .button{width:100%}}
