@@ -94,7 +94,51 @@ export async function handleV3Gathering(request, env, url, user, headers) {
     const tools = await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? ORDER BY tool_type,rarity DESC").bind(user.id).all();
     const realm = await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(user.id).first();
     const materials = await env.DB.prepare("SELECT material_id,grade,quantity FROM v3_gathering_materials WHERE user_id=? AND quantity>0 ORDER BY material_id,grade").bind(user.id).all();
-    return new Response(JSON.stringify({ ok: true, realmId: realm?.realm_id || "aether", tools: tools.results || [], nodes: getV3GatheringNodes(realm?.realm_id || "aether"), materials: materials.results || [] }), { status: 200, headers });
+    return new Response(JSON.stringify({ ok: true, realmId: realm?.realm_id || "aether", tools: (tools.results || []).map(tool=>({...tool,upgradeCost:getV3ToolUpgradeCost(tool.rarity),repairCost:getV3ToolRepairCost(tool.tool_type)})), nodes: getV3GatheringNodes(realm?.realm_id || "aether"), materials: materials.results || [] }), { status: 200, headers });
+  }
+
+  if ((url.pathname === "/api/v3/gathering/tools/upgrade" || url.pathname === "/api/v3/gathering/tools/repair") && request.method === "POST") {
+    const operation=url.pathname.endsWith("/upgrade")?"upgrade":"repair";
+    const body=await request.json().catch(()=>({}));
+    const toolId=String(body?.toolId||""),requestId=String(body?.requestId||"");
+    if(!toolId||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return new Response(JSON.stringify({error:"A valid tool and unique request ID are required."}),{status:400,headers});
+    const prior=await env.DB.prepare("SELECT result_json FROM v3_gathering_tool_operations WHERE user_id=? AND request_id=?").bind(user.id,requestId).first();
+    if(prior)return new Response(prior.result_json,{status:200,headers});
+    const tool=await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? AND id=?").bind(user.id,toolId).first();
+    if(!tool)return new Response(JSON.stringify({error:"That tool is not in your inventory."}),{status:404,headers});
+    let cost,updateSql,updateArgs,result;
+    const rarity=Number(tool.rarity)||1,durability=Number(tool.durability)||0,maxDurability=Number(tool.max_durability)||100;
+    if(operation==="upgrade"){
+      cost=getV3ToolUpgradeCost(rarity);
+      if(!cost)return new Response(JSON.stringify({error:"This tool has already reached maximum rarity."}),{status:409,headers});
+      if(durability<1)return new Response(JSON.stringify({error:"Repair this tool before upgrading it."}),{status:409,headers});
+      updateSql="UPDATE v3_gathering_tools SET rarity=rarity+1,max_durability=max_durability+20,durability=MIN(max_durability+20,durability+20) WHERE user_id=? AND id=? AND rarity=? AND durability>0 AND changes()>0";
+      updateArgs=[user.id,toolId,rarity];
+      result={ok:true,operation,toolId,toolType:tool.tool_type,previousRarity:rarity,rarity:rarity+1,durability:Math.min(maxDurability+20,durability+20),maxDurability:maxDurability+20};
+    }else{
+      cost=getV3ToolRepairCost(tool.tool_type);
+      if(!cost)return new Response(JSON.stringify({error:"This tool type cannot be repaired."}),{status:409,headers});
+      if(durability>=maxDurability)return new Response(JSON.stringify({error:"This tool is already fully repaired."}),{status:409,headers});
+      updateSql="UPDATE v3_gathering_tools SET durability=max_durability WHERE user_id=? AND id=? AND durability<max_durability AND changes()>0";
+      updateArgs=[user.id,toolId];
+      result={ok:true,operation,toolId,toolType:tool.tool_type,rarity,durability:maxDurability,maxDurability};
+    }
+    const entries=cost.map(item=>({key:item.material+":"+item.grade,quantity:item.quantity}));
+    const cases=entries.map(()=> "WHEN material_id=? AND grade=? THEN ?");
+    const caseArgs=entries.flatMap(item=>{const [material,grade]=item.key.split(":");return [material,grade,item.quantity]});
+    const where=entries.map(()=>"(material_id=? AND grade=? AND quantity>=?)");
+    const whereArgs=entries.flatMap(item=>{const [material,grade]=item.key.split(":");return [material,grade,item.quantity]});
+    const toolCondition=operation==="upgrade"?"AND EXISTS(SELECT 1 FROM v3_gathering_tools WHERE user_id=? AND id=? AND rarity=? AND durability>0)":"AND EXISTS(SELECT 1 FROM v3_gathering_tools WHERE user_id=? AND id=? AND durability<max_durability)";
+    const consumeSql="UPDATE v3_gathering_materials SET quantity=quantity-(CASE "+cases.join(" ")+" ELSE 0 END),updated_at=? WHERE user_id=? AND ("+where.join(" OR ")+") AND (SELECT COUNT(*) FROM v3_gathering_materials WHERE user_id=? AND ("+where.join(" OR ")+"))=? "+toolCondition;
+    const consumeArgs=[...caseArgs,Date.now(),user.id,...whereArgs,user.id,...whereArgs,entries.length,user.id,toolId,...(operation==="upgrade"?[rarity]:[])];
+    const resultJson=JSON.stringify({...result,requestId,cost,completedAt:Date.now()});
+    const batch=await env.DB.batch([
+      env.DB.prepare(consumeSql).bind(...consumeArgs),
+      env.DB.prepare(updateSql).bind(...updateArgs),
+      env.DB.prepare("INSERT INTO v3_gathering_tool_operations(user_id,request_id,tool_id,operation,result_json,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,toolId,operation,resultJson,Date.now())
+    ]);
+    if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return new Response(JSON.stringify({error:"Required materials are missing or the tool changed. Refresh and try again."}),{status:409,headers});
+    return new Response(resultJson,{status:201,headers});
   }
 
   if (url.pathname === "/api/v3/gathering/harvest" && request.method === "POST") {
