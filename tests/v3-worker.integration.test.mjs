@@ -159,6 +159,10 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(craftingState.status,200);
   assert.equal(craftingState.data.recipes.length,11);
   assert.equal(craftingState.data.professions.length,8);
+  const eventCalendar=await api("/api/v3/events");
+  assert.equal(eventCalendar.status,200);
+  assert.ok(eventCalendar.data.events.some(event=>event.title==="Frostbound Convergence"||event.title==="Verdant Bloom Festival"));
+  assert.ok(eventCalendar.data.events.every(event=>event.title!=="Monthly Event"));
   const craftedGoods=await api("/api/v3/crafting/inventory");
   assert.equal(craftedGoods.status,200);
   assert.deepEqual(craftedGoods.data.items,[]);
