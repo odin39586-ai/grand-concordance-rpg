@@ -134,13 +134,30 @@ async function renderGathering(){
   const data=await cloudRequest('/api/v3/gathering/state');
   const toolCount=(data.tools||[]).length,materialTotal=(data.materials||[]).reduce((sum,item)=>sum+(Number(item.quantity)||0),0);
   summary.innerHTML=[['Current realm',escapeHtml(data.realmId||'unknown'),'server-recorded location'],['Gathering tools',toolCount,'owned tools'],['Resource sites',(data.nodes||[]).length,'in this realm'],['Stored materials',materialTotal,'units recovered']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
-  tools.innerHTML=(data.tools||[]).map(tool=>'<div class="item-row"><div class="item-icon">⚒</div><div><strong>'+escapeHtml(tool.tool_type.replaceAll('-',' '))+' · '+Number(tool.rarity)+' star</strong><small>Durability '+Number(tool.durability)+' / '+Number(tool.max_durability)+'</small></div></div>').join('')||'<p class="muted">No gathering tools are registered to this account yet.</p>';
+  const materialCounts=new Map((data.materials||[]).map(item=>[item.material_id+':'+item.grade,Number(item.quantity)||0]));
+  tools.innerHTML=(data.tools||[]).map(tool=>{
+   const upgradeCost=tool.upgradeCost||[],repairCost=tool.repairCost||[];
+   const upgradeReady=upgradeCost.length>0&&upgradeCost.every(item=>(materialCounts.get(item.material+':'+item.grade)||0)>=item.quantity);
+   const repairReady=Number(tool.durability)<Number(tool.max_durability)&&repairCost.length>0&&repairCost.every(item=>(materialCounts.get(item.material+':'+item.grade)||0)>=item.quantity);
+   const costText=items=>items.map(item=>item.material+' '+item.grade+' × '+item.quantity).join(', ');
+   return '<div class="item-row gathering-tool-row"><div class="item-icon">⚒</div><div style="flex:1"><strong>'+escapeHtml(tool.tool_type.replaceAll('-',' '))+' · '+Number(tool.rarity)+' star</strong><small>Durability '+Number(tool.durability)+' / '+Number(tool.max_durability)+' · Upgrade: '+(upgradeCost.length?escapeHtml(costText(upgradeCost)):'Maximum rarity')+' · Repair: '+escapeHtml(costText(repairCost))+'</small></div><div class="gathering-tool-actions"><button class="button button-quiet" data-upgrade-tool="'+escapeHtml(tool.id)+'" '+(upgradeReady?'':'disabled')+'>Upgrade</button><button class="button button-quiet" data-repair-tool="'+escapeHtml(tool.id)+'" '+(repairReady?'':'disabled')+'>Repair</button></div></div>';
+  }).join('')||'<p class="muted">No gathering tools are registered to this account yet.</p>';
   nodes.innerHTML=(data.nodes||[]).map(node=>{
    const tool=(data.tools||[]).find(item=>item.tool_type===node.tool&&Number(item.rarity)>=Number(node.minimumRarity)&&Number(item.durability)>0);
    return '<div class="item-row gathering-node-row"><div class="item-icon">⛏</div><div style="flex:1"><strong>'+escapeHtml(node.name)+'</strong><small>'+escapeHtml(node.material)+' · '+escapeHtml(node.grade)+' · Requires '+escapeHtml(node.requiredTool)+' ('+Number(node.minimumRarity)+' star) · Yield '+Number(node.amount)+'</small></div><button class="button '+(tool?'button-gold':'button-quiet')+'" data-harvest-node="'+escapeHtml(node.id)+'" data-tool-id="'+escapeHtml(tool?.id||'')+'" '+(tool?'':'disabled')+'>'+(tool?'Harvest':'Tool required')+'</button></div>';
   }).join('')||'<p class="muted">No resource sites are mapped in this realm yet.</p>';
   materials.innerHTML=(data.materials||[]).map(item=>'<div class="item-row"><div class="item-icon">◇</div><div><strong>'+escapeHtml(item.material_id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(item.grade)+' · Quantity '+Number(item.quantity)+'</small></div></div>').join('')||'<p class="muted">Your material stores are empty.</p>';
   status.textContent='You are in '+data.realmId+'. Harvests require the correct owned tool, sufficient rarity and durability, and a resource site in your current realm.';
+  tools.querySelectorAll('[data-upgrade-tool],[data-repair-tool]').forEach(button=>button.addEventListener('click',async()=>{
+   const operation=button.hasAttribute('data-upgrade-tool')?'upgrade':'repair';
+   const toolId=button.getAttribute(operation==='upgrade'?'data-upgrade-tool':'data-repair-tool');
+   button.disabled=true;button.textContent=operation==='upgrade'?'Upgrading…':'Repairing…';
+   try{
+    const requestId='tool_'+operation+'_'+(crypto.randomUUID?crypto.randomUUID().replaceAll('-',''):String(Date.now())+Math.random().toString(36).slice(2));
+    const result=await cloudRequest('/api/v3/gathering/tools/'+operation,{method:'POST',body:JSON.stringify({toolId,requestId})});
+    toast(operation==='upgrade'?'Tool upgraded to '+result.rarity+' star rarity.':'Tool durability restored.');await renderGathering();
+   }catch(error){status.textContent=error.message||'Tool operation failed.';button.disabled=false;button.textContent=operation==='upgrade'?'Upgrade':'Repair';}
+  }));
   nodes.querySelectorAll('[data-harvest-node]').forEach(button=>button.addEventListener('click',async()=>{
    button.disabled=true;button.textContent='Harvesting…';status.textContent='Verifying tool and resource availability…';
    try{
