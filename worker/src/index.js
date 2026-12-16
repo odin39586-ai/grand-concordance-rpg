@@ -1278,6 +1278,7 @@ export default {
         "Combat telemetry such as per-action damage and equipment durability is not yet captured by this mission path."
       ]
     });
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
     if(identityForReport?.branch)await env.DB.prepare("INSERT OR IGNORE INTO v3_branch_progress(user_id,branch,xp,branch_rank,updated_at) VALUES(?,?,0,1,?)").bind(user.id,identityForReport.branch,now).run();
     const claimStatements=[
       env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
