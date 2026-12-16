@@ -6,6 +6,20 @@ export const V3_SPECIALIST_OFFER_HOURS = 442;
 export const V3_SPECIALIST_OFFER_MS = V3_SPECIALIST_OFFER_HOURS * 60 * 60 * 1000;
 export const V3_LIGHT_SPECIALIST_BRANCH = "Concordant Vanguard Corps";
 
+export const V3_RANK_REWARDS = Object.freeze([
+  {rank:10,wood:5,stone:4,essence:2,title:"Field Initiate Cache"},
+  {rank:20,wood:8,stone:7,essence:4,title:"Realm Pathfinder Cache"},
+  {rank:30,wood:11,stone:10,essence:6,title:"Veteran Commander Cache"},
+  {rank:40,wood:14,stone:13,essence:8,title:"Middle Realms Laurels"},
+  {rank:50,wood:18,stone:16,essence:10,title:"Concordance Warden Cache"},
+  {rank:60,wood:22,stone:20,essence:13,title:"High Realm Champion Cache"},
+  {rank:70,wood:27,stone:24,essence:16,title:"Ascendant Vanguard Cache"},
+  {rank:80,wood:32,stone:29,essence:20,title:"Seven Realms Master Cache"},
+  {rank:90,wood:38,stone:34,essence:25,title:"Grand Concordant Cache"},
+  {rank:100,wood:50,stone:50,essence:50,title:"Grand Concordance Ascendant"}
+]);
+
+
 export function xpRequiredForV3Rank(rank) {
   const value = Math.max(1, Math.min(V3_MAX_WORLD_RANK, Math.floor(Number(rank) || 1)));
   if (value <= 60) return v2XpRequired(value);
