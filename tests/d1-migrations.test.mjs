@@ -483,7 +483,7 @@ test("a player can belong to only one guild at a time",()=>{
 test("guild treasury migration enforces nonnegative wallets and unique approvals",()=>{
  const db=new DatabaseSync(":memory:");
  try{
-  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_guilds(id TEXT PRIMARY KEY);");
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_guilds(id TEXT PRIMARY KEY); CREATE TABLE v3_guild_treasury_log(id TEXT PRIMARY KEY,guild_id TEXT NOT NULL REFERENCES v3_guilds(id) ON DELETE CASCADE,actor_user_id TEXT NOT NULL REFERENCES users(id),action TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),approvals_json TEXT NOT NULL DEFAULT '[]',created_at INTEGER NOT NULL);");
   db.exec("INSERT INTO users(id) VALUES('founder'),('officer'); INSERT INTO v3_guilds(id) VALUES('guild-a');");
   const sql=readFileSync(new URL("../worker/migrations/0027_v3_guild_treasury.sql",import.meta.url),"utf8");
   db.exec(sql);db.exec(sql);
