@@ -170,7 +170,7 @@ tests/v3-equipment.test.mjs tests/v3-progression-api.test.mjs tests/v3-academy-a
           from pathlib import Path
           db = sqlite3.connect(":memory:")
           db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY);")
-          db.executescript(Path("worker/migrations/0035_v3_academy_progress.sql").read_text())
+          db.executescript(Path("worker/migrations/0036_v3_academy_progress.sql").read_text())
           names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
           required = {"v3_academy_progress", "v3_academy_attempts", "v3_academy_claims"}
           missing = required - names
