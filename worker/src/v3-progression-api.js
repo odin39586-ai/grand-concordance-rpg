@@ -37,9 +37,9 @@ export async function handleV3Progression(request, env, url, user, headers) {
       const current=await env.DB.prepare("SELECT xp,branch_rank FROM v3_branch_progress WHERE user_id=? AND branch=?").bind(user.id,identity.branch).first();
       const currentRank=Number(current?.branch_rank||1),nextRank=currentRank+1,requiredXp=nextRank*500;
       if(nextRank>100)return json({error:"Your branch has reached its maximum rank."},409,headers);
-      if(Number(current?.xp||0)<requiredXp)return json({error:"Earn "+requiredXp+" branch XP before attempting the next branch promotion."},403,headers);
       const examBody=await request.json().catch(()=>null);
       if(Number(examBody?.targetRank)!==nextRank)return json({error:"This examination belongs to a different branch-rank promotion. Refresh your Career record."},409,headers);
+      if(Number(current?.xp||0)<requiredXp)return json({error:"Earn "+requiredXp+" branch XP before attempting the next branch promotion."},403,headers);
       const graded=gradeV3BranchExam(identity.branch,examBody?.answers,nextRank);
       if(!graded.ok)return json({error:graded.error},400,headers);
       if(!graded.passed)return json({ok:true,passed:false,score:graded.correct,total:graded.total,required:4,message:"The branch examination was not passed. Review your doctrine and try again.",branchRank:currentRank},200,headers);
