@@ -38,7 +38,9 @@ export async function handleV3Progression(request, env, url, user, headers) {
       const currentRank=Number(current?.branch_rank||1),nextRank=currentRank+1,requiredXp=nextRank*500;
       if(nextRank>100)return json({error:"Your branch has reached its maximum rank."},409,headers);
       if(Number(current?.xp||0)<requiredXp)return json({error:"Earn "+requiredXp+" branch XP before attempting the next branch promotion."},403,headers);
-      const graded=gradeV3BranchExam(identity.branch,(await request.json().catch(()=>null))?.answers);
+      const examBody=await request.json().catch(()=>null);
+      if(Number(examBody?.targetRank)!==nextRank)return json({error:"This examination belongs to a different branch-rank promotion. Refresh your Career record."},409,headers);
+      const graded=gradeV3BranchExam(identity.branch,examBody?.answers,nextRank);
       if(!graded.ok)return json({error:graded.error},400,headers);
       if(!graded.passed)return json({ok:true,passed:false,score:graded.correct,total:graded.total,required:4,message:"The branch examination was not passed. Review your doctrine and try again.",branchRank:currentRank},200,headers);
       const reward=getV3BranchPromotionReward(identity.branch,nextRank);
@@ -84,7 +86,7 @@ export async function handleV3Progression(request, env, url, user, headers) {
     const branchProgress = await env.DB.prepare(
       "SELECT branch,xp,branch_rank,updated_at FROM v3_branch_progress WHERE user_id=? AND branch=?"
     ).bind(user.id, identity.branch).first();
-    const branchXp=Number(branchProgress?.xp||0),branchRank=Number(branchProgress?.branch_rank||1),nextBranchRank=branchRank+1,branchExamQuestions=getV3BranchExamPublic(identity.branch);
+    const branchXp=Number(branchProgress?.xp||0),branchRank=Number(branchProgress?.branch_rank||1),nextBranchRank=branchRank+1,branchExamQuestions=getV3BranchExamPublic(identity.branch,nextBranchRank);
     const branchExam={available:branchExamQuestions.length===5,eligible:branchExamQuestions.length===5&&nextBranchRank<=100&&branchXp>=nextBranchRank*500,currentRank:branchRank,nextRank:nextBranchRank,branchXp,requiredXp:nextBranchRank*500,questions:branchXp>=nextBranchRank*500?branchExamQuestions:[]};
 
     const specialist = offer ? {
