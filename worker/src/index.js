@@ -25,6 +25,7 @@ import { handleV3Housing } from './v3-housing-api.js';
 import { handleV3CharacterProgression } from './v3-character-progression-api.js';
 import { handleV3Crafting } from './v3-crafting-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
+import { handleV3Events } from './v3-events-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
 import { buildV3BattleSummary } from './v3-skills.js';
 import { getV3SpeciesFamily } from './v3-equipment.js';
@@ -250,6 +251,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const gatheringResponse = await handleV3Gathering(request,env,url,user,headers);
     if (gatheringResponse) return gatheringResponse;
+   }
+   if (url.pathname === "/api/v3/events" || url.pathname === "/api/v3/events/claim") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const eventsResponse = await handleV3Events(request,env,url,user,headers);
+    if (eventsResponse) return eventsResponse;
    }
    if (url.pathname === "/api/v3/housing/state" || url.pathname === "/api/v3/housing/claim" || url.pathname === "/api/v3/housing/farm/collect" || url.pathname === "/api/v3/housing/upgrade" || url.pathname === "/api/v3/housing/farm/upgrade") {
     const user = await sessionUser(request,env);
