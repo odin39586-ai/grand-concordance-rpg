@@ -8,7 +8,7 @@ import { V3_ACADEMY_QUESTS, V3_ACADEMY_FINAL_EXAM } from "../worker/src/v3-acade
 function fixture(){
  const raw=new DatabaseSync(":memory:");
  raw.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('commander'); CREATE TABLE v3_player_identity(user_id TEXT PRIMARY KEY REFERENCES users(id),campaign TEXT NOT NULL,branch TEXT NOT NULL); INSERT INTO v3_player_identity VALUES('commander','light','Terrafort Legion'); CREATE TABLE v2_world_progress(user_id TEXT PRIMARY KEY REFERENCES users(id),xp INTEGER NOT NULL DEFAULT 0,completed_count INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL); CREATE TABLE v3_branch_progress(user_id TEXT NOT NULL,branch TEXT NOT NULL,xp INTEGER NOT NULL DEFAULT 0,branch_rank INTEGER NOT NULL DEFAULT 1,updated_at INTEGER NOT NULL,PRIMARY KEY(user_id,branch));");
- raw.exec(readFileSync(new URL("../worker/migrations/0035_v3_academy_progress.sql",import.meta.url),"utf8"));
+ raw.exec(readFileSync(new URL("../worker/migrations/0036_v3_academy_progress.sql",import.meta.url),"utf8"));
  const wrap=sql=>({sql,args:[],bind(...args){this.args=args;return this;},first(){return raw.prepare(sql).get(...this.args)||null;},run(){const result=raw.prepare(sql).run(...this.args);return {meta:{changes:Number(result.changes)}};}});
  const DB={prepare:wrap,batch:async statements=>statements.map(statement=>{const result=raw.prepare(statement.sql).run(...statement.args);return {meta:{changes:Number(result.changes)}};})};
  return {DB,raw};
