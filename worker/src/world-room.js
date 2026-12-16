@@ -9,7 +9,7 @@ import { initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2Sha
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
-import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget } from './v3-tactics.js';
+import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3EnemyComboStrike } from './v3-tactics.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -583,6 +583,40 @@ export class WorldRoom {
         boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Math.round((Number(move.cooldownMs)||profile.cooldown)*phase.cooldownScale));
         this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:encounter.boss,phase:phase.id,phaseLabel:phase.label,attack:move.shape,attackId:move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:phase.label+" phase: "+move.name+". Move clear or brace."});
         changed=true;
+      }
+    }
+    // Role combinations now execute as readable, counterable team attacks.
+    const activeComboPlayers=live.filter(entry=>!entry.player.downed);
+    const availableRoles=world.enemies.filter(enemy=>!enemy.defeated).map(enemy=>enemy.role);
+    const tacticalCombos=evaluateV3TacticalOptions({difficulty:mission.difficulty||"medium",enemyRoles:availableRoles}).combos.filter(combo=>combo.id!=="bulwark-rally");
+    if(world.enemyCombo&&now>=Number(world.enemyCombo.impactAt||0)){
+      const combo=world.enemyCombo;
+      const targetEntry=activeComboPlayers.find(entry=>entry.player.playerId===combo.targetPlayerId);
+      if(targetEntry){
+        const player=targetEntry.player,lead=world.enemies.find(enemy=>enemy.id===combo.enemyId);
+        const typeMultiplier=player.concordanceTypes?.length?getV3TypeEffectiveness(lead?.concordanceTypes?.[0]||"bastion",player.concordanceTypes).multiplier:1;
+        const strike=resolveV3EnemyComboStrike({telegraph:combo,player,now,typeMultiplier});
+        if(strike.ok&&strike.damage>0){
+          player.hp=Math.max(0,Number(player.hp??100)-strike.damage);player.downed=player.hp===0;if(player.downed)player.downedAt=now;
+          targetEntry.socket.serializeAttachment(player);
+          const combatState={playerId:player.playerId,hp:player.hp,maxHp:player.maxHp||100,downed:player.downed,damage:strike.damage,guarded:strike.guarded,source:"enemy-combo",comboId:combo.comboId};
+          targetEntry.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});
+        }
+        this.broadcast({type:"enemy_combo_resolved",comboId:combo.comboId,targetPlayerId:player.playerId,damage:strike.damage||0,escaped:!!strike.escaped,evaded:!!strike.evaded,guarded:!!strike.guarded,warning:strike.damage>0?"The enemy team combo connected.":"You avoided the coordinated attack."});
+      }else this.broadcast({type:"enemy_combo_resolved",comboId:combo.comboId,targetPlayerId:combo.targetPlayerId,damage:0,escaped:true,warning:"The enemy combo lost its target."});
+      world.enemyCombo=null;world.nextEnemyComboAt=now+(mission.difficulty==="hard"?4200:mission.difficulty==="easy"?9000:6500);changed=true;
+    }else if(!world.enemyCombo&&now>=Number(world.nextEnemyComboAt||0)&&tacticalCombos.length&&activeComboPlayers.length){
+      const combo=tacticalCombos[Number(world.enemyComboIndex||0)%tacticalCombos.length];
+      const lead=world.enemies.find(enemy=>!enemy.defeated&&enemy.role===combo.roles[0]);
+      if(lead){
+        const targetId=selectV3EnemyTarget({role:combo.roles[0],enemy:lead,players:activeComboPlayers.map(entry=>entry.player),now});
+        const target=activeComboPlayers.find(entry=>entry.player.playerId===targetId);
+        const telegraph=target?buildV3EnemyComboTelegraph({combo,target:target.player,enemy:lead,difficulty:mission.difficulty||"medium",now}):null;
+        if(telegraph){
+          world.enemyCombo=telegraph;world.enemyComboIndex=Number(world.enemyComboIndex||0)+1;
+          this.broadcast({type:"enemy_combo_telegraph",comboId:telegraph.comboId,targetPlayerId:telegraph.targetPlayerId,x:telegraph.x,y:telegraph.y,radius:telegraph.radius,impactAt:telegraph.impactAt,warning:telegraph.warning+" Counterplay: "+telegraph.counterplay.join("; ")+". Move outside the marked zone or guard before impact."});
+          changed=true;
+        }
       }
     }
     // Patrols pressure the nearest commander, but only the room may apply their damage.
