@@ -28,3 +28,12 @@ test("the six branch exams use varied answer positions",()=>{
   assert.ok(new Set(positions).size>=2);
  }
 });
+
+test("each branch promotion rank receives a rank-bound examination layout",()=>{
+ const rankTwo=getV3BranchExam("Terrafort Legion",2);
+ const rankThree=getV3BranchExam("Terrafort Legion",3);
+ assert.notDeepEqual(rankTwo.map(question=>question.correct),rankThree.map(question=>question.correct));
+ const rankTwoAnswers=Object.fromEntries(rankTwo.map(question=>[question.id,question.correct]));
+ assert.equal(gradeV3BranchExam("Terrafort Legion",rankTwoAnswers,2).passed,true);
+ assert.equal(gradeV3BranchExam("Terrafort Legion",rankTwoAnswers,3).passed,false);
+});
