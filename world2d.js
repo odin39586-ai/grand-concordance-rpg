@@ -988,8 +988,9 @@
     if(state.keys.has('KeyS')||state.keys.has('ArrowDown')||state.touch.has('down'))dy++;
     if(state.keys.has('KeyA')||state.keys.has('ArrowLeft')||state.touch.has('left'))dx--;
     if(state.keys.has('KeyD')||state.keys.has('ArrowRight')||state.touch.has('right'))dx++;
+    const pad=state.gamepadInput;if(pad?.connected){dx+=Number(pad.x)||0;dy+=Number(pad.y)||0;}
     const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;p.faceX=dx;p.faceY=dy;}
-    const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
+    const running=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')||!!state.gamepadInput?.sprint;
     state.moveX=dx;state.moveY=dy;state.moveSprint=running;
     state.moving=!!(dx||dy);
     const activeJob=String(window.gcV2GetActiveCharacter?.().job||'Commander'),jobMove=({Vanguard:.94,Pathfinder:1.14,Spellkeeper:1})[activeJob]||1;
@@ -1222,6 +1223,14 @@
   });
   function frame(now){
     const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;
+    const pad=window.gc2dGamepad?.poll();state.gamepadInput=pad||null;
+    if(pad?.pressed?.includes('attack'))attack();
+    if(pad?.pressed?.includes('interact'))interact();
+    if(pad?.pressed?.includes('ability'))signatureAbility();
+    if(pad?.pressed?.includes('tonic'))consumeFieldTonic();
+    if(pad?.pressed?.includes('guard'))defensiveStance('guard');
+    if(pad?.pressed?.includes('dodge'))defensiveStance('dodge');
+    if(pad?.pressed?.includes('revive'))reviveNearbyAlly();
     if(!state.dialogue&&!state.complete&&!state.downed)update(dt);
     state.cameraX=clamp(state.player.x-state.viewportWidth*.5,0,state.width-state.viewportWidth);
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
