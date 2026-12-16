@@ -25,3 +25,14 @@ export function calculateV3FarmYield({ level, elapsedMs, storageRemaining, hourl
   const raw = Math.floor(elapsed / 3600000 * rate * (1 + (farmLevel - 1) * 0.1));
   return Math.min(capacity, raw);
 }
+
+export function getV3HouseUpgradeCost(level){
+ const current=Math.max(1,Math.min(10,Math.floor(Number(level)||1)));
+ if(current>=10)return null;
+ return {wood:current*20,stone:current*15,essence:current*5,requiredRank:(current+1)*10};
+}
+export function getV3FarmUpgradeCost(level){
+ const current=Math.max(1,Math.min(10,Math.floor(Number(level)||1)));
+ if(current>=10)return null;
+ return {wood:current*10,stone:current*5,essence:current*2,requiredRank:current*5};
+}

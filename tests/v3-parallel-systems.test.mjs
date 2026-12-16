@@ -5,7 +5,7 @@ import { validateV3Evolution, validateV3Awakening, validateV3MainCharacterRoster
 import { getV3Discoveries, validateV3Discovery, buildV3ExplorerCodex } from "../worker/src/v3-exploration.js";
 import { advanceV3OfflineWorldState, applyV3RealmContribution, V3_OFFLINE_CATCHUP_CAP_MS } from "../worker/src/v3-world-simulation.js";
 import { getV3CraftingProfessions, getV3CraftingRecipes, validateV3Craft } from "../worker/src/v3-crafting.js";
-import { validateV3HousingClaim, calculateV3FarmYield } from "../worker/src/v3-housing.js";
+import { validateV3HousingClaim, calculateV3FarmYield, getV3HouseUpgradeCost, getV3FarmUpgradeCost } from "../worker/src/v3-housing.js";
 import { getV3VehicleBlueprints, validateV3VehicleOperation, normalizeV3Mount } from "../worker/src/v3-transport.js";
 import { validateV3BannerRoll, validateV3CollectionParty, isV3SevenStarReleaseEligible } from "../worker/src/v3-collection.js";
 import { getV3GuildPositionCaps, validateV3GuildDutyAssignment, validateV3GuildTreasuryAction } from "../worker/src/v3-guilds.js";
@@ -160,4 +160,12 @@ test("guild duty completion grants one bounded experience award and rejects repl
  const replay=await handleV3Guilds(request(),{DB},url,user,headers);
  assert.equal(replay.status,409);
  assert.equal(experience,50);
+});
+
+
+test("house and farm upgrades have bounded rank/resource costs",()=>{
+ assert.deepEqual(getV3HouseUpgradeCost(1),{wood:20,stone:15,essence:5,requiredRank:20});
+ assert.deepEqual(getV3FarmUpgradeCost(1),{wood:10,stone:5,essence:2,requiredRank:5});
+ assert.equal(getV3HouseUpgradeCost(10),null);
+ assert.equal(getV3FarmUpgradeCost(10),null);
 });
