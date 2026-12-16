@@ -159,19 +159,33 @@ async function renderHousing(){
 }
 
 async function renderTransport(){
- const status=document.getElementById('transportStatus'),summary=document.getElementById('transportSummary'),vehicles=document.getElementById('transportVehicles');
- if(!status||!summary||!vehicles)return;
+ const status=document.getElementById('transportStatus'),summary=document.getElementById('transportSummary'),vehicles=document.getElementById('transportVehicles'),travel=document.getElementById('transportTravel');
+ if(!status||!summary||!vehicles||!travel)return;
  status.textContent='Loading branch transport blueprints…';
  try{
   const data=await cloudRequest('/api/v3/transport/state');
   const ownedCount=(data.owned||[]).length;
-  summary.innerHTML=[['Military branch',escapeHtml(data.branch||'unselected'),'vehicle restrictions'],['World rank',data.worldRank,'acquisition eligibility'],['Owned vehicles',ownedCount,'in your hangar'],['Specialist access',data.specialistUnlocked?'Accepted':'Not accepted','Vanguard gate']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
+  summary.innerHTML=[['Military branch',escapeHtml(data.branch||'unselected'),'vehicle restrictions'],['Current realm',escapeHtml(data.currentRealm||'aether'),'departure location'],['World rank',data.worldRank,'acquisition eligibility'],['Owned vehicles',ownedCount,'in your hangar']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
   vehicles.innerHTML=(data.vehicles||[]).map(vehicle=>{
    const cost=vehicle.cost||{},costText='Wood '+Number(cost.wood||0)+' · Stone '+Number(cost.stone||0)+' · Essence '+Number(cost.essence||0);
    const canClaim=!vehicle.owned&&Number(data.worldRank)>=Number(vehicle.requiredRank);
    return '<div class="item-row"><div class="item-icon">➤</div><div style="flex:1"><strong>'+escapeHtml(vehicle.name||vehicle.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(vehicle.type)+' · Required rank '+Number(vehicle.requiredRank)+' · '+costText+'</small></div><button class="button '+(canClaim?'button-gold':'button-quiet')+'" data-claim-vehicle="'+escapeHtml(vehicle.id)+'" '+(canClaim?'':'disabled')+'>'+(vehicle.owned?'Owned':canClaim?'Acquire':'Rank locked')+'</button></div>';
   }).join('')||'<p class="muted">No vehicle blueprints are currently available to this branch.</p>';
-  status.textContent='Vehicle ownership is available. Actual travel routes, navigation, vehicle condition and crew operations are still in development.';
+  if(data.activeTravel){
+   const trip=data.activeTravel;
+   travel.innerHTML='<div class="item-row"><div class="item-icon">➤</div><div style="flex:1"><strong>Journey in progress: '+escapeHtml(trip.from_realm)+' → '+escapeHtml(trip.to_realm)+'</strong><small>Arrival ETA: '+new Date(Number(trip.arrives_at)).toLocaleTimeString()+' · Vehicle durability is committed at departure.</small></div><button class="button button-quiet" id="refreshTravelStatus">Refresh status</button></div>';
+   travel.querySelector('#refreshTravelStatus')?.addEventListener('click',renderTransport);
+  }else{
+   travel.innerHTML=(data.routes||[]).map(route=>'<div class="item-row"><div class="item-icon">➤</div><div style="flex:1"><strong>'+escapeHtml(route.from)+' → '+escapeHtml(route.to)+'</strong><small>'+escapeHtml(route.vehicleTypes.join(' / '))+' · Estimated journey '+Math.round(Number(route.durationMs)/1000)+' seconds</small></div><button class="button '+(route.available?'button-gold':'button-quiet')+'" data-start-travel="'+escapeHtml(route.id)+'" data-travel-vehicle="'+escapeHtml(route.vehicleId||'')+'" '+(route.available?'':'disabled')+'>'+(route.available?'Depart':'Compatible vehicle required')+'</button></div>').join('')||'<p class="muted">No connected routes depart from this realm.</p>';
+   travel.querySelectorAll('[data-start-travel]').forEach(button=>button.addEventListener('click',async()=>{
+    button.disabled=true;button.textContent='Preparing…';
+    try{const requestId='travel_'+(crypto.randomUUID?crypto.randomUUID().replaceAll('-',''):String(Date.now())+Math.random().toString(36).slice(2));const result=await cloudRequest('/api/v3/transport/travel',{method:'POST',body:JSON.stringify({routeId:button.dataset.startTravel,vehicleId:button.dataset.travelVehicle,requestId})});toast('Journey started. Arrival is scheduled.');status.textContent='Traveling to '+result.toRealm+'.';await renderTransport();}
+    catch(error){status.textContent=error.message||'Could not start the journey.';button.disabled=false;button.textContent='Try again';}
+   }));
+  }
+  const history=(data.travelHistory||[]).slice(0,5);
+  if(history.length)travel.innerHTML+='<div class="transport-history"><strong>Recent journeys</strong>'+history.map(item=>'<p>'+escapeHtml(item.from_realm)+' → '+escapeHtml(item.to_realm)+' · '+escapeHtml(item.status)+'</p>').join('')+'</div>';
+  status.textContent=data.activeTravel?'Your vehicle is traveling. Refresh the status after the arrival time to complete the journey.':'Vehicle ownership and realm travel are available. Choose a route compatible with one of your stored vehicles.';
   vehicles.querySelectorAll('[data-claim-vehicle]').forEach(button=>button.addEventListener('click',async()=>{
    button.disabled=true;button.textContent='Acquiring…';
    try{await cloudRequest('/api/v3/transport/claim',{method:'POST',body:JSON.stringify({blueprintId:button.dataset.claimVehicle})});toast('Vehicle added to your hangar.');await renderTransport();}
