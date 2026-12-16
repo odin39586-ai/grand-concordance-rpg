@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { WorldRoom } from '../worker/src/world-room.js';
 import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
 import { V2_WORLD_MISSIONS } from '../worker/src/v2-world.js';
+import { createV3TurnBattle } from '../worker/src/v3-turn-battle.js';
 
 function fixture({players,world}={}) {
   const sockets=(players||[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]).map(player=>new MockSocket({worldRank:60,...player}));
@@ -374,4 +375,153 @@ test('world room cancels a coordinated combo when its partner is defeated before
  assert.equal(sockets[0].player.hp,100);
  assert.ok(sockets[0].messages.some(message=>message.type==='enemy_combo_resolved'&&message.damage===0));
  assert.equal(values.get('shared-world').enemyCombo,null);
+});
+
+test('standard mission parties reject a fifth commander before joining the shared encounter',async()=>{
+  const world={version:2,mission:{id:'aether-01',stage:1,collectCount:0,trialSolved:false,completed:false,participants:['two','three','four','five'],targets:{},updatedAt:Date.now()},enemies:[],boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false},updatedAt:Date.now()};
+  const {room,sockets,values}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  assert.equal(sockets[0].messages.at(-1)?.type,'mission_start_rejected');
+  assert.equal(sockets[0].messages.at(-1)?.partyLimit,4);
+  assert.deepEqual(values.get('shared-world').mission.participants,['two','three','four','five']);
+});
+
+test('designated six-commander world events accept a sixth participant but reject a seventh',async()=>{
+  const participants=['two','three','four','five','six'];
+  const world={version:2,mission:{id:'aether-01',stage:1,collectCount:0,trialSolved:false,completed:false,participants,targets:{},updatedAt:Date.now()},worldEvent:{id:'event-1',key:'event-key',missionId:'aether-01',endsAt:Date.now()+3600000,phase:'scouting',phaseIndex:0,completed:false,participants:[],contributions:{},progress:1},enemies:[],boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false},updatedAt:Date.now()};
+  const {room,sockets,values}=fixture({world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  assert.equal(values.get('shared-world').mission.participants.includes('one'),true);
+  assert.equal(values.get('shared-world').mission.maxPartySize,6);
+  const seventhWorld={...values.get('shared-world'),mission:{...values.get('shared-world').mission,participants:['two','three','four','five','six','seven']}};
+  const second=fixture({world:seventhWorld});
+  await second.room.webSocketMessage(second.sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  assert.equal(second.sockets[0].messages.at(-1)?.type,'mission_start_rejected');
+  assert.equal(second.sockets[0].messages.at(-1)?.partyLimit,6);
+});
+
+test('co-op mission roster records the authenticated active character rather than an unbound display identity',async()=>{
+  const {room,sockets,values}=fixture({players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,characterId:'one:slot:2',characterSlot:2,characterName:'Ashwing',characterKind:'Magical Creature',characterVariant:'Ember Dragon',characterRole:'main'}]});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  const saved=values.get('shared-world').mission;
+  assert.deepEqual(saved.participantCharacters,[{playerId:'one',characterId:'one:slot:2',characterSlot:2,name:'Ashwing',kind:'Magical Creature',variant:'Ember Dragon',role:'main'}]);
+});
+
+test('a full-party wipe creates a durable defeat report, restores commanders and issues no victory rewards',async()=>{
+  const downedAt=Date.now()-31000;
+  const players=[
+    {playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:0,maxHp:100,downed:true,downedAt},
+    {playerId:'two',username:'Two',branch:'naval',x:.52,y:.5,hp:0,maxHp:100,downed:true,downedAt}
+  ];
+  const world={version:2,mission:{id:'aether-01',stage:2,collectCount:3,completed:false,failed:false,difficulty:'hard',participants:['one','two'],participantCharacters:[{playerId:'one',characterId:'one:slot:1',characterSlot:1,name:'One',kind:'Human',variant:'Hybrid'},{playerId:'two',characterId:'two:slot:2',characterSlot:2,name:'Tidecaller',kind:'Magical Creature',variant:'Leviathan'}],targets:{},updatedAt:Date.now()},enemies:[],playerStates:{one:{hp:0,downed:true,downedAt},two:{hp:0,downed:true,downedAt}},boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.56,hp:190,maxHp:190,defeated:false},updatedAt:Date.now()};
+  const {room,sockets,values}=fixture({players,world});
+  await room.alarm();
+  const saved=values.get('shared-world');
+  assert.equal(saved.mission.completed,true);
+  assert.equal(saved.mission.failed,true);
+  assert.equal(saved.mission.outcome,'defeat');
+  assert.equal(saved.mission.failureReport.outcome,'defeat');
+  assert.deepEqual(saved.mission.failureReport.participantCharacters.map(item=>item.name),['One','Tidecaller']);
+  assert.equal(saved.mission.partyRewards,null);
+  assert.equal(saved.playerStates.one.hp,30);
+  assert.equal(saved.playerStates.two.hp,30);
+  assert.ok(sockets.every(socket=>socket.player.downed===false&&socket.player.hp===30));
+  assert.ok(sockets[0].messages.some(message=>message.type==='mission_failed'&&message.report.outcome==='defeat'));
+});
+
+test('party victory reports preserve active character roster and an explicit victory outcome',async()=>{
+  const world={version:2,mission:{id:'aether-01',stage:4,collectCount:3,trialSolved:true,completed:false,participants:['one'],participantCharacters:[{playerId:'one',characterId:'one:slot:1',characterSlot:1,name:'Commander',kind:'Human',variant:'Hybrid'}],targets:{scout:[.5,.5]},relays:[false,false],updatedAt:Date.now()},enemies:[{id:'enemy-1',defeated:true}],boss:{id:'aether-01-guardian',missionId:'aether-01',hp:0,maxHp:190,defeated:true},updatedAt:Date.now()};
+  const {room,sockets,values}=fixture({world});
+  sockets[0].player.x=.5;sockets[0].player.y=.5;
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'report'}));
+  const saved=values.get('shared-world').mission;
+  assert.equal(saved.outcome,'victory');
+  assert.equal(saved.failed,false);
+  assert.equal(saved.victoryReport.outcome,'victory');
+  assert.deepEqual(saved.victoryReport.participantCharacters.map(item=>item.name),['Commander']);
+  assert.equal(saved.partyRewards.claimState,'pending');
+});
+
+test('WorldRoom activates turn-based squad mode, validates active turns and syncs victory to the shared field',async()=>{
+  const players=[
+    {playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,characterId:'one:slot:1',characterSlot:1,characterName:'Aster',characterKind:'Human',characterVariant:'Knight'},
+    {playerId:'two',username:'Two',branch:'naval',x:.52,y:.5,hp:100,maxHp:100,downed:false,characterId:'two:slot:2',characterSlot:2,characterName:'Ashwing',characterKind:'Magical Creature',characterVariant:'Ember Dragon'}
+  ];
+  const world={version:2,mission:{id:'aether-01',stage:2,collectCount:3,completed:false,participants:['one','two'],participantCharacters:players.map(p=>({playerId:p.playerId,characterId:p.characterId,characterSlot:p.characterSlot,name:p.characterName,kind:p.characterKind,variant:p.characterVariant})),tacticalMode:false,difficulty:'medium',targets:{},updatedAt:Date.now()},enemies:[{id:'enemy-1',name:'Sentinel',role:'striker',hp:18,maxHp:18,defeated:false,attackDamage:8}],boss:{id:'guardian',missionId:'aether-01',name:'Oathbound Guardian',x:.5,y:.56,hp:18,maxHp:18,defeated:false},playerStates:{},updatedAt:Date.now()};
+  world.turnBattle=createV3TurnBattle({missionId:'aether-01',difficulty:'medium',participants:world.mission.participantCharacters,enemies:world.enemies,boss:world.boss});
+  const {room,sockets,values}=fixture({players,world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'tactical_mode',enabled:true}));
+  assert.equal(values.get('shared-world').mission.tacticalMode,true);
+  assert.ok(sockets[0].messages.some(message=>message.type==='tactical_battle_state'&&message.enabled===true));
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'tactical_action',action:'attack',targetId:'enemy-1'}));
+  assert.equal(values.get('shared-world').enemies[0].hp,0);
+  assert.equal(values.get('shared-world').turnBattle.activeActorId,'two');
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'tactical_action',action:'attack',targetId:'guardian'}));
+  assert.ok(sockets[0].messages.some(message=>message.type==='tactical_action_rejected'));
+  await room.webSocketMessage(sockets[1],JSON.stringify({type:'tactical_action',action:'attack',targetId:'guardian'}));
+  const saved=values.get('shared-world');
+  assert.equal(saved.turnBattle.outcome,'victory');
+  assert.equal(saved.boss.defeated,true);
+  assert.equal(saved.enemies.every(enemy=>enemy.defeated),true);
+});
+
+test('turn-based squad mode pauses the real-time guardian alarm while preserving recovery checks',async()=>{
+  const players=[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}];
+  const world={version:2,mission:{id:'aether-01',stage:2,collectCount:3,completed:false,participants:['one'],participantCharacters:[{playerId:'one',characterId:'one:slot:1',characterSlot:1,name:'Aster',kind:'Human',variant:'Hybrid'}],tacticalMode:true,difficulty:'medium',targets:{},updatedAt:Date.now()},enemies:[],boss:{id:'guardian',missionId:'aether-01',name:'Guardian',x:.5,y:.56,hp:180,maxHp:180,defeated:false},playerStates:{one:{hp:100,downed:false,downedAt:0}},updatedAt:Date.now()};
+  world.turnBattle=createV3TurnBattle({missionId:'aether-01',participants:world.mission.participantCharacters,boss:world.boss});
+  const {room,sockets,values,alarms}=fixture({players,world});
+  await room.alarm();
+  assert.equal(values.get('shared-world').boss.telegraph,undefined);
+  assert.equal(sockets[0].player.hp,100);
+  assert.ok(alarms.includes(Date.now()+1000)||alarms.some(value=>value>Date.now()&&value<=Date.now()+1100));
+});
+
+test('a companion-only lineup cannot start a battle without a designated main character',async()=>{
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false},updatedAt:Date.now()};
+  const players=[{playerId:'companion-only',username:'Companion',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:2,characterRole:'companion',characterId:'companion-only:slot:2',characterName:'Ashwing',characterKind:'Magical Creature',characterVariant:'Ember Dragon'}];
+  const {room,sockets,values}=fixture({players,world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+  assert.equal(sockets[0].messages.at(-1)?.type,'mission_start_rejected');
+  assert.match(sockets[0].messages.at(-1)?.reason,/main character/i);
+  assert.equal(values.get('shared-world').mission.id,null);
+});
+
+test('a disconnected active commander yields the tactical turn to the next connected squad member',async()=>{
+  const players=[
+    {playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false},
+    {playerId:'two',username:'Two',branch:'naval',x:.52,y:.5,hp:100,maxHp:100,downed:false}
+  ];
+  const characters=[{playerId:'one',characterId:'one:slot:1',characterSlot:1,name:'Aster',kind:'Human',variant:'Knight',role:'main'},{playerId:'two',characterId:'two:slot:2',characterSlot:2,name:'Ashwing',kind:'Magical Creature',variant:'Ember Dragon',role:'companion'}];
+  const world={version:2,mission:{id:'aether-01',stage:2,completed:false,participants:['one','two'],participantCharacters:characters,tacticalMode:true,difficulty:'medium',targets:{},updatedAt:Date.now()},enemies:[],boss:{id:'guardian',missionId:'aether-01',hp:100,maxHp:100,defeated:false},playerStates:{},updatedAt:Date.now()};
+  world.turnBattle=createV3TurnBattle({missionId:'aether-01',participants:characters,boss:world.boss});
+  const {room,sockets,values}=fixture({players,world});
+  assert.equal(values.get('shared-world').turnBattle.activeActorId,'one');
+  await room.webSocketClose(sockets[0],1000,'test disconnect');
+  assert.equal(values.get('shared-world').turnBattle.activeActorId,'two');
+});
+
+test('mission start binds the active server attempt to its validated room before the party begins',async()=>{
+  const roomId='11111111-1111-4111-8111-111111111111',attemptId='22222222-2222-4222-8222-222222222222';
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false},updatedAt:Date.now()};
+  const players=[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,roomId,characterSlot:1,characterRole:'main'}];
+  const {room,sockets,values}=fixture({players,world});
+  const updates=[];
+  room.env={
+    DB:{
+      prepare(sql){
+        return {
+          bind(...args){
+            return {
+              first:async()=>sql.includes('world_event_members')?{room_id:roomId}:sql.includes('v2_mission_attempts')?{room_id:null,completed_at:null}:null,
+              run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}
+            };
+          }
+        };
+      }
+    }
+  };
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium',attemptId}));
+  assert.equal(updates.length,1);
+  assert.deepEqual(updates[0].args,[roomId,updates[0].args[1],attemptId,'one','aether-01',roomId]);
+  assert.equal(values.get('shared-world').mission.id,'aether-01');
 });

@@ -1031,19 +1031,32 @@ export default {
     const account=await env.DB.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id=?").bind(ticketRow.user_id).first();
     const activeCompanionSlot=Math.max(1,Math.min(3,Number(account?.active_slot)||1));
     const activeCharacterRow=await env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first();
+    const progressionRoleRow=await env.DB.prepare("SELECT character_role FROM v3_character_progression WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first();
+    const activeCharacterRole=progressionRoleRow?.character_role==="main"||activeCompanionSlot===1?"main":"companion";
     let activeCharacter={};
     try{activeCharacter=JSON.parse(activeCharacterRow?.character_json||"{}")}catch{}
     const branch=String(activeCharacter.branch||"").toLowerCase();
     const savedBranch=branch.includes("terra")?"terrafort":branch.includes("naval")?"naval":branch.includes("aerial")?"aerial":branch.includes("vanguard")?"vanguard":"vanguard";
     const savedJob=normalizeV2CharacterJob(activeCharacter.job||"commander");
+    const activeCharacterId=ticketRow.user_id+":slot:"+activeCompanionSlot;
+    const activeCharacterName=String(activeCharacter.name||"Commander").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,24)||"Commander";
+    const activeCharacterKind=activeCharacter.kind==="Magical Creature"?"Magical Creature":"Human";
+    const activeCharacterVariant=String(activeCharacter.variant||"Hybrid").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,40)||"Hybrid";
     const companionRow=activeCompanionSlot>1?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first():null;
     const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
     const stub=env.WORLD_ROOMS.get(id);
     const internalHeaders=new Headers(request.headers);
     internalHeaders.set("X-Player-Id",ticketRow.user_id);
+    internalHeaders.set("X-World-Room-Id",ticketRow.room_id);
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
     internalHeaders.set("X-Player-Branch",savedBranch);
     internalHeaders.set("X-Player-Job",savedJob);
+    internalHeaders.set("X-Player-Character-Id",activeCharacterId);
+    internalHeaders.set("X-Player-Character-Slot",String(activeCompanionSlot));
+    internalHeaders.set("X-Player-Character-Name",activeCharacterName);
+    internalHeaders.set("X-Player-Character-Kind",activeCharacterKind);
+    internalHeaders.set("X-Player-Character-Variant",activeCharacterVariant);
+    internalHeaders.set("X-Player-Character-Role",activeCharacterRole);
     const v3Identity=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(ticketRow.user_id).first();
     if(v3Identity){const typing=getV3SpeciesTyping(getV3SpeciesFamily(activeCharacter));internalHeaders.set("X-Player-Types",JSON.stringify(typing.types));}
     internalHeaders.set("X-Player-World-Rank",String(rankState.rank));
@@ -1169,7 +1182,7 @@ export default {
     const mission=V2_WORLD_MISSIONS[missionId];
     if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
     if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
-    const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
+    const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at,room_id FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
     if(!attempt||![5,6].includes(attempt.stage)||!attempt.completed_at)return json({error:"The server has not recorded all mission objectives for this attempt."},403,headers);
     const seasonal=getV2SeasonalModifier(new Date(Number(attempt.started_at)||Date.now()));
     const rank=(await getV2WorldRank(env,user.id)).rank;
@@ -1178,6 +1191,23 @@ export default {
     if (rank<Math.max(mission.minRank,realmMinRank)) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
     let partyBonus=null, sharedWorldEvent=null;
     const roomId=String(body?.roomId||"");
+    const boundRoomId=String(attempt.room_id||"");
+    if(boundRoomId&&boundRoomId!==roomId)return json({error:"This mission attempt is bound to a different co-op room. Use its original room ID."},403,headers);
+    if(roomId&&!boundRoomId)return json({error:"This mission attempt was not bound to the supplied co-op room."},403,headers);
+    if(boundRoomId&&!roomId)return json({error:"This co-op mission reward requires its original room ID."},403,headers);
+    if(!roomId){
+      const memberships=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE user_id=?").bind(user.id).all();
+      for(const membershipRow of memberships.results||[]){
+        const candidate=env.WORLD_ROOMS.get(env.WORLD_ROOMS.idFromName(membershipRow.room_id));
+        const candidateResponse=await candidate.fetch("https://world-room.internal/internal/state");
+        if(!candidateResponse.ok)continue;
+        const candidateWorld=await candidateResponse.json();
+        if(candidateWorld?.mission?.id===missionId&&Array.isArray(candidateWorld.mission.participants)&&candidateWorld.mission.participants.includes(user.id)){
+          const reason=candidateWorld.mission.failed||candidateWorld.mission.outcome==="defeat"?"This co-op mission ended in defeat. Victory rewards cannot be claimed.":"A co-op mission reward must be claimed with the matching room ID.";
+          return json({error:reason},403,headers);
+        }
+      }
+    }
     if(roomId){
       if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room for party rewards."},400,headers);
       const membership=await env.DB.prepare("SELECT room_id,event_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
@@ -1186,7 +1216,7 @@ export default {
       const roomResponse=await roomStub.fetch("https://world-room.internal/internal/state");
       if(!roomResponse.ok)return json({error:"The shared party mission could not be verified."},503,headers);
       const sharedWorld=await roomResponse.json();
-      if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true)return json({error:"The party has not completed this shared mission yet."},403,headers);
+      if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true||sharedWorld?.mission?.failed===true||sharedWorld?.mission?.outcome==="defeat")return json({error:"This party mission ended in defeat. Its failure report is available, but victory rewards cannot be claimed."},403,headers);
       if(sharedWorld.mission.seasonal?.seasonKey&&sharedWorld.mission.seasonal.seasonKey!==seasonal.seasonKey)return json({error:"The party mission was started in a different seasonal campaign. Its rewards cannot be mixed with this attempt."},409,headers);
       if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
       if(sharedWorld.worldEvent?.missionId===missionId&&sharedWorld.worldEvent.completed){

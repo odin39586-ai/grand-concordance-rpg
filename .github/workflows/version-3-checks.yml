@@ -9,6 +9,8 @@ on:
       - "auth.js"
       - "staff-room.js"
       - "game.js"
+      - "world2d.js"
+      - "world2d-gamepad.js"
       - "index.html"
       - "styles.css"
       - "tests/v3-*.test.mjs"
@@ -19,7 +21,7 @@ on:
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   pull_request:
-    branches: [version-3-development]
+    branches: [version-3-development, version-3-phase-3-completion]
     paths:
       - "worker/src/**"
       - "worker/migrations/**"
@@ -29,6 +31,9 @@ on:
       - "index.html"
       - "styles.css"
       - "tests/v3-*.test.mjs"
+      - "tests/world2d-gamepad.test.mjs"
+      - "tests/v3-turn-battle.test.mjs"
+      - "tests/world-room-combat.test.mjs"
       - "tests/browser/**"
       - "assets/sprites/**"
       - "package.json"
@@ -39,7 +44,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: version-3-development-${{ github.ref }}
+  group: version-3-development-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -56,6 +61,8 @@ jobs:
           node --check worker/src/index.js
           node --check auth.js
           node --check game.js
+          node --check world2d.js
+          node --check world2d-gamepad.js
           node --check staff-room.js
           node --check worker/src/v3-gathering.js
           node --check worker/src/v3-progression-api.js
@@ -75,10 +82,12 @@ jobs:
           node --check worker/src/v3-skills.js
           node --check worker/src/v3-affinities.js
           node --check worker/src/v3-tactics.js
+          node --check worker/src/v3-turn-battle.js
           node --check worker/src/v3-identity.js
           node --check worker/src/v3-banners-api.js
       - name: Run Version 3 gathering tests
         run: |
+          node --test tests/world2d-gamepad.test.mjs tests/v3-turn-battle.test.mjs
           npm run test:v3:gathering
           npm run test:v3:exploration
           node --test tests/v3-crafting.test.mjs

@@ -378,13 +378,38 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{message:{type:'shared_world_event_state',event:{missionId:'verdant-01',label:'Whisperbloom Awakening',phase:'encounter',progress:2,participants:['one','two']}}}})));
   await expect(page.locator('#gc2d-status')).toContainText('Whisperbloom Awakening');
   await expect(page.locator('#gc2d-status')).toContainText('2/5');
+  await page.evaluate(()=>{
+    const battle={version:1,missionId:'verdant-01',difficulty:'medium',round:1,turnIndex:0,turnOrder:['one','enemy-1'],activeActorId:'one',outcome:null,events:[],actors:[
+      {id:'one',playerId:'one',name:'Aster',team:'party',hp:100,maxHp:100,cooldowns:{},statusEffects:[]},
+      {id:'enemy-1',name:'Rootbound Sentinel',team:'enemy',hp:40,maxHp:40,role:'striker',cooldowns:{},statusEffects:[]}
+    ]};
+    const world={mission:{id:'verdant-01',stage:2,collectCount:3,completed:false,failed:false,tacticalMode:false,participants:['one'],participantCharacters:[],targets:{scout:[.5,.5]},relays:[false,false]},turnBattle:battle,enemies:[],boss:{id:'guardian',missionId:'verdant-01',hp:100,maxHp:100,defeated:false},worldEvent:null};
+    window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{message:{type:'welcome',player:{playerId:'one'},world}}}));
+    window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{message:{type:'shared_world_state',world}}}));
+  });
+  await expect(page.locator('#gc2d-tactical-enter')).toBeVisible();
+  await page.locator('#gc2d-tactical-enter').click();
+  await expect.poll(()=>page.evaluate(()=>window.gcV2GetWorldRoomSocket().sent.some(raw=>{try{return JSON.parse(raw).type==='tactical_mode'}catch{return false}}))).toBe(true);
+  await page.evaluate(()=>{
+    const battle={version:1,missionId:'verdant-01',difficulty:'medium',round:1,turnIndex:0,turnOrder:['one','enemy-1'],activeActorId:'one',outcome:null,events:[],actors:[
+      {id:'one',playerId:'one',name:'Aster',team:'party',hp:100,maxHp:100,cooldowns:{},statusEffects:[]},
+      {id:'enemy-1',name:'Rootbound Sentinel',team:'enemy',hp:40,maxHp:40,role:'striker',cooldowns:{},statusEffects:[]}
+    ]};
+    window.dispatchEvent(new CustomEvent('gc-v2-room-update',{detail:{message:{type:'tactical_battle_state',enabled:true,playerId:'one',battle}}}));
+  });
+  await expect(page.locator('#gc2d-tactical-panel')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.gcV2Get2DFieldStatus().playerId)).toBe('one');
+  await page.locator('#gc2d-tactical-target').selectOption('enemy-1');
+  await expect(page.locator('[data-tactical-action="attack"]')).toBeEnabled();
+  await page.locator('[data-tactical-action="attack"]').click();
+  await expect.poll(()=>page.evaluate(()=>window.gcV2GetWorldRoomSocket().sent.some(raw=>{try{const m=JSON.parse(raw);return m.type==='tactical_action'&&m.action==='attack'&&m.targetId==='enemy-1'}catch{return false}}))).toBe(true);
   expect(coop.playerCount).toBe(2);
   expect(await page.evaluate(() => localStorage.getItem('gcV2LastWorldRoomId'))).toBe('mock-room-00000000-0000-0000-0000-000000000000');
   expect(await page.evaluate(() => window.gcV2GetCoopPlayers()[0].username)).toBe('Allied Commander');
   await page.keyboard.press('q');
   await page.keyboard.press('r');
   await page.keyboard.press('f');
-  expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.map(raw=>{try{return JSON.parse(raw).type}catch{return ''}}))).toEqual(expect.arrayContaining(['guard','dodge']));
+  expect(await page.evaluate(() => window.gcV2GetWorldRoomSocket().sent.map(raw=>{try{return JSON.parse(raw)}catch{return {}}}))).toEqual(expect.arrayContaining([expect.objectContaining({type:'tactical_action',action:'guard'}),expect.objectContaining({type:'tactical_action',action:'evade'})]));
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('.gc2d-mobile-controls')).toBeVisible();
   const touchSize=await page.locator('#gc2d-touch-guard').boundingBox();

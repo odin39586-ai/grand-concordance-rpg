@@ -10,6 +10,7 @@ import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-system
 import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
 import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3TeamComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
+import { createV3TurnBattle, addV3TurnParticipant, resolveV3TurnAction } from './v3-turn-battle.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -34,6 +35,14 @@ export class WorldRoom {
     let concordanceTypes=[];
     try { const parsedTypes=JSON.parse(request.headers.get("X-Player-Types")||"[]"); const checked=validateV3CharacterTyping(parsedTypes); if(checked.ok)concordanceTypes=[checked.primaryType,...(checked.secondaryType?[checked.secondaryType]:[])]; } catch {}
     const worldRank=Math.max(0,Math.min(60,Math.floor(Number(request.headers.get("X-Player-World-Rank"))||0)));
+    const characterSlot=Math.max(1,Math.min(3,Math.floor(Number(request.headers.get("X-Player-Character-Slot"))||1)));
+    const characterId=String(request.headers.get("X-Player-Character-Id")||playerId+":slot:"+characterSlot).slice(0,96);
+    const characterName=String(request.headers.get("X-Player-Character-Name")||username||"Commander").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,24)||"Commander";
+    const characterKind=request.headers.get("X-Player-Character-Kind")==="Magical Creature"?"Magical Creature":"Human";
+    const characterVariant=String(request.headers.get("X-Player-Character-Variant")||"Hybrid").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,40)||"Hybrid";
+    const characterRole=request.headers.get("X-Player-Character-Role")==="main"||characterSlot===1?"main":"companion";
+    const roomId=String(request.headers.get("X-World-Room-Id")||"").slice(0,64);
+    const characterRecord={playerId,characterId,characterSlot,name:characterName,kind:characterKind,variant:characterVariant,role:characterRole};
     let companionBonuses={};
     try {
       const gear=normalizeCompanionGear(JSON.parse(request.headers.get("X-Player-Gear")||"{}"));
@@ -46,14 +55,24 @@ export class WorldRoom {
     if (sockets.some(socket => socket.deserializeAttachment()?.playerId === playerId)) {
       return new Response("This commander is already connected to the room.", { status: 409 });
     }
+    const activeMission = world.mission?.id && !world.mission.completed;
+    const partyLimit = world.worldEvent?.missionId === world.mission?.id && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > Date.now() ? 6 : 4;
+    const otherMainCharacter=(world.mission?.participantCharacters||[]).some(item=>item.playerId!==playerId&&item.role==="main");
+    if(activeMission&&characterRole!=="main"&&!otherMainCharacter)return new Response("At least one designated main character must remain in the active mission party.",{status:409});
+    if (activeMission && !world.mission.participants.includes(playerId) && world.mission.participants.length >= partyLimit) {
+      return new Response("This mission party is full. Standard operations support four commanders; designated world events support six.", { status: 409 });
+    }
 
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
     this.state.acceptWebSocket(server);
     if(world.worldEvent&&!world.worldEvent.completed&&Number(world.worldEvent.nextPhaseAt)>0)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
-    if(world.mission?.id&&!world.mission.completed&&!world.mission.participants.includes(playerId)){
-      world.mission.participants.push(playerId);
+    if(world.mission?.id&&!world.mission.completed&&!world.mission.participants.includes(playerId))world.mission.participants.push(playerId);
+    if(world.mission?.id&&!world.mission.completed){
+      world.mission.participantCharacters=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
+      const existingCharacter=world.mission.participantCharacters.findIndex(item=>item.playerId===playerId);
+      if(existingCharacter>=0)world.mission.participantCharacters[existingCharacter]=characterRecord;else world.mission.participantCharacters.push(characterRecord);
       world.mission.updatedAt=Date.now();world.updatedAt=Date.now();
       await this.state.storage.put("shared-world",world);
     }
@@ -64,6 +83,7 @@ export class WorldRoom {
     const player = {
       playerId,
       username: String(username).slice(0, 24),
+      characterId,characterSlot,characterName,characterKind,characterVariant,characterRole,roomId,
       x: Number.isFinite(Number(savedPosition?.x)) ? Math.max(0.01, Math.min(0.99, Number(savedPosition.x))) : 0.5,
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
@@ -87,11 +107,25 @@ export class WorldRoom {
       lastMoveAt: 0
     };
     if(expiredDowned){player.hp=30;player.downed=false;}
+    if(world.turnBattle&&!world.mission?.completed){const joined=addV3TurnParticipant(world.turnBattle,characterRecord,[...sockets.map(socket=>socket.deserializeAttachment()?.playerId).filter(Boolean),playerId],Date.now());if(joined.ok){world.turnBattle=joined.state;world.updatedAt=Date.now();await this.state.storage.put("shared-world",world);}}
     server.serializeAttachment(player);
     await this.persistPlayerPosition(player);
     server.send(JSON.stringify({ type: "welcome", player, players: this.getPlayers().filter(item => item.playerId !== playerId), world }));
     this.broadcast({ type: "player_joined", player }, server);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  ensureTurnBattle(world, now=Date.now()) {
+    if(!world?.mission?.id||world.mission.completed||Number(world.mission.stage)<2||world.turnBattle)return false;
+    const records=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
+    const participants=(world.mission.participants||[]).map(playerId=>records.find(item=>item.playerId===playerId)||{playerId,characterId:playerId+":slot:1",characterSlot:1,name:"Commander",kind:"Human",variant:"Hybrid"});
+    world.turnBattle=createV3TurnBattle({missionId:world.mission.id,difficulty:world.mission.difficulty||"medium",participants,enemies:world.enemies||[],boss:world.boss,now});
+    for(const actor of world.turnBattle.actors){if(actor.team==="party"){const saved=world.playerStates?.[actor.playerId];if(saved){actor.hp=Math.max(0,Math.min(100,Number(saved.hp)||0));if(saved.downed)actor.hp=0;}}else{const enemy=world.enemies?.find(item=>item.id===actor.id);if(enemy)actor.hp=Math.max(0,Number(enemy.hp)||0);if(world.boss?.id===actor.id)actor.hp=Math.max(0,Number(world.boss.hp)||0);}}
+    const connectedIds=this.state.getWebSockets().map(socket=>socket.deserializeAttachment()?.playerId).filter(Boolean);
+    const current=participants.find(item=>connectedIds.includes(item.playerId));
+    if(current){const joined=addV3TurnParticipant(world.turnBattle,current,connectedIds,now);if(joined.ok)world.turnBattle=joined.state;}
+    world.mission.tacticalMode=!!world.mission.tacticalMode;
+    return true;
   }
 
   missionTargets(missionId) {
@@ -165,7 +199,7 @@ export class WorldRoom {
     const player = socket.deserializeAttachment();
     if (!player?.playerId) return;
     const now = Date.now();
-    const validatedFastEvents = ["mission_objective","enemy_strike","boss_strike","ability"].includes(message.type);
+    const validatedFastEvents = ["mission_objective","enemy_strike","boss_strike","ability","tactical_action"].includes(message.type);
     if (now - Number(player.lastMessageAt || 0) < 65 && !validatedFastEvents) return;
     player.lastMessageAt = now;
 
@@ -196,6 +230,16 @@ export class WorldRoom {
       const missionId = String(message.missionId || "");
       if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)$/.test(missionId)) return;
       const world = await this.getWorldState();
+      if(message.attemptId!==undefined){
+        const attemptId=String(message.attemptId||"");
+        if(!/^[0-9a-f-]{36}$/i.test(attemptId)||!player.roomId||!this.env.DB){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"The authenticated mission attempt could not be bound to this co-op room."}));return;}
+        const membership=await this.env.DB.prepare("SELECT room_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(player.roomId,player.playerId).first();
+        if(!membership){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"The commander is no longer a member of this co-op room."}));return;}
+        const attempt=await this.env.DB.prepare("SELECT room_id,completed_at FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,player.playerId,missionId).first();
+        if(!attempt||attempt.completed_at||attempt.room_id&&attempt.room_id!==player.roomId){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"This mission attempt is missing, completed or already bound to another room."}));return;}
+        await this.env.DB.prepare("UPDATE v2_mission_attempts SET room_id=?,updated_at=? WHERE id=? AND user_id=? AND mission_id=? AND completed_at IS NULL AND (room_id IS NULL OR room_id=?)").bind(player.roomId,now,attemptId,player.playerId,missionId,player.roomId).run();
+      }
+      const characterRecord={playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot||1,name:player.characterName||player.username||"Commander",kind:player.characterKind||"Human",variant:player.characterVariant||"Hybrid",role:player.characterRole==="main"||Number(player.characterSlot||1)===1?"main":"companion"};
       const missionRealm=missionId.split("-")[0];
       const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
       if(Number(player.worldRank||0)<requiredRank){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,requiredRank,reason:"Your verified world rank does not unlock this realm mission."}));return;}
@@ -203,11 +247,20 @@ export class WorldRoom {
         socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
         return;
       }
+      const existingCharacters=world.mission.id===missionId&&!world.mission.completed&&Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters.filter(item=>item.playerId!==player.playerId):[];
+      if(![...existingCharacters,characterRecord].some(item=>item.role==="main")){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"At least one designated main character must lead the battle party."}));return;}
+      const eventParty = world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now;
+      const partyLimit = eventParty ? 6 : 4;
+      if (world.mission.id === missionId && !world.mission.completed && !world.mission.participants.includes(player.playerId) && world.mission.participants.length >= partyLimit) {
+        socket.send(JSON.stringify({type:"mission_start_rejected",missionId,partyLimit,reason:"This mission party is full. Standard operations support four commanders; designated world events support six."}));
+        return;
+      }
       if (world.mission.id !== missionId || world.mission.completed) {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, difficulty, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        world.turnBattle=null;
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
@@ -238,7 +291,13 @@ export class WorldRoom {
         await this.state.storage.put("shared-world", world);
         if(world.worldEvent?.nextPhaseAt)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
       }
+      world.mission.maxPartySize = Math.max(Number(world.mission.maxPartySize)||0,partyLimit);
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
+      world.mission.participantCharacters=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
+      const characterIndex=world.mission.participantCharacters.findIndex(item=>item.playerId===player.playerId);
+
+      if(characterIndex>=0)world.mission.participantCharacters[characterIndex]=characterRecord;else world.mission.participantCharacters.push(characterRecord);
+      this.ensureTurnBattle(world,now);
       if(world.worldEvent?.missionId===missionId){world.worldEvent.participants=[...(world.worldEvent.participants||[])];}
       await this.state.storage.put("shared-world", world);
       await this.persistPlayerPosition(player);
@@ -275,6 +334,50 @@ export class WorldRoom {
       await Promise.all([this.persistPlayerPosition(player),this.persistPlayerPosition(target)]);
       targetSocket.send(JSON.stringify({type:"self_combat_state",playerId:targetId,hp:target.hp,maxHp:target.maxHp||100,downed:false,source:"revive"}));
       this.broadcast({type:"player_recovered",playerId:targetId,hp:target.hp,maxHp:target.maxHp,by:player.playerId});
+      return;
+    }
+
+    if(message.type==="tactical_mode"){
+      const world=await this.getWorldState(),mission=world.mission;
+      if(!mission?.id||mission.stage<2||mission.completed||!mission.participants.includes(player.playerId)||!world.turnBattle){socket.send(JSON.stringify({type:"tactical_mode_rejected",reason:"A verified active encounter and party membership are required."}));return;}
+      mission.tacticalMode=true;
+      for(const actor of world.turnBattle.actors){if(actor.team==="party"){const saved=world.playerStates?.[actor.playerId];if(saved){actor.hp=Math.max(0,Math.min(100,Number(saved.hp)||0));if(saved.downed)actor.hp=0;}}else{const enemy=world.enemies?.find(item=>item.id===actor.id);if(enemy)actor.hp=Math.max(0,Number(enemy.hp)||0);if(world.boss?.id===actor.id)actor.hp=Math.max(0,Number(world.boss.hp)||0);}}
+      const connectedIds=this.state.getWebSockets().map(item=>item.deserializeAttachment()?.playerId).filter(Boolean);
+      const record=(mission.participantCharacters||[]).find(item=>item.playerId===player.playerId)||{playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant};
+      const joined=addV3TurnParticipant(world.turnBattle,record,connectedIds,now);if(joined.ok)world.turnBattle=joined.state;
+      world.updatedAt=now;await this.state.storage.put("shared-world",world);
+      this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle});
+      socket.send(JSON.stringify({type:"tactical_battle_state",enabled:true,playerId:player.playerId,battle:world.turnBattle}));
+      this.broadcast({type:"shared_world_state",world});
+      return;
+    }
+
+    if(message.type==="tactical_action"){
+      const world=await this.getWorldState(),mission=world.mission;
+      if(!mission?.tacticalMode||mission.completed||!world.turnBattle||!mission.participants.includes(player.playerId)){socket.send(JSON.stringify({type:"tactical_action_rejected",reason:"Enter Tactical Squad mode from an active mission before issuing orders."}));return;}
+      const connectedIds=this.state.getWebSockets().map(item=>item.deserializeAttachment()?.playerId).filter(Boolean);
+      const result=resolveV3TurnAction(world.turnBattle,{actorId:player.playerId,action:String(message.action||""),targetId:String(message.targetId||""),connectedPlayerIds:connectedIds,now});
+      if(!result.ok){socket.send(JSON.stringify({type:"tactical_action_rejected",reason:result.error||"That tactical order was rejected."}));return;}
+      world.turnBattle=result.state;
+      for(const actor of world.turnBattle.actors){
+        if(actor.team==="enemy"){
+          const enemy=world.enemies.find(item=>item.id===actor.id);
+          if(enemy){enemy.hp=actor.hp;enemy.defeated=actor.hp<=0;}
+          if(world.boss?.id===actor.id){world.boss.hp=actor.hp;world.boss.defeated=actor.hp<=0;}
+          continue;
+        }
+        const downed=actor.hp<=0,prior=world.playerStates?.[actor.playerId]||{};
+        world.playerStates[actor.playerId]={...prior,hp:actor.hp,maxHp:100,downed,downedAt:downed?(Number(prior.downedAt)||now):0,recoveredAt:downed?Number(prior.recoveredAt)||0:now,savedAt:now};
+        const entry=this.state.getWebSockets().find(item=>item.deserializeAttachment()?.playerId===actor.playerId);
+        if(entry){const attached=entry.deserializeAttachment();attached.hp=actor.hp;attached.downed=downed;attached.downedAt=downed?world.playerStates[actor.playerId].downedAt:0;attached.recoveredAt=downed?attached.recoveredAt:now;entry.serializeAttachment(attached);entry.send(JSON.stringify({type:"self_combat_state",playerId:actor.playerId,hp:actor.hp,maxHp:100,downed,source:"tactical-turn"}));}
+      }
+      if(world.turnBattle.outcome==="victory"){
+        world.enemies.forEach(enemy=>{enemy.hp=0;enemy.defeated=true;});
+        if(world.boss){world.boss.hp=0;world.boss.defeated=true;}
+      }
+      world.updatedAt=now;await this.state.storage.put("shared-world",world);
+      this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle,outcome:world.turnBattle.outcome});
+      this.broadcast({type:"shared_world_state",world});
       return;
     }
 
@@ -320,14 +423,17 @@ export class WorldRoom {
       } else if (mission.stage === 2 && event === "defeat" && !!world.boss?.defeated && world.boss.missionId === mission.id && world.enemies.every(enemy=>enemy.defeated)) { mission.stage = 3; accepted = true; }
       else if (mission.stage === 3 && event === "cache" && near(targets.cache,.09)) { mission.stage = 4; accepted = true; }
       else if (mission.stage === 4 && event === "report" && near(targets.scout,.09)) {
-        mission.stage = 5; mission.completed = true; accepted = true;
+        mission.stage = 5; mission.completed = true; mission.failed=false; mission.outcome="victory"; mission.completedAt=now; accepted = true;
         const missionReward=V2_WORLD_MISSIONS[mission.id]||{xp:80,wood:1,stone:1,essence:1};
-        const reward={xp:missionReward.xp,wood:missionReward.wood,stone:missionReward.stone,essence:missionReward.essence}
-        mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),rewardPerCommander:{...reward},claimState:"pending"};
+        const reward={xp:missionReward.xp,wood:missionReward.wood,stone:missionReward.stone,essence:missionReward.essence};
+        mission.extractedAt=now;mission.extractedBy=player.playerId;
+        mission.victoryReport={missionId:mission.id,outcome:"victory",difficulty:mission.difficulty||"medium",endedAt:now,extraction:{type:"scout-report",at:now,commanderId:player.playerId},participants:mission.participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:5,rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence}};
+        mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),participantCharacters:mission.victoryReport.participantCharacters,rewardPerCommander:{...reward},claimState:"pending"};
         await this.state.storage.deleteAlarm();
       }
       if (!accepted) return;
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
+      this.ensureTurnBattle(world,now);
       let sharedEvent=world.worldEvent;
       if(sharedEvent?.missionId===mission.id){
         sharedEvent.progress=mission.stage;
@@ -534,13 +640,29 @@ export class WorldRoom {
     const sockets = this.state.getWebSockets();
     const live = sockets.map(socket=>({socket,player:socket.deserializeAttachment()})).filter(entry=>entry.player?.playerId);
     let changed=false;
+    const participants=Array.isArray(mission.participants)?mission.participants:[];
+    const wipeStates=participants.map(playerId=>({playerId,state:world.playerStates?.[playerId]}));
+    const partyWiped=participants.length>0&&wipeStates.every(item=>item.state?.downed===true&&Number(item.state.downedAt)>0&&now-Number(item.state.downedAt)>=30000);
+    if(partyWiped){
+      const report={missionId:mission.id,outcome:"defeat",difficulty:mission.difficulty||"medium",endedAt:now,participants:participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:Math.max(0,Number(mission.stage)||0),reason:"Every participating commander was downed and the party could not recover within the field recovery window.",rewards:{experience:0,wood:0,stone:0,essence:0}};
+      mission.completed=true;mission.failed=true;mission.outcome="defeat";mission.failedAt=now;mission.failureReport=report;mission.partyRewards=null;mission.updatedAt=now;
+      for(const {playerId,state} of wipeStates){state.hp=30;state.downed=false;state.downedAt=0;state.recoveredAt=now;world.playerStates[playerId]=state;const entry=live.find(item=>item.player.playerId===playerId);if(entry){entry.player.hp=30;entry.player.downed=false;entry.player.downedAt=0;entry.player.recoveredAt=now;entry.socket.serializeAttachment(entry.player);entry.socket.send(JSON.stringify({type:"self_combat_state",playerId,hp:30,maxHp:100,downed:false,source:"party-defeat-recovery"}));}}
+      if(world.worldEvent?.missionId===mission.id)world.worldEvent.objectivePhase="defeat";
+      world.updatedAt=now;await this.state.storage.put("shared-world",world);
+      this.broadcast({type:"mission_failed",mission:mission,report});
+      this.broadcast({type:"shared_world_state",world});
+      return;
+    }
     for(const [playerId,saved] of Object.entries(world.playerStates||{})){
       if(!saved?.downed||now-Number(saved.downedAt||now)<30000)continue;
-      saved.hp=30;saved.downed=false;saved.downedAt=0;saved.recoveredAt=now;world.playerStates[playerId]=saved;changed=true;
+      saved.hp=30;saved.downed=false;saved.downedAt=0;saved.recoveredAt=now;world.playerStates[playerId]=saved;
+      const tacticalActor=world.turnBattle?.actors?.find(actor=>actor.playerId===playerId);if(tacticalActor){tacticalActor.hp=30;tacticalActor.statusEffects=[];}
+      changed=true;
       const entry=live.find(item=>item.player.playerId===playerId);
       if(entry){entry.player.hp=30;entry.player.downed=false;entry.player.downedAt=0;entry.player.recoveredAt=now;entry.socket.serializeAttachment(entry.player);entry.socket.send(JSON.stringify({type:"self_combat_state",playerId,hp:30,maxHp:100,downed:false,source:"field-recovery"}));}
       this.broadcast({type:"player_recovered",playerId,hp:30,maxHp:100,by:"field-recovery"});
     }
+    if(mission.tacticalMode){if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle});}await this.state.storage.setAlarm(now+1000);return;}
     if (!live.length) { if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);} await this.state.storage.setAlarm(now + 1200); return; }
     const boss = world.boss;
     if (!boss || boss.defeated || boss.missionId !== mission.id) { if(changed){world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});} await this.state.storage.setAlarm(now + 650); return; }
@@ -669,10 +791,26 @@ export class WorldRoom {
     await this.state.storage.setAlarm(now+350);
   }
 
+  async advanceTacticalAfterDisconnect(socket,player) {
+    if(!player?.playerId)return;
+    const world=await this.getWorldState();
+    if(!world.mission?.tacticalMode||world.mission.completed||!world.turnBattle)return;
+    const connectedIds=this.state.getWebSockets().map(item=>item.deserializeAttachment()?.playerId).filter(id=>id&&id!==player.playerId);
+    const record=(world.mission.participantCharacters||[]).find(item=>item.playerId===player.playerId)||world.turnBattle.actors.find(item=>item.playerId===player.playerId);
+    if(!record)return;
+    const advanced=addV3TurnParticipant(world.turnBattle,record,connectedIds,Date.now());
+    if(!advanced.ok)return;
+    world.turnBattle=advanced.state;world.updatedAt=Date.now();
+    await this.state.storage.put("shared-world",world);
+    this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle});
+    this.broadcast({type:"shared_world_state",world});
+  }
+
   async webSocketClose(socket, code, reason) {
     const player = socket.deserializeAttachment();
     if (player?.playerId) {
       await this.persistPlayerPosition(player);
+      await this.advanceTacticalAfterDisconnect(socket,player);
       this.broadcast({ type: "player_left", playerId: player.playerId, username: player.username });
     }
   }
@@ -681,6 +819,7 @@ export class WorldRoom {
     const player = socket.deserializeAttachment();
     if (player?.playerId) {
       await this.persistPlayerPosition(player);
+      await this.advanceTacticalAfterDisconnect(socket,player);
       this.broadcast({ type: "player_left", playerId: player.playerId, username: player.username });
     }
   }

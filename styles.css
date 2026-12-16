@@ -663,3 +663,20 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .lineage-equipment-list{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
 .lineage-equipment-list p{margin:4px 0;font-size:.9rem}
 @media(max-width:640px){.evolution-form-preview{align-items:flex-start;gap:10px;padding:12px}.evolution-form-preview .evolution-form-glyph{flex-basis:52px;height:52px;font-size:30px}.equipment-loadout-grid,.lineage-equipment-list{grid-template-columns:1fr}}
+
+
+/* Phase 3: accessible turn-based squad command panel */
+.gc2d-tactical{position:relative;z-index:4;margin:12px 0;color:var(--text,#f3efe5)}
+.gc2d-tactical-panel{max-width:760px;margin:10px auto;padding:14px;border:1px solid rgba(205,177,124,.5);border-radius:14px;background:rgba(12,19,28,.94);box-shadow:0 12px 36px rgba(0,0,0,.35)}
+.gc2d-tactical-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#e9d4a2;letter-spacing:.12em}
+.gc2d-tactical-panel p{margin:8px 0;color:#e8edf4}
+.gc2d-tactical-panel label{display:block;margin:8px 0 4px;font-size:.85rem;color:#c8d2df}
+.gc2d-tactical-panel select{width:100%;min-height:40px;padding:8px;border:1px solid #64758a;border-radius:8px;background:#172332;color:#fff}
+.gc2d-tactical-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.gc2d-tactical-actions button{min-height:42px;border:1px solid rgba(205,177,124,.55);border-radius:8px;background:#26384b;color:#fff;font-weight:650}
+.gc2d-tactical-actions button:disabled{opacity:.4;cursor:not-allowed}
+#gc2d-tactical-log{max-height:130px;overflow:auto;margin:10px 0;padding-left:22px;color:#cbd7e5;font-size:.82rem}
+#gc2d-tactical-note{display:block;color:#aebdcd;line-height:1.4}
+@media(max-width:560px){.gc2d-tactical-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.gc2d-tactical-panel{padding:10px}}
+
+#gc2d-tactical-lineup{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:8px;border-radius:8px;background:rgba(95,119,145,.18);color:#dce5ef;font-size:.78rem;line-height:1.5}

@@ -202,7 +202,7 @@ test('co-op local movement prediction matches server-normalized speed on small a
 test('validated co-op combat and mission events bypass generic message throttling but retain event cooldowns', async () => {
   const room = await read('worker/src/world-room.js');
   const field = await read('world2d.js');
-  assert.match(room, /validatedFastEvents = \["mission_objective","enemy_strike","boss_strike","ability"\]/);
+  assert.match(room, /validatedFastEvents = \["mission_objective","enemy_strike","boss_strike","ability","tactical_action"\]/);
   assert.match(room, /lastEnemyStrikeAt \|\| 0\) < 420/);
   assert.match(room, /lastBossStrikeAt \|\| 0\) < 500/);
   assert.match(field, /if\(roomSocket\?\.readyState!==1\)sendCoopAction\('attack'/);
@@ -663,7 +663,7 @@ test('mission start and reward claim use the same server-derived seasonal encoun
   const room=await read('worker/src/world-room.js');
   const field=await read('world2d.js');
   assert.ok(worker.includes('seasonal:getV2SeasonalModifier(new Date(now))'));
-  assert.ok(worker.includes('SELECT stage,completed_at,started_at FROM v2_mission_attempts'));
+  assert.ok(worker.includes('SELECT stage,completed_at,started_at,room_id FROM v2_mission_attempts'));
   assert.ok(worker.includes('applyV2SeasonalBonus(baseReward,seasonal)'));
   assert.ok(room.includes('seasonal.guardianHealth'));
   assert.ok(room.includes('fieldRules.vitality*seasonal.enemyHealth'));
