@@ -160,3 +160,12 @@ Every stream must include:
 - Large withdrawals (1,000 gold or more) require two different officers. A requester cannot approve their own request. Deposits use conditional balance updates and completed transfers are recorded in the existing guild treasury audit log.
 - Gold earning and rewards, a player-facing treasury interface, leadership transfer and guild progression are still outstanding. This is a backend foundation, not a finished guild economy.
 - Production `main`, the production Worker and GitHub Pages backup remain untouched.
+
+
+## Development update — Transport ownership rebased after treasury integration (16 December 2026)
+
+- Rebuilt the transport PR on the current development branch so it includes guild treasury and does not rely on a stale base.
+- Added authenticated branch-specific vehicle ownership, specialist access, world-rank/resource gates, and cosmetic-only mount metadata.
+- Added real Worker coverage for pre-selection access denial, branch-specific blueprint visibility and rank-gated vehicle claims.
+- Vehicle travel, route planning, damage/repair, mount collection and a player-facing transport interface remain outstanding.
+- Production and Pages deployments remain untouched.
