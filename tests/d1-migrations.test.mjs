@@ -513,6 +513,8 @@ test("guild progression migration adds persistent XP and duty completion state",
   assert.ok(dutyColumns.includes("completed_at"));
   db.prepare("INSERT INTO v3_guilds(id,level,experience) VALUES('guild-a',1,0)").run();
   db.prepare("UPDATE v3_guilds SET experience=experience+500,level=MIN(20,1+CAST((experience+500)/500 AS INTEGER)) WHERE id='guild-a'").run();
-  assert.deepEqual(db.prepare("SELECT level,experience FROM v3_guilds WHERE id='guild-a'").get(),{level:2,experience:500});
+  const progressed=db.prepare("SELECT level,experience FROM v3_guilds WHERE id='guild-a'").get();
+  assert.equal(progressed.level,2);
+  assert.equal(progressed.experience,500);
  }finally{db.close();}
 });
