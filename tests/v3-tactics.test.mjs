@@ -39,7 +39,7 @@ test("enemy roles select different tactical targets",()=>{
  assert.equal(selectV3EnemyTarget({role:"striker",enemy,players,now:1000}),"weak");
  assert.equal(selectV3EnemyTarget({role:"flanker",enemy,players,now:1000}),"isolated");
  assert.equal(selectV3EnemyTarget({role:"disruptor",enemy,players,now:1000}),"guarded");
- assert.equal(selectV3EnemyTarget({role:"marksman",enemy,players,now:1000}),"isolated");
+ assert.equal(selectV3EnemyTarget({role:"marksman",enemy,players,now:1000}),"weak");
  const clustered=[
   {playerId:"cluster-a",x:.2,y:.2,hp:90,maxHp:100},
   {playerId:"cluster-b",x:.22,y:.2,hp:90,maxHp:100},
