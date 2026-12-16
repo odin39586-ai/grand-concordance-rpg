@@ -131,3 +131,11 @@ Every stream must include:
 - Adds authenticated plot state and claim endpoints with server-derived current realm and rank gates, one plot per player per realm, and unique per-player plot instance IDs.
 - Farm collection applies a 24-hour production cap, credits produce into gathering materials and uses optimistic timestamp checks to prevent duplicate collection.
 - This backend slice does not yet include construction, decor, crops, upgrades, storage expansion or social visits.
+
+
+## Development checkpoint — 16 December 2026
+
+- PR #46 (housing plot state/claims and farm collection) is now merged into `version-3-development` after all three CI jobs passed.
+- PR #47 (guild directory, founding/joining/leaving, rank appointments and duty delegation) is rebased on the current development head; Worker/D1 and syntax/unit tests passed, browser test was still running at last poll.
+- PR #48 adds branch-authorized vehicle ownership, rank and resource gates, and cosmetic-only mount flags; CI is running.
+- Production `main`, the production Worker and GitHub Pages backup remain untouched. Version 3 is not yet a release candidate.
