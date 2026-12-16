@@ -781,10 +781,26 @@ export class WorldRoom {
     await this.state.storage.setAlarm(now+350);
   }
 
+  async advanceTacticalAfterDisconnect(socket,player) {
+    if(!player?.playerId)return;
+    const world=await this.getWorldState();
+    if(!world.mission?.tacticalMode||world.mission.completed||!world.turnBattle)return;
+    const connectedIds=this.state.getWebSockets().filter(item=>item!==socket).map(item=>item.deserializeAttachment()?.playerId).filter(Boolean);
+    const record=(world.mission.participantCharacters||[]).find(item=>item.playerId===player.playerId)||world.turnBattle.actors.find(item=>item.playerId===player.playerId);
+    if(!record)return;
+    const advanced=addV3TurnParticipant(world.turnBattle,record,connectedIds,Date.now());
+    if(!advanced.ok)return;
+    world.turnBattle=advanced.state;world.updatedAt=Date.now();
+    await this.state.storage.put("shared-world",world);
+    this.broadcast({type:"tactical_battle_state",enabled:true,battle:world.turnBattle});
+    this.broadcast({type:"shared_world_state",world});
+  }
+
   async webSocketClose(socket, code, reason) {
     const player = socket.deserializeAttachment();
     if (player?.playerId) {
       await this.persistPlayerPosition(player);
+      await this.advanceTacticalAfterDisconnect(socket,player);
       this.broadcast({ type: "player_left", playerId: player.playerId, username: player.username });
     }
   }
@@ -793,6 +809,7 @@ export class WorldRoom {
     const player = socket.deserializeAttachment();
     if (player?.playerId) {
       await this.persistPlayerPosition(player);
+      await this.advanceTacticalAfterDisconnect(socket,player);
       this.broadcast({ type: "player_left", playerId: player.playerId, username: player.username });
     }
   }
