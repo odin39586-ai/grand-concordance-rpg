@@ -34,6 +34,12 @@ export class WorldRoom {
     let concordanceTypes=[];
     try { const parsedTypes=JSON.parse(request.headers.get("X-Player-Types")||"[]"); const checked=validateV3CharacterTyping(parsedTypes); if(checked.ok)concordanceTypes=[checked.primaryType,...(checked.secondaryType?[checked.secondaryType]:[])]; } catch {}
     const worldRank=Math.max(0,Math.min(60,Math.floor(Number(request.headers.get("X-Player-World-Rank"))||0)));
+    const characterSlot=Math.max(1,Math.min(3,Math.floor(Number(request.headers.get("X-Player-Character-Slot"))||1)));
+    const characterId=String(request.headers.get("X-Player-Character-Id")||playerId+":slot:"+characterSlot).slice(0,96);
+    const characterName=String(request.headers.get("X-Player-Character-Name")||username||"Commander").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,24)||"Commander";
+    const characterKind=request.headers.get("X-Player-Character-Kind")==="Magical Creature"?"Magical Creature":"Human";
+    const characterVariant=String(request.headers.get("X-Player-Character-Variant")||"Hybrid").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,40)||"Hybrid";
+    const characterRecord={playerId,characterId,characterSlot,name:characterName,kind:characterKind,variant:characterVariant};
     let companionBonuses={};
     try {
       const gear=normalizeCompanionGear(JSON.parse(request.headers.get("X-Player-Gear")||"{}"));
@@ -57,8 +63,11 @@ export class WorldRoom {
     const server = pair[1];
     this.state.acceptWebSocket(server);
     if(world.worldEvent&&!world.worldEvent.completed&&Number(world.worldEvent.nextPhaseAt)>0)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
-    if(world.mission?.id&&!world.mission.completed&&!world.mission.participants.includes(playerId)){
-      world.mission.participants.push(playerId);
+    if(world.mission?.id&&!world.mission.completed&&!world.mission.participants.includes(playerId))world.mission.participants.push(playerId);
+    if(world.mission?.id&&!world.mission.completed){
+      world.mission.participantCharacters=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
+      const existingCharacter=world.mission.participantCharacters.findIndex(item=>item.playerId===playerId);
+      if(existingCharacter>=0)world.mission.participantCharacters[existingCharacter]=characterRecord;else world.mission.participantCharacters.push(characterRecord);
       world.mission.updatedAt=Date.now();world.updatedAt=Date.now();
       await this.state.storage.put("shared-world",world);
     }
@@ -69,6 +78,7 @@ export class WorldRoom {
     const player = {
       playerId,
       username: String(username).slice(0, 24),
+      characterId,characterSlot,characterName,characterKind,characterVariant,
       x: Number.isFinite(Number(savedPosition?.x)) ? Math.max(0.01, Math.min(0.99, Number(savedPosition.x))) : 0.5,
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
@@ -218,7 +228,7 @@ export class WorldRoom {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[{playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant}], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
@@ -251,6 +261,10 @@ export class WorldRoom {
       }
       world.mission.maxPartySize = partyLimit;
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
+      world.mission.participantCharacters=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
+      const characterIndex=world.mission.participantCharacters.findIndex(item=>item.playerId===player.playerId);
+      const characterRecord={playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot,name:player.characterName,kind:player.characterKind,variant:player.characterVariant};
+      if(characterIndex>=0)world.mission.participantCharacters[characterIndex]=characterRecord;else world.mission.participantCharacters.push(characterRecord);
       if(world.worldEvent?.missionId===missionId){world.worldEvent.participants=[...(world.worldEvent.participants||[])];}
       await this.state.storage.put("shared-world", world);
       await this.persistPlayerPosition(player);
