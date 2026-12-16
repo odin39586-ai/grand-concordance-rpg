@@ -29,6 +29,16 @@ function tickActorStart(actor){
     if(effect.id==="poison"||effect.id==="burning"){effect.turns=Math.max(0,Number(effect.turns)-1);if(effect.turns===0)removeStatus(actor,effect.id);}
   }
 }
+function chooseEnemyTarget(enemy,party){
+  const ratio=actor=>actor.hp/Math.max(1,actor.maxHp);
+  const ordered=[...party];
+  if(enemy.role==="flanker")ordered.sort((a,b)=>(a.characterRole==="companion"?0:1)-(b.characterRole==="companion"?0:1)||ratio(a)-ratio(b));
+  else if(enemy.role==="marksman")ordered.sort((a,b)=>ratio(b)-ratio(a)||a.id.localeCompare(b.id));
+  else if(enemy.role==="controller")ordered.sort((a,b)=>((b.buffs||[]).length+(b.statusEffects||[]).length)-((a.buffs||[]).length+(a.statusEffects||[]).length)||ratio(a)-ratio(b));
+  else if(enemy.role==="disruptor")ordered.sort((a,b)=>((status(b,"guarded")?1:0)+(b.buffs||[]).length)-((status(a,"guarded")?1:0)+(a.buffs||[]).length)||ratio(a)-ratio(b));
+  else ordered.sort((a,b)=>ratio(a)-ratio(b)||a.id.localeCompare(b.id));
+  return ordered[0];
+}
 function enemyTurn(state,enemy,now){
   const party=state.actors.filter(actor=>actor.team==="party"&&alive(actor));
   if(!party.length)return;
@@ -36,7 +46,7 @@ function enemyTurn(state,enemy,now){
     const ally=state.actors.filter(actor=>actor.team==="enemy"&&alive(actor)&&actor.id!==enemy.id&&actor.hp<actor.maxHp).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
     if(ally){const healed=Math.min(16,ally.maxHp-ally.hp);ally.hp+=healed;pushEvent(state,{type:"enemy-support",actorId:enemy.id,targetId:ally.id,amount:healed,text:enemy.name+" restores "+ally.name+" for "+healed+" vitality."});return;}
   }
-  const target=[...party].sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp)||a.id.localeCompare(b.id))[0];
+  const target=chooseEnemyTarget(enemy,party);
   const damageBase=clamp(enemy.damage||enemy.attackDamage||14,6,28);
   const damageScale=state.difficulty==="hard"?1.25:state.difficulty==="easy"?.75:1;
   const marked=status(target,"marked"),guarded=status(target,"guarded"),evading=status(target,"evading");
