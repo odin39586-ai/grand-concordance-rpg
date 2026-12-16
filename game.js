@@ -229,19 +229,21 @@ async function renderCharacterGrowth(){
  const slot=Number(slotSelect.value)||1;
  status.textContent='Loading character evolution records…';
  try{
-  const [data,reports]=await Promise.all([cloudRequest('/api/v3/characters/progression?slot='+slot),cloudRequest('/api/v3/battle-reports?limit=20')]);
+  const [data,reports,world]=await Promise.all([cloudRequest('/api/v3/characters/progression?slot='+slot),cloudRequest('/api/v3/battle-reports?limit=20'),cloudRequest('/api/v3/housing/state')]);
   const progress=data.progress||{},items=data.materials||{},latestVictory=(reports.reports||[]).map(item=>item.report||{}).find(report=>report.outcome==='victory');
+  const latestRealm=world.currentRealm||'aether';
+  const latestRealmVictory=(reports.reports||[]).map(item=>item.report||{}).find(report=>report.outcome==='victory'&&report.realm===latestRealm);
+  const latestMission=latestRealmVictory?.missionId||'';
   const rarity=Math.max(1,Math.min(7,Number(progress.rarity)||1));
   const stars='★'.repeat(rarity)+'☆'.repeat(7-rarity);
   overview.innerHTML='<div class="character-growth-header"><div><div class="eyebrow">'+escapeHtml(progress.role||'character')+' · '+escapeHtml(progress.lineage||'unknown lineage')+'</div><h3>'+escapeHtml(progress.lineage||'Character')+'</h3><p class="rarity-stars">'+stars+'</p></div><span class="pill">'+(progress.awakened?'Awakened':'Evolution '+Number(progress.evolutionStage||0)+'/3')+'</span></div><p>Character rarity determines the awakening requirement. Main characters may awaken; companions cannot.</p>';
   materials.innerHTML=Object.entries(items).map(([id,quantity])=>'<div class="item-row"><div class="item-icon">◇</div><div><strong>'+escapeHtml(id.replaceAll('-',' '))+'</strong><small>Quantity '+Number(quantity)+'</small></div></div>').join('')||'<p class="muted">No evolution materials have been collected yet.</p>';
   const next=data.nextEvolution,required=next?.requiredMaterials||{},hasRequired=Object.entries(required).every(([id,quantity])=>(Number(items[id])||0)>=Number(quantity));
-  const latestMission=latestVictory?.missionId||'';
   const claimButton=latestMission?'<button class="button button-quiet" id="claimEvolutionMaterials">Claim materials from latest victory</button>':'';
   const evolveButton=next&&hasRequired&&latestMission?'<button class="button button-gold" id="evolveCharacter">Complete '+escapeHtml(next.label)+'</button>':'';
   const awakenButton=data.awakening?.eligible&&(Number(items['awakening-core'])||0)>0?'<button class="button button-gold" id="awakenCharacter">Awaken main character</button>':'';
   stages.innerHTML='<div class="evolution-stage-list">'+[1,2,3].map(stage=>'<div class="evolution-stage '+(Number(progress.evolutionStage)>=stage?'complete':'')+'"><span>'+stage+'</span><strong>'+['First Evolution','Second Evolution','Final Evolution'][stage-1]+'</strong><small>'+(Number(progress.evolutionStage)>=stage?'Completed':'Not yet completed')+'</small></div>').join('')+'</div>'+(next?'<p><strong>Next:</strong> '+escapeHtml(next.label)+' · Requires evolution-seal '+required['evolution-seal']+' and realm-essence '+required['realm-essence']+'.</p>':'<p class="muted">All three evolution stages are complete.</p>')+(latestMission?'<p class="muted">Latest verified victory: '+escapeHtml(latestMission)+'. The server checks the actual mission claim and guardian battle report.</p>':'<p class="muted">Complete a realm guardian mission to earn evolution materials.</p>')+'<div class="character-growth-actions">'+claimButton+evolveButton+awakenButton+'</div>'+(progress.role!=='main'?'<p class="muted">Companions can evolve but cannot awaken.</p>':'');
-  status.textContent='Evolution and awakening are server-validated. Materials can only be claimed from a verified guardian victory in the current realm.';
+  status.textContent='Current realm: '+latestRealm+'. Evolution and awakening are server-validated; material claims require a verified guardian victory in this realm.';
   slotSelect.onchange=renderCharacterGrowth;
   overview.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{}));
   stages.querySelector('#claimEvolutionMaterials')?.addEventListener('click',async event=>{
