@@ -15,9 +15,9 @@ export function validateV3BannerDefinition(d,now=Date.now()){
  const rarities=new Set(entries.filter(([,w])=>w>0).map(([s])=>Number(s))),ids=new Set();
  for(const r of pool){
   if(!r||typeof r!=="object"||!/^[A-Za-z0-9_-]{2,100}$/.test(String(r.id||""))||ids.has(r.id)||!rarities.has(Number(r.stars)))return {ok:false,error:"Each reward needs a unique ID and a rarity present in the odds."};
-  ids.add(r.id);const rs=side(r.campaign);
-  if(!rs||!Number.isInteger(Number(r.stars))||r.stars<cfg.minStars||r.stars>cfg.maxStars)return {ok:false,error:"A reward has an invalid faction or tier rarity."};
-  if(r.stars===7&&(rs==="shared"||!r.releaseId))return {ok:false,error:"Seven-star rewards must be faction-exclusive and tied to a named release."};
+  ids.add(r.id);const rs=side(r.campaign),stars=Number(r.stars);
+  if(!rs||!Number.isInteger(stars)||stars<cfg.minStars||(stars>cfg.maxStars&&!(d.tier==="Supreme"&&stars===cfg.pityRewardStars)))return {ok:false,error:"A reward has an invalid faction or tier rarity."};
+  if(stars===7&&(rs==="shared"||!r.releaseId))return {ok:false,error:"Seven-star rewards must be faction-exclusive and tied to a named release."};
   if(campaign!=="shared"&&rs!=="shared"&&rs!==campaign)return {ok:false,error:"A banner cannot contain opposing-faction rewards."};
  }
  if([...rarities].some(stars=>!pool.some(r=>Number(r.stars)===stars)))return {ok:false,error:"Every published rarity needs at least one reward."};
