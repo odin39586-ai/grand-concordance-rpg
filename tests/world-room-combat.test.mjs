@@ -401,10 +401,10 @@ test('designated six-commander world events accept a sixth participant but rejec
 });
 
 test('co-op mission roster records the authenticated active character rather than an unbound display identity',async()=>{
-  const {room,sockets,values}=fixture({players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,characterId:'one:slot:2',characterSlot:2,characterName:'Ashwing',characterKind:'Magical Creature',characterVariant:'Ember Dragon'}]});
+  const {room,sockets,values}=fixture({players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,characterId:'one:slot:2',characterSlot:2,characterName:'Ashwing',characterKind:'Magical Creature',characterVariant:'Ember Dragon',characterRole:'main'}]});
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
   const saved=values.get('shared-world').mission;
-  assert.deepEqual(saved.participantCharacters,[{playerId:'one',characterId:'one:slot:2',characterSlot:2,name:'Ashwing',kind:'Magical Creature',variant:'Ember Dragon'}]);
+  assert.deepEqual(saved.participantCharacters,[{playerId:'one',characterId:'one:slot:2',characterSlot:2,name:'Ashwing',kind:'Magical Creature',variant:'Ember Dragon',role:'main'}]);
 });
 
 test('a full-party wipe creates a durable defeat report, restores commanders and issues no victory rewards',async()=>{
