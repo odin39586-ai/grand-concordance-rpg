@@ -59,6 +59,19 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(withdrawal.data.request.requiredApprovals,2);
   const selfApproval = await api("/api/v3/guilds/treasury/approve",{method:"POST",body:{requestId:withdrawal.data.request.id}});
   assert.equal(selfApproval.status,403);
+  const founderSessionToken=token;
+  const guildMate=await api("/api/register",{method:"POST",auth:false,body:{username:unique+"mate",email:"mate-"+email,password}});
+  assert.equal(guildMate.status,201);
+  token=guildMate.data.token;
+  const guildJoin=await api("/api/v3/guilds/join",{method:"POST",body:{guildId:foundedGuild.data.guild.id}});
+  assert.equal(guildJoin.status,201);
+  const guildMateIdentity=await api("/api/me");
+  token=founderSessionToken;
+  const leadershipTransfer=await api("/api/v3/guilds/leadership/transfer",{method:"POST",body:{userId:guildMateIdentity.data.user.id}});
+  assert.equal(leadershipTransfer.status,200);
+  const formerWardenState=await api("/api/v3/guilds/mine");
+  assert.equal(formerWardenState.data.guild.myRanks.officer,"Guild Archon");
+  assert.ok(formerWardenState.data.members.some(member=>member.user_id===guildMateIdentity.data.user.id&&member.officer_rank==="Guild Warden"));
 
   const initialIdentity = await api("/api/v3/identity");
   assert.equal(initialIdentity.status,200);
