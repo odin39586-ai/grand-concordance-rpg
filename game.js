@@ -134,8 +134,9 @@ async function renderSkills(){
  try{
   const data=await cloudRequest('/api/v3/skills?slot=1');
   walletEl.innerHTML=[['Personal skill points',data.wallet.personalPoints,'character development'],['World skill points',data.wallet.worldPoints,'Concordance development']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
-  const typing=(data.typing||[]).map(type=>escapeHtml(type)).join(' · ');
-  identity.innerHTML='<p><strong>Species family:</strong> '+escapeHtml(data.speciesFamily||'unknown')+'</p><p><strong>Primary discipline:</strong> '+escapeHtml(data.typing?.[0]||'unassigned')+(data.typing?.[1]?' · Secondary: '+escapeHtml(data.typing[1]):'')+'</p><p><strong>Available techniques:</strong> '+(data.baseMoves||[]).map(escapeHtml).join(' · ')+'</p><p class="muted">Your matchup disciplines: '+typing+'. Advantages and vulnerabilities are calculated by the server during combat.</p>';
+  const typingList=data.typing?.types||[];
+  const typing=typingList.map(type=>escapeHtml(type)).join(' · ');
+  identity.innerHTML='<p><strong>Species family:</strong> '+escapeHtml(data.speciesFamily||'unknown')+'</p><p><strong>Primary discipline:</strong> '+escapeHtml(data.typing?.primaryType||'unassigned')+(data.typing?.secondaryType?' · Secondary: '+escapeHtml(data.typing.secondaryType):'')+'</p><p><strong>Available techniques:</strong> '+(data.baseMoves||[]).map(escapeHtml).join(' · ')+'</p><p class="muted">Your matchup disciplines: '+typing+'. Advantages and vulnerabilities are calculated by the server during combat.</p>';
   const personalUnlocked=new Set((data.personalUnlocks||[]).map(item=>item.skill_id));
   const worldUnlocked=new Set((data.worldUnlocks||[]).map(item=>item.skill_id));
   const baseMoves=new Set(data.baseMoves||[]);
