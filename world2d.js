@@ -411,7 +411,7 @@
     const statusText=(active?.statusEffects||[]).map(effect=>effect.id).join(', ');
     $('gc2d-tactical-turn').textContent=(active?(active.playerId===state.playerId?'Your turn — '+active.name:active.name+' is acting. Prepare your counterplay.'):'Waiting for a connected commander to take the next turn.')+(statusText?' · Effects: '+statusText:'')+cooldownText;
     const lineup=$('gc2d-tactical-lineup');lineup.textContent=(battle.turnOrder||[]).map(id=>{const actor=battle.actors?.find(item=>item.id===id);if(!actor)return '';const effects=[...(actor.statusEffects||[]).map(effect=>effect.id),...(actor.buffs||[])];return (id===battle.activeActorId?'▶ ':'')+actor.name+' '+Math.max(0,Math.ceil(actor.hp))+'/'+actor.maxHp+(effects.length?' ['+effects.join(', ')+']':'');}).filter(Boolean).join('  →  ');
-    const select=$('gc2d-tactical-target'),previous=select.value;select.replaceChildren();
+    const select=$('gc2d-tactical-target'),previous=select.value;select.onchange=()=>renderTacticalPanel();select.replaceChildren();
     for(const actor of (battle.actors||[]).filter(item=>item.hp>0||item.team==='party')){const option=document.createElement('option');option.value=actor.id;option.textContent=(actor.team==='enemy'?'Enemy · ':'Ally · ')+actor.name+' ('+Math.max(0,Math.ceil(actor.hp))+'/'+actor.maxHp+')'+((actor.statusEffects||[]).length?' · '+actor.statusEffects.map(effect=>effect.id).join(', '):'');select.append(option);}
     if([...select.options].some(option=>option.value===previous))select.value=previous;
     const canAct=!!state.playerId&&battle.activeActorId===state.playerId&&battle.outcome==null,target=battle.actors?.find(actor=>actor.id===select.value);
