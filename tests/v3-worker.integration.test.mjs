@@ -39,6 +39,8 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(me.status,200);
   assert.equal(me.data.user.username,unique);
   assert.equal((await api("/api/v3/guilds")).status,200);
+  const foundedGuild = await api("/api/v3/guilds/create",{method:"POST",body:{name:"Dawn Sentinels"}});
+  assert.equal(foundedGuild.status,201);
 
   const initialIdentity = await api("/api/v3/identity");
   assert.equal(initialIdentity.status,200);
