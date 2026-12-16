@@ -1190,6 +1190,19 @@ export default {
     if (rank<Math.max(mission.minRank,realmMinRank)) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
     let partyBonus=null, sharedWorldEvent=null;
     const roomId=String(body?.roomId||"");
+    if(!roomId){
+      const memberships=await env.DB.prepare("SELECT room_id FROM world_event_members WHERE user_id=?").bind(user.id).all();
+      for(const membershipRow of memberships.results||[]){
+        const candidate=env.WORLD_ROOMS.get(env.WORLD_ROOMS.idFromName(membershipRow.room_id));
+        const candidateResponse=await candidate.fetch("https://world-room.internal/internal/state");
+        if(!candidateResponse.ok)continue;
+        const candidateWorld=await candidateResponse.json();
+        if(candidateWorld?.mission?.id===missionId&&Array.isArray(candidateWorld.mission.participants)&&candidateWorld.mission.participants.includes(user.id)){
+          const reason=candidateWorld.mission.failed||candidateWorld.mission.outcome==="defeat"?"This co-op mission ended in defeat. Victory rewards cannot be claimed.":"A co-op mission reward must be claimed with the matching room ID.";
+          return json({error:reason},403,headers);
+        }
+      }
+    }
     if(roomId){
       if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Invalid co-op room for party rewards."},400,headers);
       const membership=await env.DB.prepare("SELECT room_id,event_id FROM world_event_members WHERE room_id=? AND user_id=?").bind(roomId,user.id).first();
