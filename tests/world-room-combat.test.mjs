@@ -499,3 +499,16 @@ test('a disconnected active commander yields the tactical turn to the next conne
   await room.webSocketClose(sockets[0],1000,'test disconnect');
   assert.equal(values.get('shared-world').turnBattle.activeActorId,'two');
 });
+
+test('mission start binds the active server attempt to its validated room before the party begins',async()=>{
+  const roomId='11111111-1111-4111-8111-111111111111',attemptId='22222222-2222-4222-8222-222222222222';
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'old',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false},updatedAt:Date.now()};
+  const players=[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,roomId,characterSlot:1,characterRole:'main'}];
+  const {room,sockets,values}=fixture({players,world});
+  const updates=[];
+  room.env={DB:{prepare(sql){return {bind(...args){return {first:async()=>sql.includes('world_event_members')?{room_id:roomId}:sql.includes('v2_mission_attempts')?{room_id:null,completed_at:null}:null,run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}}}};
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium',attemptId}));
+  assert.equal(updates.length,1);
+  assert.deepEqual(updates[0].args,[roomId,updates[0].args[1],attemptId,'one','aether-01',roomId]);
+  assert.equal(values.get('shared-world').mission.id,'aether-01');
+});
