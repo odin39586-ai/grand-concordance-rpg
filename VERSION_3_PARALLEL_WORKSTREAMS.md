@@ -168,3 +168,12 @@ Every stream must include:
 - Uses a conditional D1 batch to update the guild founder record, incoming Warden rank and outgoing Guild Archon rank together.
 - Added an integration scenario that registers a second player, joins them to the guild, transfers leadership and verifies the resulting ranks.
 - Guild progression/rewards, warfare and full social UI remain outstanding.
+
+
+## Development update — Guild progression and duty rewards (16 December 2026)
+
+- Added migration 0028 for persistent guild experience and duty completion timestamps.
+- Added server-authoritative duty completion: only the assigned member can complete a live duty, completion is one-time, and the guild receives 50 experience (25 if the deadline was missed).
+- Guild level advances every 500 experience, capped at level 20. Members can receive at most three newly assigned duties per 24-hour window to limit reward farming.
+- Added D1 migration checks and unit coverage for XP awards and replay protection.
+- Guild level reward catalogue, guild UI, warfare and a full member activity/contribution system remain outstanding.
