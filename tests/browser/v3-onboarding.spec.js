@@ -216,6 +216,7 @@ test('collection screen shows server-published odds and campaign rules, then ref
   await signInWithMockAccount(page, {
     selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()
   });
+  await page.unroute('https://gc-rpg.grandconcordance.workers.dev/**');
   const now=Date.now();
   const calls={rolls:[],gets:0};
   let rolled=false;
@@ -263,7 +264,10 @@ test('collection screen shows server-published odds and campaign rules, then ref
   await expect(page.locator('#collectionBanners')).toContainText('Other campaign only');
   await expect(page.locator('#collectionBanners [data-banner-roll="dark-classic-001"]')).toHaveCount(0);
   await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeVisible();
-  await page.locator('#collectionBanners [data-banner-roll="light-classic-001"]').click();
+  const rollButton=page.locator('#collectionBanners [data-banner-roll="light-classic-001"]');
+  await expect(rollButton).toBeEnabled();
+  await rollButton.click();
+  await expect(rollButton).toBeDisabled();
   await expect.poll(()=>calls.rolls.length).toBe(1);
   expect(calls.rolls[0]).toMatchObject({
     bannerId:'light-classic-001',tier:'Classic',category:'Characters'
