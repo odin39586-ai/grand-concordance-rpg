@@ -767,3 +767,12 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .v3-branch-exam-question strong{font-size:.9rem;line-height:1.45}
 .v3-branch-exam-question select{width:100%;min-height:40px;padding:8px 10px;border:1px solid rgba(205,177,124,.28);border-radius:7px;background:#152338;color:var(--text,#f3efe5)}
 .v3-branch-exam>[data-v3-branch-exam-submit]{margin-top:12px}
+
+
+.academy-practical{margin:14px 0;padding:12px 14px;border:1px solid rgba(205,177,124,.3);border-radius:9px;background:rgba(205,177,124,.06)}
+.academy-practical strong{color:#e8cf9f}
+.academy-practical p{margin:5px 0;color:var(--muted,#aab4c0);line-height:1.45}
+.academy-practical small{color:var(--muted,#aab4c0)}
+.academy-practical.is-ready{border-color:rgba(121,181,141,.5);background:rgba(91,151,112,.08)}
+.academy-practical.is-ready strong{color:#9cdbac}
+.academy-practical.is-pending{border-color:rgba(205,177,124,.38)}
