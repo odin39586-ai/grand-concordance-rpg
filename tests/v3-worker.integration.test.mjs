@@ -162,9 +162,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const craftedGoods=await api("/api/v3/crafting/inventory");
   assert.equal(craftedGoods.status,200);
   assert.deepEqual(craftedGoods.data.items,[]);
-  const unavailableGeneralCraft=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"iron-field-axe",requestId:"craftgeneralblocked001"}});
-  assert.equal(unavailableGeneralCraft.status,409);
-  const crafted=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool001"}});
+   const crafted=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool001"}});
   assert.equal(crafted.status,201,JSON.stringify(crafted.data));
   assert.equal(crafted.data.output.slot,"tool");
   const replayedCraft=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool001"}});
@@ -175,6 +173,19 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.ok(equipment.data.inventory.some(item=>item.id===crafted.data.output.id&&item.acquisitionSource==="profession-crafting"));
   const duplicateMasterwork=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool002"}});
   assert.equal(duplicateMasterwork.status,409);
+  for (const [nodeId,toolId,requestId] of [
+    ["aether-eastfield-ore",pickaxe.id,"craftgatherore002"],
+    ["aether-eastfield-pine",axe.id,"craftgatherwood002"]
+  ]) {
+    const harvest=await api("/api/v3/gathering/harvest",{method:"POST",body:{nodeId,toolId,requestId}});
+    assert.equal(harvest.status,200);
+  }
+  const fieldAxe=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"iron-field-axe",requestId:"craftgeneralitem001"}});
+  assert.equal(fieldAxe.status,201,JSON.stringify(fieldAxe.data));
+  assert.equal(fieldAxe.data.output.id,"field-axe");
+  const craftedGoodsAfter=await api("/api/v3/crafting/inventory");
+  assert.equal(craftedGoodsAfter.status,200);
+  assert.deepEqual(craftedGoodsAfter.data.items.map(item=>({id:item.item_id,quantity:item.quantity})),[{id:"field-axe",quantity:1}]);
 
   for (const stage of ["welcome-letter","commander-tour","academy"]) {
     const result = await api("/api/v3/identity/stage",{method:"POST",body:{stage}});
