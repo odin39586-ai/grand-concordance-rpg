@@ -8,7 +8,7 @@ export function validateV3BannerDefinition(d,now=Date.now()){
  const cfg=V3_BANNER_TIERS[String(d?.tier||"")],campaign=side(d?.campaign),category=String(d?.category||"");
  const startsAt=Number(d?.startsAt),endsAt=Number(d?.endsAt),odds=d?.publishedOdds,pool=d?.rewardPool;
  if(!cfg||!campaign||!V3_BANNER_CATEGORIES.includes(category))return {ok:false,error:"Choose a valid tier, category and campaign."};
- if(!Number.isSafeInteger(startsAt)||!Number.isSafeInteger(endsAt)||startsAt<now-86400000||endsAt<=startsAt)return {ok:false,error:"Publish a valid banner window."};
+ if(!Number.isSafeInteger(startsAt)||!Number.isSafeInteger(endsAt)||startsAt<now||endsAt<=startsAt)return {ok:false,error:"Publish a valid banner window."};
  if(!odds||typeof odds!=="object"||Array.isArray(odds)||!Array.isArray(pool)||!pool.length||pool.length>200)return {ok:false,error:"Published odds and a reward pool are required."};
  const entries=Object.entries(odds);
  if(!entries.length||entries.some(([s,w])=>!/^([1-7])$/.test(s)||!Number.isInteger(w)||w<0)||entries.reduce((n,[,w])=>n+w,0)!==10000)return {ok:false,error:"Rarity odds must be integer basis points totaling 10,000."};
