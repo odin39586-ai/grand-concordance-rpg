@@ -177,3 +177,11 @@ Every stream must include:
 - Guild level advances every 500 experience, capped at level 20. Members can receive at most three newly assigned duties per 24-hour window to limit reward farming.
 - Added D1 migration checks and unit coverage for XP awards and replay protection.
 - Guild level reward catalogue, guild UI, warfare and a full member activity/contribution system remain outstanding.
+
+
+## Development update — Role-aware strategic enemy AI rebased (16 December 2026)
+
+- Rebased the role-aware enemy behavior implementation on the current development branch after guild progression merged.
+- Strikers prioritize low-health players; flankers seek isolated targets; disruptors prioritize guarded targets; marksmen pressure distant targets; controllers seek clustered groups.
+- Support units heal nearby wounded allies; bulwarks protect nearby enemies; role-specific movement and guard interactions are applied server-side.
+- Unit tests cover role target priorities and support healing. Coordinated combo telegraphs, battlefield control zones, formation UI and additional boss phases remain open.
