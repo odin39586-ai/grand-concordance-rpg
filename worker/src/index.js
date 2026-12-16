@@ -26,6 +26,7 @@ import { handleV3CharacterProgression } from './v3-character-progression-api.js'
 import { handleV3Crafting } from './v3-crafting-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
 import { handleV3Events } from './v3-events-api.js';
+import { handleV3Banners } from './v3-banners-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
 import { buildV3BattleSummary } from './v3-skills.js';
 import { getV3SpeciesFamily } from './v3-equipment.js';
