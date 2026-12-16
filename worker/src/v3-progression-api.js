@@ -1,5 +1,5 @@
 import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS } from "./v3-ranks.js";
-import { gradeV3BranchExam, getV3BranchExamPublic, getV3BranchPromotionReward } from "./v3-branch-exams.js";
+import { gradeV3BranchExam, getV3BranchExamPublic, getV3BranchPromotionReward, gradeV3SpecialistExam, getV3SpecialistExamPublic } from "./v3-branch-exams.js";
 
 const json = (data, status, headers) => new Response(JSON.stringify(data), {
   status,
@@ -105,7 +105,9 @@ export async function handleV3Progression(request, env, url, user, headers) {
         expiresAt: Number(offer.expires_at),
         acceptedAt: offer.accepted_at,
         locked: offer.status === "locked"
-      }, now).status
+      }, now).status,
+      examRequired: true,
+      questions: offer.status === "offered" ? getV3SpecialistExamPublic() : []
     } : {
       status: identity.campaign === "dark" && progress.rank >= 47 ? "design-pending" : "unavailable",
       eligible: false
@@ -164,11 +166,15 @@ export async function handleV3Progression(request, env, url, user, headers) {
       return json({ error: "This specialist offer has expired and is locked until account reset.", status: "locked" }, 409, headers);
     }
 
+    const examBody=await request.json().catch(()=>null);
+    const exam=gradeV3SpecialistExam(examBody?.answers);
+    if(!exam.ok)return json({error:exam.error},400,headers);
+    if(!exam.passed)return json({ok:true,passed:false,score:exam.correct,total:exam.total,required:4,status:"offered",message:"The specialist examination was not passed. Review your doctrine and try again."},200,headers);
     const update = await env.DB.prepare(
       "UPDATE v3_specialist_offers SET status='accepted',accepted_at=? WHERE user_id=? AND status='offered' AND expires_at>?"
     ).bind(now, user.id, now).run();
     if (!update.meta?.changes) return json({ error: "The offer changed in another session. Refresh your progression." }, 409, headers);
-    return json({ ok: true, status: "accepted", branch: offer.branch, acceptedAt: now }, 200, headers);
+    return json({ ok: true, passed:true, score:exam.correct, total:exam.total, status: "accepted", branch: offer.branch, acceptedAt: now }, 200, headers);
   }
 
   return null;
