@@ -101,3 +101,25 @@ test('evade avoids the next telegraphed enemy strike without taking damage',()=>
  assert.equal(aster.hp,100);
  assert.ok(state.events.some(event=>event.type==='party-evade'&&event.amount===0));
 });
+
+test('a late join or reconnect does not steal the commander whose turn is already active',()=>{
+ let state=battle();
+ let result=resolveV3TurnAction(state,{actorId:'one',action:'end',connectedPlayerIds:['one','two'],now:1100});
+ assert.equal(result.state.activeActorId,'two');
+ const joined=addV3TurnParticipant(result.state,{playerId:'00-new',characterId:'00-new:slot:1',characterSlot:1,name:'New Vanguard',role:'main'},['one','two','00-new'],1200);
+ assert.equal(joined.ok,true);
+ assert.equal(joined.state.activeActorId,'two');
+});
+
+test('a controller slow effect weakens the next strike until cleansed or consumed',()=>{
+ let state=createV3TurnBattle({missionId:'aether-01',participants:lineup,enemies:[{id:'controller',role:'controller',hp:100,maxHp:100,attackDamage:6}],now:1000});
+ let result=resolveV3TurnAction(state,{actorId:'one',action:'end',connectedPlayerIds:['one','two'],now:1100});
+ state=result.state;
+ result=resolveV3TurnAction(state,{actorId:'two',action:'end',connectedPlayerIds:['one','two'],now:1200});
+ state=result.state;
+ assert.ok(state.actors.find(actor=>actor.id==='one').statusEffects.some(effect=>effect.id==='slowed'));
+ result=resolveV3TurnAction(state,{actorId:'one',action:'attack',targetId:'controller',connectedPlayerIds:['one','two'],now:1300});
+ assert.equal(result.ok,true);
+ assert.equal(result.state.actors.find(actor=>actor.id==='controller').hp,86);
+ assert.equal(result.state.actors.find(actor=>actor.id==='one').statusEffects.some(effect=>effect.id==='slowed'),false);
+});
