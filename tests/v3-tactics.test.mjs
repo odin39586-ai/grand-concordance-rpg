@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
 import {V3_COMBAT_DIFFICULTIES,V3_TACTICAL_COMBOS,getV3CombatDifficulty,scaleV3EnemyTelegraph,evaluateV3TacticalOptions,buildV3EncounterBrief,selectV3EnemyTarget,selectV3SupportHealTarget} from "../worker/src/v3-tactics.js";
 
 test("difficulty raises tactical coordination without inflating enemy stats",()=>{
@@ -57,4 +59,14 @@ test("support units heal the most injured nearby ally but never heal defeated un
   {id:"defeated",x:.51,y:.5,hp:0,maxHp:100,defeated:true}
  ]});
  assert.equal(ally.id,"wounded");
+});
+
+
+test("2D field client parses and includes branch-season ambience with reduced-motion support",()=>{
+ const client=readFileSync(new URL("../world2d.js",import.meta.url),"utf8");
+ assert.doesNotThrow(()=>new vm.Script(client,{filename:"world2d.js"}));
+ assert.match(client,/drawCalendarAmbience/);
+ assert.match(client,/prefers-reduced-motion/);
+ for(const branch of ["Terrafort","Naval","Aerial","Vanguard"])assert.ok(client.includes(branch),`Missing branch ambience: ${branch}`);
+ for(const season of ["spring","summer","autumn","winter"])assert.ok(client.includes(season),`Missing seasonal ambience: ${season}`);
 });
