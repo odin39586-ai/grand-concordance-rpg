@@ -18,7 +18,7 @@ function outcome(state){
   else if(!party.length)state.outcome="defeat";
   return state.outcome;
 }
-function actorOrder(state){return state.actors.filter(alive).sort((a,b)=>b.initiative-a.initiative||a.id.localeCompare(b.id)).map(actor=>actor.id);}
+function actorOrder(state){return state.actors.slice().sort((a,b)=>b.initiative-a.initiative||a.id.localeCompare(b.id)).map(actor=>actor.id);}
 function tickActorStart(actor){
   actor.cooldowns=actor.cooldowns||{};
   for(const [key,value] of Object.entries(actor.cooldowns))actor.cooldowns[key]=Math.max(0,Number(value)-1);
@@ -52,6 +52,7 @@ function enemyTurn(state,enemy,now){
 function advance(state,connectedPlayerIds,now){
   const connected=new Set((connectedPlayerIds||[]).map(String));
   state.turnOrder=actorOrder(state);
+  if(!connected.size){state.activeActorId=null;return;}
   if(!state.turnOrder.length){state.activeActorId=null;outcome(state);return;}
   let guard=0;
   while(guard++<state.actors.length*3){
