@@ -1,4 +1,4 @@
-import { normalizeV3CharacterProgress, validateV3Evolution, validateV3Awakening } from "./v3-character-progression.js";
+import { normalizeV3CharacterProgress, validateV3Evolution, validateV3Awakening, getV3EvolutionAppearance } from "./v3-character-progression.js";\nimport { getV3SpeciesFamily } from "./v3-equipment.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const parse=value=>{try{return JSON.parse(value||"{}")}catch{return {}}};
@@ -43,7 +43,7 @@ async function guardianProof(env,userId,missionId,realmId){
 }
 function statePayload(state){
   const next=stages.find(item=>item.stage===state.progress.evolutionStage+1)||null;
-  return {progress:state.progress,materials:state.materials,nextEvolution:next?{stage:next.stage,label:next.label,requiredMaterials:{"evolution-seal":next.seal,"realm-essence":next.essence}}:null,awakening:{eligible:state.progress.role==="main"&&state.progress.evolutionStage===3&&state.progress.rarity===7&&!state.progress.awakened,requiredMaterial:"awakening-core",requiredFinalMission:"frost-03"}};
+  return {progress:state.progress,appearance:getV3EvolutionAppearance({lineage:state.progress.lineage,speciesFamily:getV3SpeciesFamily(state.character),evolutionStage:state.progress.evolutionStage,awakened:state.progress.awakened}),materials:state.materials,nextEvolution:next?{stage:next.stage,label:next.label,requiredMaterials:{"evolution-seal":next.seal,"realm-essence":next.essence}}:null,awakening:{eligible:state.progress.role==="main"&&state.progress.evolutionStage===3&&state.progress.rarity===7&&!state.progress.awakened,requiredMaterial:"awakening-core",requiredFinalMission:"frost-03",uniqueToLineage:state.progress.lineage}};
 }
 export async function handleV3CharacterProgression(request,env,url,user,headers){
   if(url.pathname!=="/api/v3/characters/progression"&&url.pathname!=="/api/v3/characters/materials/claim"&&url.pathname!=="/api/v3/characters/evolve"&&url.pathname!=="/api/v3/characters/awaken")return null;
