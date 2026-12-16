@@ -20,7 +20,7 @@ function makeDb(){
      if(sql.includes("SELECT story_state_json,updated_at FROM v3_character_stories"))return stories.has(Number(args[1]))?{story_state_json:stories.get(Number(args[1])),updated_at:1}:null;
      if(sql.includes("SELECT story_state_json FROM v3_character_stories"))return stories.has(Number(args[1]))?{story_state_json:stories.get(Number(args[1]))}:null;
      if(sql.includes("SELECT mission_id FROM v2_mission_claims"))return {mission_id:args[1]};
-     if(sql.includes("SELECT bond FROM v3_character_relationships"))return bonds.has(args[1]+"-"+args[2])?{bond:bonds.get(args[1]+"-"+args[2])}:null;
+     if(sql.includes("SELECT bond")&&sql.includes("FROM v3_character_relationships"))return bonds.has(args[1]+"-"+args[2])?{bond:bonds.get(args[1]+"-"+args[2]),relationship_type:"ally"}:null;
      return null;
     },
     async all(){
