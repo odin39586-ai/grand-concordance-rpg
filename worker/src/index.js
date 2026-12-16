@@ -470,6 +470,7 @@ export default {
       await env.DB.prepare("INSERT INTO account_deletion_attempts (user_id,attempts,window_started) VALUES (?,1,?) ON CONFLICT(user_id) DO UPDATE SET attempts=CASE WHEN ?-window_started>=900000 THEN 1 ELSE attempts+1 END,window_started=CASE WHEN ?-window_started>=900000 THEN ? ELSE window_started END").bind(user.id,now,now,now,now).run();
       return json({error:"The password is incorrect. Your account has not been deleted."},401,headers);
     }
+    await env.DB.prepare("DELETE FROM v3_guild_duties WHERE assigned_to=? OR assigned_by=?").bind(user.id,user.id).run();
     await env.DB.prepare("DELETE FROM v3_guilds WHERE founder_user_id=?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM users WHERE id=?").bind(user.id).run();
     return json({ok:true,deleted:true},200,headers);
