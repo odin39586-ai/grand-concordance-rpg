@@ -611,3 +611,10 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 #transportTravel .item-row>div:nth-child(2){min-width:0}
 #transportTravel .item-row small{display:block;line-height:1.5}
 @media(max-width:640px){#transportTravel .item-row{align-items:flex-start;flex-wrap:wrap}}
+
+/* Version 3 housing upgrade controls */
+.housing-plot-row{align-items:center;gap:14px}
+.housing-plot-row>div:nth-child(2){min-width:0}
+.housing-plot-row small{display:block;line-height:1.5}
+.housing-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.housing-plot-row{align-items:flex-start;flex-wrap:wrap}.housing-actions{margin-left:54px}}
