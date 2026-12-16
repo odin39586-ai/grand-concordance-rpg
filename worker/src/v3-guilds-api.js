@@ -3,11 +3,11 @@ import { V3_GUILD_ENLISTED_RANKS, V3_GUILD_OFFICER_RANKS, getV3GuildPositionCaps
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const namePattern=/^[A-Za-z0-9][A-Za-z0-9 '-]{1,22}[A-Za-z0-9]$/;
 async function membership(env,userId){
- return env.DB.prepare("SELECT m.guild_id,m.enlisted_rank,m.officer_rank,m.joined_at,g.name,g.level,g.gold_balance,g.founder_user_id FROM v3_guild_members m JOIN v3_guilds g ON g.id=m.guild_id WHERE m.user_id=?").bind(userId).first();
+ return env.DB.prepare("SELECT m.guild_id,m.enlisted_rank,m.officer_rank,m.joined_at,g.name,g.level,g.experience,g.gold_balance,g.founder_user_id FROM v3_guild_members m JOIN v3_guilds g ON g.id=m.guild_id WHERE m.user_id=?").bind(userId).first();
 }
 export async function handleV3Guilds(request,env,url,user,headers){
  const path=url.pathname;
- if(!["/api/v3/guilds","/api/v3/guilds/mine","/api/v3/guilds/create","/api/v3/guilds/join","/api/v3/guilds/leave","/api/v3/guilds/leadership/transfer","/api/v3/guilds/member/rank","/api/v3/guilds/duties"].includes(path))return null;
+ if(!["/api/v3/guilds","/api/v3/guilds/mine","/api/v3/guilds/create","/api/v3/guilds/join","/api/v3/guilds/leave","/api/v3/guilds/leadership/transfer","/api/v3/guilds/member/rank","/api/v3/guilds/duties","/api/v3/guilds/duties/complete"].includes(path))return null;
  if(request.method==="GET"&&path==="/api/v3/guilds"){
   const rows=await env.DB.prepare("SELECT g.id,g.name,g.level,g.created_at,COUNT(m.user_id) AS member_count FROM v3_guilds g LEFT JOIN v3_guild_members m ON m.guild_id=g.id GROUP BY g.id ORDER BY g.level DESC,g.name LIMIT 100").all();
   const mine=await membership(env,user.id);
@@ -20,7 +20,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
    env.DB.prepare("SELECT m.user_id,u.username,m.enlisted_rank,m.officer_rank,m.joined_at FROM v3_guild_members m JOIN users u ON u.id=m.user_id WHERE m.guild_id=? ORDER BY CASE WHEN m.officer_rank='Guild Warden' THEN 0 ELSE 1 END,m.joined_at").bind(mine.guild_id).all(),
    env.DB.prepare("SELECT id,assigned_to,assigned_by,duty,status,due_at,created_at FROM v3_guild_duties WHERE guild_id=? ORDER BY created_at DESC LIMIT 100").bind(mine.guild_id).all()
   ]);
-  return json({ok:true,guild:{id:mine.guild_id,name:mine.name,level:Number(mine.level)||1,goldBalance:Number(mine.gold_balance)||0,memberCount:(members.results||[]).length,myRanks:{enlisted:mine.enlisted_rank,officer:mine.officer_rank}},members:members.results||[],duties:duties.results||[]},200,headers);
+  return json({ok:true,guild:{id:mine.guild_id,name:mine.name,level:Number(mine.level)||1,experience:Number(mine.experience)||0,goldBalance:Number(mine.gold_balance)||0,memberCount:(members.results||[]).length,myRanks:{enlisted:mine.enlisted_rank,officer:mine.officer_rank}},members:members.results||[],duties:duties.results||[]},200,headers);
  }
  if(request.method!=="POST")return json({error:"Method not allowed."},405,headers);
  const body=await request.json().catch(()=>({}));
@@ -51,6 +51,21 @@ export async function handleV3Guilds(request,env,url,user,headers){
  }
  const mine=await membership(env,user.id);
  if(!mine)return json({error:"You must belong to a guild first."},403,headers);
+ if(path==="/api/v3/guilds/duties/complete"){
+  const dutyId=String(body?.dutyId||"");
+  if(!dutyId)return json({error:"Choose a duty to complete."},400,headers);
+  const duty=await env.DB.prepare("SELECT id,status,due_at FROM v3_guild_duties WHERE id=? AND guild_id=? AND assigned_to=?").bind(dutyId,mine.guild_id,user.id).first();
+  if(!duty)return json({error:"That duty is not assigned to your account."},404,headers);
+  if(!["assigned","in-progress"].includes(duty.status))return json({error:"This duty is no longer available to complete."},409,headers);
+  const now=Date.now(),xpReward=duty.due_at&&Number(duty.due_at)<now?25:50;
+  const result=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_guild_duties SET status='completed',completed_at=? WHERE id=? AND guild_id=? AND assigned_to=? AND status IN ('assigned','in-progress')").bind(now,dutyId,mine.guild_id,user.id),
+   env.DB.prepare("UPDATE v3_guilds SET experience=experience+?,level=MIN(20,1+CAST((experience+?)/500 AS INTEGER)) WHERE id=? AND changes()=1").bind(xpReward,xpReward,mine.guild_id)
+  ]);
+  if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The duty could not be completed. Refresh and try again."},409,headers);
+  const guild=await env.DB.prepare("SELECT level,experience FROM v3_guilds WHERE id=?").bind(mine.guild_id).first();
+  return json({ok:true,duty:{id:dutyId,status:"completed",completedAt:now,xpAwarded:xpReward},guild:{level:Number(guild?.level)||1,experience:Number(guild?.experience)||0,nextLevelAt:(Number(guild?.level)||1)*500}},200,headers);
+ }
  if(path==="/api/v3/guilds/leave"){
   if(mine.founder_user_id===user.id)return json({error:"The Guild Warden must transfer leadership before leaving."},409,headers);
   const result=await env.DB.prepare("DELETE FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,user.id).run();
@@ -99,7 +114,10 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(!validation.ok)return json({error:validation.error},403,headers);
   const dueAt=body?.dueAt==null?null:Number(body.dueAt);
   if(dueAt!==null&&(!Number.isFinite(dueAt)||dueAt<Date.now()||dueAt>Date.now()+30*86400000))return json({error:"Duty deadlines must be within the next 30 days."},400,headers);
-  const id="duty-"+crypto.randomUUID(),now=Date.now();
+  const now=Date.now();
+  const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_duties WHERE guild_id=? AND assigned_to=? AND created_at>=?").bind(mine.guild_id,targetId,now-86400000).first();
+  if((Number(recent?.count)||0)>=3)return json({error:"Each member can receive up to three guild duties per 24 hours."},429,headers);
+  const id="duty-"+crypto.randomUUID();
   await env.DB.prepare("INSERT INTO v3_guild_duties(id,guild_id,assigned_to,assigned_by,duty,status,due_at,created_at) VALUES(?,?,?,?,?,'assigned',?,?)").bind(id,mine.guild_id,targetId,user.id,duty,dueAt,now).run();
   return json({ok:true,duty:{id,userId:targetId,duty,status:"assigned",dueAt}},201,headers);
  }

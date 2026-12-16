@@ -129,3 +129,35 @@ test("seasonal calendar and named event rewards use explicit UTC windows", () =>
   assert.equal(validateV3EventRewardClaim({ event, now: 1500, eligibilityVerified: true, requestId: "event_claim_0001" }).ok, true);
   assert.equal(validateV3EventRewardClaim({ event, now: 2500, eligibilityVerified: true, requestId: "event_claim_0002" }).ok, false);
 });
+import { handleV3Guilds } from "../worker/src/v3-guilds-api.js";
+
+test("guild duty completion grants one bounded experience award and rejects replay",async()=>{
+ let status="assigned",experience=0,level=1;
+ const DB={
+  prepare(sql){
+   const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+    if(sql.includes("FROM v3_guild_members m JOIN v3_guilds g"))return {guild_id:"guild-a",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",joined_at:1,name:"Sentinels",level,experience,gold_balance:0,founder_user_id:"player-a"};
+    if(sql.includes("FROM v3_guild_duties WHERE id"))return {id:"duty-a",status,due_at:null};
+    if(sql.includes("SELECT level,experience FROM v3_guilds"))return {level,experience};
+    return null;
+   }};
+   return q;
+  },
+  async batch(){
+   if(status!=="assigned")return [{meta:{changes:0}},{meta:{changes:0}}];
+   status="completed";experience+=50;level=Math.min(20,1+Math.floor(experience/500));
+   return [{meta:{changes:1}},{meta:{changes:1}}];
+  }
+ };
+ const user={id:"player-a"},headers={};
+ const url=new URL("https://game.test/api/v3/guilds/duties/complete");
+ const request=()=>new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({dutyId:"duty-a"})});
+ const first=await handleV3Guilds(request(),{DB},url,user,headers);
+ const data=await first.json();
+ assert.equal(first.status,200);
+ assert.equal(data.duty.xpAwarded,50);
+ assert.equal(data.guild.experience,50);
+ const replay=await handleV3Guilds(request(),{DB},url,user,headers);
+ assert.equal(replay.status,409);
+ assert.equal(experience,50);
+});

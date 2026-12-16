@@ -339,7 +339,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0024_v3_character_equipment.sql",
       "0025_v3_character_evolution.sql",
       "0026_v3_guild_membership_unique.sql",
-      "0027_v3_guild_treasury.sql"
+      "0027_v3_guild_treasury.sql",
+      "0028_v3_guild_progression.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -498,5 +499,22 @@ test("guild treasury migration enforces nonnegative wallets and unique approvals
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_guild_treasury_requests").get().count,0);
   assert.equal(db.prepare("SELECT actor_user_id FROM v3_guild_treasury_log WHERE id='log-a'").get().actor_user_id,null);
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_guild_treasury_requests").get().count,0);
+ }finally{db.close();}
+});
+
+test("guild progression migration adds persistent XP and duty completion state",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("CREATE TABLE v3_guilds(id TEXT PRIMARY KEY,level INTEGER NOT NULL DEFAULT 1); CREATE TABLE v3_guild_duties(id TEXT PRIMARY KEY,guild_id TEXT NOT NULL,assigned_to TEXT NOT NULL,created_at INTEGER NOT NULL,status TEXT NOT NULL);");
+  db.exec(readFileSync(new URL("../worker/migrations/0028_v3_guild_progression.sql",import.meta.url),"utf8"));
+  const guildColumns=db.prepare("PRAGMA table_info(v3_guilds)").all().map(row=>row.name);
+  const dutyColumns=db.prepare("PRAGMA table_info(v3_guild_duties)").all().map(row=>row.name);
+  assert.ok(guildColumns.includes("experience"));
+  assert.ok(dutyColumns.includes("completed_at"));
+  db.prepare("INSERT INTO v3_guilds(id,level,experience) VALUES('guild-a',1,0)").run();
+  db.prepare("UPDATE v3_guilds SET experience=experience+500,level=MIN(20,1+CAST((experience+500)/500 AS INTEGER)) WHERE id='guild-a'").run();
+  const progressed=db.prepare("SELECT level,experience FROM v3_guilds WHERE id='guild-a'").get();
+  assert.equal(progressed.level,2);
+  assert.equal(progressed.experience,500);
  }finally{db.close();}
 });
