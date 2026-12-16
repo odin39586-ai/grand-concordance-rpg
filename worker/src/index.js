@@ -1195,7 +1195,7 @@ export default {
       const roomResponse=await roomStub.fetch("https://world-room.internal/internal/state");
       if(!roomResponse.ok)return json({error:"The shared party mission could not be verified."},503,headers);
       const sharedWorld=await roomResponse.json();
-      if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true)return json({error:"The party has not completed this shared mission yet."},403,headers);
+      if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true||sharedWorld?.mission?.failed===true||sharedWorld?.mission?.outcome==="defeat")return json({error:"This party mission ended in defeat. Its failure report is available, but victory rewards cannot be claimed."},403,headers);
       if(sharedWorld.mission.seasonal?.seasonKey&&sharedWorld.mission.seasonal.seasonKey!==seasonal.seasonKey)return json({error:"The party mission was started in a different seasonal campaign. Its rewards cannot be mixed with this attempt."},409,headers);
       if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
       if(sharedWorld.worldEvent?.missionId===missionId&&sharedWorld.worldEvent.completed){
