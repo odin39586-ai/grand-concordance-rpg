@@ -18,6 +18,7 @@ import { handleV3Progression } from './v3-progression-api.js';
 import { handleV3Skills } from './v3-skills-api.js';
 import { handleV3Equipment } from './v3-equipment-api.js';
 import { handleV3Exploration } from './v3-exploration-api.js';
+import { handleV3Guilds } from './v3-guilds-api.js';
 import { handleV3Housing } from './v3-housing-api.js';
 import { handleV3CharacterProgression } from './v3-character-progression-api.js';
 import { handleV3Crafting } from './v3-crafting-api.js';
@@ -254,6 +255,12 @@ export default {
     const housingResponse = await handleV3Housing(request,env,url,user,headers);
     if (housingResponse) return housingResponse;
    }
+   if (url.pathname.startsWith("/api/v3/guilds")) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const guildResponse = await handleV3Guilds(request,env,url,user,headers);
+    if (guildResponse) return guildResponse;
+   }
    if (url.pathname === "/api/v3/world-state" || url.pathname === "/api/v3/world-state/contribute") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
@@ -463,6 +470,8 @@ export default {
       await env.DB.prepare("INSERT INTO account_deletion_attempts (user_id,attempts,window_started) VALUES (?,1,?) ON CONFLICT(user_id) DO UPDATE SET attempts=CASE WHEN ?-window_started>=900000 THEN 1 ELSE attempts+1 END,window_started=CASE WHEN ?-window_started>=900000 THEN ? ELSE window_started END").bind(user.id,now,now,now,now).run();
       return json({error:"The password is incorrect. Your account has not been deleted."},401,headers);
     }
+    await env.DB.prepare("DELETE FROM v3_guild_duties WHERE assigned_to=? OR assigned_by=?").bind(user.id,user.id).run();
+    await env.DB.prepare("DELETE FROM v3_guilds WHERE founder_user_id=?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM users WHERE id=?").bind(user.id).run();
     return json({ok:true,deleted:true},200,headers);
    }

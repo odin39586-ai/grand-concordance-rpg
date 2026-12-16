@@ -139,3 +139,13 @@ Every stream must include:
 - PR #47 (guild directory, founding/joining/leaving, rank appointments and duty delegation) is rebased on the current development head; Worker/D1 and syntax/unit tests passed, browser test was still running at last poll.
 - PR #48 adds branch-authorized vehicle ownership, rank and resource gates, and cosmetic-only mount flags; CI is running.
 - Production `main`, the production Worker and GitHub Pages backup remain untouched. Version 3 is not yet a release candidate.
+
+
+## Development update — 16 December 2026 (continued)
+
+- Guild management API rebased onto the latest development branch after housing integration.
+- Adds authenticated guild directory, founding, joining, leaving, membership details, rank appointments and duty delegation.
+- Founders receive Guild Warden authority and cannot leave or lose the founder position before leadership transfer exists.
+- Officer and enlisted appointments are constrained by the existing rank hierarchy and position caps. Duties use server-side delegation checks and a 30-day due-date limit.
+- Migration 0026 enforces one active guild membership per player at the database level.
+- Treasury operations, leadership transfer, guild leveling/rewards and full social UI remain outstanding.
