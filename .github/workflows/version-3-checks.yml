@@ -32,6 +32,7 @@ on:
       - "styles.css"
       - "tests/v3-*.test.mjs"
       - "tests/world2d-gamepad.test.mjs"
+      - "tests/v3-turn-battle.test.mjs"
       - "tests/world-room-combat.test.mjs"
       - "tests/browser/**"
       - "assets/sprites/**"
@@ -81,11 +82,12 @@ jobs:
           node --check worker/src/v3-skills.js
           node --check worker/src/v3-affinities.js
           node --check worker/src/v3-tactics.js
+          node --check worker/src/v3-turn-battle.js
           node --check worker/src/v3-identity.js
           node --check worker/src/v3-banners-api.js
       - name: Run Version 3 gathering tests
         run: |
-          node --test tests/world2d-gamepad.test.mjs
+          node --test tests/world2d-gamepad.test.mjs tests/v3-turn-battle.test.mjs
           npm run test:v3:gathering
           npm run test:v3:exploration
           node --test tests/v3-crafting.test.mjs
