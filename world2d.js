@@ -855,8 +855,9 @@
     return ({terrafort:['#554a3a','#c3a36b'],naval:['#31566a','#75d0d0'],aerial:['#43566c','#c3e6f4'],vanguard:['#3f3c68','#c6a7ee']})[branchKind()];
   }
   function attack(){
-    if(state.cooldown>0||state.dialogue||state.complete||state.downed)return;
+    if(state.dialogue||state.complete||state.downed)return;
     if(state.tacticalMode){sendTacticalAction('attack');return;}
+    if(state.cooldown>0)return;
     if(state.missionStep<1){state.message='Speak with the field contact before engaging the corrupted forces.';updateHud();return;}
     const roomSocket=window.gcV2GetWorldRoomSocket?.();
     if(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<1){state.message='Waiting for the party contact to synchronize before combat.';updateHud();return;}
