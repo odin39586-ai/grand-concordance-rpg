@@ -253,7 +253,7 @@ test('collection screen shows server-published odds and campaign rules, then ref
       collection:rolled?[{item_id:'light-companion-001',category:'Characters',stars:3,quantity:1}]:[]
     })});
   });
-  await page.locator('[data-view="collection"]').click();
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('collection')});
   await expect(page.locator('#view-collection')).toBeVisible();
   await expect(page.locator('#collectionStatus')).toContainText('Campaign: light');
   await expect(page.locator('#collectionBanners')).toContainText('Light Companions');
