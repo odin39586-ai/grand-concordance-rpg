@@ -10,7 +10,7 @@ import { getV3VehicleBlueprints, validateV3VehicleOperation, normalizeV3Mount } 
 import { validateV3BannerRoll, validateV3CollectionParty, isV3SevenStarReleaseEligible } from "../worker/src/v3-collection.js";
 import { getV3GuildPositionCaps, validateV3GuildDutyAssignment, validateV3GuildTreasuryAction } from "../worker/src/v3-guilds.js";
 import { canEnterV3Pvp, validateV3TournamentParty } from "../worker/src/v3-competition.js";
-import { getV3SeasonUtc, validateV3NamedEventWindow, validateV3EventRewardClaim } from "../worker/src/v3-events.js";
+import { getV3SeasonUtc, getV3NamedEventSchedule, validateV3NamedEventWindow, validateV3EventRewardClaim } from "../worker/src/v3-events.js";
 
 test("Version 3 preserves ranks 1-60 and extends progression to rank 100", () => {
   assert.equal(xpRequiredForV3Rank(60), xpRequiredForV3Rank(60));
@@ -168,4 +168,15 @@ test("house and farm upgrades have bounded rank/resource costs",()=>{
  assert.deepEqual(getV3FarmUpgradeCost(1),{wood:10,stone:5,essence:2,requiredRank:5});
  assert.equal(getV3HouseUpgradeCost(10),null);
  assert.equal(getV3FarmUpgradeCost(10),null);
+});
+
+
+test("named seasonal event schedule uses specific titles, UTC windows and verified realm objectives",()=>{
+ const events=getV3NamedEventSchedule(2027);
+ assert.equal(events.length,4);
+ assert.equal(events[0].title,"Verdant Bloom Festival");
+ assert.equal(events[0].realm,"verdant");
+ assert.equal(events[3].startsAt,Date.UTC(2027,11,15));
+ assert.equal(events[3].endsAt,Date.UTC(2028,0,15));
+ for(const event of events)assert.equal(validateV3NamedEventWindow(event,event.startsAt+1).status,"active");
 });
