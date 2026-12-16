@@ -43,26 +43,26 @@ const BANKS=Object.freeze({
  ]
 });
 
-export function getV3BranchExam(branch){
+export function getV3BranchExam(branch,targetRank=2){
  const questions=BANKS[String(branch)]||[];
  if(questions.length!==5)return null;
  return questions.map((question,index)=>{
   const correctAnswer=question.options[question.correct];
   const distractors=question.options.filter((option,optionIndex)=>optionIndex!==question.correct);
-  const correct=(index*2+1)%3;
+  const correct=(index*2+Math.max(0,Number(targetRank)-2)+1)%3;
   const options=distractors.slice();options.splice(correct,0,correctAnswer);
   return {...question,options,correct};
  });
 }
-export function gradeV3BranchExam(branch,answers){
- const questions=getV3BranchExam(branch);
+export function gradeV3BranchExam(branch,answers,targetRank=2){
+ const questions=getV3BranchExam(branch,targetRank);
  if(!questions||!answers||typeof answers!=="object"||Array.isArray(answers))return {ok:false,error:"No approved branch examination exists for this commission."};
  if(questions.some(question=>!Number.isInteger(Number(answers[question.id]))||Number(answers[question.id])<0||Number(answers[question.id])>=question.options.length))return {ok:false,error:"Answer every branch examination question before submitting."};
  const correct=questions.filter(question=>Number(answers[question.id])===question.correct).length;
  return {ok:true,correct,total:questions.length,passed:correct>=4};
 }
-export function getV3BranchExamPublic(branch){
- return (getV3BranchExam(branch)||[]).map(({id,prompt,options})=>({id,prompt,options}));
+export function getV3BranchExamPublic(branch,targetRank=2){
+ return (getV3BranchExam(branch,targetRank)||[]).map(({id,prompt,options})=>({id,prompt,options}));
 }
 
 const PROMOTION_REWARDS=Object.freeze({
