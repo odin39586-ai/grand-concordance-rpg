@@ -530,7 +530,7 @@ test('mission start attaches the selected Light or Dark campaign briefing to the
  const players=[{playerId:'dark-commander',username:'Dark Commander',branch:'terrafort',campaign:'dark',campaignBranch:'Dreadmarch Covenant',worldRank:41,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'dark-commander:slot:1',characterName:'Commander',characterKind:'Human',characterVariant:'Hybrid'}];
  const {room,sockets,values}=fixture({players});
  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-01',difficulty:'hard'}));
- const world=JSON.parse(values.get('shared-world'));
+ const world=values.get('shared-world');
  assert.equal(world.mission.campaign,'dark');
  assert.equal(world.mission.campaignBranch,'Dreadmarch Covenant');
  assert.equal(world.mission.campaignBriefing.title,'The Winter Throne');
