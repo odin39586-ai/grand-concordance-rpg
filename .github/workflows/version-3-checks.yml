@@ -163,6 +163,21 @@ tests/v3-equipment.test.mjs tests/v3-progression-api.test.mjs tests/v3-academy-a
           print("Character relationship claim migration validated.")
           PY
 
+      - name: Validate Academy migration SQL
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY);")
+          db.executescript(Path("worker/migrations/0035_v3_academy_progress.sql").read_text())
+          names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          required = {"v3_academy_progress", "v3_academy_attempts", "v3_academy_claims"}
+          missing = required - names
+          if missing:
+              raise SystemExit(f"Missing Academy tables: {sorted(missing)}")
+          print("Version 3 Academy migration schema validated.")
+          PY
       - name: Validate gathering migration SQL
         run: |
           python - <<'PY'
