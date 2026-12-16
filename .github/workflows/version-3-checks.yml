@@ -9,6 +9,8 @@ on:
       - "auth.js"
       - "staff-room.js"
       - "game.js"
+      - "world2d.js"
+      - "world2d-gamepad.js"
       - "index.html"
       - "styles.css"
       - "tests/v3-*.test.mjs"
@@ -29,6 +31,8 @@ on:
       - "index.html"
       - "styles.css"
       - "tests/v3-*.test.mjs"
+      - "tests/world2d-gamepad.test.mjs"
+      - "tests/world-room-combat.test.mjs"
       - "tests/browser/**"
       - "assets/sprites/**"
       - "package.json"
@@ -56,6 +60,8 @@ jobs:
           node --check worker/src/index.js
           node --check auth.js
           node --check game.js
+          node --check world2d.js
+          node --check world2d-gamepad.js
           node --check staff-room.js
           node --check worker/src/v3-gathering.js
           node --check worker/src/v3-progression-api.js
@@ -79,6 +85,7 @@ jobs:
           node --check worker/src/v3-banners-api.js
       - name: Run Version 3 gathering tests
         run: |
+          node --test tests/world2d-gamepad.test.mjs
           npm run test:v3:gathering
           npm run test:v3:exploration
           node --test tests/v3-crafting.test.mjs
