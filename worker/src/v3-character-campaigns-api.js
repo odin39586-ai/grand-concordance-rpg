@@ -30,6 +30,8 @@ export async function handleV3CharacterCampaigns(request,env,url,user,headers){
   if(!validSlot(slot)||!["main","companion"].includes(role))return json({error:"Choose a valid character slot and role."},400,headers);
   const character=await rosterCharacter(env,user.id,slot);
   if(!character)return json({error:"That character slot does not exist."},404,headers);
+  const rosterRows=await env.DB.prepare("SELECT slot,character_json FROM v2_character_roster WHERE user_id=? ORDER BY slot").bind(user.id).all();
+  for(const row of rosterRows.results||[])await ensureProgress(env,user.id,Number(row.slot),parse(row.character_json));
   await ensureProgress(env,user.id,slot,character);
   const now=Date.now();
   const condition=role==="main"
