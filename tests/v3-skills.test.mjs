@@ -79,6 +79,7 @@ test("all 35 character lineages have distinct base techniques and a lineage-lock
   const moves=getV3BaseMoves({speciesFamily:family,lineage});
   assert.ok(moves.includes(kit.moves[0]),lineage+" missing its signature base move");
   assert.equal(validateV3SkillUnlock({moveId:kit.skill.id,availablePoints:3,characterMoves:moves,lineage}).ok,true,lineage+" cannot unlock its own skill");
-  assert.equal(validateV3SkillUnlock({moveId:kit.skill.id,availablePoints:3,characterMoves:moves,lineage:"human-mage"}).ok,false,lineage+" skill leaked to another lineage");
+  const otherLineage=lineage==="human-mage"?"human-hybrid":"human-mage";
+  assert.equal(validateV3SkillUnlock({moveId:kit.skill.id,availablePoints:3,characterMoves:moves,lineage:otherLineage}).ok,false,lineage+" skill leaked to another lineage");
  }
 });
