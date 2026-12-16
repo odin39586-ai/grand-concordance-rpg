@@ -1190,6 +1190,7 @@
     }
     state.message=state.complete?'The completed party mission was restored from the shared field record.':'Party mission restored from the shared field record.';
     updateHud();
+    if(!state.complete&&state.missionStep===2&&state.enemies.every(enemy=>enemy.hp<=0))markEnemiesDefeated();
   }
   window.addEventListener('gc-v2-room-update',event=>{
     const message=event.detail?.message;
