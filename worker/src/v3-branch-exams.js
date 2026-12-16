@@ -78,3 +78,18 @@ export function getV3BranchPromotionReward(branch,rank){
  const multiplier=1+Math.floor(Math.max(0,Number(rank)-2)/5);
  return {wood:base.wood*multiplier,stone:base.stone*multiplier,essence:base.essence*multiplier};
 }
+
+const SPECIALIST_EXAM=Object.freeze([
+ {id:"vanguard-unity",prompt:"A joint operation receives conflicting orders from ground, sea and aerial commanders. What must the Vanguard do first?",options:["Clarify the shared objective and establish one coordinated command plan","Allow each branch to pursue its own victory condition","Withdraw without notifying the allied branches"],correct:0},
+ {id:"vanguard-priority",prompt:"A guardian threatens a civilian evacuation while enemy support units reinforce it. What is the soundest priority?",options:["Pursue the guardian regardless of the evacuation","Coordinate protection of the evacuation and disrupt the support threat","Split the force into unconnected groups"],correct:1},
+ {id:"vanguard-evidence",prompt:"A realm leader requests immediate action based on an unverified report. What should a Vanguard officer do?",options:["Treat the report as certain","Ignore the leader","Verify the intelligence, communicate uncertainty and choose a proportionate response"],correct:2},
+ {id:"vanguard-reserve",prompt:"A joint force has one reserve unit and several active fronts. How should it be used?",options:["Keep it available for the most consequential verified threat","Commit it to the first request without assessment","Use it for a separate prestige objective"],correct:0},
+ {id:"vanguard-accountability",prompt:"After a difficult operation ends in failure, what does the Vanguard command record?",options:["Only the parts that support its reputation","The outcome, decisions, losses, recovery and lessons accurately","A victory claim to preserve morale"],correct:1}
+]);
+export function getV3SpecialistExam(){return SPECIALIST_EXAM.map(question=>({...question}));}
+export function getV3SpecialistExamPublic(){return SPECIALIST_EXAM.map(({id,prompt,options})=>({id,prompt,options}));}
+export function gradeV3SpecialistExam(answers){
+ if(!answers||typeof answers!=="object"||Array.isArray(answers)||SPECIALIST_EXAM.some(question=>!Number.isInteger(Number(answers[question.id]))||Number(answers[question.id])<0||Number(answers[question.id])>=question.options.length))return {ok:false,error:"Answer all five specialist examination questions."};
+ const correct=SPECIALIST_EXAM.filter(question=>Number(answers[question.id])===question.correct).length;
+ return {ok:true,correct,total:SPECIALIST_EXAM.length,passed:correct>=4};
+}
