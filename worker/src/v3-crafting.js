@@ -3,7 +3,7 @@ export const V3_PROFESSIONS = Object.freeze([
 ]);
 
 const RECIPES = Object.freeze([
-  { id: "iron-field-axe", profession: "Blacksmith", station: "forge", rank: 1, inputs: { "ore:common": 3, "wood:common": 2 }, output: { id: "field-axe", quantity: 1 } },
+  { id: "iron-field-axe", profession: "Blacksmith", station: "forge", rank: 1, inputs: { "ore:common": 2, "wood:common": 2 }, output: { id: "field-axe", quantity: 1 } },
   { id: "warding-rune", profession: "Enchanter", station: "arcane-loom", rank: 2, inputs: { "crystal:uncommon": 2, "realm-essence:common": 1 }, output: { id: "warding-rune", quantity: 1 } },
   { id: "healing-draught", profession: "Alchemist", station: "alembic", rank: 1, inputs: { "herb:common": 2, "root:common": 1 }, output: { id: "healing-draught", quantity: 2 } },
   { id: "surveying-lens", profession: "Artificer", station: "workbench", rank: 2, inputs: { "crystal:rare": 1, "ore:uncommon": 2 }, output: { id: "surveying-lens", quantity: 1 } },
