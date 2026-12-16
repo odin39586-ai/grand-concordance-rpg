@@ -467,3 +467,14 @@ test("V3 evolution and awakening claims are unique per character and cascade on 
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_character_awakening_claims").get().count,0);
   }finally{db.close();}
 });
+
+const v3GuildMembershipMigration = readFileSync(new URL("../worker/migrations/0026_v3_guild_membership_unique.sql", import.meta.url), "utf8");
+test("a player can belong to only one guild at a time",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("CREATE TABLE v3_guild_members(guild_id TEXT NOT NULL,user_id TEXT NOT NULL,PRIMARY KEY(guild_id,user_id));");
+  db.exec("INSERT INTO v3_guild_members VALUES('guild-one','player-one');");
+  db.exec(v3GuildMembershipMigration);
+  assert.throws(()=>db.exec("INSERT INTO v3_guild_members VALUES('guild-two','player-one');"));
+ }finally{db.close();}
+});
