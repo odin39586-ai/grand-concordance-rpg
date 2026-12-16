@@ -131,3 +131,13 @@ Every stream must include:
 - Adds authenticated plot state and claim endpoints with server-derived current realm and rank gates, one plot per player per realm, and unique per-player plot instance IDs.
 - Farm collection applies a 24-hour production cap, credits produce into gathering materials and uses optimistic timestamp checks to prevent duplicate collection.
 - This backend slice does not yet include construction, decor, crops, upgrades, storage expansion or social visits.
+
+
+## Development update — 16 December 2026
+
+- Guild management work rebased onto the latest development branch after character evolution and housing integration.
+- Adds authenticated guild directory, founding, joining, leaving, membership details, rank appointments and duty delegation.
+- Founders receive Guild Warden authority and cannot leave or lose the founder position before leadership transfer exists.
+- Officer and enlisted appointments are checked against the existing rank hierarchy and position caps. Duties use the existing delegation rules and 30-day due-date bound.
+- Migration 0026 enforces one active guild membership per player at the database level.
+- Treasury operations, leadership transfer, guild leveling/rewards and full social UI remain outstanding.
