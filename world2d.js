@@ -92,7 +92,7 @@
     player:{x:480,y:420,r:15,hp:100,maxHp:100,speed:185,faceX:0,faceY:-1,attack:0,invuln:0,hitUntil:0},
     keys:new Set(), touch:new Set(), sigils:[], enemies:[], particles:[], abilityBursts:[], chest:{x:760,y:180,opened:false},
     scout:{x:220,y:185,spoken:false}, complete:false, dialogue:false, message:'Find the three realm sigils hidden around the frontier.',
-    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, worldEvent:null, seasonalApplied:false, realmEchoSeen:false
+    cooldown:0, time:0, wardTimer:0, focusTimer:0, trial:null, moving:false, coopMission:null, beacons:[], nextSigilIndex:0, moveX:0, moveY:0, moveSprint:false, bossTelegraph:null, enemyComboTelegraph:null, downed:false, guardUntil:0, evadeUntil:0, seasonalModifier:null, worldEvent:null, seasonalApplied:false, realmEchoSeen:false
   };
   const palette = () => palettes[state.realm] || palettes.verdant;
   const activeRealm = () => realmMap.get(state.realm) || fallback;
@@ -336,7 +336,7 @@
     state.cameraY=clamp(state.player.y-state.viewportHeight*.5,0,state.height-state.viewportHeight);
   }
   function reset(){
-    state.missionStep=0;state.realmEchoSeen=false;state.wardTimer=0;state.focusTimer=0;state.seasonalModifier=null;state.seasonalApplied=false;state.downed=false;state.guardUntil=0;state.evadeUntil=0;state.bossTelegraph=null;
+    state.missionStep=0;state.realmEchoSeen=false;state.wardTimer=0;state.focusTimer=0;state.seasonalModifier=null;state.seasonalApplied=false;state.downed=false;state.guardUntil=0;state.evadeUntil=0;state.bossTelegraph=null;state.enemyComboTelegraph=null;
     const missionSelect=$('gc2d-mission-select');
     if(missionSelect&&missionSelect.value!==state.missionId)missionSelect.value=state.missionId;
     const baseEffects=window.gcV2GetBaseBonuses?.()||{};
@@ -788,6 +788,10 @@
       }
       ctx.fillStyle='#fff4dc';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText(String(t.attackName||'GUARDIAN STRIKE').slice(0,42)+' · '+remaining.toFixed(1)+'s',t.x*state.width,t.y*state.height-radius-12);ctx.restore();if(remaining<=0)state.bossTelegraph=null;
     }
+    if(state.enemyComboTelegraph){
+      const t=state.enemyComboTelegraph,remaining=Math.max(0,(t.impactAt-Date.now())/1000),x=t.x*state.width,y=t.y*state.height,radius=t.radius*state.width;
+      ctx.save();ctx.globalAlpha=.25+.2*Math.sin(state.time*16);ctx.fillStyle='#c36cff';ctx.strokeStyle='#f1c6ff';ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.95;ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#fff4ff';ctx.font='bold 12px Inter';ctx.textAlign='center';ctx.fillText('TEAM COMBO · '+remaining.toFixed(1)+'s',x,y-radius-12);ctx.restore();if(remaining<=0)state.enemyComboTelegraph=null;
+    }
     for(const burst of state.abilityBursts){const progress=1-burst.life;ctx.save();ctx.globalAlpha=Math.max(0,burst.life);ctx.strokeStyle=burst.color;ctx.lineWidth=4*(1-progress)+1;ctx.beginPath();ctx.arc(burst.x,burst.y,18+progress*72,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=Math.max(0,burst.life)*.9;ctx.fillStyle='#fff5dc';ctx.font='bold 10px Inter';ctx.textAlign='center';ctx.fillText(burst.label,burst.x,burst.y-38-progress*8);ctx.restore();}
     for(const fx of state.particles){ctx.globalAlpha=Math.max(0,fx.life);ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
@@ -1176,6 +1180,8 @@
       state.message=state.downed?'You are down. A nearby ally can revive you.':(message.guarded?'Your guard absorbed part of the strike.':'The guardian struck you. Move and defend!');updateHud();
     }
     if(message?.type==='enemy_support_action'){state.message=String(message.warning||'An enemy support unit restored a nearby ally. Interrupt it or focus the support.');updateHud();}
+    if(message?.type==='enemy_combo_telegraph'){window.gcPlayFieldSfx?.('telegraph');state.enemyComboTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,radius:Number(message.radius)||.085,impactAt:Number(message.impactAt)||Date.now(),comboId:String(message.comboId||'enemy-combo'),warning:String(message.warning||'Coordinated enemy attack incoming.')};state.message=state.enemyComboTelegraph.warning;updateHud();}
+    if(message?.type==='enemy_combo_resolved'){state.enemyComboTelegraph=null;state.message=String(message.warning||'Enemy combo resolved.');updateHud();}
     if(message?.type==='boss_telegraph'){window.gcPlayFieldSfx?.('telegraph');state.bossTelegraph={x:Number(message.x)||.5,y:Number(message.y)||.5,bossX:Number(message.bossX)||.5,bossY:Number(message.bossY)||.5,directionX:Number(message.directionX)||0,directionY:Number(message.directionY)||1,move:String(message.attack||'targeted-crush'),attackName:String(message.attackName||message.warning||'Guardian strike'),phase:String(message.phase||'opening'),phaseLabel:String(message.phaseLabel||'Opening'),radius:Number(message.radius)||.1,impactAt:Number(message.impactAt)||Date.now()};state.message=(message.phaseLabel?message.phaseLabel+' phase — ':'')+(message.warning||'Guardian attack incoming!');updateHud();}
     if(message?.type==='player_recovered'&&message.playerId){window.gcPlayFieldSfx?.('revive');state.message='A fallen commander has returned to the fight.';updateHud();}
     if(message?.type==='ability_used'){
