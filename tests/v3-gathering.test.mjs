@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getV3GatheringNodes, getV3GatheringToolTypes, getV3MaterialGrade, validateV3Harvest } from "../worker/src/v3-gathering.js";
+import { getV3GatheringNodes, getV3GatheringToolTypes, getV3MaterialGrade, validateV3Harvest, getV3ToolUpgradeCost, getV3ToolRepairCost } from "../worker/src/v3-gathering.js";
 
 test("gathering exposes distinct tool categories", () => {
   assert.deepEqual(getV3GatheringToolTypes().map(tool => tool.id).sort(), ["axe", "pickaxe", "shovel", "sickle", "skinning-knife"]);
@@ -54,4 +54,13 @@ test("gathering catalogue supplies every material grade required by the eight pr
  const available=new Set(nodes.map(node=>node.material+":"+node.grade));
  for(const recipe of getV3CraftingRecipes())for(const material of Object.keys(recipe.inputs))assert.ok(available.has(material),recipe.id+" requires ungatherable "+material);
  assert.ok(nodes.some(node=>node.material==="hide"&&node.tool==="skinning-knife"));
+});
+
+
+test("tool upgrades use the current rarity grade and repairs use the tool's own common material",()=>{
+ assert.deepEqual(getV3ToolUpgradeCost(1),[{material:"ore",grade:"common",quantity:3},{material:"crystal",grade:"common",quantity:2}]);
+ assert.deepEqual(getV3ToolUpgradeCost(3),[{material:"ore",grade:"rare",quantity:3},{material:"crystal",grade:"rare",quantity:2}]);
+ assert.equal(getV3ToolUpgradeCost(7),null);
+ assert.deepEqual(getV3ToolRepairCost("skinning-knife"),[{material:"hide",grade:"common",quantity:1}]);
+ assert.deepEqual(getV3ToolRepairCost("pickaxe"),[{material:"ore",grade:"common",quantity:1}]);
 });
