@@ -157,7 +157,13 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   }
   const craftingState=await api("/api/v3/crafting/state?slot=1");
   assert.equal(craftingState.status,200);
-  assert.equal(craftingState.data.recipes.length,3);
+  assert.equal(craftingState.data.recipes.length,11);
+  assert.equal(craftingState.data.professions.length,8);
+  const craftedGoods=await api("/api/v3/crafting/inventory");
+  assert.equal(craftedGoods.status,200);
+  assert.deepEqual(craftedGoods.data.items,[]);
+  const unavailableGeneralCraft=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"iron-field-axe",requestId:"craftgeneralblocked001"}});
+  assert.equal(unavailableGeneralCraft.status,409);
   const crafted=await api("/api/v3/crafting/craft",{method:"POST",body:{slot:1,recipeId:"masterwork-tool",requestId:"craftmasterworktool001"}});
   assert.equal(crafted.status,201,JSON.stringify(crafted.data));
   assert.equal(crafted.data.output.slot,"tool");
