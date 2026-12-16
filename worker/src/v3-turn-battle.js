@@ -26,8 +26,7 @@ function tickActorStart(actor){
     if(effect.id==="poison"||effect.id==="burning"){
       const damage=Math.max(1,Number(effect.power)||4);actor.hp=Math.max(0,actor.hp-damage);
     }
-    effect.turns=Math.max(0,Number(effect.turns)-1);
-    if(effect.turns===0)removeStatus(actor,effect.id);
+    if(effect.id==="poison"||effect.id==="burning"){effect.turns=Math.max(0,Number(effect.turns)-1);if(effect.turns===0)removeStatus(actor,effect.id);}
   }
 }
 function enemyTurn(state,enemy,now){
