@@ -211,3 +211,44 @@ test('all 35 human and magical-creature lineages render animated, balanced creat
     await expect(page.locator('#gc-character-preview-caption')).not.toBeEmpty();
   }
 });
+
+test('Character Growth presents lineage evolution, personal campaign and anatomy-compatible loadouts', async ({page}) => {
+  await signInWithMockAccount(page);
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
+    const url=new URL(route.request().url());
+    const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+    const respond=data=>route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
+    if(url.pathname==='/api/v3/characters/progression')return respond({ok:true,slot:1,progress:{role:'main',rarity:7,evolutionStage:1,awakened:false,lineage:'Aetherwing Dragon'},appearance:{speciesFamily:'dragon',evolutionStage:1,awakened:false,form:'Runic Scale Bloom',detail:'Crest horns and luminous runes spread across the foreclaws.'},materials:{'evolution-seal':1,'realm-essence':3},nextEvolution:{stage:2,label:'Second Evolution',requiredMaterials:{'evolution-seal':2,'realm-essence':6}},awakening:{eligible:false,requiredMaterial:'awakening-core-aetherwing-dragon',requiredFinalMission:'frost-03'}});
+    if(url.pathname==='/api/v3/battle-reports')return respond({ok:true,reports:[{report:{outcome:'victory',missionId:'verdant-01',realm:'verdant',participants:['Aster V3','Mira']}}]});
+    if(url.pathname==='/api/v3/housing/state')return respond({ok:true,currentRealm:'verdant'});
+    if(url.pathname==='/api/v3/equipment')return respond({ok:true,lineageId:'aetherwing-dragon',speciesFamily:'dragon',compatibleCatalogue:[{id:'dragon-emberclaw-runes',name:'Emberclaw Runes',slot:'weapon',attachment:'claws'}],inventory:[{id:'dragon-emberclaw-runes',name:'Emberclaw Runes',slot:'weapon'}],loadouts:[{key:'field',selected:{weapon:'dragon-emberclaw-runes',armor:null,tool:null}}]});
+    if(url.pathname==='/api/v3/characters/relationships')return respond({ok:true,roster:[{slot:1,name:'Aster V3',lineage:'Aetherwing Dragon'},{slot:2,name:'Mira',lineage:'Mage'}],relationships:[]});
+    if(url.pathname==='/api/v3/characters/story')return respond({ok:true,story:{campaign:'light',characterName:'Aster V3',chapters:[{id:'origin',title:'Echoes of Origin',order:1,status:'available',description:'An ancestral sky-roost answers the dragon\'s call.',choices:[{id:'protect-roots',label:'Protect the homeland'},{id:'seek-truth',label:'Uncover the forgotten truth'}]},{id:'conviction',title:'The Chosen Conviction',order:2,status:'locked',description:'Choose your conviction.',choices:[]},{id:'legacy',title:'A Name in the Concordance',order:3,status:'locked',description:'Define your legacy.',choices:[]}]},completedChoices:[],usedMissionIds:[]});
+    return route.fallback();
+  });
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('character-growth')});
+  await expect(page.locator('#characterGrowthAppearance')).toContainText('Runic Scale Bloom');
+  await expect(page.locator('#characterPersonalCampaign')).toContainText('Echoes of Origin');
+  await expect(page.locator('#characterPersonalCampaign')).toContainText('Protect the homeland');
+  await expect(page.locator('#characterGrowthEquipment')).toContainText('Emberclaw Runes');
+  await expect(page.locator('#characterGrowthEquipment')).not.toContainText("Warden's Longblade");
+});
+
+test('personal skill trees switch to the selected character lineage', async ({page}) => {
+  await signInWithMockAccount(page);
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
+    const url=new URL(route.request().url());
+    if(url.pathname==='/api/v3/skills'){
+      const slot=Number(url.searchParams.get('slot')||1),dragon=slot===1;
+      const data={ok:true,slot,speciesFamily:dragon?'dragon':'humanoid',lineageId:dragon?'aetherwing-dragon':'human-mage',baseMoves:dragon?['claw-rend','starcrest-breath']:['focused-breath','aether-lattice'],typing:{primaryType:'wyrd',secondaryType:'hunt',types:['wyrd','hunt']},wallet:{personalPoints:3,worldPoints:0},personalUnlocks:[],worldUnlocks:[],catalogue:[{id:'aetherwing-celestial-tempest',tree:'lineage',cost:3,requires:['starcrest-breath'],description:'Dragon-only technique.',lineage:'aetherwing-dragon'},{id:'mage-astral-convergence',tree:'lineage',cost:3,requires:['aether-lattice'],description:'Mage-only technique.',lineage:'human-mage'}]};
+      return route.fulfill({status:200,headers:{'access-control-allow-origin':'http://127.0.0.1:4173'},contentType:'application/json',body:JSON.stringify(data)});
+    }
+    return route.fallback();
+  });
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('skills')});
+  await expect(page.locator('#personalSkillList')).toContainText('aetherwing celestial tempest');
+  await expect(page.locator('#personalSkillList')).not.toContainText('mage astral convergence');
+  await page.locator('#skillsCharacterSlot').selectOption('2');
+  await expect(page.locator('#personalSkillList')).toContainText('mage astral convergence');
+  await expect(page.locator('#personalSkillList')).not.toContainText('aetherwing celestial tempest');
+});

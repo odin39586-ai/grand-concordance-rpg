@@ -56,3 +56,26 @@ export function validateV3BattleParty(characters = [], mode = "standard") {
   if (!party.some(item => item?.role === "main")) return { ok: false, error: "A main character must lead every battle party." };
   return { ok: true, limit, count: party.length };
 }
+const EVOLUTION_APPEARANCE = Object.freeze({
+  humanoid:[["Oathbound Regalia","Branch sigils illuminate the armor seams and a lineage crest appears."],["Ascendant Mantle","Aether-threaded mantle, radiant eyes and reinforced signature armor emerge."],["Concordant Paragon","A unique crown, luminous markings and a fully transformed silhouette appear."],["Awakened Sovereign","A personal constellation aura and an awakened crest crown the final form."]],
+  dragon:[["Runic Scale Bloom","New crest horns and glowing runes spread across the neck and foreclaws."],["Stormwing Ascendant","Wing membranes gain luminous veins; the tail and chest scales develop layered armor."],["Elder Wyrm Apex","A distinct crown of horns, expanded wing silhouette and radiant scale ridges emerge."],["Worldfire Awakened","A halo of elemental runes surrounds the horns and breath focus; the wings gain an astral edge."]],
+  winged:[["First Dawn Plumage","Distinctive crest feathers and luminous talon markings emerge."],["Tempest Flight Form","Wing span accents, shoulder plumage and a radiant tail-feather fan appear."],["Celestial Aerie Apex","A unique crown plume and layered flight mantle transform the silhouette."],["Starflight Awakened","A constellation of orbiting feathers and an awakened flight aura appear."]],
+  quadruped:[["Runebound Pelt","A lineage crest and luminous markings appear along the brow and shoulders."],["Moonstride Form","A flowing mane, reinforced shoulder mantle and brighter eye-shine transform the profile."],["Primal Guardian Apex","A unique antler, horn or mane crown and radiant flank markings emerge."],["Elderheart Awakened","A living constellation traces the spine and the creature's natural crest shines."]],
+  serpentine:[["Coil Sigil Bloom","A crest and glowing scale-runes form along the upper coil."],["Tidecoil Ascendant","Layered fin or hood structures emerge with articulated scale ridges."],["Worldserpent Apex","A unique crown crest and radiant markings transform the full coil silhouette."],["Abyssal Awakened","An orbiting current halo and luminous scale constellations appear."]],
+  aquatic:[["Currentborn Fins","Distinctive fin crests and glowing gill markings emerge."],["Abyssal Mantle","Layered fin armor and a luminous current-trail transform the swimming profile."],["Leviathan Apex","A unique crown fin and radiant tail structure create an unmistakable silhouette."],["Deepstar Awakened","A constellation-like current halo surrounds the fins and tail."]],
+  insectoid:[["Chitin Bloom","A new crest and luminous seams appear across the carapace."],["Prismatic Carapace","Layered plates and articulated wing or limb accents transform the outline."],["Brood Sovereign Apex","A unique crown crest and radiant segmented armor emerge."],["Eonwing Awakened","A shimmering aura traces every articulated plate without obscuring limb motion."]],
+  golem:[["Living Rune Veins","New rune channels illuminate the core and forearms."],["Heartforge Ascendant","Interlocking core plates and luminous shoulder formations reshape the construct."],["Worldstone Apex","A unique crown and expanded stone mantle transform the construct's silhouette."],["Primordial Awakened","A contained star-core and orbiting stone sigils mark the awakened form."]],
+  spirit:[["Lumen Veil","A distinct crown-light and brighter aura pattern define the spirit's outline."],["Ethereal Ascendant","Layered spectral ribbons and orbiting focus fragments transform the flowing form."],["Astral Warden Apex","A unique halo and radiant spectral mantle create a recognizable final silhouette."],["Eternity Awakened","A personal constellation aura and multiple orbiting lights surround the spirit."]]
+});
+export function getV3EvolutionAppearance({lineage="human",speciesFamily="humanoid",evolutionStage=0,awakened=false}={}) {
+  const family=Object.hasOwn(EVOLUTION_APPEARANCE,speciesFamily)?speciesFamily:"humanoid";
+  const stage=Math.max(0,Math.min(3,Math.floor(Number(evolutionStage)||0)));
+  const index=awakened?3:Math.max(0,stage-1);
+  const [form,detail]=stage===0&&!awakened?["Base Lineage Form","The character's original lineage silhouette and anatomy-specific equipment fit."]:EVOLUTION_APPEARANCE[family][index];
+  return Object.freeze({lineage:String(lineage).slice(0,48),speciesFamily:family,evolutionStage:stage,awakened:Boolean(awakened),form,detail,visualKey:family+"-"+(awakened?"awakened":stage)});
+}
+
+export function getV3AwakeningMaterialId(lineage="human") {
+  const slug=String(lineage||"human").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48)||"human";
+  return "awakening-core-"+slug;
+}

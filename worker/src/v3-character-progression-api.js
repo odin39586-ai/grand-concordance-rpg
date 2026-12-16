@@ -1,4 +1,5 @@
-import { normalizeV3CharacterProgress, validateV3Evolution, validateV3Awakening } from "./v3-character-progression.js";
+import { normalizeV3CharacterProgress, validateV3Evolution, validateV3Awakening, getV3EvolutionAppearance, getV3AwakeningMaterialId } from "./v3-character-progression.js";
+import { getV3SpeciesFamily } from "./v3-equipment.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const parse=value=>{try{return JSON.parse(value||"{}")}catch{return {}}};
@@ -43,7 +44,8 @@ async function guardianProof(env,userId,missionId,realmId){
 }
 function statePayload(state){
   const next=stages.find(item=>item.stage===state.progress.evolutionStage+1)||null;
-  return {progress:state.progress,materials:state.materials,nextEvolution:next?{stage:next.stage,label:next.label,requiredMaterials:{"evolution-seal":next.seal,"realm-essence":next.essence}}:null,awakening:{eligible:state.progress.role==="main"&&state.progress.evolutionStage===3&&state.progress.rarity===7&&!state.progress.awakened,requiredMaterial:"awakening-core",requiredFinalMission:"frost-03"}};
+  const awakeningMaterial=getV3AwakeningMaterialId(state.progress.lineage);
+  return {progress:state.progress,appearance:getV3EvolutionAppearance({lineage:state.progress.lineage,speciesFamily:getV3SpeciesFamily(state.character),evolutionStage:state.progress.evolutionStage,awakened:state.progress.awakened}),materials:state.materials,nextEvolution:next?{stage:next.stage,label:next.label,requiredMaterials:{"evolution-seal":next.seal,"realm-essence":next.essence}}:null,awakening:{eligible:state.progress.role==="main"&&state.progress.evolutionStage===3&&state.progress.rarity===7&&!state.progress.awakened,requiredMaterial:awakeningMaterial,requiredFinalMission:"frost-03",uniqueToLineage:state.progress.lineage}};
 }
 export async function handleV3CharacterProgression(request,env,url,user,headers){
   if(url.pathname!=="/api/v3/characters/progression"&&url.pathname!=="/api/v3/characters/materials/claim"&&url.pathname!=="/api/v3/characters/evolve"&&url.pathname!=="/api/v3/characters/awaken")return null;
@@ -64,12 +66,12 @@ export async function handleV3CharacterProgression(request,env,url,user,headers)
       env.DB.prepare("INSERT OR IGNORE INTO v3_character_material_claims(user_id,slot,mission_id,claimed_at) VALUES(?,?,?,?)").bind(user.id,slot,missionId,now),
       env.DB.prepare("INSERT INTO v3_character_materials(user_id,slot,material_id,quantity,updated_at) SELECT ?,?,'evolution-seal',1,? WHERE changes()=1 ON CONFLICT(user_id,slot,material_id) DO UPDATE SET quantity=quantity+1,updated_at=excluded.updated_at").bind(user.id,slot,now),
       env.DB.prepare("INSERT INTO v3_character_materials(user_id,slot,material_id,quantity,updated_at) SELECT ?,?,'realm-essence',3,? WHERE changes()=1 ON CONFLICT(user_id,slot,material_id) DO UPDATE SET quantity=quantity+3,updated_at=excluded.updated_at").bind(user.id,slot,now),
-      env.DB.prepare("INSERT INTO v3_character_materials(user_id,slot,material_id,quantity,updated_at) SELECT ?,?,'awakening-core',1,? WHERE changes()=1 AND ?='frost-03' AND ?=7 ON CONFLICT(user_id,slot,material_id) DO UPDATE SET quantity=MAX(quantity,1),updated_at=excluded.updated_at").bind(user.id,slot,now,missionId,state.progress.rarity)
+      env.DB.prepare("INSERT INTO v3_character_materials(user_id,slot,material_id,quantity,updated_at) SELECT ?,?,?,1,? WHERE changes()=1 AND ?='frost-03' AND ?=7 ON CONFLICT(user_id,slot,material_id) DO UPDATE SET quantity=MAX(quantity,1),updated_at=excluded.updated_at").bind(user.id,slot,getV3AwakeningMaterialId(state.progress.lineage),now,missionId,state.progress.rarity)
     ];
     const result=await env.DB.batch(statements);
     if(!result[0]?.meta?.changes)return json({error:"This character has already claimed materials from that mission."},409,headers);
     state=await loadState(env,user.id,slot);
-    return json({ok:true,slot,missionId,materialsClaimed:{"evolution-seal":1,"realm-essence":3,...(missionId==="frost-03"&&state.progress.rarity===7?{"awakening-core":1}:{})},...statePayload(state)},201,headers);
+    return json({ok:true,slot,missionId,materialsClaimed:{"evolution-seal":1,"realm-essence":3,...(missionId==="frost-03"&&state.progress.rarity===7?{[getV3AwakeningMaterialId(state.progress.lineage)]:1}:{})},...statePayload(state)},201,headers);
   }
   if(url.pathname==="/api/v3/characters/evolve"){
     const next=state.progress.evolutionStage+1;
@@ -88,11 +90,12 @@ export async function handleV3CharacterProgression(request,env,url,user,headers)
   }
   if(url.pathname==="/api/v3/characters/awaken"){
     if(missionId!=="frost-03"||realmId!=="frost")return json({error:"Complete the Frost Realm final guardian mission while in Frost to awaken."},403,headers);
-    const validation=validateV3Awakening({progress:state.progress,uniqueMaterialOwned:(state.materials["awakening-core"]||0)>0,awakeningQuestComplete:true,finalBossDefeated:true});
+    const awakeningMaterial=getV3AwakeningMaterialId(state.progress.lineage);
+    const validation=validateV3Awakening({progress:state.progress,uniqueMaterialOwned:(state.materials[awakeningMaterial]||0)>0,awakeningQuestComplete:true,finalBossDefeated:true});
     if(!validation.ok)return json({error:validation.error},409,headers);
     const batch=await env.DB.batch([
-      env.DB.prepare("INSERT OR IGNORE INTO v3_character_awakening_claims(user_id,slot,mission_id,awakened_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM v3_character_progression WHERE user_id=? AND slot=? AND character_role='main' AND rarity=7 AND evolution_stage=3 AND awakened=0) AND EXISTS(SELECT 1 FROM v3_character_materials WHERE user_id=? AND slot=? AND material_id='awakening-core' AND quantity>=1)").bind(user.id,slot,missionId,now,user.id,slot,user.id,slot),
-      env.DB.prepare("UPDATE v3_character_materials SET quantity=quantity-1,updated_at=? WHERE user_id=? AND slot=? AND material_id='awakening-core' AND quantity>=1 AND changes()=1").bind(now,user.id,slot),
+      env.DB.prepare("INSERT OR IGNORE INTO v3_character_awakening_claims(user_id,slot,mission_id,awakened_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM v3_character_progression WHERE user_id=? AND slot=? AND character_role='main' AND rarity=7 AND evolution_stage=3 AND awakened=0) AND EXISTS(SELECT 1 FROM v3_character_materials WHERE user_id=? AND slot=? AND material_id=? AND quantity>=1)").bind(user.id,slot,missionId,now,user.id,slot,user.id,slot,awakeningMaterial),
+      env.DB.prepare("UPDATE v3_character_materials SET quantity=quantity-1,updated_at=? WHERE user_id=? AND slot=? AND material_id=? AND quantity>=1 AND changes()=1").bind(now,user.id,slot,awakeningMaterial),
       env.DB.prepare("UPDATE v3_character_progression SET awakened=1,updated_at=? WHERE user_id=? AND slot=? AND awakened=0 AND changes()=1").bind(now,user.id,slot)
     ]);
     if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return json({error:"Awakening could not be committed. Refresh your character and try again."},409,headers);

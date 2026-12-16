@@ -40,6 +40,8 @@ test("personal skill view returns the selected lineage's base moves and separate
   const data=await response.json();
   assert.equal(response.status,200);
   assert.equal(data.speciesFamily,"dragon");
+  assert.equal(data.lineageId,"aetherwing-dragon");
+  assert.ok(data.baseMoves.includes("starcrest-breath"));
   assert.equal(data.typing.primaryType,"wyrd");
   assert.equal(data.typing.secondaryType,"hunt");
   assert.ok(data.typingMatchups.wyrd.strongAgainst.includes("concord"));

@@ -23,6 +23,7 @@ import { handleV3Transport } from './v3-transport-api.js';
 import { handleV3GuildTreasury } from './v3-guild-treasury-api.js';
 import { handleV3Housing } from './v3-housing-api.js';
 import { handleV3CharacterProgression } from './v3-character-progression-api.js';
+import { handleV3CharacterCampaigns } from './v3-character-campaigns-api.js';
 import { handleV3Crafting } from './v3-crafting-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
 import { handleV3Events } from './v3-events-api.js';
@@ -291,11 +292,13 @@ export default {
     const craftingResponse = await handleV3Crafting(request,env,url,user,headers);
     if (craftingResponse) return craftingResponse;
    }
-   if (url.pathname === "/api/v3/characters/progression" || url.pathname === "/api/v3/characters/materials/claim" || url.pathname === "/api/v3/characters/evolve" || url.pathname === "/api/v3/characters/awaken") {
+   if (url.pathname === "/api/v3/characters/progression" || url.pathname === "/api/v3/characters/materials/claim" || url.pathname === "/api/v3/characters/evolve" || url.pathname === "/api/v3/characters/awaken" || url.pathname === "/api/v3/characters/role" || url.pathname === "/api/v3/characters/story" || url.pathname === "/api/v3/characters/story/advance" || url.pathname === "/api/v3/characters/relationships") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const characterProgressionResponse = await handleV3CharacterProgression(request,env,url,user,headers);
     if (characterProgressionResponse) return characterProgressionResponse;
+    const characterCampaignsResponse = await handleV3CharacterCampaigns(request,env,url,user,headers);
+    if (characterCampaignsResponse) return characterCampaignsResponse;
    }
    if (url.pathname === "/api/v3/exploration") {
     const user = await sessionUser(request,env);
@@ -1208,9 +1211,15 @@ export default {
     const now=Date.now();
     const priorWorldProgress=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
     const identityForReport=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+    const [mainCharacterRow,activePartyCharacterRow]=await Promise.all([
+      env.DB.prepare("SELECT r.character_json FROM v2_character_roster r LEFT JOIN v3_character_progression p ON p.user_id=r.user_id AND p.slot=r.slot WHERE r.user_id=? AND COALESCE(p.character_role,CASE WHEN r.slot=1 THEN 'main' ELSE 'companion' END)='main' ORDER BY r.slot LIMIT 1").bind(user.id).first(),
+      activeCompanionSlot?env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():Promise.resolve(null)
+    ]);
+    const characterName=row=>{try{return String(JSON.parse(row?.character_json||"{}").name||"").trim()}catch{return ""}};
+    const missionParticipants=[user.username||"Commander",characterName(mainCharacterRow),characterName(activePartyCharacterRow)].map(String).map(value=>value.trim()).filter(Boolean);
     const reportResult=buildV3BattleSummary({
       battleId:attemptId,startedAt:Number(attempt.started_at)||now,endedAt:now,outcome:"victory",
-      participants:[String(user.username||"Commander")],
+      participants:[...new Set(missionParticipants)],
       enemies:[String(mission.realm)+" patrol force","Realm guardian"],
       rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence},
       discoveries:[String(mission.realm)+" mission record"],

@@ -1,6 +1,6 @@
 import { V3_UNLOCKABLE_MOVE_CATALOG, getV3BaseMoves, validateV3SkillUnlock } from "./v3-skills.js";
 import { V3_CHARACTER_TYPES, V3_TYPE_MATCHUPS, getV3SpeciesTyping } from "./v3-affinities.js";
-import { getV3SpeciesFamily } from "./v3-equipment.js";
+import { getV3SpeciesFamily, getV3LineageId } from "./v3-equipment.js";
 
 const json = (data,status,headers) => new Response(JSON.stringify(data),{
   status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}
@@ -26,9 +26,10 @@ export async function handleV3Skills(request,env,url,user,headers) {
       env.DB.prepare("SELECT skill_id,unlocked_at FROM v3_world_skill_unlocks WHERE user_id=? ORDER BY unlocked_at,skill_id").bind(user.id).all()
     ]);
     const family=getV3SpeciesFamily(character);
-    const baseMoves=getV3BaseMoves({speciesFamily:family});
+    const lineageId=getV3LineageId(character);
+    const baseMoves=getV3BaseMoves({speciesFamily:family,lineage:lineageId});
     const typing=getV3SpeciesTyping(family);
-    return json({ok:true,slot,speciesFamily:family,baseMoves,typing,
+    return json({ok:true,slot,speciesFamily:family,lineageId,baseMoves,typing,
       typingDisciplines:V3_CHARACTER_TYPES,typingMatchups:V3_TYPE_MATCHUPS,
       wallet:{personalPoints:Number(wallet?.personal_points)||0,worldPoints:Number(wallet?.world_points)||0},
       personalUnlocks:personal.results||[],worldUnlocks:world.results||[],catalogue:V3_UNLOCKABLE_MOVE_CATALOG},200,headers);
@@ -40,13 +41,14 @@ export async function handleV3Skills(request,env,url,user,headers) {
     if(!move)return json({error:"Unknown skill."},400,headers);
     const now=Date.now();
     await env.DB.prepare("INSERT OR IGNORE INTO v3_skill_wallets(user_id,personal_points,world_points,updated_at) VALUES(?,0,0,?)").bind(user.id,now).run();
-    let slot=null,characterMoves=[],unlockedMoves=[],pool="world";
+    let slot=null,characterMoves=[],unlockedMoves=[],pool="world",lineageId=null;
     if(!move.world) {
       slot=Number(body?.slot||1);
       if(!Number.isInteger(slot)||slot<1||slot>3)return json({error:"Choose a valid character slot."},400,headers);
       const character=await loadCharacter(env,user.id,slot);
       if(!character)return json({error:"That character slot does not exist."},404,headers);
-      characterMoves=getV3BaseMoves({speciesFamily:getV3SpeciesFamily(character)});
+      lineageId=getV3LineageId(character);
+      characterMoves=getV3BaseMoves({speciesFamily:getV3SpeciesFamily(character),lineage:lineageId});
       const current=await env.DB.prepare("SELECT skill_id FROM v3_character_skill_unlocks WHERE user_id=? AND slot=?").bind(user.id,slot).all();
       unlockedMoves=(current.results||[]).map(row=>row.skill_id);
       pool="personal";
@@ -56,7 +58,7 @@ export async function handleV3Skills(request,env,url,user,headers) {
     }
     const wallet=await env.DB.prepare("SELECT personal_points,world_points FROM v3_skill_wallets WHERE user_id=?").bind(user.id).first();
     const points=Number(pool==="personal"?wallet?.personal_points:wallet?.world_points)||0;
-    const validation=validateV3SkillUnlock({moveId,availablePoints:points,unlockedMoves,characterMoves});
+    const validation=validateV3SkillUnlock({moveId,availablePoints:points,unlockedMoves,characterMoves,lineage:lineageId||"human-hybrid"});
     if(!validation.ok)return json({error:validation.error,cost:validation.cost||move.cost},409,headers);
     const column=pool==="personal"?"personal_points":"world_points";
     const insertStatement=pool==="personal"
