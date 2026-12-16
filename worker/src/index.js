@@ -1212,7 +1212,7 @@ export default {
     const priorWorldProgress=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
     const identityForReport=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
     const [mainCharacterRow,activePartyCharacterRow]=await Promise.all([
-      env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=1").bind(user.id).first(),
+      env.DB.prepare("SELECT r.character_json FROM v2_character_roster r LEFT JOIN v3_character_progression p ON p.user_id=r.user_id AND p.slot=r.slot WHERE r.user_id=? AND COALESCE(p.character_role,CASE WHEN r.slot=1 THEN 'main' ELSE 'companion' END)='main' ORDER BY r.slot LIMIT 1").bind(user.id).first(),
       activeCompanionSlot?env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():Promise.resolve(null)
     ]);
     const characterName=row=>{try{return String(JSON.parse(row?.character_json||"{}").name||"").trim()}catch{return ""}};
