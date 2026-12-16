@@ -31,6 +31,7 @@
           <button class="nav-item" data-view="crafting"><span>⚒</span> Crafting & Professions</button>
           <button class="nav-item" data-view="gathering"><span>⛏</span> Gathering & Tools</button>
           <button class="nav-item" data-view="skills"><span>✧</span> Skills & Disciplines</button>
+          <button class="nav-item" data-view="character-growth"><span>♧</span> Character Growth</button>
           <button class="nav-item" data-view="battle-reports"><span>▤</span> Battle Reports</button>
           <button class="nav-item" data-view="housing"><span>⌂</span> Housing & Farms</button>
           <button class="nav-item" data-view="transport"><span>➤</span> Vehicle Hangar</button>
@@ -101,6 +102,7 @@
           <div class="page-heading"><div class="eyebrow">CONCORDANCE TRANSPORT COMMAND</div><h2>Vehicle Hangar</h2><p class="muted">Acquire branch-specific vehicles using world resources. Mounts remain appearance-only and do not grant combat or progression bonuses.</p></div>
           <div id="transportStatus" class="notice" role="status" aria-live="polite">Sign in to view your branch transport options.</div>
           <div class="stat-grid" id="transportSummary"></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">ACTIVE JOURNEY & ROUTES</div><h3>Realm travel</h3></div></div><div id="transportTravel"></div></div>
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">BRANCH BLUEPRINTS</div><h3>Available vehicles</h3></div></div><div id="transportVehicles"></div></div>
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">MOUNT POLICY</div><h3>Cosmetic companions</h3></div></div><p class="muted">Mounts are appearance-only: no travel speed, combat damage or progression bonuses are applied.</p></div>
         </section>
@@ -108,6 +110,14 @@
           <div class="page-heading"><div class="eyebrow">AFTER-ACTION ARCHIVE</div><h2>Battle Reports</h2><p class="muted">Review recorded missions, objectives, rewards, companions, discoveries and performance summaries.</p></div>
           <div id="battleReportsStatus" class="notice" role="status" aria-live="polite">Sign in to load your after-action archive.</div>
           <div id="battleReportsList"></div>
+        </section>
+        
+        <section class="view" id="view-character-growth">
+          <div class="page-heading"><div class="eyebrow">LINEAGE & ASCENSION</div><h2>Character Growth</h2><p class="muted">Advance your main character and companions through verified guardian victories, earned materials and three evolution stages.</p></div>
+          <div id="characterGrowthStatus" class="notice" role="status" aria-live="polite">Sign in to load character progression.</div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">CHARACTER SLOT</div><h3>Choose a character</h3></div><select id="growthCharacterSlot"><option value="1">Main character · Slot 1</option><option value="2">Companion · Slot 2</option><option value="3">Companion · Slot 3</option></select></div><div id="characterGrowthOverview"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">EVOLUTION MATERIALS</div><h3>Character stores</h3></div></div><div id="characterGrowthMaterials"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">ASCENSION PATH</div><h3>Evolution stages</h3></div></div><div id="characterGrowthStages"></div></div>
         </section>
         <section class="view" id="view-skills">
           <div class="page-heading"><div class="eyebrow">CONCORDANCE TRAINING</div><h2>Skills & Disciplines</h2><p class="muted">Develop your character's personal techniques and unlock world skills through meaningful milestones. The ten Concordance disciplines are non-elemental tactical identities.</p></div>
@@ -121,6 +131,7 @@
           <div class="page-heading"><div class="eyebrow">ALLIANCES & FELLOWSHIP</div><h2>Guilds & Alliances</h2><p class="muted">Build a community, take on shared responsibilities, and grow your guild through completed duties.</p></div>
           <div id="guildStatus" class="notice" role="status" aria-live="polite">Sign in to view guilds.</div>
           <div id="guildMembership"></div>
+          <div id="guildTreasury"></div>
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">COMMUNITY DIRECTORY</div><h3>Find a guild</h3></div></div><div id="guildDirectory"></div></div>
         </section>
         <section class="view gc-settings-view" id="view-settings" aria-label="Game settings">
