@@ -1031,6 +1031,8 @@ export default {
     const account=await env.DB.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id=?").bind(ticketRow.user_id).first();
     const activeCompanionSlot=Math.max(1,Math.min(3,Number(account?.active_slot)||1));
     const activeCharacterRow=await env.DB.prepare("SELECT character_json FROM v2_character_roster WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first();
+    const progressionRoleRow=await env.DB.prepare("SELECT character_role FROM v3_character_progression WHERE user_id=? AND slot=?").bind(ticketRow.user_id,activeCompanionSlot).first();
+    const activeCharacterRole=progressionRoleRow?.character_role==="main"||activeCompanionSlot===1?"main":"companion";
     let activeCharacter={};
     try{activeCharacter=JSON.parse(activeCharacterRow?.character_json||"{}")}catch{}
     const branch=String(activeCharacter.branch||"").toLowerCase();
@@ -1053,6 +1055,7 @@ export default {
     internalHeaders.set("X-Player-Character-Name",activeCharacterName);
     internalHeaders.set("X-Player-Character-Kind",activeCharacterKind);
     internalHeaders.set("X-Player-Character-Variant",activeCharacterVariant);
+    internalHeaders.set("X-Player-Character-Role",activeCharacterRole);
     const v3Identity=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(ticketRow.user_id).first();
     if(v3Identity){const typing=getV3SpeciesTyping(getV3SpeciesFamily(activeCharacter));internalHeaders.set("X-Player-Types",JSON.stringify(typing.types));}
     internalHeaders.set("X-Player-World-Rank",String(rankState.rank));
