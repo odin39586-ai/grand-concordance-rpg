@@ -349,7 +349,8 @@ export class WorldRoom {
         mission.stage = 5; mission.completed = true; mission.failed=false; mission.outcome="victory"; mission.completedAt=now; accepted = true;
         const missionReward=V2_WORLD_MISSIONS[mission.id]||{xp:80,wood:1,stone:1,essence:1};
         const reward={xp:missionReward.xp,wood:missionReward.wood,stone:missionReward.stone,essence:missionReward.essence};
-        mission.victoryReport={missionId:mission.id,outcome:"victory",difficulty:mission.difficulty||"medium",endedAt:now,participants:mission.participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:5,rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence}};
+        mission.extractedAt=now;mission.extractedBy=player.playerId;
+        mission.victoryReport={missionId:mission.id,outcome:"victory",difficulty:mission.difficulty||"medium",endedAt:now,extraction:{type:"scout-report",at:now,commanderId:player.playerId},participants:mission.participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:5,rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence}};
         mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),participantCharacters:mission.victoryReport.participantCharacters,rewardPerCommander:{...reward},claimState:"pending"};
         await this.state.storage.deleteAlarm();
       }
