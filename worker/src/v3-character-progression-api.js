@@ -1,4 +1,5 @@
-import { normalizeV3CharacterProgress, validateV3Evolution, validateV3Awakening, getV3EvolutionAppearance, getV3AwakeningMaterialId } from "./v3-character-progression.js";\nimport { getV3SpeciesFamily } from "./v3-equipment.js";
+import { normalizeV3CharacterProgress, validateV3Evolution, validateV3Awakening, getV3EvolutionAppearance, getV3AwakeningMaterialId } from "./v3-character-progression.js";
+import { getV3SpeciesFamily } from "./v3-equipment.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const parse=value=>{try{return JSON.parse(value||"{}")}catch{return {}}};
