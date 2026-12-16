@@ -123,3 +123,11 @@ Every stream must include:
 - Authenticated progression reads initialize and return role, rarity, evolution stage, materials and next-stage requirements. Material claims require a claimed mission and server-generated guardian victory report.
 - Three evolution stages consume exact seal and realm-essence costs through conditional D1 batch statements. Awakening is limited to 7-star main characters after all stages, with a unique awakening core and the Frost final guardian mission.
 - Dedicated evolution questlines and rarity advancement remain outstanding; current proof uses existing guardian mission reports.
+
+
+## Development update — 15 December 2026 (continued)
+
+- Housing/farming API work rebased onto the latest development branch after character evolution integration.
+- Adds authenticated plot state and claim endpoints with server-derived current realm and rank gates, one plot per player per realm, and unique per-player plot instance IDs.
+- Farm collection applies a 24-hour production cap, credits produce into gathering materials and uses optimistic timestamp checks to prevent duplicate collection.
+- This backend slice does not yet include construction, decor, crops, upgrades, storage expansion or social visits.
