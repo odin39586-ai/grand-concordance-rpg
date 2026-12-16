@@ -194,3 +194,12 @@ Every stream must include:
 - Support units heal nearby wounded allies; bulwarks protect nearby enemies; role-specific movement and guard interactions are applied server-side.
 - The previous implementation passed all three CI jobs, including browser onboarding and Worker/D1 integration. This rebased branch requires its own fresh CI run before merge.
 - Coordinated combo telegraphs/execution, battlefield control zones, formation planning UI and additional authored boss phases remain outstanding.
+
+
+## Development update — Seven Realms authored guardian encounters (16 December 2026)
+
+- Added a distinct named guardian encounter for each of the Seven Realms, with three authored phases, phase-specific move sets, readable mechanics and multiple counterplay choices.
+- Integrated phase/move selection into the server-authoritative WorldRoom boss telegraph and damage flow. Difficulty changes warning windows and tactical complexity, not enemy health inflation.
+- Added unit coverage for all seven encounter definitions and WorldRoom telegraph integration.
+- Fixed an unrelated stale browser regression assertion: the V2 browser test attempted to assert a revive command without first placing a downed ally in range. Revival remains covered by the dedicated WorldRoom test `a nearby party member can revive a downed commander`.
+- Fresh full CI is required on this rebased branch before merge.

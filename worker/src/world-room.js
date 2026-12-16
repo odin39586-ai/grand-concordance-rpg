@@ -9,7 +9,7 @@ import { initializeV2SharedWorldEvent, normalizeV2SharedWorldEvent, advanceV2Sha
 import { V2_COMPANION_GEAR, normalizeCompanionGear } from './v2-companion-systems.js';
 import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
-import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3EnemyComboStrike } from './v3-tactics.js';
+import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3EnemyComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -571,17 +571,19 @@ export class WorldRoom {
       const target=live.filter(entry=>!entry.player.downed).sort((a,b)=>Math.hypot(a.player.x-boss.x,a.player.y-boss.y)-Math.hypot(b.player.x-boss.x,b.player.y-boss.y))[0];
       if(target){
         const encounter=MISSION_COMBAT[mission.id]||{boss:"Realm Guardian",moves:[{id:"radial-pulse",name:"A guardian pulse expands",shape:"radial-pulse",windupMs:1000,cooldownMs:2600,damage:14,range:1}]};
-        const phase = getV2GuardianPhase(boss.hp, boss.maxHp);
+        const basePhase = getV2GuardianPhase(boss.hp, boss.maxHp);
+        const authoredEncounter=getV3BossEncounter(mission.id),authoredPhase=getV3BossPhase(mission.id,Number(boss.hp)/Math.max(1,Number(boss.maxHp)||1));
+        const phase={...basePhase,id:authoredPhase?.id||basePhase.id,label:authoredPhase?.label||basePhase.label};
         boss.phase = phase.id;
-        boss.enraged = phase.index > 0;
-        const move=getV2GuardianMove(encounter,boss.moveIndex,phase.index);boss.moveIndex=Number(boss.moveIndex||0)+1;
+        boss.enraged = basePhase.index > 0;
+        const move=getV3BossMove(mission.id,basePhase.index,boss.moveIndex)||getV2GuardianMove(encounter,boss.moveIndex,basePhase.index);boss.moveIndex=Number(boss.moveIndex||0)+1;
         const dx=target.player.x-boss.x,dy=target.player.y-boss.y,length=Math.hypot(dx,dy)||1;
         const radius=profile.radius*Number(move.range||1)*(move.shape==="radial-pulse"?1.3:move.shape==="sweeping-arc"?1.8:.82);
         const telegraphX=move.shape==="radial-pulse"?boss.x:target.player.x,telegraphY=move.shape==="radial-pulse"?boss.y:target.player.y;
         const damage=Math.round(Number(move.damage||profile.damage)*phase.damageScale*Number(mission.seasonal?.guardianDamage||1));
-        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,scaleV3EnemyTelegraph((Number(move.windupMs)||profile.windup)*phase.windupScale,mission.difficulty||"medium")),move:move.shape,moveId:move.id,phase:phase.id,phaseLabel:phase.label,concordanceType:boss.concordanceTypes?.[0]||"bastion"};
+        boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,mechanic:move.mechanic||"",counterplay:move.counterplay||[],encounterName:authoredEncounter?.name||encounter.boss,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,scaleV3EnemyTelegraph((Number(move.windupMs)||profile.windup)*phase.windupScale,mission.difficulty||"medium")),move:move.shape,moveId:move.id,phase:phase.id,phaseLabel:phase.label,concordanceType:boss.concordanceTypes?.[0]||"bastion"};
         boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Math.round((Number(move.cooldownMs)||profile.cooldown)*phase.cooldownScale));
-        this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:encounter.boss,phase:phase.id,phaseLabel:phase.label,attack:move.shape,attackId:move.id,attackName:move.name,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:phase.label+" phase: "+move.name+". Move clear or brace."});
+        this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:authoredEncounter?.name||encounter.boss,phase:phase.id,phaseLabel:phase.label,attack:move.shape,attackId:move.id,attackName:move.name,mechanic:move.mechanic||"",counterplay:move.counterplay||[],x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:phase.label+" phase: "+move.name+". "+(move.mechanic||"")+". Counterplay: "+(move.counterplay||[]).join("; ")+". Move clear or brace."});
         changed=true;
       }
     }

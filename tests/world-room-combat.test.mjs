@@ -345,3 +345,18 @@ test('world room resolves a guarded enemy combo through server-owned player heal
  assert.ok(sockets[0].messages.some(message=>message.type==='enemy_combo_resolved'&&message.damage===8));
  assert.equal(values.get('shared-world').enemyCombo,null);
 });
+
+
+test('world room uses realm-authored boss identity, phase and counterplay telegraphs',async()=>{
+ const now=Date.now();
+ const {room,sockets,values}=fixture({world:{version:2,mission:{id:'aether-01',stage:2,collectCount:3,completed:false,difficulty:'hard',participants:['one'],targets:{},updatedAt:now},enemies:[],boss:{id:'guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false,nextAttackAt:now-1,moveIndex:0,telegraph:null},updatedAt:now}});
+ await room.alarm();
+ const warning=sockets[0].messages.find(message=>message.type==='boss_telegraph');
+ assert.equal(warning.bossName,'The Resonant Warden');
+ assert.equal(warning.phaseLabel,'Resonance Awakening');
+ assert.equal(warning.attackName,'Lattice Pulse');
+ assert.ok(warning.mechanic.includes('ring'));
+ assert.ok(warning.counterplay.length>=2);
+ assert.ok(warning.warning.includes('Counterplay'));
+ assert.equal(values.get('shared-world').boss.telegraph.phase,'resonance-awakening');
+});

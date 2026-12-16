@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
-import {V3_COMBAT_DIFFICULTIES,V3_TACTICAL_COMBOS,getV3CombatDifficulty,scaleV3EnemyTelegraph,evaluateV3TacticalOptions,buildV3EncounterBrief,selectV3EnemyTarget,selectV3SupportHealTarget,buildV3EnemyComboTelegraph,resolveV3EnemyComboStrike} from "../worker/src/v3-tactics.js";
+import {V3_COMBAT_DIFFICULTIES,V3_TACTICAL_COMBOS,getV3CombatDifficulty,scaleV3EnemyTelegraph,evaluateV3TacticalOptions,buildV3EncounterBrief,selectV3EnemyTarget,selectV3SupportHealTarget,buildV3EnemyComboTelegraph,resolveV3EnemyComboStrike,getV3BossEncounter,getV3BossPhase,getV3BossMove} from "../worker/src/v3-tactics.js";
 
 test("difficulty raises tactical coordination without inflating enemy stats",()=>{
  assert.equal(V3_COMBAT_DIFFICULTIES.easy.statMultiplier,1);
@@ -84,4 +84,20 @@ test("enemy combo telegraphs vary by difficulty and can be escaped or guarded",(
  const exposed=resolveV3EnemyComboStrike({telegraph:hard,player:{x:.5,y:.5},now:hard.impactAt+1});
  const guarded=resolveV3EnemyComboStrike({telegraph:hard,player:{x:.5,y:.5,guardUntil:hard.impactAt+1000},now:hard.impactAt+1});
  assert.ok(exposed.damage>guarded.damage);assert.equal(guarded.guarded,true);
+});
+
+
+test("each of the Seven Realms has a distinct authored three-phase guardian encounter",()=>{
+ const realms=["aether","verdant","pyra","tide","sky","umbra","frost"];
+ const names=new Set();
+ for(const realm of realms){
+  const missionId=realm+"-03",encounter=getV3BossEncounter(missionId);
+  assert.ok(encounter);assert.equal(encounter.phases.length,3);names.add(encounter.name);
+  for(let phase=0;phase<3;phase++){
+   const authored=getV3BossPhase(missionId,phase===0?.9:phase===1?.5:.1);
+   const move=getV3BossMove(missionId,phase,0);
+   assert.equal(authored.index,phase);assert.ok(move.mechanic);assert.ok(move.counterplay.length>=2);
+  }
+ }
+ assert.equal(names.size,7);
 });
