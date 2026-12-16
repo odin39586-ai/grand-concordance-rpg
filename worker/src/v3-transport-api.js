@@ -90,6 +90,8 @@ export async function handleV3Transport(request,env,url,user,headers){
   const body=await request.json().catch(()=>({}));
   const routeId=String(body?.routeId||""),vehicleId=String(body?.vehicleId||""),requestId=String(body?.requestId||"");
   if(!routeId||!vehicleId||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return json({error:"Choose a route and owned vehicle, and provide a unique travel request ID."},400,headers);
+  await currentRealm(env,user.id);
+  await settleArrivedTravel(env,user.id,Date.now());
   const prior=await env.DB.prepare("SELECT result_json FROM v3_vehicle_travel_requests WHERE user_id=? AND request_id=?").bind(user.id,requestId).first();
   if(prior)return new Response(prior.result_json,{status:200,headers});
   const active=await env.DB.prepare("SELECT request_id FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling'").bind(user.id).first();
