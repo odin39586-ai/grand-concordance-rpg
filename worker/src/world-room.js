@@ -346,10 +346,11 @@ export class WorldRoom {
       } else if (mission.stage === 2 && event === "defeat" && !!world.boss?.defeated && world.boss.missionId === mission.id && world.enemies.every(enemy=>enemy.defeated)) { mission.stage = 3; accepted = true; }
       else if (mission.stage === 3 && event === "cache" && near(targets.cache,.09)) { mission.stage = 4; accepted = true; }
       else if (mission.stage === 4 && event === "report" && near(targets.scout,.09)) {
-        mission.stage = 5; mission.completed = true; accepted = true;
+        mission.stage = 5; mission.completed = true; mission.failed=false; mission.outcome="victory"; mission.completedAt=now; accepted = true;
         const missionReward=V2_WORLD_MISSIONS[mission.id]||{xp:80,wood:1,stone:1,essence:1};
-        const reward={xp:missionReward.xp,wood:missionReward.wood,stone:missionReward.stone,essence:missionReward.essence}
-        mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),rewardPerCommander:{...reward},claimState:"pending"};
+        const reward={xp:missionReward.xp,wood:missionReward.wood,stone:missionReward.stone,essence:missionReward.essence};
+        mission.victoryReport={missionId:mission.id,outcome:"victory",difficulty:mission.difficulty||"medium",endedAt:now,participants:mission.participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:5,rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence}};
+        mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),participantCharacters:mission.victoryReport.participantCharacters,rewardPerCommander:{...reward},claimState:"pending"};
         await this.state.storage.deleteAlarm();
       }
       if (!accepted) return;
