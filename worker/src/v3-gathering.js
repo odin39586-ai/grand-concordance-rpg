@@ -14,7 +14,8 @@ const NODES = Object.freeze([
   { id: "aether-eastfield-ore", realm: "aether", name: "Eastfield Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
   { id: "aether-eastfield-pine", realm: "aether", name: "Eastfield Pine", tool: "axe", material: "wood", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
   { id: "aether-iron-shelf", realm: "aether", name: "Lower Iron Shelf", tool: "pickaxe", material: "ore", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 150000 },
-  { id: "aether-mooncrystal-bed", realm: "aether", name: "Mooncrystal Bed", tool: "pickaxe", material: "crystal", grade: "uncommon", minimumRarity: 2, amount: 1, cooldownMs: 180000 },
+  { id: "aether-mooncrystal", realm: "aether", name: "Mooncrystal Shards", tool: "pickaxe", material: "crystal", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-mooncrystal-bed", realm: "aether", name: "Mooncrystal Bed", tool: "pickaxe", material: "crystal", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
   { id: "verdant-whisperleaf-herbs", realm: "verdant", name: "Whisperleaf Herbs", tool: "sickle", material: "herb", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
   { id: "verdant-elderroot", realm: "verdant", name: "Elderroot Patch", tool: "shovel", material: "root", grade: "uncommon", minimumRarity: 2, amount: 1, cooldownMs: 180000 },
   { id: "verdant-tenderroot", realm: "verdant", name: "Tenderroot Beds", tool: "shovel", material: "root", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
@@ -27,13 +28,29 @@ const NODES = Object.freeze([
   { id: "sky-thunderstep-ore", realm: "sky", name: "Thunderstep Storm-Iron", tool: "pickaxe", material: "ore", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },
   { id: "umbra-gloamwood-bark", realm: "umbra", name: "Gloamwood Bark", tool: "axe", material: "wood", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
   { id: "frost-shiverdeep-crystal", realm: "frost", name: "Shiverdeep Crystal", tool: "pickaxe", material: "crystal", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
-  { id: "pyra-crownfire-ore", realm: "pyra", name: "Crownfire Ore", tool: "pickaxe", material: "ore", grade: "supreme", minimumRarity: 6, amount: 1, cooldownMs: 1800000 },
+  { id: "umbra-nightglass-ore", realm: "umbra", name: "Nightglass Ore", tool: "pickaxe", material: "ore", grade: "epic", minimumRarity: 4, amount: 2, cooldownMs: 600000 },
+  { id: "umbra-starcrystal", realm: "umbra", name: "Starfall Crystal", tool: "pickaxe", material: "crystal", grade: "legendary", minimumRarity: 5, amount: 2, cooldownMs: 900000 },
+  { id: "frost-ancient-ore", realm: "frost", name: "Ancient Frost-Iron", tool: "pickaxe", material: "ore", grade: "legendary", minimumRarity: 5, amount: 2, cooldownMs: 900000 },
+  { id: "sky-celestial-crystal", realm: "sky", name: "Celestial Crystal", tool: "pickaxe", material: "crystal", grade: "supreme", minimumRarity: 6, amount: 2, cooldownMs: 1200000 },
+  { id: "pyra-crownfire-ore", realm: "pyra", name: "Crownfire Ore", tool: "pickaxe", material: "ore", grade: "supreme", minimumRarity: 6, amount: 2, cooldownMs: 1800000 },
   { id: "frost-worldroot-heartwood", realm: "frost", name: "Worldroot Heartwood", tool: "axe", material: "wood", grade: "special", minimumRarity: 7, amount: 1, cooldownMs: 3600000 }
 ]);
 
 const GRADE_BY_RARITY = Object.freeze([
   "common", "uncommon", "rare", "epic", "legendary", "supreme", "special"
 ]);
+
+const REPAIR_MATERIAL=Object.freeze({axe:"wood",pickaxe:"ore",shovel:"stone",sickle:"fibre","skinning-knife":"hide"});
+export function getV3ToolUpgradeCost(rarity){
+ const current=Math.max(1,Math.min(7,Math.floor(Number(rarity)||1)));
+ if(current>=7)return null;
+ const grade=GRADE_BY_RARITY[current-1];
+ return [{material:"ore",grade,quantity:3},{material:"crystal",grade,quantity:2}];
+}
+export function getV3ToolRepairCost(toolType){
+ const material=REPAIR_MATERIAL[String(toolType||"")];
+ return material?[{material,grade:"common",quantity:1}]:null;
+}
 
 export function getV3GatheringToolTypes() {
   return Object.entries(TOOL_TYPES).map(([id, value]) => ({ id, ...value }));
