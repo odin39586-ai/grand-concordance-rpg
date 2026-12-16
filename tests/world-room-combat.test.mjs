@@ -485,3 +485,17 @@ test('a companion-only lineup cannot start a battle without a designated main ch
   assert.match(sockets[0].messages.at(-1)?.reason,/main character/i);
   assert.equal(values.get('shared-world').mission.id,null);
 });
+
+test('a disconnected active commander yields the tactical turn to the next connected squad member',async()=>{
+  const players=[
+    {playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false},
+    {playerId:'two',username:'Two',branch:'naval',x:.52,y:.5,hp:100,maxHp:100,downed:false}
+  ];
+  const characters=[{playerId:'one',characterId:'one:slot:1',characterSlot:1,name:'Aster',kind:'Human',variant:'Knight',role:'main'},{playerId:'two',characterId:'two:slot:2',characterSlot:2,name:'Ashwing',kind:'Magical Creature',variant:'Ember Dragon',role:'companion'}];
+  const world={version:2,mission:{id:'aether-01',stage:2,completed:false,participants:['one','two'],participantCharacters:characters,tacticalMode:true,difficulty:'medium',targets:{},updatedAt:Date.now()},enemies:[],boss:{id:'guardian',missionId:'aether-01',hp:100,maxHp:100,defeated:false},playerStates:{},updatedAt:Date.now()};
+  world.turnBattle=createV3TurnBattle({missionId:'aether-01',participants:characters,boss:world.boss});
+  const {room,sockets,values}=fixture({players,world});
+  assert.equal(values.get('shared-world').turnBattle.activeActorId,'one');
+  await room.webSocketClose(sockets[0],1000,'test disconnect');
+  assert.equal(values.get('shared-world').turnBattle.activeActorId,'two');
+});
