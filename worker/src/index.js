@@ -261,6 +261,10 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const guildResponse = await handleV3Guilds(request,env,url,user,headers);
     if (guildResponse) return guildResponse;
+   }
+   if (url.pathname === "/api/v3/transport/state" || url.pathname === "/api/v3/transport/claim") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
     const transportResponse = await handleV3Transport(request,env,url,user,headers);
     if (transportResponse) return transportResponse;
    }
