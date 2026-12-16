@@ -113,7 +113,7 @@ window.gcV2Save=function(version2){state.version2=version2;if(version2?.characte
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 function logActivity(msg){state.activity.unshift(msg);state.activity=state.activity.slice(0,8);saveState();renderDashboard()}
 function realmById(id){return REALMS.find(r=>r.id===id)}
-function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='world')renderWorld();if(name==='quests')renderQuests();if(name==='combat')renderCombat();if(name==='inventory')renderInventory();if(name==='magic')renderMagic();if(name==='profile')renderProfile();if(name==='study')renderStudy();if(name==='crafting')renderCrafting();if(name==='guilds')renderGuilds();if(name==='gathering')renderGathering();}
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='world')renderWorld();if(name==='quests')renderQuests();if(name==='combat')renderCombat();if(name==='inventory')renderInventory();if(name==='magic')renderMagic();if(name==='profile')renderProfile();if(name==='study')renderStudy();if(name==='crafting')renderCrafting();if(name==='guilds')renderGuilds();if(name==='gathering')renderGathering();if(name==='skills')renderSkills();if(name==='battle-reports')renderBattleReports();if(name==='housing')renderHousing();if(name==='transport')renderTransport();}
 function renderDashboard(){const c=state.character;document.getElementById('sideName').textContent=c.name;document.getElementById('sideRank').textContent=`Rank ${c.rank} · ${c.branch}`;document.getElementById('avatarInitial').textContent=(c.name[0]||'C').toUpperCase();document.getElementById('dashboardStats').innerHTML=[['Military rank',c.rank,'of 50'],['Merit Marks',c.merit,'earned'],['Successful missions',c.successfulMissions,'completed'],['Realms discovered',new Set(state.discovered.map(id=>realmById(String(id).split(':')[0])?.id).filter(Boolean)).size,'of 7 realms']].map(s=>`<div class="stat-card"><span>${s[0]}</span><strong>${s[1]}</strong><small>${s[2]}</small></div>`).join('');const active=QUESTS.filter(q=>state.accepted.includes(q.id)&&!state.completed.includes(q.id));document.getElementById('dashboardQuests').innerHTML=active.length?active.slice(0,3).map(q=>`<div class="quest-row"><div class="quest-symbol">${q.icon}</div><div><strong>${q.title}</strong><p>${q.type} · ${realmById(q.realm).name}</p></div><div class="quest-meta">+${q.marks} marks</div></div>`).join(''):'<p class="muted">No active assignments. Visit Missions & Quests to accept an order.</p>';document.getElementById('activityFeed').innerHTML=state.activity.slice(0,5).map(a=>`<div class="activity-item"><i>✦</i><span>${escapeHtml(a)}</span></div>`).join('');}
 function renderWorld(){document.querySelectorAll('.map-node').forEach(n=>{const r=realmById(n.dataset.realm),open=rankAllowed(state.character.rank,r.rank);n.classList.toggle('selected',n.dataset.realm===selectedRealm);n.classList.toggle('realm-locked',!open);n.style.opacity=open?1:.58;n.title=open?'Accessible':'Requires Rank '+(51-r.rank)+' or better'});renderRealmDetail(selectedRealm);renderStoryline()}
 function renderRealmDetail(id){const r=realmById(id);if(!r)return;const unlocked=rankAllowed(state.character.rank,r.rank);const el=document.getElementById('realmDetail');el.innerHTML=`<div class="realm-symbol">${r.symbol}</div><div class="eyebrow">${r.direction.toUpperCase()}</div><h3>${r.name}</h3><p class="muted">${r.desc}</p><div class="realm-facts"><div class="realm-fact"><span>Capital</span><strong>${r.capital}</strong></div><div class="realm-fact"><span>Minimum rank</span><strong>Rank ${51-r.rank}</strong></div><div class="realm-fact"><span>Terrain</span><strong>${r.theme}</strong></div><div class="realm-fact"><span>Access</span><strong class="${unlocked?'':'locked-label'}">${unlocked?'Accessible':'Restricted'}</strong></div></div>${!unlocked?'<p class="realm-lock-note">This realm remains sealed until you reach Rank '+(51-r.rank)+' or better.</p>':''}<div class="eyebrow">KNOWN DESTINATIONS · ${r.places.filter((p,i)=>state.discovered.includes(r.id+':'+i)||(r.id==='aether'&&i===0&&state.discovered.includes('aether'))).length}/${r.places.length} SURVEYED</div>${r.places.map((p,i)=>{const can=unlocked&&rankAllowed(state.character.rank,p[2]);const found=state.discovered.includes(r.id+':'+i)||(r.id==='aether'&&i===0&&state.discovered.includes('aether'));return `<div class="destination"><div><strong>${p[0]}</strong><small>${p[1]} · Rank ${Math.max(51-r.rank,51-p[2])}${found?' · Discovered':''}</small></div>${found?'<span class="locked-label" style="color:var(--green)">Discovered</span>':can?`<button class="button" onclick="discoverPlace('${r.id}',${i})">Explore</button>`:'<span class="locked-label">'+(!unlocked?'Realm locked · Rank '+(51-r.rank):'Requires Rank '+(51-p[2]))+'</span>'}</div>`}).join('')}`}
@@ -126,6 +126,111 @@ function renderMagic(){document.getElementById('manaValue').textContent=state.ma
 
 
 
+
+
+
+async function renderHousing(){
+ const status=document.getElementById('housingStatus'),summary=document.getElementById('housingSummary'),owned=document.getElementById('housingOwned'),available=document.getElementById('housingAvailable');
+ if(!status||!summary||!owned||!available)return;
+ status.textContent='Loading homesteads and farms…';
+ try{
+  const data=await cloudRequest('/api/v3/housing/state');
+  summary.innerHTML=[['Current realm',escapeHtml(data.currentRealm),'homestead territory'],['World rank',data.worldRank,'plot eligibility'],['Owned plots',(data.ownedPlots||[]).length,'personal homesteads'],['Available plots',(data.availablePlots||[]).length,'in this realm']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
+  owned.innerHTML=(data.ownedPlots||[]).map(plot=>{
+   const ready=(Number(plot.stored_yield)||0)+(Number(plot.projectedYield)||0)>=1;
+   return '<div class="item-row"><div class="item-icon">⌂</div><div style="flex:1"><strong>'+escapeHtml(plot.id.replaceAll('-',' '))+'</strong><small>Farm level '+Number(plot.level||1)+' · Stored '+Number(plot.stored_yield||0)+' · Projected '+Number(plot.projectedYield||0)+' · Realm '+escapeHtml(plot.realm_id)+'</small></div><button class="button '+(ready?'button-gold':'button-quiet')+'" data-collect-farm="'+escapeHtml(plot.id)+'" '+(ready?'':'disabled')+'>Collect produce</button></div>';
+  }).join('')||'<p class="muted">You do not own a homestead yet.</p>';
+  available.innerHTML=(data.availablePlots||[]).map(plot=>{
+   const canClaim=!!plot.ok;
+   return '<div class="item-row"><div class="item-icon">⌂</div><div style="flex:1"><strong>'+escapeHtml(plot.name||plot.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(plot.realm)+' · Required rank '+Number(plot.requiredRank||1)+' · '+escapeHtml(plot.description||'Homestead plot')+'</small></div><button class="button '+(canClaim?'button-gold':'button-quiet')+'" data-claim-plot="'+escapeHtml(plot.id)+'" '+(canClaim?'':'disabled')+'>'+(canClaim?'Claim plot':escapeHtml(plot.error||'Locked'))+'</button></div>';
+  }).join('')||'<p class="muted">No additional plots are listed in this realm.</p>';
+  status.textContent='Your farms produce within a bounded storage and offline-time cap. Travel to another realm to view its available plots.';
+  owned.querySelectorAll('[data-collect-farm]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Collecting…';
+   try{const result=await cloudRequest('/api/v3/housing/farm/collect',{method:'POST',body:JSON.stringify({plotId:button.dataset.collectFarm})});toast('Collected '+result.totalCollected+' farm produce.');await renderHousing();}
+   catch(error){status.textContent=error.message||'Farm collection failed.';button.disabled=false;button.textContent='Try again';}
+  }));
+  available.querySelectorAll('[data-claim-plot]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Claiming…';
+   try{await cloudRequest('/api/v3/housing/claim',{method:'POST',body:JSON.stringify({plotId:button.dataset.claimPlot})});toast('Homestead claimed.');await renderHousing();}
+   catch(error){status.textContent=error.message||'Plot claim failed.';button.disabled=false;button.textContent='Try again';}
+  }));
+ }catch(error){status.textContent=error.message||'Could not load housing records.';summary.innerHTML='';owned.innerHTML='';available.innerHTML='';}
+}
+
+async function renderTransport(){
+ const status=document.getElementById('transportStatus'),summary=document.getElementById('transportSummary'),vehicles=document.getElementById('transportVehicles');
+ if(!status||!summary||!vehicles)return;
+ status.textContent='Loading branch transport blueprints…';
+ try{
+  const data=await cloudRequest('/api/v3/transport/state');
+  const ownedCount=(data.owned||[]).length;
+  summary.innerHTML=[['Military branch',escapeHtml(data.branch||'unselected'),'vehicle restrictions'],['World rank',data.worldRank,'acquisition eligibility'],['Owned vehicles',ownedCount,'in your hangar'],['Specialist access',data.specialistUnlocked?'Accepted':'Not accepted','Vanguard gate']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
+  vehicles.innerHTML=(data.vehicles||[]).map(vehicle=>{
+   const cost=vehicle.cost||{},costText='Wood '+Number(cost.wood||0)+' · Stone '+Number(cost.stone||0)+' · Essence '+Number(cost.essence||0);
+   const canClaim=!vehicle.owned&&Number(data.worldRank)>=Number(vehicle.requiredRank);
+   return '<div class="item-row"><div class="item-icon">➤</div><div style="flex:1"><strong>'+escapeHtml(vehicle.name||vehicle.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(vehicle.type)+' · Required rank '+Number(vehicle.requiredRank)+' · '+costText+'</small></div><button class="button '+(canClaim?'button-gold':'button-quiet')+'" data-claim-vehicle="'+escapeHtml(vehicle.id)+'" '+(canClaim?'':'disabled')+'>'+(vehicle.owned?'Owned':canClaim?'Acquire':'Rank locked')+'</button></div>';
+  }).join('')||'<p class="muted">No vehicle blueprints are currently available to this branch.</p>';
+  status.textContent='Vehicle ownership is available. Actual travel routes, navigation, vehicle condition and crew operations are still in development.';
+  vehicles.querySelectorAll('[data-claim-vehicle]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Acquiring…';
+   try{await cloudRequest('/api/v3/transport/claim',{method:'POST',body:JSON.stringify({blueprintId:button.dataset.claimVehicle})});toast('Vehicle added to your hangar.');await renderTransport();}
+   catch(error){status.textContent=error.message||'Vehicle acquisition failed.';button.disabled=false;button.textContent='Try again';}
+  }));
+ }catch(error){status.textContent=error.message||'Could not load transport options.';summary.innerHTML='';vehicles.innerHTML='';}
+}
+async function renderBattleReports(){
+ const status=document.getElementById('battleReportsStatus'),list=document.getElementById('battleReportsList');
+ if(!status||!list)return;
+ status.textContent='Loading your battle reports…';
+ try{
+  const data=await cloudRequest('/api/v3/battle-reports?limit=20');
+  const reports=data.reports||[];
+  status.textContent=reports.length+' recorded after-action report'+(reports.length===1?'':'s')+'. Detailed action-by-action combat telemetry is still being integrated.';
+  list.innerHTML=reports.map(entry=>{
+   const report=entry.report||{},performance=report.performance||{},rewards=Object.entries(report.rewards||{}).map(([key,value])=>escapeHtml(key.replaceAll('-',' '))+': '+Number(value)).join(' · ');
+   const objectives=(report.objectives||[]).map(item=>'<li>'+escapeHtml(item)+'</li>').join('');
+   const companions=(report.companionsEncountered||[]).map(escapeHtml).join(' · ');
+   const discoveries=(report.discoveries||[]).map(escapeHtml).join(' · ');
+   const injuries=(report.injuries||[]).map(escapeHtml).join(' · ');
+   const notes=(report.notes||[]).map(escapeHtml).join(' · ');
+   return '<article class="panel battle-report-card"><div class="panel-heading"><div><div class="eyebrow">'+escapeHtml(report.campaign||'CAMPAIGN')+' · '+escapeHtml(report.realm||'REALM')+'</div><h3>'+escapeHtml(report.missionName||report.missionId||'Field operation')+'</h3></div><span class="pill">'+escapeHtml(report.outcome||'Recorded')+'</span></div><p class="muted">'+new Date(Number(entry.createdAt)||Date.now()).toLocaleString()+' · '+Math.max(0,Number(report.durationSeconds)||0)+' seconds</p><div class="stat-grid"><div class="stat-card"><span>Performance</span><strong>'+escapeHtml(performance.rating||'unrated')+'</strong><small>'+(Number(performance.turns)||0)+' turns</small></div><div class="stat-card"><span>Damage dealt</span><strong>'+(Number(performance.damageDealt)||0)+'</strong><small>recorded</small></div><div class="stat-card"><span>Damage taken</span><strong>'+(Number(performance.damageTaken)||0)+'</strong><small>recorded</small></div><div class="stat-card"><span>Healing</span><strong>'+(Number(performance.healing)||0)+'</strong><small>recorded</small></div></div>'+(objectives?'<h4>Objectives</h4><ul>'+objectives+'</ul>':'')+(rewards?'<p><strong>Rewards:</strong> '+rewards+'</p>':'')+(companions?'<p><strong>Companions:</strong> '+companions+'</p>':'')+(discoveries?'<p><strong>Discoveries:</strong> '+discoveries+'</p>':'')+(injuries?'<p><strong>Injuries:</strong> '+injuries+'</p>':'')+(notes?'<p class="muted"><strong>Field notes:</strong> '+notes+'</p>':'')+'</article>';
+  }).join('')||'<div class="panel"><p class="muted">No battle reports have been recorded yet. Complete an authenticated field mission to create your first report.</p></div>';
+ }catch(error){status.textContent=error.message||'Could not load battle reports.';list.innerHTML='';}
+}
+async function renderSkills(){
+ const status=document.getElementById('skillsStatus'),walletEl=document.getElementById('skillsWallet'),identity=document.getElementById('skillsIdentity'),personal=document.getElementById('personalSkillList'),world=document.getElementById('worldSkillList');
+ if(!status||!walletEl||!identity||!personal||!world)return;
+ status.textContent='Loading skill trees and character typing…';
+ try{
+  const data=await cloudRequest('/api/v3/skills?slot=1');
+  walletEl.innerHTML=[['Personal skill points',data.wallet.personalPoints,'character development'],['World skill points',data.wallet.worldPoints,'Concordance development']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
+  const typingList=data.typing?.types||[];
+  const typing=typingList.map(type=>escapeHtml(type)).join(' · ');
+  identity.innerHTML='<p><strong>Species family:</strong> '+escapeHtml(data.speciesFamily||'unknown')+'</p><p><strong>Primary discipline:</strong> '+escapeHtml(data.typing?.primaryType||'unassigned')+(data.typing?.secondaryType?' · Secondary: '+escapeHtml(data.typing.secondaryType):'')+'</p><p><strong>Available techniques:</strong> '+(data.baseMoves||[]).map(escapeHtml).join(' · ')+'</p><p class="muted">Your matchup disciplines: '+typing+'. Advantages and vulnerabilities are calculated by the server during combat.</p>';
+  const personalUnlocked=new Set((data.personalUnlocks||[]).map(item=>item.skill_id));
+  const worldUnlocked=new Set((data.worldUnlocks||[]).map(item=>item.skill_id));
+  const baseMoves=new Set(data.baseMoves||[]);
+  const renderMove=(move,isWorld)=>{
+   const unlocked=(isWorld?worldUnlocked:personalUnlocked).has(move.id);
+   const requirements=(move.requires||[]),requirementsMet=requirements.every(id=>baseMoves.has(id)||personalUnlocked.has(id));
+   const points=isWorld?data.wallet.worldPoints:data.wallet.personalPoints;
+   const canUnlock=!unlocked&&requirementsMet&&points>=move.cost;
+   const label=unlocked?'Unlocked':canUnlock?'Unlock · '+move.cost+' points':requirementsMet?'Need '+move.cost+' points':'Requires '+requirements.join(', ');
+   return '<div class="item-row skill-row"><div class="item-icon">✧</div><div style="flex:1"><strong>'+escapeHtml(move.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(move.tree)+' · Cost '+move.cost+' · '+escapeHtml(move.description)+'</small>'+(requirements.length?'<small>Prerequisites: '+requirements.map(escapeHtml).join(', ')+'</small>':'')+'</div><button class="button '+(canUnlock?'button-gold':'button-quiet')+'" data-unlock-skill="'+escapeHtml(move.id)+'" data-world-skill="'+(isWorld?'1':'0')+'" '+(canUnlock?'':'disabled')+'>'+label+'</button></div>';
+  };
+  personal.innerHTML=(data.catalogue||[]).filter(move=>!move.world).map(move=>renderMove(move,false)).join('')||'<p class="muted">No personal skills are published.</p>';
+  world.innerHTML=(data.catalogue||[]).filter(move=>move.world).map(move=>renderMove(move,true)).join('')||'<p class="muted">No world skills are published.</p>';
+  status.textContent='Skill points are awarded by verified milestones. Repeating battles does not grant repeatable skill points.';
+  document.querySelectorAll('[data-unlock-skill]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Unlocking…';
+   try{
+    const result=await cloudRequest('/api/v3/skills/unlock',{method:'POST',body:JSON.stringify({skillId:button.dataset.unlockSkill,slot:1})});
+    toast('Skill unlocked: '+result.unlocked.replaceAll('-',' '));await renderSkills();
+   }catch(error){status.textContent=error.message||'Skill unlock failed.';button.disabled=false;button.textContent='Try again';}
+  }));
+ }catch(error){status.textContent=error.message||'Could not load skill trees.';walletEl.innerHTML='';identity.innerHTML='';personal.innerHTML='';world.innerHTML='';}
+}
 async function renderGathering(){
  const status=document.getElementById('gatheringStatus'),summary=document.getElementById('gatheringSummary'),tools=document.getElementById('gatheringTools'),nodes=document.getElementById('gatheringNodes'),materials=document.getElementById('gatheringMaterials');
  if(!status||!summary||!tools||!nodes||!materials)return;
@@ -134,13 +239,30 @@ async function renderGathering(){
   const data=await cloudRequest('/api/v3/gathering/state');
   const toolCount=(data.tools||[]).length,materialTotal=(data.materials||[]).reduce((sum,item)=>sum+(Number(item.quantity)||0),0);
   summary.innerHTML=[['Current realm',escapeHtml(data.realmId||'unknown'),'server-recorded location'],['Gathering tools',toolCount,'owned tools'],['Resource sites',(data.nodes||[]).length,'in this realm'],['Stored materials',materialTotal,'units recovered']].map(item=>'<div class="stat-card"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
-  tools.innerHTML=(data.tools||[]).map(tool=>'<div class="item-row"><div class="item-icon">⚒</div><div><strong>'+escapeHtml(tool.tool_type.replaceAll('-',' '))+' · '+Number(tool.rarity)+' star</strong><small>Durability '+Number(tool.durability)+' / '+Number(tool.max_durability)+'</small></div></div>').join('')||'<p class="muted">No gathering tools are registered to this account yet.</p>';
+  const materialCounts=new Map((data.materials||[]).map(item=>[item.material_id+':'+item.grade,Number(item.quantity)||0]));
+  tools.innerHTML=(data.tools||[]).map(tool=>{
+   const upgradeCost=tool.upgradeCost||[],repairCost=tool.repairCost||[];
+   const upgradeReady=upgradeCost.length>0&&upgradeCost.every(item=>(materialCounts.get(item.material+':'+item.grade)||0)>=item.quantity);
+   const repairReady=Number(tool.durability)<Number(tool.max_durability)&&repairCost.length>0&&repairCost.every(item=>(materialCounts.get(item.material+':'+item.grade)||0)>=item.quantity);
+   const costText=items=>items.map(item=>item.material+' '+item.grade+' × '+item.quantity).join(', ');
+   return '<div class="item-row gathering-tool-row"><div class="item-icon">⚒</div><div style="flex:1"><strong>'+escapeHtml(tool.tool_type.replaceAll('-',' '))+' · '+Number(tool.rarity)+' star</strong><small>Durability '+Number(tool.durability)+' / '+Number(tool.max_durability)+' · Upgrade: '+(upgradeCost.length?escapeHtml(costText(upgradeCost)):'Maximum rarity')+' · Repair: '+escapeHtml(costText(repairCost))+'</small></div><div class="gathering-tool-actions"><button class="button button-quiet" data-upgrade-tool="'+escapeHtml(tool.id)+'" '+(upgradeReady?'':'disabled')+'>Upgrade</button><button class="button button-quiet" data-repair-tool="'+escapeHtml(tool.id)+'" '+(repairReady?'':'disabled')+'>Repair</button></div></div>';
+  }).join('')||'<p class="muted">No gathering tools are registered to this account yet.</p>';
   nodes.innerHTML=(data.nodes||[]).map(node=>{
    const tool=(data.tools||[]).find(item=>item.tool_type===node.tool&&Number(item.rarity)>=Number(node.minimumRarity)&&Number(item.durability)>0);
    return '<div class="item-row gathering-node-row"><div class="item-icon">⛏</div><div style="flex:1"><strong>'+escapeHtml(node.name)+'</strong><small>'+escapeHtml(node.material)+' · '+escapeHtml(node.grade)+' · Requires '+escapeHtml(node.requiredTool)+' ('+Number(node.minimumRarity)+' star) · Yield '+Number(node.amount)+'</small></div><button class="button '+(tool?'button-gold':'button-quiet')+'" data-harvest-node="'+escapeHtml(node.id)+'" data-tool-id="'+escapeHtml(tool?.id||'')+'" '+(tool?'':'disabled')+'>'+(tool?'Harvest':'Tool required')+'</button></div>';
   }).join('')||'<p class="muted">No resource sites are mapped in this realm yet.</p>';
   materials.innerHTML=(data.materials||[]).map(item=>'<div class="item-row"><div class="item-icon">◇</div><div><strong>'+escapeHtml(item.material_id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(item.grade)+' · Quantity '+Number(item.quantity)+'</small></div></div>').join('')||'<p class="muted">Your material stores are empty.</p>';
   status.textContent='You are in '+data.realmId+'. Harvests require the correct owned tool, sufficient rarity and durability, and a resource site in your current realm.';
+  tools.querySelectorAll('[data-upgrade-tool],[data-repair-tool]').forEach(button=>button.addEventListener('click',async()=>{
+   const operation=button.hasAttribute('data-upgrade-tool')?'upgrade':'repair';
+   const toolId=button.getAttribute(operation==='upgrade'?'data-upgrade-tool':'data-repair-tool');
+   button.disabled=true;button.textContent=operation==='upgrade'?'Upgrading…':'Repairing…';
+   try{
+    const requestId='tool_'+operation+'_'+(crypto.randomUUID?crypto.randomUUID().replaceAll('-',''):String(Date.now())+Math.random().toString(36).slice(2));
+    const result=await cloudRequest('/api/v3/gathering/tools/'+operation,{method:'POST',body:JSON.stringify({toolId,requestId})});
+    toast(operation==='upgrade'?'Tool upgraded to '+result.rarity+' star rarity.':'Tool durability restored.');await renderGathering();
+   }catch(error){status.textContent=error.message||'Tool operation failed.';button.disabled=false;button.textContent=operation==='upgrade'?'Upgrade':'Repair';}
+  }));
   nodes.querySelectorAll('[data-harvest-node]').forEach(button=>button.addEventListener('click',async()=>{
    button.disabled=true;button.textContent='Harvesting…';status.textContent='Verifying tool and resource availability…';
    try{
