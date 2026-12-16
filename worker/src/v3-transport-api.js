@@ -1,4 +1,4 @@
-import { getV3VehicleBlueprints, validateV3VehicleOperation } from "./v3-transport.js";
+import { getV3VehicleBlueprints, validateV3VehicleOperation, getV3TravelRoutes, validateV3TravelRoute } from "./v3-transport.js";
 import { getV3RankProgress } from "./v3-ranks.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
@@ -13,18 +13,62 @@ const COSTS=Object.freeze({
 async function identity(env,userId){return env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(userId).first();}
 async function progression(env,userId){const row=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(userId).first();return getV3RankProgress(row?.xp||0).rank;}
 async function specialist(env,userId){const row=await env.DB.prepare("SELECT status FROM v3_specialist_offers WHERE user_id=? ORDER BY offered_at DESC LIMIT 1").bind(userId).first();return row?.status==="accepted";}
+async function currentRealm(env,userId){
+ let row=await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(userId).first();
+ if(row?.realm_id)return row.realm_id;
+ const now=Date.now();
+ await env.DB.prepare("INSERT OR IGNORE INTO v2_realm_exploration(user_id,realm_id,first_discovered_at,last_visited_at,visit_count,is_current) VALUES(?,'aether',?,?,1,1)").bind(userId,now,now).run();
+ row=await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(userId).first();
+ return row?.realm_id||"aether";
+}
+function parseState(value){try{return JSON.parse(value||"{}")}catch{return {}}}
+async function settleArrivedTravel(env,userId,now){
+ const trip=await env.DB.prepare("SELECT request_id,vehicle_id,to_realm,arrives_at,status FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling' AND arrives_at<=? ORDER BY departed_at LIMIT 1").bind(userId,now).first();
+ if(!trip)return null;
+ const vehicle=await env.DB.prepare("SELECT vehicle_state_json FROM v3_vehicle_ownership WHERE user_id=? AND id=?").bind(userId,trip.vehicle_id).first();
+ const state=parseState(vehicle?.vehicle_state_json);
+ const storedState=JSON.stringify({...state,status:"stored",lastArrivedAt:now});
+ const arrivedResult=JSON.stringify({ok:true,requestId:trip.request_id,vehicleId:trip.vehicle_id,toRealm:trip.to_realm,status:"arrived",arrivedAt:now});
+ const batch=await env.DB.batch([
+  env.DB.prepare("UPDATE v3_vehicle_travel_requests SET status='arrived',result_json=? WHERE user_id=? AND request_id=? AND status='traveling' AND arrives_at<=?").bind(arrivedResult,userId,trip.request_id,now),
+  env.DB.prepare("UPDATE v2_realm_exploration SET is_current=0 WHERE user_id=? AND is_current=1 AND changes()=1").bind(userId),
+  env.DB.prepare("INSERT INTO v2_realm_exploration(user_id,realm_id,first_discovered_at,last_visited_at,visit_count,is_current) SELECT ?,?,?,?,1,1 WHERE changes()=1 ON CONFLICT(user_id,realm_id) DO UPDATE SET last_visited_at=excluded.last_visited_at,visit_count=v2_realm_exploration.visit_count+1,is_current=1").bind(userId,trip.to_realm,now,now),
+  env.DB.prepare("UPDATE v3_vehicle_ownership SET vehicle_state_json=? WHERE user_id=? AND id=? AND changes()=1").bind(storedState,userId,trip.vehicle_id)
+ ]);
+ if(!batch[0]?.meta?.changes||!batch[2]?.meta?.changes||!batch[3]?.meta?.changes)return null;
+ return {requestId:trip.request_id,toRealm:trip.to_realm,status:"arrived",arrivedAt:now};
+}
 export async function handleV3Transport(request,env,url,user,headers){
- if(url.pathname!=="/api/v3/transport/state"&&url.pathname!=="/api/v3/transport/claim")return null;
+ const path=url.pathname;
+ if(!["/api/v3/transport/state","/api/v3/transport/claim","/api/v3/transport/travel"].includes(path))return null;
  const [playerIdentity,rank,specialistUnlocked]=await Promise.all([identity(env,user.id),progression(env,user.id),specialist(env,user.id)]);
  if(!playerIdentity?.branch)return json({error:"Choose your military branch before acquiring transport."},409,headers);
  const branch=playerIdentity.branch;
- if(request.method==="GET"&&url.pathname==="/api/v3/transport/state"){
+ if(request.method==="GET"&&path==="/api/v3/transport/state"){
+  const now=Date.now();
+  await currentRealm(env,user.id);
+  await settleArrivedTravel(env,user.id,now);
+  const realm=await currentRealm(env,user.id);
   const blueprints=branch==="Concordant Vanguard Corps"?(specialistUnlocked?getV3VehicleBlueprints():[]):getV3VehicleBlueprints(branch);
-  const owned=await env.DB.prepare("SELECT id,blueprint_id,branch,vehicle_state_json,created_at FROM v3_vehicle_ownership WHERE user_id=? ORDER BY created_at").bind(user.id).all();
-  const ownedIds=new Set((owned.results||[]).map(item=>item.blueprint_id));
-  return json({ok:true,branch,worldRank:rank,specialistUnlocked,vehicles:blueprints.map(item=>({...item,requiredRank:COSTS[item.type]?.rank||10,cost:COSTS[item.type],owned:ownedIds.has(item.id)})),owned:owned.results||[],mounts:{appearanceOnly:true,travelSpeedBonus:0,combatBonus:0,progressionBonus:0}},200,headers);
+  const [owned,activeTravel,history]=await Promise.all([
+   env.DB.prepare("SELECT id,blueprint_id,branch,vehicle_state_json,created_at FROM v3_vehicle_ownership WHERE user_id=? ORDER BY created_at").bind(user.id).all(),
+   env.DB.prepare("SELECT request_id,vehicle_id,from_realm,to_realm,departed_at,arrives_at,status FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling' ORDER BY departed_at DESC LIMIT 1").bind(user.id).first(),
+   env.DB.prepare("SELECT request_id,from_realm,to_realm,departed_at,arrives_at,status FROM v3_vehicle_travel_requests WHERE user_id=? ORDER BY departed_at DESC LIMIT 10").bind(user.id).all()
+  ]);
+  const ownedRows=owned.results||[];
+  const ownedIds=new Set(ownedRows.map(item=>item.blueprint_id));
+  const blueprintById=new Map(getV3VehicleBlueprints().map(item=>[item.id,item]));
+  const routes=getV3TravelRoutes(realm).map(route=>{
+   const compatible=ownedRows.find(item=>{
+    const blueprint=blueprintById.get(item.blueprint_id),state=parseState(item.vehicle_state_json);
+    const authorized=validateV3VehicleOperation({blueprintId:item.blueprint_id,branch,specialistUnlocked}).ok;
+    return authorized&&blueprint&&route.vehicleTypes.includes(blueprint.type)&&state.status!=="traveling"&&Number(state.durability??100)>0;
+   });
+   return {...route,available:Boolean(compatible),vehicleId:compatible?.id||null};
+  });
+  return json({ok:true,branch,worldRank:rank,specialistUnlocked,currentRealm:realm,activeTravel:activeTravel||null,travelHistory:history.results||[],routes,vehicles:blueprints.map(item=>({...item,requiredRank:COSTS[item.type]?.rank||10,cost:COSTS[item.type],owned:ownedIds.has(item.id)})),owned:ownedRows,mounts:{appearanceOnly:true,travelSpeedBonus:0,combatBonus:0,progressionBonus:0}},200,headers);
  }
- if(request.method==="POST"&&url.pathname==="/api/v3/transport/claim"){
+ if(request.method==="POST"&&path==="/api/v3/transport/claim"){
   const body=await request.json().catch(()=>({}));
   const blueprintId=String(body?.blueprintId||"");
   const validation=validateV3VehicleOperation({blueprintId,branch,specialistUnlocked});
@@ -41,6 +85,37 @@ export async function handleV3Transport(request,env,url,user,headers){
   if(!batch[0]?.meta?.changes)return json({error:"You do not have enough resources, or this vehicle was already claimed."},409,headers);
   if(!batch[1]?.meta?.changes)return json({error:"Vehicle ownership could not be recorded. Refresh and check your inventory."},409,headers);
   return json({ok:true,vehicle:{id,blueprintId:blueprint.id,branch,type:blueprint.type,status:"stored",durability:100},cost},201,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/transport/travel"){
+  const body=await request.json().catch(()=>({}));
+  const routeId=String(body?.routeId||""),vehicleId=String(body?.vehicleId||""),requestId=String(body?.requestId||"");
+  if(!routeId||!vehicleId||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return json({error:"Choose a route and owned vehicle, and provide a unique travel request ID."},400,headers);
+  const prior=await env.DB.prepare("SELECT result_json FROM v3_vehicle_travel_requests WHERE user_id=? AND request_id=?").bind(user.id,requestId).first();
+  if(prior)return new Response(prior.result_json,{status:200,headers});
+  const active=await env.DB.prepare("SELECT request_id FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling'").bind(user.id).first();
+  if(active)return json({error:"You are already traveling. Complete your current journey before starting another."},409,headers);
+  const realm=await currentRealm(env,user.id);
+  const route=getV3TravelRoutes(realm).find(item=>item.id===routeId);
+  if(!route)return json({error:"That route is not available from your current realm."},404,headers);
+  const vehicle=await env.DB.prepare("SELECT id,blueprint_id,branch,vehicle_state_json FROM v3_vehicle_ownership WHERE user_id=? AND id=?").bind(user.id,vehicleId).first();
+  if(!vehicle)return json({error:"That vehicle is not owned by your account."},404,headers);
+  const blueprint=getV3VehicleBlueprints().find(item=>item.id===vehicle.blueprint_id);
+  const authorized=validateV3VehicleOperation({blueprintId:vehicle.blueprint_id,branch,specialistUnlocked});
+  if(!authorized.ok||vehicle.branch!==branch)return json({error:"Your branch is not authorized to operate this vehicle."},403,headers);
+  const routeValidation=validateV3TravelRoute({routeId,currentRealm:realm,vehicleType:blueprint?.type});
+  if(!routeValidation.ok)return json({error:routeValidation.error},409,headers);
+  const vehicleState=parseState(vehicle.vehicle_state_json),durability=Number(vehicleState.durability??100);
+  if(vehicleState.status==="traveling")return json({error:"This vehicle is already assigned to a journey."},409,headers);
+  if(durability<1)return json({error:"This vehicle needs repairs before it can travel."},409,headers);
+  const now=Date.now(),arrivesAt=now+route.durationMs;
+  const result={ok:true,requestId,routeId,fromRealm:route.from,toRealm:route.to,vehicleId,blueprintId:vehicle.blueprint_id,status:"traveling",departedAt:now,arrivesAt,durationMs:route.durationMs};
+  const resultJson=JSON.stringify(result),nextState=JSON.stringify({...vehicleState,status:"traveling",durability:durability-1,routeId,destination:route.to});
+  const batch=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_vehicle_ownership SET vehicle_state_json=? WHERE user_id=? AND id=? AND vehicle_state_json=? AND NOT EXISTS(SELECT 1 FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling')").bind(nextState,user.id,vehicleId,vehicle.vehicle_state_json,user.id),
+   env.DB.prepare("INSERT INTO v3_vehicle_travel_requests(user_id,request_id,vehicle_id,from_realm,to_realm,departed_at,arrives_at,status,result_json) SELECT ?,?,?,?,?,?,?,'traveling',? WHERE changes()=1 AND NOT EXISTS(SELECT 1 FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling')").bind(user.id,requestId,vehicleId,route.from,route.to,now,arrivesAt,resultJson,user.id)
+  ]);
+  if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes)return json({error:"The vehicle or route changed in another session. Refresh and try again."},409,headers);
+  return json(result,202,headers);
  }
  return json({error:"Method not allowed."},405,headers);
 }
