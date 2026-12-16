@@ -160,3 +160,11 @@ Every stream must include:
 - Large withdrawals (1,000 gold or more) require two different officers. A requester cannot approve their own request. Deposits use conditional balance updates and completed transfers are recorded in the existing guild treasury audit log.
 - Gold earning and rewards, a player-facing treasury interface, leadership transfer and guild progression are still outstanding. This is a backend foundation, not a finished guild economy.
 - Production `main`, the production Worker and GitHub Pages backup remain untouched.
+
+
+## Development update — Guild leadership transfer (16 December 2026)
+
+- Added a Guild Warden-only leadership transfer endpoint to an existing guild member.
+- Uses a conditional D1 batch to update the guild founder record, incoming Warden rank and outgoing Guild Archon rank together.
+- Added an integration scenario that registers a second player, joins them to the guild, transfers leadership and verifies the resulting ranks.
+- Guild progression/rewards, warfare and full social UI remain outstanding.
