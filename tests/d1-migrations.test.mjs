@@ -345,7 +345,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0030_v3_gathering_tool_operations.sql",
       "0031_v3_vehicle_travel.sql",
       "0032_v3_housing_upgrades.sql",
-      "0033_v3_banner_definitions.sql"
+      "0033_v3_banner_definitions.sql",
+      "0034_v3_character_relationship_claims.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -354,7 +355,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     assert.ok(!tables.has("v3_email_verifications"), "Email verification storage should be removed");
     for (const table of [
       "users", "sessions", "player_saves", "v2_world_progress", "v2_rank_rewards", "v2_world_resources",
-      "v3_character_progression", "v3_character_materials", "v3_character_stories", "v3_character_relationships",
+      "v3_character_progression", "v3_character_materials", "v3_character_stories", "v3_character_relationships", "v3_character_relationship_claims",
       "v3_skill_wallets", "v3_skill_point_claims", "v3_character_skill_unlocks", "v3_world_skill_unlocks", "v3_battle_reports",
       "v3_branch_progress", "v3_specialist_offers", "v3_codex_discoveries", "v3_realm_state", "v3_realm_action_claims",
       "v3_world_simulation_log", "v3_profession_progress", "v3_crafting_requests", "v3_player_crafted_inventory", "v3_housing_plots", "v3_farm_state",
