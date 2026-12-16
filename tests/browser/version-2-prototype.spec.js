@@ -61,8 +61,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
       activeQuest:{id:'academy-lore',title:'The Concordance Chronicle',topic:'History & lore',brief:'Study the founding pact.',step:0,totalSteps:2,question:{prompt:'What is the Concordance?',options:['A pact between realms','A single ruler','A sealed road']}},
       exam:{unlocked:false,step:0,total:5,correct:0,attempts:0,passed:false,passMark:4,question:null},complete:false
     }};
-    else if (url.pathname === '/api/v3/progression') data = {progression:{campaign:'light',selectedBranch:'Terrafort Legion',world:{rank:21,xp:3900,tier:'Medium',xpToNextRank:300,progressPercent:0},branchProgress:{rank:1,xp:1000},branchExam:{available:true,eligible:true,currentRank:1,nextRank:2,branchXp:1000,requiredXp:1000,questions:Array.from({length:5},(_,index)=>({id:'tf-'+index,prompt:'Branch question '+(index+1),options:['Answer A','Answer B','Answer C']}))},rankRewards:[],specialist:{status:'unavailable',eligible:false}}};
+    else if (url.pathname === '/api/v3/progression') data = {progression:{campaign:'light',selectedBranch:'Terrafort Legion',world:{rank:47,xp:12000,tier:'Hard',xpToNextRank:300,progressPercent:0},branchProgress:{rank:1,xp:1000},branchExam:{available:true,eligible:true,currentRank:1,nextRank:2,branchXp:1000,requiredXp:1000,questions:Array.from({length:5},(_,index)=>({id:'tf-'+index,prompt:'Branch question '+(index+1),options:['Answer A','Answer B','Answer C']}))},rankRewards:[],specialist:{status:'offered',eligible:true,branch:'Concordant Vanguard Corps',questions:Array.from({length:5},(_,index)=>({id:'vanguard-'+index,prompt:'Specialist question '+(index+1),options:['Answer A','Answer B','Answer C']}))}}};
     else if (url.pathname === '/api/v3/progression/branch-exam') data = {ok:true,passed:true,score:5,total:5,branchRank:2};
+    else if (url.pathname === '/api/v3/progression/specialist/accept') data = {ok:true,passed:true,status:'accepted',branch:'Concordant Vanguard Corps'};
     else if (url.pathname === '/api/v3/campaigns') data = {campaign:{
       campaign:'light',branch:'Terrafort Legion',worldRank:21,worldXp:3900,rankTier:'Medium',branchProgress:{xp:900,rank:2},
       completedChapters:0,totalChapters:7,
@@ -509,9 +510,12 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await expect(page.locator('#campaignContent')).toContainText('The Fractured Accord');
   await expect(page.locator('.campaign-chapter')).toHaveCount(7);
   await page.locator('[data-view="career"]').click();
-  await expect(page.locator('#v3ProgressionPanel')).toContainText('Rank 21 / 100');
+  await expect(page.locator('#v3ProgressionPanel')).toContainText('Rank 47 / 100');
   await expect(page.locator('.v3-rank-cell')).toHaveCount(100);
   await expect(page.locator('.v3-branch-exam-question')).toHaveCount(5);
   for(const select of await page.locator('[data-branch-exam-answer]').all())await select.selectOption('0');
   await page.locator('[data-v3-branch-exam-submit]').click();
+  await expect(page.locator('.v3-specialist-exam')).toHaveCount(1);
+  for(const select of await page.locator('[data-specialist-exam-answer]').all())await select.selectOption('0');
+  await page.locator('[data-v3-specialist-accept]').click();
 });
