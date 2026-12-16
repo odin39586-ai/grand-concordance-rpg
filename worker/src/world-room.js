@@ -785,7 +785,7 @@ export class WorldRoom {
     if(!player?.playerId)return;
     const world=await this.getWorldState();
     if(!world.mission?.tacticalMode||world.mission.completed||!world.turnBattle)return;
-    const connectedIds=this.state.getWebSockets().filter(item=>item!==socket).map(item=>item.deserializeAttachment()?.playerId).filter(Boolean);
+    const connectedIds=this.state.getWebSockets().map(item=>item.deserializeAttachment()?.playerId).filter(id=>id&&id!==player.playerId);
     const record=(world.mission.participantCharacters||[]).find(item=>item.playerId===player.playerId)||world.turnBattle.actors.find(item=>item.playerId===player.playerId);
     if(!record)return;
     const advanced=addV3TurnParticipant(world.turnBattle,record,connectedIds,Date.now());
