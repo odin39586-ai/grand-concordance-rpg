@@ -597,3 +597,9 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .battle-report-card h4{margin:16px 0 8px}
 .battle-report-card ul{padding-left:22px}
 .battle-report-card li{margin:4px 0}
+
+/* Version 3 housing and transport views */
+#housingOwned .item-row,#housingAvailable .item-row,#transportVehicles .item-row{align-items:center;gap:14px}
+#housingOwned .item-row>div:nth-child(2),#housingAvailable .item-row>div:nth-child(2),#transportVehicles .item-row>div:nth-child(2){min-width:0}
+#housingOwned small,#housingAvailable small,#transportVehicles small{display:block;line-height:1.5}
+@media(max-width:640px){#housingOwned .item-row,#housingAvailable .item-row,#transportVehicles .item-row{align-items:flex-start;flex-wrap:wrap}}
