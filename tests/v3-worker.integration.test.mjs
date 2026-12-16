@@ -186,6 +186,26 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const craftedGoodsAfter=await api("/api/v3/crafting/inventory");
   assert.equal(craftedGoodsAfter.status,200);
   assert.deepEqual(craftedGoodsAfter.data.items.map(item=>({id:item.item_id,quantity:item.quantity})),[{id:"field-axe",quantity:1}]);
+  for (const [nodeId,requestId] of [
+    ["aether-westfield-ore","toolgatherore003"],
+    ["aether-clearcrystal","toolgathercrystal01"]
+  ]) {
+    const harvest=await api("/api/v3/gathering/harvest",{method:"POST",body:{nodeId,toolId:pickaxe.id,requestId}});
+    assert.equal(harvest.status,200);
+  }
+  const upgradedTool=await api("/api/v3/gathering/tools/upgrade",{method:"POST",body:{toolId:pickaxe.id,requestId:"toolupgradepickaxe001"}});
+  assert.equal(upgradedTool.status,201,JSON.stringify(upgradedTool.data));
+  assert.equal(upgradedTool.data.rarity,2);
+  assert.equal(upgradedTool.data.maxDurability,120);
+  const upgradeReplay=await api("/api/v3/gathering/tools/upgrade",{method:"POST",body:{toolId:pickaxe.id,requestId:"toolupgradepickaxe001"}});
+  assert.equal(upgradeReplay.status,200);
+  const moreOre=await api("/api/v3/gathering/harvest",{method:"POST",body:{nodeId:"aether-southfield-ore",toolId:pickaxe.id,requestId:"toolgatherore004"}});
+  assert.equal(moreOre.status,200);
+  const repairedTool=await api("/api/v3/gathering/tools/repair",{method:"POST",body:{toolId:pickaxe.id,requestId:"toolrepairpickaxe001"}});
+  assert.equal(repairedTool.status,201,JSON.stringify(repairedTool.data));
+  assert.equal(repairedTool.data.durability,repairedTool.data.maxDurability);
+  const repairReplay=await api("/api/v3/gathering/tools/repair",{method:"POST",body:{toolId:pickaxe.id,requestId:"toolrepairpickaxe001"}});
+  assert.equal(repairReplay.status,200);
 
   for (const stage of ["welcome-letter","commander-tour","academy"]) {
     const result = await api("/api/v3/identity/stage",{method:"POST",body:{stage}});

@@ -12,9 +12,13 @@ const NODES = Object.freeze([
   { id: "aether-archive-stone", realm: "aether", name: "Archive Foundation Stone", tool: "pickaxe", material: "stone", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
   { id: "aether-resonance-well", realm: "aether", name: "Resonance Spring", tool: "pickaxe", material: "realm-essence", grade: "common", minimumRarity: 1, amount: 1, cooldownMs: 120000 },
   { id: "aether-eastfield-ore", realm: "aether", name: "Eastfield Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-westfield-ore", realm: "aether", name: "Westfield Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-clearcrystal", realm: "aether", name: "Clearcrystal Shards", tool: "pickaxe", material: "crystal", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-southfield-ore", realm: "aether", name: "Southfield Iron Vein", tool: "pickaxe", material: "ore", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
   { id: "aether-eastfield-pine", realm: "aether", name: "Eastfield Pine", tool: "axe", material: "wood", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
   { id: "aether-iron-shelf", realm: "aether", name: "Lower Iron Shelf", tool: "pickaxe", material: "ore", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 150000 },
-  { id: "aether-mooncrystal-bed", realm: "aether", name: "Mooncrystal Bed", tool: "pickaxe", material: "crystal", grade: "uncommon", minimumRarity: 2, amount: 1, cooldownMs: 180000 },
+  { id: "aether-mooncrystal", realm: "aether", name: "Mooncrystal Shards", tool: "pickaxe", material: "crystal", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
+  { id: "aether-mooncrystal-bed", realm: "aether", name: "Mooncrystal Bed", tool: "pickaxe", material: "crystal", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
   { id: "verdant-whisperleaf-herbs", realm: "verdant", name: "Whisperleaf Herbs", tool: "sickle", material: "herb", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 60000 },
   { id: "verdant-elderroot", realm: "verdant", name: "Elderroot Patch", tool: "shovel", material: "root", grade: "uncommon", minimumRarity: 2, amount: 1, cooldownMs: 180000 },
   { id: "verdant-tenderroot", realm: "verdant", name: "Tenderroot Beds", tool: "shovel", material: "root", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
@@ -27,13 +31,29 @@ const NODES = Object.freeze([
   { id: "sky-thunderstep-ore", realm: "sky", name: "Thunderstep Storm-Iron", tool: "pickaxe", material: "ore", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },
   { id: "umbra-gloamwood-bark", realm: "umbra", name: "Gloamwood Bark", tool: "axe", material: "wood", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
   { id: "frost-shiverdeep-crystal", realm: "frost", name: "Shiverdeep Crystal", tool: "pickaxe", material: "crystal", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
-  { id: "pyra-crownfire-ore", realm: "pyra", name: "Crownfire Ore", tool: "pickaxe", material: "ore", grade: "supreme", minimumRarity: 6, amount: 1, cooldownMs: 1800000 },
+  { id: "umbra-nightglass-ore", realm: "umbra", name: "Nightglass Ore", tool: "pickaxe", material: "ore", grade: "epic", minimumRarity: 4, amount: 2, cooldownMs: 600000 },
+  { id: "umbra-starcrystal", realm: "umbra", name: "Starfall Crystal", tool: "pickaxe", material: "crystal", grade: "legendary", minimumRarity: 5, amount: 2, cooldownMs: 900000 },
+  { id: "frost-ancient-ore", realm: "frost", name: "Ancient Frost-Iron", tool: "pickaxe", material: "ore", grade: "legendary", minimumRarity: 5, amount: 2, cooldownMs: 900000 },
+  { id: "sky-celestial-crystal", realm: "sky", name: "Celestial Crystal", tool: "pickaxe", material: "crystal", grade: "supreme", minimumRarity: 6, amount: 2, cooldownMs: 1200000 },
+  { id: "pyra-crownfire-ore", realm: "pyra", name: "Crownfire Ore", tool: "pickaxe", material: "ore", grade: "supreme", minimumRarity: 6, amount: 2, cooldownMs: 1800000 },
   { id: "frost-worldroot-heartwood", realm: "frost", name: "Worldroot Heartwood", tool: "axe", material: "wood", grade: "special", minimumRarity: 7, amount: 1, cooldownMs: 3600000 }
 ]);
 
 const GRADE_BY_RARITY = Object.freeze([
   "common", "uncommon", "rare", "epic", "legendary", "supreme", "special"
 ]);
+
+const REPAIR_MATERIAL=Object.freeze({axe:"wood",pickaxe:"ore",shovel:"stone",sickle:"fibre","skinning-knife":"hide"});
+export function getV3ToolUpgradeCost(rarity){
+ const current=Math.max(1,Math.min(7,Math.floor(Number(rarity)||1)));
+ if(current>=7)return null;
+ const grade=GRADE_BY_RARITY[current-1];
+ return [{material:"ore",grade,quantity:3},{material:"crystal",grade,quantity:2}];
+}
+export function getV3ToolRepairCost(toolType){
+ const material=REPAIR_MATERIAL[String(toolType||"")];
+ return material?[{material,grade:"common",quantity:1}]:null;
+}
 
 export function getV3GatheringToolTypes() {
   return Object.entries(TOOL_TYPES).map(([id, value]) => ({ id, ...value }));
@@ -77,7 +97,51 @@ export async function handleV3Gathering(request, env, url, user, headers) {
     const tools = await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? ORDER BY tool_type,rarity DESC").bind(user.id).all();
     const realm = await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(user.id).first();
     const materials = await env.DB.prepare("SELECT material_id,grade,quantity FROM v3_gathering_materials WHERE user_id=? AND quantity>0 ORDER BY material_id,grade").bind(user.id).all();
-    return new Response(JSON.stringify({ ok: true, realmId: realm?.realm_id || "aether", tools: tools.results || [], nodes: getV3GatheringNodes(realm?.realm_id || "aether"), materials: materials.results || [] }), { status: 200, headers });
+    return new Response(JSON.stringify({ ok: true, realmId: realm?.realm_id || "aether", tools: (tools.results || []).map(tool=>({...tool,upgradeCost:getV3ToolUpgradeCost(tool.rarity),repairCost:getV3ToolRepairCost(tool.tool_type)})), nodes: getV3GatheringNodes(realm?.realm_id || "aether"), materials: materials.results || [] }), { status: 200, headers });
+  }
+
+  if ((url.pathname === "/api/v3/gathering/tools/upgrade" || url.pathname === "/api/v3/gathering/tools/repair") && request.method === "POST") {
+    const operation=url.pathname.endsWith("/upgrade")?"upgrade":"repair";
+    const body=await request.json().catch(()=>({}));
+    const toolId=String(body?.toolId||""),requestId=String(body?.requestId||"");
+    if(!toolId||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return new Response(JSON.stringify({error:"A valid tool and unique request ID are required."}),{status:400,headers});
+    const prior=await env.DB.prepare("SELECT result_json FROM v3_gathering_tool_operations WHERE user_id=? AND request_id=?").bind(user.id,requestId).first();
+    if(prior)return new Response(prior.result_json,{status:200,headers});
+    const tool=await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? AND id=?").bind(user.id,toolId).first();
+    if(!tool)return new Response(JSON.stringify({error:"That tool is not in your inventory."}),{status:404,headers});
+    let cost,updateSql,updateArgs,result;
+    const rarity=Number(tool.rarity)||1,durability=Number(tool.durability)||0,maxDurability=Number(tool.max_durability)||100;
+    if(operation==="upgrade"){
+      cost=getV3ToolUpgradeCost(rarity);
+      if(!cost)return new Response(JSON.stringify({error:"This tool has already reached maximum rarity."}),{status:409,headers});
+      if(durability<1)return new Response(JSON.stringify({error:"Repair this tool before upgrading it."}),{status:409,headers});
+      updateSql="UPDATE v3_gathering_tools SET rarity=rarity+1,max_durability=max_durability+20,durability=MIN(max_durability+20,durability+20) WHERE user_id=? AND id=? AND rarity=? AND durability>0 AND changes()>0";
+      updateArgs=[user.id,toolId,rarity];
+      result={ok:true,operation,toolId,toolType:tool.tool_type,previousRarity:rarity,rarity:rarity+1,durability:Math.min(maxDurability+20,durability+20),maxDurability:maxDurability+20};
+    }else{
+      cost=getV3ToolRepairCost(tool.tool_type);
+      if(!cost)return new Response(JSON.stringify({error:"This tool type cannot be repaired."}),{status:409,headers});
+      if(durability>=maxDurability)return new Response(JSON.stringify({error:"This tool is already fully repaired."}),{status:409,headers});
+      updateSql="UPDATE v3_gathering_tools SET durability=max_durability WHERE user_id=? AND id=? AND durability<max_durability AND changes()>0";
+      updateArgs=[user.id,toolId];
+      result={ok:true,operation,toolId,toolType:tool.tool_type,rarity,durability:maxDurability,maxDurability};
+    }
+    const entries=cost.map(item=>({key:item.material+":"+item.grade,quantity:item.quantity}));
+    const cases=entries.map(()=> "WHEN material_id=? AND grade=? THEN ?");
+    const caseArgs=entries.flatMap(item=>{const [material,grade]=item.key.split(":");return [material,grade,item.quantity]});
+    const where=entries.map(()=>"(material_id=? AND grade=? AND quantity>=?)");
+    const whereArgs=entries.flatMap(item=>{const [material,grade]=item.key.split(":");return [material,grade,item.quantity]});
+    const toolCondition=operation==="upgrade"?"AND EXISTS(SELECT 1 FROM v3_gathering_tools WHERE user_id=? AND id=? AND rarity=? AND durability>0)":"AND EXISTS(SELECT 1 FROM v3_gathering_tools WHERE user_id=? AND id=? AND durability<max_durability)";
+    const consumeSql="UPDATE v3_gathering_materials SET quantity=quantity-(CASE "+cases.join(" ")+" ELSE 0 END),updated_at=? WHERE user_id=? AND ("+where.join(" OR ")+") AND (SELECT COUNT(*) FROM v3_gathering_materials WHERE user_id=? AND ("+where.join(" OR ")+"))=? "+toolCondition;
+    const consumeArgs=[...caseArgs,Date.now(),user.id,...whereArgs,user.id,...whereArgs,entries.length,user.id,toolId,...(operation==="upgrade"?[rarity]:[])];
+    const resultJson=JSON.stringify({...result,requestId,cost,completedAt:Date.now()});
+    const batch=await env.DB.batch([
+      env.DB.prepare(consumeSql).bind(...consumeArgs),
+      env.DB.prepare(updateSql).bind(...updateArgs),
+      env.DB.prepare("INSERT INTO v3_gathering_tool_operations(user_id,request_id,tool_id,operation,result_json,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,toolId,operation,resultJson,Date.now())
+    ]);
+    if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return new Response(JSON.stringify({error:"Required materials are missing or the tool changed. Refresh and try again."}),{status:409,headers});
+    return new Response(resultJson,{status:201,headers});
   }
 
   if (url.pathname === "/api/v3/gathering/harvest" && request.method === "POST") {
