@@ -843,7 +843,7 @@
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){
       const mission=activeMission();
-      const payload=type==='mission_start'?{type,missionId:String(value||''),difficulty:String(mission.difficulty||mission.tier||'medium').toLowerCase()}:{type,event:String(value||''),...extra};
+      const payload=type==='mission_start'?{type,missionId:String(value||''),difficulty:String(mission.difficulty||mission.tier||'medium').toLowerCase(),attemptId:extra.attemptId}:{type,event:String(value||''),...extra};
       try{socket.send(JSON.stringify(payload))}catch{}
     }
   }
@@ -1103,7 +1103,7 @@
       if(generation!==state.serverAttemptGeneration)return null;
       state.serverAttemptId=payload?.attempt?.id||null;
       state.seasonalModifier=payload?.seasonal||null;state.seasonalApplied=false;applySeasonalFieldModifiers();
-      if(state.serverAttemptId&&syncRoom)sendCoopMission('mission_start',missionId);
+      if(state.serverAttemptId&&syncRoom)sendCoopMission('mission_start',missionId,{attemptId:state.serverAttemptId});
       updateHud();
       return state.serverAttemptId;
     }).catch(error=>{state.serverSyncError=error.message||'Mission start failed';updateHud();return null});
