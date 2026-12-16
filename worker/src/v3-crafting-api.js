@@ -36,6 +36,10 @@ function outputFor(character,slot){
 }
 export async function handleV3Crafting(request,env,url,user,headers){
   if(url.pathname!=="/api/v3/crafting/state"&&url.pathname!=="/api/v3/crafting/craft"&&url.pathname!=="/api/v3/crafting/inventory")return null;
+  if(request.method==="GET"&&url.pathname==="/api/v3/crafting/inventory"){
+    const items=await env.DB.prepare("SELECT item_id,quantity,updated_at FROM v3_player_crafted_inventory WHERE user_id=? AND quantity>0 ORDER BY item_id").bind(user.id).all();
+    return json({ok:true,items:items.results||[]},200,headers);
+  }
   if(request.method==="GET"&&url.pathname==="/api/v3/crafting/state"){
     const slot=Number(url.searchParams.get("slot")||1);
     if(!Number.isInteger(slot)||slot<1||slot>3)return json({error:"Choose a valid character slot."},400,headers);
