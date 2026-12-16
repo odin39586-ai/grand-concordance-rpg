@@ -11,6 +11,7 @@ function makeDb(){
   prepare(sql){
    let args=[];
    const st={
+    get args(){return args;},sql,
     bind(...values){args=values;return st;},
     async first(){
      if(sql.includes("SELECT character_json FROM v2_character_roster")){const item=roster.get(Number(args[1]));return item?{character_json:JSON.stringify(item)}:null;}
