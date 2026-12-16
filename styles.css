@@ -572,3 +572,10 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .guild-create-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
 .guild-create-form .gc-field{flex:1;min-width:220px}
 @media(max-width:680px){.guild-columns{grid-template-columns:1fr}.guild-create-form .button{width:100%}}
+
+/* Version 3 gathering and tool interface */
+.gathering-node-row{align-items:center;gap:14px}
+.gathering-node-row>div:nth-child(2){min-width:0}
+.gathering-node-row small{display:block;line-height:1.5}
+.gathering-node-row button{flex:0 0 auto}
+@media(max-width:640px){.gathering-node-row{align-items:flex-start;flex-wrap:wrap}.gathering-node-row button{margin-left:54px}}
