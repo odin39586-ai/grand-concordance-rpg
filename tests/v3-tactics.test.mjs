@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
-import {V3_COMBAT_DIFFICULTIES,V3_TACTICAL_COMBOS,getV3CombatDifficulty,scaleV3EnemyTelegraph,evaluateV3TacticalOptions,buildV3EncounterBrief,selectV3EnemyTarget,selectV3SupportHealTarget} from "../worker/src/v3-tactics.js";
+import {V3_COMBAT_DIFFICULTIES,V3_TACTICAL_COMBOS,getV3CombatDifficulty,scaleV3EnemyTelegraph,evaluateV3TacticalOptions,buildV3EncounterBrief,selectV3EnemyTarget,selectV3SupportHealTarget,buildV3EnemyComboTelegraph,resolveV3EnemyComboStrike} from "../worker/src/v3-tactics.js";
 
 test("difficulty raises tactical coordination without inflating enemy stats",()=>{
  assert.equal(V3_COMBAT_DIFFICULTIES.easy.statMultiplier,1);
@@ -69,4 +69,19 @@ test("2D field client parses and includes branch-season ambience with reduced-mo
  assert.match(client,/prefers-reduced-motion/);
  for(const branch of ["Terrafort","Naval","Aerial","Vanguard"])assert.ok(client.includes(branch),`Missing branch ambience: ${branch}`);
  for(const season of ["spring","summer","autumn","winter"])assert.ok(client.includes(season),`Missing seasonal ambience: ${season}`);
+});
+
+
+test("enemy combo telegraphs vary by difficulty and can be escaped or guarded",()=>{
+ const combo=V3_TACTICAL_COMBOS.find(item=>item.id==="pincer");
+ const target={playerId:"commander",x:.5,y:.5};
+ const enemy={id:"flanker-1"};
+ const easy=buildV3EnemyComboTelegraph({combo,target,enemy,difficulty:"easy",now:1000});
+ const hard=buildV3EnemyComboTelegraph({combo,target,enemy,difficulty:"hard",now:1000});
+ assert.ok(easy.impactAt>hard.impactAt);
+ const escaped=resolveV3EnemyComboStrike({telegraph:hard,player:{x:.8,y:.8},now:hard.impactAt+1});
+ assert.equal(escaped.damage,0);assert.equal(escaped.escaped,true);
+ const exposed=resolveV3EnemyComboStrike({telegraph:hard,player:{x:.5,y:.5},now:hard.impactAt+1});
+ const guarded=resolveV3EnemyComboStrike({telegraph:hard,player:{x:.5,y:.5,guardUntil:hard.impactAt+1000},now:hard.impactAt+1});
+ assert.ok(exposed.damage>guarded.damage);assert.equal(guarded.guarded,true);
 });
