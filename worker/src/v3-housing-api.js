@@ -7,9 +7,10 @@ async function worldRank(env,userId){const row=await env.DB.prepare("SELECT xp F
 export async function handleV3Housing(request,env,url,user,headers){
  if(!["/api/v3/housing/state","/api/v3/housing/claim","/api/v3/housing/farm/collect","/api/v3/housing/upgrade","/api/v3/housing/farm/upgrade"].includes(url.pathname))return null;
  if(request.method==="GET"&&url.pathname==="/api/v3/housing/state"){
-  const [realmId,rank,owned]=await Promise.all([
+  const [realmId,rank,owned,resources]=await Promise.all([
    currentRealm(env,user.id),worldRank(env,user.id),
-   env.DB.prepare("SELECT p.plot_id,p.realm_id,p.house_id,p.house_level,p.claimed_at,f.level,f.stored_yield,f.last_collected_at,f.updated_at FROM v3_housing_plots p LEFT JOIN v3_farm_state f ON f.plot_id=p.plot_id WHERE p.user_id=? ORDER BY p.claimed_at").bind(user.id).all()
+   env.DB.prepare("SELECT p.plot_id,p.realm_id,p.house_id,p.house_level,p.claimed_at,f.level,f.stored_yield,f.last_collected_at,f.updated_at FROM v3_housing_plots p LEFT JOIN v3_farm_state f ON f.plot_id=p.plot_id WHERE p.user_id=? ORDER BY p.claimed_at").bind(user.id).all(),
+   env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first()
   ]);
   const now=Date.now();
   const ownedPlots=(owned.results||[]).map(row=>{
@@ -18,7 +19,7 @@ export async function handleV3Housing(request,env,url,user,headers){
    return {...row,id:String(row.house_id||"").replace(/-homestead$/,""),instanceId:row.plot_id,projectedYield:projected,houseUpgradeCost:getV3HouseUpgradeCost(row.house_level),farmUpgradeCost:getV3FarmUpgradeCost(row.level)};
   });
   const ownedIds=ownedPlots.map(item=>item.id);
-  return json({ok:true,currentRealm:realmId,worldRank:rank,ownedPlots,availablePlots:V3_HOUSING_PLOTS.filter(plot=>plot.realm===realmId).map(plot=>({...plot,...validateV3HousingClaim({plotId:plot.id,realmId,worldRank:rank,ownedPlots:ownedIds})}))},200,headers);
+  return json({ok:true,currentRealm:realmId,worldRank:rank,resources:resources||{wood:0,stone:0,essence:0},ownedPlots,availablePlots:V3_HOUSING_PLOTS.filter(plot=>plot.realm===realmId).map(plot=>({...plot,...validateV3HousingClaim({plotId:plot.id,realmId,worldRank:rank,ownedPlots:ownedIds})}))},200,headers);
  }
  if(request.method==="POST"&&url.pathname==="/api/v3/housing/claim"){
   const body=await request.json().catch(()=>({}));
