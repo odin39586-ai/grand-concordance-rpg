@@ -569,7 +569,7 @@ Implemented:
 **Release-stage follow-up (not blockers to Phase 1 development completion):**
 - Cloudflare-hosted staging and real-account verification remain deferred until all 17 development phases are complete and you authorize the combined release.
 - If a fresh database needs a new Founder account, configure `FOUNDER_BOOTSTRAP_SECRET` as a Cloudflare Worker Secret with at least 32 random characters. The existing Founder account does not need this code to sign in.
-- Physical-device checks and final subjective audio listening/tuning should be performed against the staging build before release. The current branch music is original procedural Web Audio, not prerecorded orchestral recordings.
+- Final subjective audio listening/tuning should be performed against the staging build before release. The current branch music is original procedural Web Audio, not prerecorded orchestral recordings.
 
 Specialist branch rank and examination unlock work remains scheduled for Phase 4, when the rank progression system exists.
 
