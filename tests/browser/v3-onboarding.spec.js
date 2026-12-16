@@ -245,6 +245,10 @@ test('collection screen shows server-published odds and campaign rules, then ref
         banner_id:'light-classic-001',tier:'Classic',category:'Characters',campaign:'light',
         title:'Light Companions',startsAt:now-60000,endsAt:now+86400000,
         publishedOdds:{'1':5000,'2':3000,'3':2000},available:true
+      },{
+        banner_id:'dark-classic-001',tier:'Classic',category:'Characters',campaign:'dark',
+        title:'Dark Companions',startsAt:now-60000,endsAt:now+86400000,
+        publishedOdds:{'1':5000,'2':3000,'3':2000},available:true
       }],
       collection:rolled?[{item_id:'light-companion-001',category:'Characters',stars:3,quantity:1}]:[]
     })});
@@ -255,6 +259,9 @@ test('collection screen shows server-published odds and campaign rules, then ref
   await expect(page.locator('#collectionBanners')).toContainText('Light Companions');
   await expect(page.locator('#collectionBanners')).toContainText('50.00%');
   await expect(page.locator('#collectionBanners')).toContainText('30.00%');
+  await expect(page.locator('#collectionBanners')).toContainText('Dark Companions');
+  await expect(page.locator('#collectionBanners')).toContainText('Other campaign only');
+  await expect(page.locator('#collectionBanners [data-banner-roll="dark-classic-001"]')).toHaveCount(0);
   await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeVisible();
   await page.locator('#collectionBanners [data-banner-roll="light-classic-001"]').click();
   await expect.poll(()=>calls.rolls.length).toBe(1);
