@@ -185,3 +185,12 @@ Every stream must include:
 - Adds authenticated branch-specific vehicle state and rank/resource-gated ownership claims; Concordant Vanguard access is tied to accepted specialist status.
 - Mounts remain cosmetic-only. Unit and Worker integration coverage verify branch-specific blueprint visibility and rank restrictions.
 - Vehicle travel/navigation, damage/repair, mount collection and player-facing UI remain outstanding.
+
+
+## Development update — Role-aware strategic enemy AI (rebased 16 December 2026)
+
+- Reapplied the tested enemy-role implementation on the latest development head, retaining the newer transport integration.
+- Strikers prioritize low-health players; flankers seek isolated targets; disruptors prioritize guarded targets; marksmen pressure distant targets; controllers seek clustered groups.
+- Support units heal nearby wounded allies; bulwarks protect nearby enemies; role-specific movement and guard interactions are applied server-side.
+- The previous implementation passed all three CI jobs, including browser onboarding and Worker/D1 integration. This rebased branch requires its own fresh CI run before merge.
+- Coordinated combo telegraphs/execution, battlefield control zones, formation planning UI and additional authored boss phases remain outstanding.
