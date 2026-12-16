@@ -91,3 +91,14 @@ test('a living squad member can revive a fallen ally during the ally turn',()=>{
  assert.equal(result.state.actors.find(actor=>actor.id==='two').hp,35);
  assert.ok(result.state.events.some(event=>event.type==='party-revive'));
 });
+
+test('evade avoids the next telegraphed enemy strike without taking damage',()=>{
+ let state=battle();
+ let result=resolveV3TurnAction(state,{actorId:'one',action:'evade',connectedPlayerIds:['one','two'],now:1100});
+ assert.equal(result.ok,true);state=result.state;
+ result=resolveV3TurnAction(state,{actorId:'two',action:'end',connectedPlayerIds:['one','two'],now:1200});
+ assert.equal(result.ok,true);state=result.state;
+ const aster=state.actors.find(actor=>actor.id==='one');
+ assert.equal(aster.hp,100);
+ assert.ok(state.events.some(event=>event.type==='party-evade'&&event.amount===0));
+});
