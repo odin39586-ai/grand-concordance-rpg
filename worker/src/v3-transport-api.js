@@ -36,7 +36,7 @@ export async function handleV3Transport(request,env,url,user,headers){
   const now=Date.now(),id="vehicle-"+crypto.randomUUID();
   const batch=await env.DB.batch([
    env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_vehicle_ownership WHERE user_id=? AND blueprint_id=?)").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence,user.id,blueprint.id),
-   env.DB.prepare("INSERT OR IGNORE INTO v3_vehicle_ownership(id,user_id,blueprint_id,branch,vehicle_state_json,created_at) SELECT ?,?,?,?,'{"status":"stored","durability":100}',? WHERE changes()=1").bind(id,user.id,blueprint.id,branch,now)
+   env.DB.prepare(`INSERT OR IGNORE INTO v3_vehicle_ownership(id,user_id,blueprint_id,branch,vehicle_state_json,created_at) SELECT ?,?,?,?,'{"status":"stored","durability":100}',? WHERE changes()=1`).bind(id,user.id,blueprint.id,branch,now)
   ]);
   if(!batch[0]?.meta?.changes)return json({error:"You do not have enough resources, or this vehicle was already claimed."},409,headers);
   if(!batch[1]?.meta?.changes)return json({error:"Vehicle ownership could not be recorded. Refresh and check your inventory."},409,headers);
