@@ -82,3 +82,12 @@ test('a reconnecting commander restores the same character actor without duplica
  assert.equal(result.state.actors.filter(actor=>actor.playerId==='one').length,1);
  assert.equal(getV3TurnBattlePublicState(result.state,'one').viewerCanAct,true);
 });
+
+test('a living squad member can revive a fallen ally during the ally turn',()=>{
+ let state=battle();
+ state.actors.find(actor=>actor.id==='two').hp=0;
+ const result=resolveV3TurnAction(state,{actorId:'one',action:'revive',targetId:'two',connectedPlayerIds:['one','two'],now:1100});
+ assert.equal(result.ok,true);
+ assert.equal(result.state.actors.find(actor=>actor.id==='two').hp,35);
+ assert.ok(result.state.events.some(event=>event.type==='party-revive'));
+});
