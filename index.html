@@ -32,6 +32,8 @@
           <button class="nav-item" data-view="gathering"><span>⛏</span> Gathering & Tools</button>
           <button class="nav-item" data-view="skills"><span>✧</span> Skills & Disciplines</button>
           <button class="nav-item" data-view="battle-reports"><span>▤</span> Battle Reports</button>
+          <button class="nav-item" data-view="housing"><span>⌂</span> Housing & Farms</button>
+          <button class="nav-item" data-view="transport"><span>➤</span> Vehicle Hangar</button>
           <button class="nav-item" data-view="guilds"><span>♜</span> Guilds & Alliances</button>
           <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
         </nav>
@@ -87,6 +89,21 @@
         </section>
         
         
+        
+        <section class="view" id="view-housing">
+          <div class="page-heading"><div class="eyebrow">SETTLEMENT & HOMESTEAD</div><h2>Housing & Farms</h2><p class="muted">Claim a plot in your current realm and let its bounded farm produce supplies over time.</p></div>
+          <div id="housingStatus" class="notice" role="status" aria-live="polite">Sign in to view your homesteads.</div>
+          <div class="stat-grid" id="housingSummary"></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">YOUR HOMESTEADS</div><h3>Owned plots & farm yields</h3></div></div><div id="housingOwned"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">CURRENT REALM</div><h3>Available plots</h3></div></div><div id="housingAvailable"></div></div>
+        </section>
+        <section class="view" id="view-transport">
+          <div class="page-heading"><div class="eyebrow">CONCORDANCE TRANSPORT COMMAND</div><h2>Vehicle Hangar</h2><p class="muted">Acquire branch-specific vehicles using world resources. Mounts remain appearance-only and do not grant combat or progression bonuses.</p></div>
+          <div id="transportStatus" class="notice" role="status" aria-live="polite">Sign in to view your branch transport options.</div>
+          <div class="stat-grid" id="transportSummary"></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">BRANCH BLUEPRINTS</div><h3>Available vehicles</h3></div></div><div id="transportVehicles"></div></div>
+          <div class="panel"><div class="panel-heading"><div><div class="eyebrow">MOUNT POLICY</div><h3>Cosmetic companions</h3></div></div><p class="muted">Mounts are appearance-only: no travel speed, combat damage or progression bonuses are applied.</p></div>
+        </section>
         <section class="view" id="view-battle-reports">
           <div class="page-heading"><div class="eyebrow">AFTER-ACTION ARCHIVE</div><h2>Battle Reports</h2><p class="muted">Review recorded missions, objectives, rewards, companions, discoveries and performance summaries.</p></div>
           <div id="battleReportsStatus" class="notice" role="status" aria-live="polite">Sign in to load your after-action archive.</div>
