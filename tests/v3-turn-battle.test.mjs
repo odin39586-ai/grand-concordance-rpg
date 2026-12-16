@@ -18,6 +18,7 @@ test('turn order includes the full squad, enemy roles and the guardian with play
  assert.equal(state.activeActorId,'one');
  assert.deepEqual(state.turnOrder,['one','two','sentinel','guardian','medic']);
  assert.deepEqual(state.actors.filter(actor=>actor.team==='party').map(actor=>actor.characterId),['one:slot:1','two:slot:2']);
+ assert.deepEqual(state.actors.filter(actor=>actor.team==='party').map(actor=>actor.characterRole),['main','companion']);
 });
 
 test('only the active connected commander can submit a tactical order',()=>{
