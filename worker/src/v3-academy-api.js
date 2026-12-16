@@ -3,11 +3,24 @@ import { V3_ACADEMY_QUESTS, V3_ACADEMY_FINAL_EXAM } from "./v3-academy.js";
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const freshState=()=>({completed:[],questStep:0,examStep:0,examCorrect:0,examPassed:false,examAttempts:0});
 const parseState=value=>{try{const state=JSON.parse(value||"{}");return {completed:Array.isArray(state.completed)?state.completed.filter(id=>V3_ACADEMY_QUESTS.some(q=>q.id===id)):[],questStep:Math.max(0,Math.min(1,Math.floor(Number(state.questStep)||0))),examStep:Math.max(0,Math.min(V3_ACADEMY_FINAL_EXAM.length,Math.floor(Number(state.examStep)||0))),examCorrect:Math.max(0,Math.min(V3_ACADEMY_FINAL_EXAM.length,Math.floor(Number(state.examCorrect)||0))),examPassed:state.examPassed===true,examAttempts:Math.max(0,Math.floor(Number(state.examAttempts)||0))};}catch{return freshState();}};
-const stateView=(state,identity)=>{
+const proofDetails={
+ "field-mission":{label:"Complete at least one realm mission and claim its verified reward.",sql:"SELECT COUNT(*) AS count FROM v2_mission_claims WHERE user_id=?",minimum:1},
+ "three-missions":{label:"Complete and claim three realm missions.",sql:"SELECT COUNT(*) AS count FROM v2_mission_claims WHERE user_id=?",minimum:3},
+ "field-rewards":{label:"Recover resources from a verified field mission.",sql:"SELECT COALESCE(wood+stone+essence,0) AS count FROM v2_world_resources WHERE user_id=?",minimum:1},
+ "equipment-item":{label:"Acquire at least one piece of character equipment.",sql:"SELECT COUNT(*) AS count FROM v3_character_equipment_inventory WHERE user_id=?",minimum:1},
+ "gathering-harvest":{label:"Harvest at least one resource node with a compatible tool.",sql:"SELECT COUNT(*) AS count FROM v3_gathering_harvest_requests WHERE user_id=?",minimum:1},
+ "completed-mission":{label:"Complete a field operation so its report is recorded.",sql:"SELECT COUNT(*) AS count FROM v2_mission_attempts WHERE user_id=? AND completed_at IS NOT NULL",minimum:1}
+};
+async function getPracticalTask(DB,userId,quest){
+ const proof=proofDetails[quest?.practicalProof];if(!proof)return null;
+ const row=await DB.prepare(proof.sql).bind(userId).first();const count=Number(row?.count||0);
+ return {ready:count>=proof.minimum,label:proof.label,progress:Math.min(count,proof.minimum),required:proof.minimum};
+}
+const stateView=(state,identity,practicalTask=null)=>{
  const nextQuest=V3_ACADEMY_QUESTS[state.completed.length]||null;
  const activeQuestion=nextQuest?.steps[state.questStep]||null;
  const examQuestion=state.completed.length===V3_ACADEMY_QUESTS.length&&!state.examPassed?V3_ACADEMY_FINAL_EXAM[state.examStep]||null:null;
- return {campaign:identity.campaign,branch:identity.branch,curriculum:V3_ACADEMY_QUESTS.map(quest=>({id:quest.id,title:quest.title,topic:quest.topic,brief:quest.brief,steps:quest.steps.length})),completedCount:state.completed.length,totalQuests:V3_ACADEMY_QUESTS.length,completed:state.completed,activeQuest:nextQuest?{id:nextQuest.id,title:nextQuest.title,topic:nextQuest.topic,brief:nextQuest.brief,step:state.questStep,totalSteps:nextQuest.steps.length,question:activeQuestion?{prompt:activeQuestion.prompt,options:activeQuestion.options}:null}:null,exam:{unlocked:state.completed.length===V3_ACADEMY_QUESTS.length,step:state.examStep,total:V3_ACADEMY_FINAL_EXAM.length,correct:state.examCorrect,attempts:state.examAttempts,passed:state.examPassed,passMark:4,question:examQuestion?{prompt:examQuestion.prompt,options:examQuestion.options}:null},complete:state.examPassed};
+ return {campaign:identity.campaign,branch:identity.branch,curriculum:V3_ACADEMY_QUESTS.map(quest=>({id:quest.id,title:quest.title,topic:quest.topic,brief:quest.brief,steps:quest.steps.length})),completedCount:state.completed.length,totalQuests:V3_ACADEMY_QUESTS.length,completed:state.completed,activeQuest:nextQuest?{id:nextQuest.id,title:nextQuest.title,topic:nextQuest.topic,brief:nextQuest.brief,step:state.questStep,totalSteps:nextQuest.steps.length,practicalTask,question:activeQuestion?{prompt:activeQuestion.prompt,options:activeQuestion.options}:null}:null,exam:{unlocked:state.completed.length===V3_ACADEMY_QUESTS.length,step:state.examStep,total:V3_ACADEMY_FINAL_EXAM.length,correct:state.examCorrect,attempts:state.examAttempts,passed:state.examPassed,passMark:4,question:examQuestion?{prompt:examQuestion.prompt,options:examQuestion.options}:null},complete:state.examPassed};
 };
 
 export async function handleV3Academy(request,env,url,user,headers){
@@ -18,14 +31,16 @@ export async function handleV3Academy(request,env,url,user,headers){
  await env.DB.prepare("INSERT OR IGNORE INTO v3_academy_progress(user_id,state_json,updated_at) VALUES(?,?,?)").bind(user.id,JSON.stringify(freshState()),now).run();
  const row=await env.DB.prepare("SELECT state_json FROM v3_academy_progress WHERE user_id=?").bind(user.id).first();
  const state=parseState(row?.state_json);
- if(request.method==="GET")return json({academy:stateView(state,identity)},200,headers);
+ const activeQuest=V3_ACADEMY_QUESTS[state.completed.length]||null;
+ const practicalTask=await getPracticalTask(env.DB,user.id,activeQuest);
+ if(request.method==="GET")return json({academy:stateView(state,identity,practicalTask)},200,headers);
  if(request.method!=="POST")return json({error:"Method not allowed."},405,headers);
  let body;try{body=await request.json();}catch{return json({error:"Invalid Academy answer."},400,headers);}
  const requestId=String(body?.requestId||"");
  if(!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return json({error:"A unique answer request ID is required."},400,headers);
  const replay=await env.DB.prepare("SELECT result_json FROM v3_academy_attempts WHERE user_id=? AND request_id=?").bind(user.id,requestId).first();
  if(replay?.result_json){try{return json(JSON.parse(replay.result_json),200,headers);}catch{}}
- if(state.examPassed)return json({error:"The Academy is already complete.",academy:stateView(state,identity)},409,headers);
+ if(state.examPassed)return json({error:"The Academy is already complete.",academy:stateView(state,identity,practicalTask)},409,headers);
  const mode=String(body?.mode||"quest");
  const answer=Number(body?.answerIndex);
  const step=Number(body?.stepIndex);
@@ -36,6 +51,7 @@ export async function handleV3Academy(request,env,url,user,headers){
   if(!quest)return json({error:"Complete the ten Academy quests before the final examination."},409,headers);
   if(String(body?.questId)!==quest.id||step!==state.questStep)return json({error:"That lesson step is no longer active. Refresh your Academy record."},409,headers);
   const question=quest.steps[state.questStep];correct=answer===question.correct;explanation=question.explanation;
+  if(correct&&state.questStep===quest.steps.length-1&&quest.practicalProof&&!practicalTask?.ready){return json({error:"Complete the required field activity before finishing this Academy lesson.",practicalTask,academy:stateView(state,identity,practicalTask)},403,headers);}
   if(correct){
    if(state.questStep+1<quest.steps.length)next.questStep=state.questStep+1;
    else{next.completed.push(quest.id);next.questStep=0;rewardXp=120;claimId="academy-quest:"+quest.id;resultMessage="Lesson complete. Your command record earned 120 experience.";}
@@ -52,7 +68,9 @@ export async function handleV3Academy(request,env,url,user,headers){
   }
   explanation=correct?"Sound judgement. Continue the practical examination.":"Review the field doctrine and choose the safest proportionate response.";
  }else return json({error:"Unknown Academy activity."},400,headers);
- const result={ok:true,correct,explanation,message:resultMessage,academy:stateView(next,identity),rewardXp};
+ const nextQuest=V3_ACADEMY_QUESTS[next.completed.length]||null;
+ const nextPracticalTask=await getPracticalTask(env.DB,user.id,nextQuest);
+ const result={ok:true,correct,explanation,message:resultMessage,academy:stateView(next,identity,nextPracticalTask),rewardXp};
  const statements=[
   env.DB.prepare("UPDATE v3_academy_progress SET state_json=?,updated_at=? WHERE user_id=? AND state_json=?").bind(JSON.stringify(next),now,user.id,row.state_json)
  ];
