@@ -168,3 +168,11 @@ Every stream must include:
 - Uses a conditional D1 batch to update the guild founder record, incoming Warden rank and outgoing Guild Archon rank together.
 - Added an integration scenario that registers a second player, joins them to the guild, transfers leadership and verifies the resulting ranks.
 - Guild progression/rewards, warfare and full social UI remain outstanding.
+
+
+## Development update — Transport ownership on current base (16 December 2026)
+
+- Rebased transport ownership onto the latest development branch after guild leadership integration.
+- Adds authenticated branch-specific vehicle blueprint state and resource/rank-gated claims; mounts remain cosmetic-only.
+- Worker integration tests verify the selected branch's blueprint list and reject claims below the required rank.
+- Vehicle travel, routes, damage/repair, mount collection and UI remain outstanding.
