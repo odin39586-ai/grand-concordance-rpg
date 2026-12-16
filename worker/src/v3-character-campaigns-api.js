@@ -53,12 +53,12 @@ export async function handleV3CharacterCampaigns(request,env,url,user,headers){
   const row=await env.DB.prepare("SELECT story_state_json,updated_at FROM v3_character_stories WHERE user_id=? AND slot=?").bind(user.id,slot).first();
   const state=parse(row?.story_state_json);
   const completed=Array.isArray(state.completedChapters)?state.completedChapters:[];
-  return json({ok:true,slot,story:getV3PersonalCampaign({campaign:identity.campaign,character,completedChapters:completed}),completedChoices:state.choices||[],updatedAt:Number(row?.updated_at)||0},200,headers);
+  return json({ok:true,slot,story:getV3PersonalCampaign({campaign:identity.campaign,character,completedChapters:completed}),completedChoices:state.choices||[],usedMissionIds:Array.isArray(state.usedMissionIds)?state.usedMissionIds:[],updatedAt:Number(row?.updated_at)||0},200,headers);
  }
  if(path==="/api/v3/characters/story/advance"){
   if(request.method!=="POST")return json({error:"Method not allowed."},405,headers);
   const slot=Number(url.searchParams.get("slot")||1),body=await request.json().catch(()=>({}));
-  const chapterId=String(body.chapterId||""),missionId=String(body.missionId||"");
+  const chapterId=String(body.chapterId||""),missionId=String(body.missionId||""),choiceId=String(body.choiceId||"");
   if(!validSlot(slot)||!/^[a-z0-9-]{3,100}$/.test(missionId))return json({error:"Choose a valid character slot and completed mission."},400,headers);
   const character=await rosterCharacter(env,user.id,slot);
   if(!character)return json({error:"That character slot does not exist."},404,headers);
@@ -75,10 +75,10 @@ export async function handleV3CharacterCampaigns(request,env,url,user,headers){
   if(!validation.ok)return json({error:validation.error},409,headers);
   const usedMissionIds=Array.isArray(state.usedMissionIds)?state.usedMissionIds:[];
   if(usedMissionIds.includes(missionId))return json({error:"Use a different verified mission victory for each personal story chapter."},409,headers);
-  const next={...state,completedChapters:[...completed,chapterId],usedMissionIds:[...usedMissionIds,missionId],lastMissionId:missionId,updatedAt:now};
+  const choices=Array.isArray(state.choices)?state.choices:[];\n  const allowedChoices={origin:["protect-roots","seek-truth"],conviction:["mercy-first","unyielding-duty"],legacy:["restore-realms","forge-unity"]};\n  if(!allowedChoices[chapterId]?.includes(choiceId))return json({error:"Choose one of the available personal-story decisions."},400,headers);\n  const next={...state,completedChapters:[...completed,chapterId],usedMissionIds:[...usedMissionIds,missionId],choices:[...choices,{chapterId,choiceId,chosenAt:now}],lastMissionId:missionId,updatedAt:now};
   const update=await env.DB.prepare("UPDATE v3_character_stories SET story_state_json=?,updated_at=? WHERE user_id=? AND slot=? AND story_state_json=?").bind(JSON.stringify(next),now,user.id,slot,row.story_state_json).run();
   if(!update.meta?.changes)return json({error:"The personal story changed in another session. Refresh and try again."},409,headers);
-  return json({ok:true,slot,completedChapter:chapterId,completedChapters:next.completedChapters,story:getV3PersonalCampaign({campaign:identity.campaign,character,completedChapters:next.completedChapters})},200,headers);
+  return json({ok:true,slot,completedChapter:chapterId,completedChapters:next.completedChapters,story:getV3PersonalCampaign({campaign:identity.campaign,character,completedChapters:next.completedChapters,completedChoices:next.choices})},200,headers);
  }
  if(path==="/api/v3/characters/relationships"){
   if(request.method==="GET"){
