@@ -3,13 +3,13 @@ export const V3_PROFESSIONS = Object.freeze([
 ]);
 
 const RECIPES = Object.freeze([
-  { id: "iron-field-axe", profession: "Blacksmith", station: "forge", rank: 1, inputs: { "iron-ore:common": 3, "wood:common": 2 }, output: { id: "field-axe", quantity: 1 } },
+  { id: "iron-field-axe", profession: "Blacksmith", station: "forge", rank: 1, inputs: { "ore:common": 3, "wood:common": 2 }, output: { id: "field-axe", quantity: 1 } },
   { id: "warding-rune", profession: "Enchanter", station: "arcane-loom", rank: 2, inputs: { "crystal:uncommon": 2, "realm-essence:common": 1 }, output: { id: "warding-rune", quantity: 1 } },
   { id: "healing-draught", profession: "Alchemist", station: "alembic", rank: 1, inputs: { "herb:common": 2, "root:common": 1 }, output: { id: "healing-draught", quantity: 2 } },
-  { id: "surveying-lens", profession: "Artificer", station: "workbench", rank: 2, inputs: { "crystal:rare": 1, "iron-ore:uncommon": 2 }, output: { id: "surveying-lens", quantity: 1 } },
+  { id: "surveying-lens", profession: "Artificer", station: "workbench", rank: 2, inputs: { "crystal:rare": 1, "ore:uncommon": 2 }, output: { id: "surveying-lens", quantity: 1 } },
   { id: "reinforced-hide", profession: "Leatherworker", station: "tannery", rank: 1, inputs: { "hide:common": 3, "fibre:common": 1 }, output: { id: "reinforced-hide", quantity: 2 } },
   { id: "restorative-salve", profession: "Herbalist", station: "herbal-table", rank: 1, inputs: { "herb:uncommon": 2, "root:common": 1 }, output: { id: "restorative-salve", quantity: 1 } },
-  { id: "branch-supply-planks", profession: "Shipwright", station: "shipyard", rank: 2, inputs: { "wood:fine": 4, "fibre:uncommon": 2 }, output: { id: "ship-plank", quantity: 2 } },
+  { id: "branch-supply-planks", profession: "Shipwright", station: "shipyard", rank: 2, inputs: { "wood:uncommon": 4, "fibre:uncommon": 2 }, output: { id: "ship-plank", quantity: 2 } },
   { id: "realm-garden-kit", profession: "Architect", station: "stone-yard", rank: 1, inputs: { "stone:common": 3, "wood:common": 2 }, output: { id: "garden-kit", quantity: 1 } }
 ]);
 
