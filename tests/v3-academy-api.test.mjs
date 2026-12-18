@@ -92,6 +92,7 @@ test("practical Academy lessons require verified field activity before completio
   assert.equal(blocked.status,403);
   assert.equal(blocked.data.practicalTask.ready,false);
   raw.prepare("INSERT INTO v2_mission_claims VALUES('commander','aether-01',1)").run();
+  raw.prepare("INSERT INTO v3_battle_reports VALUES(?,?,?,?,?,?,?)").run("report-002","commander","battle-002","victory",60,JSON.stringify({movement:[{distance:.25}]}),Date.now());
   const cleared=await call(DB,"/api/v3/academy/answer","POST",{requestId:"move-step-one-002",mode:"quest",questId:movement.id,stepIndex:1,answerIndex:movement.steps[1].correct});
   assert.equal(cleared.status,200);
   assert.equal(cleared.data.academy.completedCount,2);
