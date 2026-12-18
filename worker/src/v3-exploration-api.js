@@ -87,8 +87,15 @@ export async function handleV3Exploration(request, env, url, user, headers) {
     if (!["establish","upgrade"].includes(operation)) return json({error:"Choose establish or upgrade."},400,headers);
     const cost=operation==="establish"?{wood:15,stone:10}:{wood:10*level,stone:12*level};
     const now=Date.now();
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
+    const resourceGuard=operation==="establish"
+      ? " AND NOT EXISTS(SELECT 1 FROM v3_field_camps WHERE user_id=? AND realm_id=?)"
+      : " AND EXISTS(SELECT 1 FROM v3_field_camps WHERE user_id=? AND realm_id=? AND level=?)";
+    const resourceArgs=operation==="establish"
+      ? [cost.wood,cost.stone,now,user.id,cost.wood,cost.stone,user.id,realm]
+      : [cost.wood,cost.stone,now,user.id,cost.wood,cost.stone,user.id,realm,level];
     const batch=await env.DB.batch([
-      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=?").bind(cost.wood,cost.stone,now,user.id,cost.wood,cost.stone),
+      env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=?"+resourceGuard).bind(...resourceArgs),
       operation==="establish"
         ? env.DB.prepare("INSERT OR IGNORE INTO v3_field_camps(user_id,realm_id,level,created_at,updated_at) SELECT ?,?,1,?,? WHERE changes()=1").bind(user.id,realm,now,now)
         : env.DB.prepare("UPDATE v3_field_camps SET level=level+1,updated_at=? WHERE user_id=? AND realm_id=? AND level=? AND changes()=1").bind(now,user.id,realm,level)
