@@ -114,9 +114,9 @@ test("a failed branch exam does not promote the branch",async()=>{
  const answers=Object.fromEntries(questions.map(question=>[question.id,question.correct]));
  answers[questions[0].id]=(questions[0].correct+1)%3;
  answers[questions[1].id]=(questions[1].correct+1)%3;
- let branchRank=1;
+ let branchRank=1;const statements=[];
  const DB={
-  prepare(sql){let values=[];const statement={sql,args:[],bind(...args){values=args;statement.args=args;return statement;},async first(){if(sql.includes("SELECT campaign,branch FROM v3_player_identity"))return {campaign:"light",branch:"Naval Defence"};if(sql.includes("SELECT xp FROM v2_world_progress"))return {xp:xpRequiredForV3Rank(10)};if(sql.includes("SELECT xp,branch_rank FROM v3_branch_progress"))return {xp:1000,branch_rank:branchRank};return null;},async run(){return {meta:{changes:1}};}};return statement;},
+  prepare(sql){statements.push(sql);let values=[];const statement={sql,args:[],bind(...args){values=args;statement.args=args;return statement;},async first(){if(sql.includes("SELECT campaign,branch FROM v3_player_identity"))return {campaign:"light",branch:"Naval Defence"};if(sql.includes("SELECT xp FROM v2_world_progress"))return {xp:xpRequiredForV3Rank(10)};if(sql.includes("SELECT xp,branch_rank FROM v3_branch_progress"))return {xp:1000,branch_rank:branchRank};return null;},async run(){return {meta:{changes:1}};}};return statement;},
   async batch(items){branchRank=items[0].args[0];return [{meta:{changes:1}},{meta:{changes:1}}];}
  };
  const url=new URL("https://game.test/api/v3/progression/branch-exam");
@@ -125,6 +125,7 @@ test("a failed branch exam does not promote the branch",async()=>{
  assert.equal(response.status,200);
  assert.equal(payload.passed,false);
  assert.equal(branchRank,1);
+ assert.ok(statements.some(sql=>sql.includes("INSERT INTO v3_branch_exam_attempts")));
 });
 
 test("the Rank 47 specialist offer exposes questions but never answer keys",async()=>{
