@@ -22,7 +22,7 @@ export async function handleV3Campaigns(request,env,url,user,headers){
   const rankUnlocked=Number(rank.rank)>=Number(realm.minRank),unlocked=rankUnlocked&&previousChapterComplete;
   const nextMissionId=missionIds.find(id=>!claimed.has(id))||null;
   const nextMission=nextMissionId?V2_WORLD_MISSIONS[nextMissionId]:null;
-  const unlockReason=!rankUnlocked?"Requires World Rank "+realm.minRank+".":!previousChapterComplete?"Complete the previous realm chapter first.":"";
+  const unlockReason=[!rankUnlocked?"Requires World Rank "+realm.minRank+".":"",!previousChapterComplete?"Complete the previous realm chapter first.":""].filter(Boolean).join(" ");
   previousChapterComplete=completed;
   return {...chapter,unlocked,unlockReason,nextMissionId,nextMissionRank:Number(nextMission?.minRank||realm.minRank),completedMissions,totalMissions:missionIds.length,completed};
  });
