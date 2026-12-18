@@ -46,6 +46,9 @@ test("reading progression durably locks an expired specialist offer", async () =
   const payload=await response.json();
   assert.equal(response.status,200);
   assert.equal(payload.progression.specialist.status,"locked");
+  assert.equal(payload.progression.branchProgress.title,"Legion Recruit");
+  assert.equal(payload.progression.branchProgress.achievements.length,5);
+  assert.equal(payload.progression.branchProgress.achievements[0].earned,false);
   assert.equal(offer.status,"locked");
   assert.ok(statements.some(sql=>sql.includes("UPDATE v3_specialist_offers SET status='locked'")));
 });
