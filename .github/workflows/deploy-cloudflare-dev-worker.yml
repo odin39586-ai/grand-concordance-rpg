@@ -62,7 +62,7 @@ jobs:
         run: |
           npm install --prefix /tmp/wrangler wrangler@4
           /tmp/wrangler/node_modules/.bin/wrangler d1 migrations apply gc-rpg-dev-db --local --persist-to /tmp/wrangler-state --config worker/wrangler.dev.toml --force
-          /tmp/wrangler/node_modules/.bin/wrangler dev --local --persist-to /tmp/wrangler-state --config worker/wrangler.dev.toml --ip 127.0.0.1 --port 8787 --var ADMIN_EMAIL:test-founder@example.invalid --var STAFF_ROOM_ACCESS_CODE:integration-staff-access --var FOUNDER_BOOTSTRAP_SECRET:TEST_ONLY_FOUNDER_SETUP_KEY__2026_12_15__Q7R4 > /tmp/v3-dev-worker.log 2>&1 &
+          /tmp/wrangler/node_modules/.bin/wrangler dev --local --persist-to /tmp/wrangler-state --config worker/wrangler.dev.toml --ip 127.0.0.1 --port 8787 --var ADMIN_EMAIL:odin39586@gmail.com --var STAFF_ROOM_ACCESS_CODE:integration-staff-access --var FOUNDER_BOOTSTRAP_SECRET:TEST_ONLY_FOUNDER_SETUP_KEY__2026_12_15__Q7R4 > /tmp/v3-dev-worker.log 2>&1 &
           for attempt in $(seq 1 40); do
             if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8787/api/health; then
               break
