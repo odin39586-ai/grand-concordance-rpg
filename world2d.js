@@ -1274,6 +1274,8 @@
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1&&now-state.lastCoopSent>100){
       try{socket.send(JSON.stringify({type:'move',dx:state.dialogue||state.complete?0:state.moveX,dy:state.dialogue||state.complete?0:state.moveY,sprint:!state.dialogue&&!state.complete&&state.moveSprint}));state.lastCoopSent=now}catch{}
+    }else if(state.serverAttemptId&&now-Number(state.lastSoloMovementSent||0)>200&&(state.moveX||state.moveY)&&!state.dialogue&&!state.complete&&!state.downed){
+      window.gcV3TrackMovement?.({attemptId:state.serverAttemptId,dx:state.moveX,dy:state.moveY,sprint:state.moveSprint});state.lastSoloMovementSent=now;
     }
     draw();requestAnimationFrame(frame);
   }
