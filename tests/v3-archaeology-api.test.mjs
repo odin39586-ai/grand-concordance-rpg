@@ -99,7 +99,18 @@ test("verified archaeology is persistent and awards materials and one world poin
   assert.equal(state.resources.wood,102);
 });
 
-test("a concurrent duplicate excavation cannot mint rewards after the pre-check",async()=>{\n  const existing={site_id:"aether-silent-observatory",realm_id:"aether",discovered_at:100,proof_hash:"already-recorded"};\n  const {DB,state}=makeDb({records:[existing],hideExistingRecordOnce:true});\n  const path="/api/v3/exploration/puzzle";\n  const response=await handleV3Exploration(req(path,"POST",{siteId:existing.site_id,answer:"concordance"}),{DB},url(path),user,headers);\n  assert.equal(response.status,409);\n  assert.equal(state.claims.size,0);\n  assert.equal(state.wallet.world_points,0);\n  assert.deepEqual(state.resources,{wood:100,stone:100,essence:0});\n});\n\ntest("archaeology requires the correct realm, a verified mission and a correct answer",async()=>{
+test("a concurrent duplicate excavation cannot mint rewards after the pre-check",async()=>{
+  const existing={site_id:"aether-silent-observatory",realm_id:"aether",discovered_at:100,proof_hash:"already-recorded"};
+  const {DB,state}=makeDb({records:[existing],hideExistingRecordOnce:true});
+  const path="/api/v3/exploration/puzzle";
+  const response=await handleV3Exploration(req(path,"POST",{siteId:existing.site_id,answer:"concordance"}),{DB},url(path),user,headers);
+  assert.equal(response.status,409);
+  assert.equal(state.claims.size,0);
+  assert.equal(state.wallet.world_points,0);
+  assert.deepEqual(state.resources,{wood:100,stone:100,essence:0});
+});
+
+test("archaeology requires the correct realm, a verified mission and a correct answer",async()=>{
   const wrongRealm=makeDb({realm:"verdant"});
   const a=await handleV3Exploration(req("/api/v3/exploration/puzzle","POST",{siteId:"aether-silent-observatory",answer:"concordance"}),{DB:wrongRealm.DB},url("/api/v3/exploration/puzzle"),user,headers);
   assert.equal(a.status,403);
