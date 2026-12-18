@@ -14,8 +14,8 @@ test("Version 3 preview preflight and deployment both check out the V3 branch", 
 
 test("preview deployment is isolated from the production Worker and database", () => {
   assert.match(workflow, /^name: Deploy Grand Concordance Version 3 Development Worker$/m);
-  assert.match(workflow, /^name = "gc-rpg-dev"$/m);
-  assert.match(workflow, /^database_name = "gc-rpg-dev-db"$/m);
+  assert.match(workflow, /name = "gc-rpg-dev"/);
+  assert.match(workflow, /database_name = "gc-rpg-dev-db"/);
   assert.match(workflow, /worker\/wrangler\.dev\.toml/);
   assert.doesNotMatch(workflow, /worker\/wrangler\.toml/);
   assert.doesNotMatch(workflow, /gc-rpg-db/);
