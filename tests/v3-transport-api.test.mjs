@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { handleV3Transport } from "../worker/src/v3-transport-api.js";
 import { getV3TravelRoutes, validateV3TravelRoute } from "../worker/src/v3-transport.js";
 function makeDb(){
- const DB={prepare(sql){const s={sql,bind(...args){s.args=args;return s;},async first(){if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};if(sql.includes("v2_world_progress"))return {xp:0};if(sql.includes("v3_specialist_offers"))return null;if(sql.includes("v3_vehicle_ownership"))return null;return null;},async all(){if(sql.includes("v3_vehicle_ownership"))return {results:[]};return {results:[]};}};return s;}};
+ const DB={prepare(sql){const s={sql,bind(...args){s.args=args;return s;},async first(){if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};if(sql.includes("v2_world_progress"))return {xp:0};if(sql.includes("v3_specialist_offers"))return null;if(sql.includes("v3_vehicle_ownership"))return null;return null;},async all(){if(sql.includes("v3_vehicle_ownership"))return {results:[]};return {results:[]};},async run(){return {meta:{changes:1}};}};return s;}};
  return DB;
 }
 const user={id:"transport-player"},headers={};
