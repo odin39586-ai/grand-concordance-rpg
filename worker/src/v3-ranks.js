@@ -5,6 +5,7 @@ export const V3_ENDGAME_START_RANK = 61;
 export const V3_SPECIALIST_OFFER_HOURS = 442;
 export const V3_SPECIALIST_OFFER_MS = V3_SPECIALIST_OFFER_HOURS * 60 * 60 * 1000;
 export const V3_LIGHT_SPECIALIST_BRANCH = "Concordant Vanguard Corps";
+export const V3_DARK_SPECIALIST_BRANCH = "Eclipse Directorate";
 
 export const V3_BRANCH_RANK_LADDERS=Object.freeze({
  "Terrafort Legion":["Legion Recruit","Legionary","Shieldbearer","Field Sergeant","Second Lieutenant","Captain","Major","Colonel","General","High Marshal","Grand Marshal"],
@@ -13,7 +14,8 @@ export const V3_BRANCH_RANK_LADDERS=Object.freeze({
  "Dreadmarch Covenant":["Oathbound","Dreadguard","Iron Oath","Oath Sergeant","Oath Lieutenant","War Captain","Dread Major","Dread Colonel","Dread General","High Warden","Dread Marshal"],
  "Abyssal Dominion":["Depth Initiate","Tidebound","Waveguard","Reef Sergeant","Tide Lieutenant","Sea Commander","Deep Captain","Abyss Commodore","Abyss Admiral","High Admiral","Abyssal Sovereign"],
  "Ebonwing Host":["Wing Initiate","Stormwing","Talon Guard","Flight Sergeant","Talon Lieutenant","Wing Captain","Sky Major","Storm Colonel","Ebon General","High Talon Marshal","Ebonwing Sovereign"],
- "Concordant Vanguard Corps":["Vanguard Candidate","Vanguard Operative","Vanguard Specialist","Vanguard Lieutenant","Vanguard Captain","Vanguard Major","Vanguard Colonel","Vanguard Commander","Vanguard Marshal","High Vanguard","Concordant Vanguard"]
+ "Concordant Vanguard Corps":["Vanguard Candidate","Vanguard Operative","Vanguard Specialist","Vanguard Lieutenant","Vanguard Captain","Vanguard Major","Vanguard Colonel","Vanguard Commander","Vanguard Marshal","High Vanguard","Concordant Vanguard"],
+ "Eclipse Directorate":["Veil Initiate","Shadow Observer","Cipher Agent","Night Interdictor","Veil Lieutenant","Eclipse Captain","Shadow Major","Directorate Colonel","Eclipse Commander","High Director","Eclipse Paragon"]
 });
 const V3_BRANCH_RANK_THRESHOLDS=Object.freeze([1,10,20,30,40,50,60,70,80,90,100]);
 export function getV3BranchRankTitle(branch,rank=1){
@@ -76,7 +78,7 @@ export function createV3SpecialistOffer({ worldRank, campaign, offeredAt, branch
   const rank = Math.floor(Number(worldRank));
   const timestamp = Math.floor(Number(offeredAt));
   if (rank !== 47 || !["light", "dark"].includes(String(campaign)) || !Number.isFinite(timestamp) || timestamp < 0) return null;
-  const specialist = String(campaign) === "light" ? V3_LIGHT_SPECIALIST_BRANCH : String(branch || "");
+  const specialist = String(campaign) === "light" ? V3_LIGHT_SPECIALIST_BRANCH : V3_DARK_SPECIALIST_BRANCH;
   if (!specialist) return null;
   return Object.freeze({ campaign, branch: specialist, offeredAt: timestamp, expiresAt: timestamp + V3_SPECIALIST_OFFER_MS, durationHours: V3_SPECIALIST_OFFER_HOURS, status: "offered" });
 }
