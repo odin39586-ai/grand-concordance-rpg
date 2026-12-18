@@ -1258,6 +1258,12 @@ export default {
       partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
     }
     if(!roomId){const soloMovement=await env.DB.prepare("SELECT steps,distance,sprint_seconds,moving_seconds FROM v3_mission_movement WHERE user_id=? AND attempt_id=?").bind(user.id,attemptId).first();if(soloMovement)movementTelemetry=[{playerId:user.id,steps:Number(soloMovement.steps)||0,distance:Number(soloMovement.distance)||0,sprintSeconds:Number(soloMovement.sprint_seconds)||0,movingSeconds:Number(soloMovement.moving_seconds)||0}];}
+    if(!roomId){
+      const soloCombat=await env.DB.prepare("SELECT action,COUNT(*) AS count FROM v3_mission_combat_actions WHERE user_id=? AND attempt_id=? GROUP BY action").bind(user.id,attemptId).all();
+      const actions=Object.fromEntries((soloCombat.results||[]).map(row=>[String(row.action),Number(row.count)||0]));
+      const totalActions=Object.values(actions).reduce((sum,value)=>sum+value,0);
+      if(totalActions)combatTelemetry=[{source:"server-accepted-solo-actions",actions,totalActions}];
+    }
     const baseReward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
     const reward=applyV2SeasonalBonus(baseReward,seasonal);
     const activeCompanionRow=activeCompanionSlot?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():null;
@@ -1294,7 +1300,7 @@ export default {
         "Realm: "+String(mission.realm),
         "World XP before claim: "+String(Number(priorWorldProgress?.xp)||0),
         "World XP after claim: "+String((Number(priorWorldProgress?.xp)||0)+reward.xp),
-        "Server-authoritative field movement and tactical party actions are recorded for connected co-op participants; equipment durability telemetry remains separate work."
+        "Movement and solo combat action inputs are recorded by authenticated mission attempt; solo combat telemetry counts accepted actions and does not claim client-reported damage as server-verified. Tactical party combat events are recorded separately; equipment durability telemetry remains separate work."
       ]
     });
     await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
