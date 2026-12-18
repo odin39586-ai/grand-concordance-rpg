@@ -1306,6 +1306,7 @@ export default {
     const battleReportId="mission-report:"+attemptId;
     const reportInsertIndex=claimStatements.length;
     if(reportResult.ok)claimStatements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_battle_reports(report_id,user_id,battle_id,outcome,duration_seconds,report_json,created_at) SELECT ?,?,?,'victory',?,?,? WHERE EXISTS(SELECT 1 FROM v2_mission_claims WHERE user_id=? AND mission_id=? AND claimed_at=?)").bind(battleReportId,user.id,attemptId,reportResult.report.durationSeconds,JSON.stringify({...reportResult.report,missionId,realm:mission.realm,campaign:identityForReport?.campaign||null,branch:identityForReport?.branch||null}),now,user.id,missionId,now));
+    if(identityForReport?.campaign)claimStatements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_campaign_mission_claims(user_id,campaign,mission_id,claimed_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM v2_mission_claims WHERE user_id=? AND mission_id=?)").bind(user.id,identityForReport.campaign,missionId,now,user.id,missionId));
     const results=await env.DB.batch(claimStatements);
     const battleReport=await env.DB.prepare("SELECT report_id FROM v3_battle_reports WHERE user_id=? AND battle_id=?").bind(user.id,attemptId).first();
     const skillPointsAwarded=firstQuestAwardStatements.length===3&&Boolean(results[firstQuestAwardStart+1]?.meta?.changes);
