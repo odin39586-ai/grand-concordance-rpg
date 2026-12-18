@@ -252,7 +252,7 @@ export default {
     const academyResponse = await handleV3Academy(request,env,url,user,headers);
     if (academyResponse) return academyResponse;
    }
-   if (url.pathname === "/api/v3/mission/movement") {
+   if (url.pathname === "/api/v3/mission/movement" || url.pathname === "/api/v3/mission/combat") {
     const user=await sessionUser(request,env);
     if(!user)return json({error:"Please sign in again."},401,headers);
     const telemetryResponse=await handleV3MissionTelemetry(request,env,url,user,headers);
