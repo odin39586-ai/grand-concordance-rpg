@@ -1257,6 +1257,7 @@ export default {
       }
       partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
     }
+    if(!roomId){const soloMovement=await env.DB.prepare("SELECT steps,distance,sprint_seconds,moving_seconds FROM v3_mission_movement WHERE user_id=? AND attempt_id=?").bind(user.id,attemptId).first();if(soloMovement)movementTelemetry=[{playerId:user.id,steps:Number(soloMovement.steps)||0,distance:Number(soloMovement.distance)||0,sprintSeconds:Number(soloMovement.sprint_seconds)||0,movingSeconds:Number(soloMovement.moving_seconds)||0}];}
     const baseReward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
     const reward=applyV2SeasonalBonus(baseReward,seasonal);
     const activeCompanionRow=activeCompanionSlot?await env.DB.prepare("SELECT gear_json FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,activeCompanionSlot).first():null;
