@@ -126,6 +126,31 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(progression.data.progression.branchProgress.rank,1);
   assert.equal(progression.data.progression.specialist.status,"unavailable");
 
+  const academy=await api("/api/v3/academy");
+  assert.equal(academy.status,200);
+  assert.equal(academy.data.academy.totalQuests,10);
+  assert.equal(academy.data.academy.completedCount,0);
+  assert.equal(academy.data.academy.exam.unlocked,false);
+  assert.equal(academy.data.academy.activeQuest.id,"academy-lore");
+
+  const campaignChronicle=await api("/api/v3/campaigns");
+  assert.equal(campaignChronicle.status,200);
+  assert.equal(campaignChronicle.data.campaign.campaign,"dark");
+  assert.equal(campaignChronicle.data.campaign.chapters.length,7);
+  assert.equal(campaignChronicle.data.campaign.chapters[0].unlocked,true);
+  assert.equal(campaignChronicle.data.campaign.chapters[1].unlocked,false);
+  assert.match(campaignChronicle.data.campaign.chapters[1].unlockReason,/previous realm chapter/i);
+
+  const prematureRankReward=await api("/api/v3/progression/rewards/claim",{method:"POST",body:{rank:10}});
+  assert.equal(prematureRankReward.status,403);
+  const prematureBranchExam=await api("/api/v3/progression/branch-exam",{method:"POST",body:{targetRank:2,answers:{}}});
+  assert.equal(prematureBranchExam.status,403);
+  const endgameBeforeRank=await api("/api/v3/endgame/contracts");
+  assert.equal(endgameBeforeRank.status,403);
+  assert.equal(endgameBeforeRank.data.requiredRank,61);
+  const forgedSoloCombat=await api("/api/v3/mission/combat",{method:"POST",body:{attemptId:"fake-attempt-0001",eventId:"fake-combat-event-01",action:"attack",damage:999999}});
+  assert.equal(forgedSoloCombat.status,409);
+
   const emptyReports = await api("/api/v3/battle-reports");
   assert.equal(emptyReports.status,200);
   assert.deepEqual(emptyReports.data.reports,[]);
