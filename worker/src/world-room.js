@@ -33,6 +33,7 @@ export class WorldRoom {
     const savedBranch = String(request.headers.get("X-Player-Branch") || "vanguard").toLowerCase();
     const branch = ["terrafort", "naval", "aerial", "vanguard"].includes(savedBranch) ? savedBranch : "vanguard";
     const campaign=request.headers.get("X-Player-Campaign")==="dark"?"dark":"light";
+    const campaignSelected=request.headers.get("X-Player-Campaign-Selected")==="1";
     const campaignBranch=String(request.headers.get("X-Player-Campaign-Branch")||"Terrafort Legion").slice(0,64);
     const job=normalizeV2CharacterJob(request.headers.get("X-Player-Job"));
     let concordanceTypes=[];
@@ -87,7 +88,7 @@ export class WorldRoom {
       playerId,
       username: String(username).slice(0, 24),
       characterId,characterSlot,characterName,characterKind,characterVariant,characterRole,roomId,
-      campaign,campaignBranch,
+      campaign,campaignBranch,campaignSelected,
       x: Number.isFinite(Number(savedPosition?.x)) ? Math.max(0.01, Math.min(0.99, Number(savedPosition.x))) : 0.5,
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
@@ -253,7 +254,7 @@ export class WorldRoom {
       const missionRealm=missionId.split("-")[0];
       const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
       if(Number(player.worldRank||0)<requiredRank){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,requiredRank,reason:"Your verified world rank does not unlock this realm mission."}));return;}
-      if(this.env.DB&&(!world.mission.id||world.mission.id!==missionId||world.mission.completed)){
+      if(this.env.DB&&player.campaignSelected&&(!world.mission.id||world.mission.id!==missionId||world.mission.completed)){
         const realmIndex=V3_CAMPAIGN_REALMS.findIndex(realm=>realm.id===missionRealm),missionNumber=Number(missionId.slice(-2));
         const previousMissionId=missionNumber>1?missionRealm+"-"+String(missionNumber-1).padStart(2,"0"):realmIndex>0?V3_CAMPAIGN_REALMS[realmIndex-1].id+"-20":null;
         if(previousMissionId){const prerequisite=await this.env.DB.prepare("SELECT mission_id FROM v3_campaign_mission_claims WHERE user_id=? AND campaign=? AND mission_id=?").bind(player.playerId,player.campaign||"light",previousMissionId).first();if(!prerequisite){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,prerequisite:previousMissionId,reason:"Complete the previous campaign operation before this mission unlocks."}));return;}}
