@@ -104,7 +104,7 @@ test("practical Academy lessons require verified field activity before completio
 test("Academy combat lesson cannot be completed without verified strikes and defense",async()=>{
  const {DB,raw}=fixture({withProofs:false});
  try{
-  for(const questIndex of [0,1]){
+  for(const questIndex of [0,1,2]){
    const quest=V3_ACADEMY_QUESTS[questIndex];
    for(let step=0;step<quest.steps.length;step++){
     if(questIndex===1&&step===1)raw.exec("INSERT INTO v3_battle_reports VALUES('movement-proof','commander','movement-proof','victory',30,json_object('movement',json_array(json_object('distance',0.25))),1);");
@@ -112,7 +112,7 @@ test("Academy combat lesson cannot be completed without verified strikes and def
     assert.equal(result.status,200);
    }
   }
-  const combat=V3_ACADEMY_QUESTS[2];
+  const combat=V3_ACADEMY_QUESTS[3];
   await call(DB,"/api/v3/academy/answer","POST",{requestId:"combat-step-0",mode:"quest",questId:combat.id,stepIndex:0,answerIndex:combat.steps[0].correct});
   const blocked=await call(DB,"/api/v3/academy/answer","POST",{requestId:"combat-step-1-blocked",mode:"quest",questId:combat.id,stepIndex:1,answerIndex:combat.steps[1].correct});
   assert.equal(blocked.status,403);
