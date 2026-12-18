@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleV3Exploration } from "../worker/src/v3-exploration-api.js";
 
-function makeDb({realm="aether",missionId="aether-01",wood=100,stone=100}={}) {
-  const state={realm,missionId,records:[],camps:[],claims:new Set(),resources:{wood,stone,essence:0},wallet:{personal_points:0,world_points:0}};
+function makeDb({realm="aether",missionId="aether-01",wood=100,stone=100,records=[],hideExistingRecordOnce=false}={}) {
+  const state={realm,missionId,records:[...records],camps:[],claims:new Set(),resources:{wood,stone,essence:0},wallet:{personal_points:0,world_points:0}};\n  let hideExistingRecordOnceFlag=hideExistingRecordOnce;
   const DB={
     prepare(sql){
       let args=[];
@@ -17,7 +17,7 @@ function makeDb({realm="aether",missionId="aether-01",wood=100,stone=100}={}) {
         async first(){
           if(sql.includes("SELECT realm_id FROM v2_realm_exploration"))return state.realm?{realm_id:state.realm}:null;
           if(sql.includes("SELECT mission_id,claimed_at FROM v2_mission_claims"))return state.missionId&&state.missionId.startsWith(String(args[1]).replace("%",""))?{mission_id:state.missionId,claimed_at:123}:null;
-          if(sql.includes("SELECT site_id FROM v3_archaeology_records"))return state.records.find(row=>row.site_id===args[1])||null;
+          if(sql.includes("SELECT site_id FROM v3_archaeology_records")){if(hideExistingRecordOnceFlag){hideExistingRecordOnceFlag=false;return null;}return state.records.find(row=>row.site_id===args[1])||null;}
           if(sql.includes("SELECT level FROM v3_field_camps"))return state.camps.find(row=>row.realm_id===args[1])||null;
           if(sql.includes("SELECT realm_id,level,created_at,updated_at FROM v3_field_camps"))return state.camps.find(row=>row.realm_id===args[1])||null;
           if(sql.includes("SELECT personal_points,world_points FROM v3_skill_wallets"))return state.wallet;
@@ -44,7 +44,7 @@ function makeDb({realm="aether",missionId="aether-01",wood=100,stone=100}={}) {
           }
         }else if(sql.includes("INSERT OR IGNORE INTO v3_skill_point_claims")){
           const claimId=args[0],siteId=args[5];
-          if(state.records.some(row=>row.site_id===siteId)&&!state.claims.has(claimId)){state.claims.add(claimId);changes=1}
+          if(previousChanges===1&&sql.includes("changes()=1")&&state.records.some(row=>row.site_id===siteId)&&!state.claims.has(claimId)){state.claims.add(claimId);changes=1}
         }else if(sql.includes("UPDATE v2_world_resources SET wood=wood+")){
           if(previousChanges===1){state.resources.wood+=args[0];state.resources.stone+=args[1];state.resources.essence+=args[2];changes=1}
         }else if(sql.includes("UPDATE v3_skill_wallets SET world_points")){
@@ -98,7 +98,7 @@ test("verified archaeology is persistent and awards materials and one world poin
   assert.equal(state.resources.wood,102);
 });
 
-test("archaeology requires the correct realm, a verified mission and a correct answer",async()=>{
+test("a concurrent duplicate excavation cannot mint rewards after the pre-check",async()=>{\n  const existing={site_id:"aether-silent-observatory",realm_id:"aether",discovered_at:100,proof_hash:"already-recorded"};\n  const {DB,state}=makeDb({records:[existing],hideExistingRecordOnce:true});\n  const path="/api/v3/exploration/puzzle";\n  const response=await handleV3Exploration(req(path,"POST",{siteId:existing.site_id,answer:"concordance"}),{DB},url(path),user,headers);\n  assert.equal(response.status,409);\n  assert.equal(state.claims.size,0);\n  assert.equal(state.wallet.world_points,0);\n  assert.deepEqual(state.resources,{wood:100,stone:100,essence:0});\n});\n\ntest("archaeology requires the correct realm, a verified mission and a correct answer",async()=>{
   const wrongRealm=makeDb({realm:"verdant"});
   const a=await handleV3Exploration(req("/api/v3/exploration/puzzle","POST",{siteId:"aether-silent-observatory",answer:"concordance"}),{DB:wrongRealm.DB},url("/api/v3/exploration/puzzle"),user,headers);
   assert.equal(a.status,403);
