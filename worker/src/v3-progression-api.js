@@ -42,7 +42,7 @@ export async function handleV3Progression(request, env, url, user, headers) {
       if(Number(current?.xp||0)<requiredXp)return json({error:"Earn "+requiredXp+" branch XP before attempting the next branch promotion."},403,headers);
       const graded=gradeV3BranchExam(identity.branch,examBody?.answers,nextRank);
       if(!graded.ok)return json({error:graded.error},400,headers);
-      if(!graded.passed)return json({ok:true,passed:false,score:graded.correct,total:graded.total,required:4,message:"The branch examination was not passed. Review your doctrine and try again.",branchRank:currentRank},200,headers);
+      if(!graded.passed){await env.DB.prepare("INSERT INTO v3_branch_exam_attempts(user_id,branch,target_rank,score,total,passed,attempted_at) VALUES(?,?,?,?,?,0,?)").bind(user.id,identity.branch,nextRank,graded.correct,graded.total,now).run();return json({ok:true,passed:false,score:graded.correct,total:graded.total,required:4,message:"The branch examination was not passed. Review your doctrine and try again.",branchRank:currentRank},200,headers);}
       const reward=getV3BranchPromotionReward(identity.branch,nextRank);
       if(!reward)return json({error:"No approved promotion reward exists for this branch."},409,headers);
       await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
@@ -51,6 +51,7 @@ export async function handleV3Progression(request, env, url, user, headers) {
         env.DB.prepare("UPDATE v2_world_resources SET wood=MIN(10000,wood+?),stone=MIN(10000,stone+?),essence=MIN(10000,essence+?),updated_at=? WHERE user_id=? AND changes()=1").bind(reward.wood,reward.stone,reward.essence,now,user.id)
       ]);
       if(!promotion?.[0]?.meta?.changes)return json({error:"Your branch record changed during the examination. Refresh and try again."},409,headers);
+      await env.DB.prepare("INSERT INTO v3_branch_exam_attempts(user_id,branch,target_rank,score,total,passed,attempted_at) VALUES(?,?,?,?,?,1,?)").bind(user.id,identity.branch,nextRank,graded.correct,graded.total,now).run();
       return json({ok:true,passed:true,score:graded.correct,total:graded.total,branch:identity.branch,branchRank:nextRank,reward,message:"Branch promotion approved. Your new rank and branch supplies are now recorded."},200,headers);
     }
 
@@ -88,6 +89,8 @@ export async function handleV3Progression(request, env, url, user, headers) {
     ).bind(user.id, identity.branch).first();
     const branchXp=Number(branchProgress?.xp||0),branchRank=Number(branchProgress?.branch_rank||1),nextBranchRank=branchRank+1,branchExamQuestions=getV3BranchExamPublic(identity.branch,nextBranchRank);
     const branchExam={available:branchExamQuestions.length===5,eligible:branchExamQuestions.length===5&&nextBranchRank<=100&&branchXp>=nextBranchRank*500,currentRank:branchRank,nextRank:nextBranchRank,branchXp,requiredXp:nextBranchRank*500,questions:branchXp>=nextBranchRank*500?branchExamQuestions:[]};
+    const examHistory=await env.DB.prepare("SELECT target_rank,score,total,passed,attempted_at FROM v3_branch_exam_attempts WHERE user_id=? AND branch=? ORDER BY attempted_at DESC LIMIT 10").bind(user.id,identity.branch).all();
+    const branchExamAttempts=(examHistory.results||[]).map(row=>({targetRank:Number(row.target_rank),score:Number(row.score),total:Number(row.total),passed:row.passed===1||row.passed===true,attemptedAt:Number(row.attempted_at)}));
 
     const specialist = offer ? {
       ...resolveV3SpecialistOffer({
@@ -133,6 +136,7 @@ export async function handleV3Progression(request, env, url, user, headers) {
           rank: Number(branchProgress?.branch_rank || 1)
         },
         branchExam,
+        branchExamAttempts,
         specialist,
         rankRewards
       }
