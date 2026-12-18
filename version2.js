@@ -271,7 +271,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,seasonShopState=null,operationBoardState=null,holidayBoardState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,explorationFieldState=null,seasonShopState=null,operationBoardState=null,holidayBoardState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
   let serverCharacterRoster=null;
   let characterSnapshotTimer=null;
   function queueCharacterSnapshotSave(){
@@ -387,7 +387,7 @@
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
-  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions'||next==='achievements')refreshServerWorldState()}
+  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions'||next==='achievements')refreshServerWorldState();if(next==='exploration')refreshExplorationState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function serverSeasonKey(date=new Date()){
     const month=date.getUTCMonth(),year=date.getUTCFullYear(),season=month===11||month<=1?'winter':month<=4?'spring':month<=7?'summer':'autumn';
@@ -405,6 +405,21 @@
   }
   function makeExamMarkup(items,prefix){
     return '<form class="gc-v2-quiz" data-quiz="'+prefix+'">'+items.map((q,i)=>'<fieldset><legend>'+(i+1)+'. '+esc(q.q)+'</legend>'+q.a.map((a,j)=>'<label class="gc-v2-answer"><input type="radio" name="q'+i+'" value="'+j+'" required> '+esc(a)+'</label>').join('')+'</fieldset>').join('')+'<button class="button button-gold" type="submit">Submit answers</button><button class="button" type="button" data-exit-exam>Exit examination</button></form>';
+  }
+  async function refreshExplorationState(){
+    if(!localStorage.getItem('gcSessionToken')){explorationFieldState={error:'Sign in to save discoveries and field camps.'};if(tab==='exploration')render();return null}
+    try{explorationFieldState=await v2Request('/api/v3/exploration/field');if(tab==='exploration')render();return explorationFieldState}
+    catch(error){explorationFieldState={error:error.message};if(tab==='exploration')render();return null}
+  }
+  function renderExploration(){
+    const field=explorationFieldState;
+    if(!field||field.error)return '<article class="gc-v2-panel"><div class="eyebrow">FIELD JOURNAL · SEVEN REALMS</div><h3>Exploration and archaeology</h3><p class="muted">'+esc(field?.error||'Loading your current realm and hidden sites…')+'</p><button class="button" type="button" id="v3-refresh-exploration">Refresh field journal</button></article>';
+    const realmNames={aether:'Aetherion Crown',verdant:'Verdant Reach',pyra:'Pyraxis Dominion',tide:'Tidemarch Expanse',sky:'Skyrend Heights',umbra:'Umbral Veil',frost:'Frostbound Marches'};
+    const sites=(field.sites||[]).map(site=>'<article class="gc-v2-panel"><div class="eyebrow">'+esc(site.type)+' · '+esc(realmNames[site.realm]||site.realm)+'</div><h4>'+esc(site.name)+'</h4><p>'+esc(site.clue)+'</p><p class="muted">'+esc(site.puzzle)+'</p>'+(site.discovered?'<strong class="gc-v2-note">Recorded in your archaeology codex</strong>':'<form data-archaeology-form="'+esc(site.id)+'"><label>Answer<input name="answer" maxlength="48" autocomplete="off" required placeholder="Enter your answer"></label><button class="button button-gold" type="submit">Solve clue and excavate</button><small class="gc-v2-note">A verified mission in this realm is required. Correct discoveries award materials and one World Skill Point.</small><p class="gc-v2-note" data-archaeology-status aria-live="polite"></p></form>')+'</article>').join('');
+    const camp=field.campInCurrentRealm;
+    const campCard='<article class="gc-v2-panel"><div class="eyebrow">FIELD CAMP</div><h4>'+(camp?'Camp established · Level '+camp.level:'No camp established')+'</h4><p class="muted">Field camps are persistent staging points recorded to your account. Establishing costs 15 wood and 10 stone. Upgrades cost 10 wood and 12 stone per current level; maximum level 3.</p><button class="button" type="button" data-camp-operation="'+(camp?'upgrade':'establish')+'" '+(camp&&Number(camp.level)>=3?'disabled':'')+'>'+(camp?(Number(camp.level)>=3?'Maximum camp level reached':'Upgrade camp'):'Establish field camp')+'</button></article>';
+    const routes=(field.routes||[]).map(route=>'<div class="gc-v2-achievement"><span>⌁</span><div><strong>'+esc(route.name)+'</strong><small>'+esc(realmNames[route.from]||route.from)+' → '+esc(realmNames[route.to]||route.to)+'</small></div><em>Mapped route</em></div>').join('')||'<p class="muted">No authored routes connect this location yet.</p>';
+    return '<div class="gc-v2-stats"><div><strong>'+Number(field.archaeology?.discovered||0)+'/14</strong><span>Hidden sites recorded</span></div><div><strong>'+esc(realmNames[field.currentRealm]||field.currentRealm)+'</strong><span>Current realm</span></div><div><strong>'+(camp?'Level '+camp.level:'Not established')+'</strong><span>Local field camp</span></div></div><div class="gc-v2-grid"><article class="gc-v2-panel"><div class="eyebrow">ARCHAEOLOGY CODEX</div><h3>Hidden sites</h3><p class="muted">Investigate clues, solve the site puzzle, and excavate discoveries. Answers are checked by the account server and are not revealed in the site catalogue.</p>'+sites+'</article>'+campCard+'<article class="gc-v2-panel"><div class="eyebrow">ROUTE PLANNER</div><h3>Known expedition routes</h3><p class="muted">These are mapped connections from your current realm. Vehicle-based travel remains managed through the Transport system.</p>'+routes+'</article></div>';
   }
   function renderCharacter(){
     const c=data.character;
@@ -675,13 +690,16 @@
     if(sidebar){const color=BANNER_COLORS.find(x=>x[0]===data.character.banner.color)?.[1]||'#3475bd';sidebar.style.setProperty('--banner',color);sidebar.querySelector('strong').textContent=data.character.banner.insignia;sidebar.querySelector('small').textContent=data.character.name||'Create your standard';}
 
     if(data.corps.lockedOut&&tab==='corps')tab='character';
-    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['companions','Companions'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
-    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,companions:renderCompanions,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements}[tab]());
+    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['companions','Companions'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements'],['exploration','Field Journal']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
+    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,companions:renderCompanions,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements,exploration:renderExploration}[tab]());
     root.querySelectorAll('[data-v2-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.v2Tab));
     bindTab();
   }
   function bindTab(){
     const root=$('gc-v2-content');
+    $('v3-refresh-exploration')?.addEventListener('click',()=>refreshExplorationState());
+    root.querySelectorAll('[data-archaeology-form]').forEach(form=>form.addEventListener('submit',async event=>{event.preventDefault();const siteId=form.dataset.archaeologyForm,answer=form.querySelector('input[name="answer"]')?.value||'',button=form.querySelector('button[type="submit"]'),status=form.querySelector('[data-archaeology-status]');if(button)button.disabled=true;if(status)status.textContent='Checking the clue and verifying your field evidence…';try{const result=await v2Request('/api/v3/exploration/puzzle',{siteId,answer});if(status)status.textContent='Discovery recorded. World Skill Point: '+(result.worldSkillPointAwarded?'awarded':'already claimed')+'.';await refreshExplorationState()}catch(error){if(status)status.textContent=error.message;if(button)button.disabled=false}}));
+    root.querySelectorAll('[data-camp-operation]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;try{await v2Request('/api/v3/exploration/camp',{operation:button.dataset.campOperation});await refreshExplorationState()}catch(error){alert(error.message);button.disabled=false}}));
     $('v2-kind')?.addEventListener('change',e=>{const human=$('v2-human'),creature=$('v2-creature');human.disabled=e.target.value!=='Human';creature.disabled=e.target.value!=='Magical Creature'});
     if($('v2-kind')){$('v2-human').disabled=data.character.kind!=='Human';$('v2-creature').disabled=data.character.kind!=='Magical Creature'}
     root.querySelectorAll('[data-field-mission]').forEach(button=>button.addEventListener('click',()=>{

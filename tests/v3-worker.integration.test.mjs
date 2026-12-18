@@ -115,6 +115,15 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(exploration.data.codex.total,7);
   assert.equal(exploration.data.codex.discovered,0);
   assert.equal(Object.prototype.hasOwnProperty.call(exploration.data.codex.entries[0],"proof"),false);
+
+  const fieldJournal=await api("/api/v3/exploration/field");
+  assert.equal(fieldJournal.status,200);
+  assert.equal(fieldJournal.data.currentRealm,"aether");
+  assert.equal(fieldJournal.data.sites.length,2);
+  assert.ok(fieldJournal.data.sites.every(site=>site.realm==="aether"&&!Object.hasOwn(site,"answer")));
+  assert.equal(fieldJournal.data.routes.length,4);
+  const prematureCamp=await api("/api/v3/exploration/camp",{method:"POST",body:{operation:"establish"}});
+  assert.equal(prematureCamp.status,409);
   const forgedDiscovery = await api("/api/v3/exploration",{method:"POST",body:{discoveryId:"aether-silent-observatory",proof:"observatory-inscription"}});
   assert.equal(forgedDiscovery.status,403);
 

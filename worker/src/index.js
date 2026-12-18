@@ -329,7 +329,7 @@ export default {
     const characterCampaignsResponse = await handleV3CharacterCampaigns(request,env,url,user,headers);
     if (characterCampaignsResponse) return characterCampaignsResponse;
    }
-   if (url.pathname === "/api/v3/exploration") {
+   if (["/api/v3/exploration","/api/v3/exploration/field","/api/v3/exploration/puzzle","/api/v3/exploration/camp"].includes(url.pathname)) {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const explorationResponse = await handleV3Exploration(request,env,url,user,headers);
