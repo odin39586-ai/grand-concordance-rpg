@@ -93,6 +93,13 @@ window.gcV3TrackMovement=function(payload){
  });
 };
 
+let v3CombatTelemetryQueue=Promise.resolve();
+window.gcV3TrackCombatAction=function(payload){
+ if(!payload?.attemptId||!payload?.action)return;
+ const eventId=globalThis.crypto?.randomUUID?.()||('combat-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
+ v3CombatTelemetryQueue=v3CombatTelemetryQueue.then(()=>cloudRequest('/api/v3/mission/combat',{method:'POST',body:JSON.stringify({...payload,eventId})})).catch(()=>null);
+};
+
 window.gcAcademyAnswerNotice='';
 async function renderAcademy(){
  const root=document.getElementById('academyContent');if(!root)return;
