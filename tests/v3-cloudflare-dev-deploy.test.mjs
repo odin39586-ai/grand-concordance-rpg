@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const workflow = readFileSync(
+  new URL("../.github/workflows/deploy-cloudflare-dev-worker.yml", import.meta.url),
+  "utf8",
+);
+
+test("Version 3 preview preflight and deployment both check out the V3 branch", () => {
+  assert.equal((workflow.match(/ref: version-3-development/g) || []).length, 2);
+  assert.doesNotMatch(workflow, /ref: version-2-2d-development/);
+});
+
+test("preview deployment is isolated from the production Worker and database", () => {
+  assert.match(workflow, /^name: Deploy Grand Concordance Version 3 Development Worker$/m);
+  assert.match(workflow, /^name = "gc-rpg-dev"$/m);
+  assert.match(workflow, /^database_name = "gc-rpg-dev-db"$/m);
+  assert.match(workflow, /worker\/wrangler\.dev\.toml/);
+  assert.doesNotMatch(workflow, /worker\/wrangler\.toml/);
+  assert.doesNotMatch(workflow, /gc-rpg-db/);
+  assert.match(workflow, /https:\/\/gc-rpg-dev\.grandconcordance\.workers\.dev\/api\/health/);
+});
+
+test("remote deployment is manual and blocked until preflight succeeds", () => {
+  assert.match(workflow, /^on:\n  workflow_dispatch:\s*$/m);
+  assert.match(workflow, /deploy:\n    needs: preflight/);
+  assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(workflow, /vars\.GC_RPG_DEV_D1_DATABASE_ID/);
+  assert.match(workflow, /if \[\[ -z "\$CLOUDFLARE_API_TOKEN" \|\| -z "\$CLOUDFLARE_ACCOUNT_ID" \]\]/);
+  assert.match(workflow, /if \[\[ -z "\$GC_RPG_DEV_D1_DATABASE_ID" \]\]/);
+});
+
+test("Phase 4 database migrations and acceptance tables are checked before preview deploy", () => {
+  const migrationStep = workflow.indexOf("Apply migrations to the development database only");
+  const schemaStep = workflow.indexOf("Verify Phase 4 tables in the development database");
+  const deployStep = workflow.indexOf("Deploy the isolated Version 3 development Worker");
+  assert.ok(migrationStep >= 0 && schemaStep > migrationStep && deployStep > schemaStep);
+  for (const table of [
+    "v3_player_identity",
+    "v3_academy_progress",
+    "v3_branch_exam_attempts",
+    "v3_campaign_mission_claims",
+    "v3_endgame_contract_claims",
+    "v3_mission_movement",
+    "v3_mission_combat_actions",
+  ]) {
+    assert.ok(workflow.includes(table), `Missing required Phase 4 verification table: ${table}`);
+  }
+});
