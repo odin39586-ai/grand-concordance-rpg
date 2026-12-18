@@ -71,7 +71,8 @@ const PROMOTION_REWARDS=Object.freeze({
  "Aerial Defence":{wood:5,stone:2,essence:7},
  "Dreadmarch Covenant":{wood:7,stone:6,essence:2},
  "Abyssal Dominion":{wood:2,stone:5,essence:8},
- "Ebonwing Host":{wood:5,stone:3,essence:7}
+ "Ebonwing Host":{wood:5,stone:3,essence:7},
+ "Eclipse Directorate":{wood:4,stone:4,essence:9}
 });
 export function getV3BranchPromotionReward(branch,rank){
  const base=PROMOTION_REWARDS[String(branch)];if(!base)return null;
@@ -79,17 +80,28 @@ export function getV3BranchPromotionReward(branch,rank){
  return {wood:base.wood*multiplier,stone:base.stone*multiplier,essence:base.essence*multiplier};
 }
 
-const SPECIALIST_EXAM=Object.freeze([
+const SPECIALIST_EXAMS=Object.freeze({
+ "Concordant Vanguard Corps":[
  {id:"vanguard-unity",prompt:"A joint operation receives conflicting orders from ground, sea and aerial commanders. What must the Vanguard do first?",options:["Clarify the shared objective and establish one coordinated command plan","Allow each branch to pursue its own victory condition","Withdraw without notifying the allied branches"],correct:0},
  {id:"vanguard-priority",prompt:"A guardian threatens a civilian evacuation while enemy support units reinforce it. What is the soundest priority?",options:["Pursue the guardian regardless of the evacuation","Coordinate protection of the evacuation and disrupt the support threat","Split the force into unconnected groups"],correct:1},
  {id:"vanguard-evidence",prompt:"A realm leader requests immediate action based on an unverified report. What should a Vanguard officer do?",options:["Treat the report as certain","Ignore the leader","Verify the intelligence, communicate uncertainty and choose a proportionate response"],correct:2},
  {id:"vanguard-reserve",prompt:"A joint force has one reserve unit and several active fronts. How should it be used?",options:["Keep it available for the most consequential verified threat","Commit it to the first request without assessment","Use it for a separate prestige objective"],correct:0},
  {id:"vanguard-accountability",prompt:"After a difficult operation ends in failure, what does the Vanguard command record?",options:["Only the parts that support its reputation","The outcome, decisions, losses, recovery and lessons accurately","A victory claim to preserve morale"],correct:1}
-]);
-export function getV3SpecialistExam(){return SPECIALIST_EXAM.map(question=>({...question}));}
-export function getV3SpecialistExamPublic(){return SPECIALIST_EXAM.map(({id,prompt,options})=>({id,prompt,options}));}
-export function gradeV3SpecialistExam(answers){
- if(!answers||typeof answers!=="object"||Array.isArray(answers)||SPECIALIST_EXAM.some(question=>!Number.isInteger(Number(answers[question.id]))||Number(answers[question.id])<0||Number(answers[question.id])>=question.options.length))return {ok:false,error:"Answer all five specialist examination questions."};
- const correct=SPECIALIST_EXAM.filter(question=>Number(answers[question.id])===question.correct).length;
- return {ok:true,correct,total:SPECIALIST_EXAM.length,passed:correct>=4};
+ ],
+ "Eclipse Directorate":[
+ {id:"eclipse-source",prompt:"An intercepted report could expose an informant if circulated widely. What should an Eclipse officer do?",options:["Verify the report and restrict identifying details to authorized handlers","Publish the source to every allied unit","Discard the report without assessment"],correct:0},
+ {id:"eclipse-interdict",prompt:"A hostile force depends on a relay network to coordinate reinforcements. What is the Directorate's best first move?",options:["Strike every visible structure immediately","Map the network and identify the smallest decisive disruption point","Ignore the relay and pursue a ceremonial target"],correct:1},
+ {id:"eclipse-counter",prompt:"A guardian begins adapting to the squad's repeated attack pattern. What should the team do?",options:["Repeat the same sequence faster","Withdraw permanently","Change timing and approach while using observed openings to disrupt its adaptation"],correct:2},
+ {id:"eclipse-cover",prompt:"A covert operation risks compromising a civilian relief route. What takes priority?",options:["Preserve the relief route and revise the operation's approach","Use the route as cover without warning anyone","Continue unchanged to protect the mission timetable"],correct:0},
+ {id:"eclipse-accountability",prompt:"After a precision operation fails, what belongs in the Directorate's report?",options:["Only the successful parts","Verified objectives, uncertainty, collateral effects and lessons learned","An invented success to protect secrecy"],correct:1}
+ ]
+});
+function specialistQuestions(branch){return SPECIALIST_EXAMS[String(branch)]||null;}
+export function getV3SpecialistExam(branch="Concordant Vanguard Corps"){return (specialistQuestions(branch)||[]).map(question=>({...question}));}
+export function getV3SpecialistExamPublic(branch="Concordant Vanguard Corps"){return (specialistQuestions(branch)||[]).map(({id,prompt,options})=>({id,prompt,options}));}
+export function gradeV3SpecialistExam(answers,branch="Concordant Vanguard Corps"){
+ const questions=specialistQuestions(branch);
+ if(!questions||!answers||typeof answers!=="object"||Array.isArray(answers)||questions.some(question=>!Number.isInteger(Number(answers[question.id]))||Number(answers[question.id])<0||Number(answers[question.id])>=question.options.length))return {ok:false,error:"Answer all five specialist examination questions."};
+ const correct=questions.filter(question=>Number(answers[question.id])===question.correct).length;
+ return {ok:true,correct,total:questions.length,passed:correct>=4};
 }

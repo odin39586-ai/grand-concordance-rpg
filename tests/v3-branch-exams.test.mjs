@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getV3BranchExam,gradeV3BranchExam,getV3BranchExamPublic } from "../worker/src/v3-branch-exams.js";
+import { getV3BranchExam,gradeV3BranchExam,getV3BranchExamPublic,getV3SpecialistExam,getV3SpecialistExamPublic,gradeV3SpecialistExam } from "../worker/src/v3-branch-exams.js";
 
 const branches=["Terrafort Legion","Naval Defence","Aerial Defence","Dreadmarch Covenant","Abyssal Dominion","Ebonwing Host"];
 test("each ordinary Light and Dark branch has a distinct five-question promotion exam",()=>{
@@ -36,4 +36,22 @@ test("each branch promotion rank receives a rank-bound examination layout",()=>{
  const rankTwoAnswers=Object.fromEntries(rankTwo.map(question=>[question.id,question.correct]));
  assert.equal(gradeV3BranchExam("Terrafort Legion",rankTwoAnswers,2).passed,true);
  assert.equal(gradeV3BranchExam("Terrafort Legion",rankTwoAnswers,3).passed,false);
+});
+
+test("both specialist commissions have distinct five-question server-graded exams",()=>{
+ const vanguard=getV3SpecialistExam("Concordant Vanguard Corps");
+ const eclipse=getV3SpecialistExam("Eclipse Directorate");
+ assert.equal(vanguard.length,5);assert.equal(eclipse.length,5);
+ assert.notDeepEqual(vanguard.map(q=>q.id),eclipse.map(q=>q.id));
+ for(const branch of ["Concordant Vanguard Corps","Eclipse Directorate"]){
+  const questions=getV3SpecialistExam(branch),publicQuestions=getV3SpecialistExamPublic(branch);
+  assert.equal(publicQuestions.length,5);
+  assert.ok(publicQuestions.every(q=>!Object.hasOwn(q,"correct")));
+  const answers=Object.fromEntries(questions.map(q=>[q.id,q.correct]));
+  assert.equal(gradeV3SpecialistExam(answers,branch).passed,true);
+  answers[questions[0].id]=(questions[0].correct+1)%3;
+  answers[questions[1].id]=(questions[1].correct+1)%3;
+  assert.equal(gradeV3SpecialistExam(answers,branch).passed,false);
+ }
+ assert.equal(getV3SpecialistExamPublic("Unknown branch").length,0);
 });

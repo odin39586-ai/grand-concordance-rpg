@@ -1,4 +1,4 @@
-import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS, getV3BranchRankProgress, getV3BranchAchievements } from "./v3-ranks.js";
+import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS, V3_DARK_SPECIALIST_BRANCH, V3_LIGHT_SPECIALIST_BRANCH, getV3BranchRankProgress, getV3BranchAchievements } from "./v3-ranks.js";
 import { gradeV3BranchExam, getV3BranchExamPublic, getV3BranchPromotionReward, gradeV3SpecialistExam, getV3SpecialistExamPublic } from "./v3-branch-exams.js";
 
 const json = (data, status, headers) => new Response(JSON.stringify(data), {
@@ -63,12 +63,11 @@ export async function handleV3Progression(request, env, url, user, headers) {
       "SELECT campaign,branch,offered_at,expires_at,status,accepted_at FROM v3_specialist_offers WHERE user_id=?"
     ).bind(user.id).first();
 
-    // The Light specialist is fully named in the approved specification.
-    // The Dark specialist remains gated until its distinct branch identity is approved.
-    if (!offer && progress.rank >= 47 && identity.campaign === "light") {
+    // Each campaign receives its own specialist branch at World Rank 47.
+    if (!offer && progress.rank >= 47) {
       const created = createV3SpecialistOffer({
         worldRank: 47,
-        campaign: "light",
+        campaign: identity.campaign,
         offeredAt: now
       });
       if (created) {
@@ -111,9 +110,9 @@ export async function handleV3Progression(request, env, url, user, headers) {
         locked: offer.status === "locked"
       }, now).status,
       examRequired: true,
-      questions: offer.status === "offered" ? getV3SpecialistExamPublic() : []
+      questions: offer.status === "offered" ? getV3SpecialistExamPublic(offer.branch) : []
     } : {
-      status: identity.campaign === "dark" && progress.rank >= 47 ? "design-pending" : "unavailable",
+      status: "unavailable",
       eligible: false
     };
 
@@ -177,7 +176,9 @@ export async function handleV3Progression(request, env, url, user, headers) {
     }
 
     const examBody=await request.json().catch(()=>null);
-    const exam=gradeV3SpecialistExam(examBody?.answers);
+    const expectedSpecialist=identity.campaign==="light"?V3_LIGHT_SPECIALIST_BRANCH:V3_DARK_SPECIALIST_BRANCH;
+    if(offer.branch!==expectedSpecialist)return json({error:"This specialist offer does not match the approved campaign commission."},409,headers);
+    const exam=gradeV3SpecialistExam(examBody?.answers,offer.branch);
     if(!exam.ok)return json({error:exam.error},400,headers);
     if(!exam.passed)return json({ok:true,passed:false,score:exam.correct,total:exam.total,required:4,status:"offered",message:"The specialist examination was not passed. Review your doctrine and try again."},200,headers);
     const update = await env.DB.prepare(

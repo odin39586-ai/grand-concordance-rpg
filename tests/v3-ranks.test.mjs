@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {getV3BranchRankTitle,getV3BranchRankProgress,getV3BranchAchievements,V3_BRANCH_RANK_LADDERS} from "../worker/src/v3-ranks.js";
 
 test("each ordinary campaign branch has its own military rank ladder",()=>{
- const branches=["Terrafort Legion","Naval Defence","Aerial Defence","Dreadmarch Covenant","Abyssal Dominion","Ebonwing Host","Concordant Vanguard Corps"];
+ const branches=["Terrafort Legion","Naval Defence","Aerial Defence","Dreadmarch Covenant","Abyssal Dominion","Ebonwing Host","Concordant Vanguard Corps","Eclipse Directorate"];
  for(const branch of branches){
   assert.equal(V3_BRANCH_RANK_LADDERS[branch].length,11);
   assert.ok(getV3BranchRankTitle(branch,1));

@@ -54,7 +54,7 @@ async function openCommandRoom(page, role = 'founder') {
   });
   await page.goto('/');
   await expect(page.locator('.app-shell')).toBeVisible();
-  await page.evaluate(() => { document.querySelector('#view-character-creation')?.classList.remove('active'); window.showView('dashboard'); });
+  await page.evaluate(() => { const creation=document.querySelector('#view-character-creation'); creation?.classList.remove('active'); if(creation) creation.style.display='none'; document.body.classList.remove('gc-character-creation-active'); window.showView('dashboard'); });
   await expect(page.locator('#mainNav [data-staff-room]')).toBeVisible();
   await page.locator('#mainNav [data-staff-room]').click();
   await page.locator('#gc-staff-code-input').fill('test-staff-access');
