@@ -6,6 +6,35 @@ export const V3_SPECIALIST_OFFER_HOURS = 442;
 export const V3_SPECIALIST_OFFER_MS = V3_SPECIALIST_OFFER_HOURS * 60 * 60 * 1000;
 export const V3_LIGHT_SPECIALIST_BRANCH = "Concordant Vanguard Corps";
 
+export const V3_BRANCH_RANK_LADDERS=Object.freeze({
+ "Terrafort Legion":["Legion Recruit","Legionary","Shieldbearer","Field Sergeant","Second Lieutenant","Captain","Major","Colonel","General","High Marshal","Grand Marshal"],
+ "Naval Defence":["Deck Cadet","Able Sailor","Boatswain","Petty Officer","Lieutenant","Commander","Captain","Commodore","Vice Admiral","Admiral","Grand Admiral"],
+ "Aerial Defence":["Flight Cadet","Wing Guard","Flight Sergeant","Flight Lieutenant","Squadron Leader","Wing Commander","Group Captain","Air Commodore","Air Marshal","High Air Marshal","Grand Sky Marshal"],
+ "Dreadmarch Covenant":["Oathbound","Dreadguard","Iron Oath","Oath Sergeant","Oath Lieutenant","War Captain","Dread Major","Dread Colonel","Dread General","High Warden","Dread Marshal"],
+ "Abyssal Dominion":["Depth Initiate","Tidebound","Waveguard","Reef Sergeant","Tide Lieutenant","Sea Commander","Deep Captain","Abyss Commodore","Abyss Admiral","High Admiral","Abyssal Sovereign"],
+ "Ebonwing Host":["Wing Initiate","Stormwing","Talon Guard","Flight Sergeant","Talon Lieutenant","Wing Captain","Sky Major","Storm Colonel","Ebon General","High Talon Marshal","Ebonwing Sovereign"],
+ "Concordant Vanguard Corps":["Vanguard Candidate","Vanguard Operative","Vanguard Specialist","Vanguard Lieutenant","Vanguard Captain","Vanguard Major","Vanguard Colonel","Vanguard Commander","Vanguard Marshal","High Vanguard","Concordant Vanguard"]
+});
+const V3_BRANCH_RANK_THRESHOLDS=Object.freeze([1,10,20,30,40,50,60,70,80,90,100]);
+export function getV3BranchRankTitle(branch,rank=1){
+ const titles=V3_BRANCH_RANK_LADDERS[String(branch)]||V3_BRANCH_RANK_LADDERS["Terrafort Legion"];
+ const value=Math.max(1,Math.min(100,Math.floor(Number(rank)||1)));
+ let index=0;for(let i=0;i<V3_BRANCH_RANK_THRESHOLDS.length;i++)if(value>=V3_BRANCH_RANK_THRESHOLDS[i])index=i;
+ return titles[index]||titles[0];
+}
+export function getV3BranchRankProgress(branch,rank=1){
+ const value=Math.max(1,Math.min(100,Math.floor(Number(rank)||1)));
+ const index=V3_BRANCH_RANK_THRESHOLDS.findIndex(threshold=>threshold>value);
+ const nextRank=index<0?null:V3_BRANCH_RANK_THRESHOLDS[index];
+ const currentRank=V3_BRANCH_RANK_THRESHOLDS[Math.max(0,index<0?V3_BRANCH_RANK_THRESHOLDS.length-1:index-1)];
+ return {title:getV3BranchRankTitle(branch,value),rank:value,nextTitle:nextRank?getV3BranchRankTitle(branch,nextRank):null,nextRank,progressPercent:nextRank?Math.max(0,Math.min(100,Math.floor((value-currentRank)/(nextRank-currentRank)*100))):100};
+}
+export function getV3BranchAchievements(branch,rank=1){
+ const value=Math.max(1,Math.min(100,Math.floor(Number(rank)||1)));
+ return [10,25,50,75,100].map(target=>({id:"branch-"+String(branch).toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-rank-"+target,title:target===100?"Branch Paragon":target>=75?"High Command Laureate":target>=50?"Veteran of the Branch":target>=25?"Proven Specialist":"Trusted Operative",description:"Reach Branch Rank "+target+" in "+branch+".",target,progress:Math.min(target,value),earned:value>=target}));
+}
+
+
 export const V3_RANK_REWARDS = Object.freeze([
   {rank:10,wood:5,stone:4,essence:2,title:"Field Initiate Cache"},
   {rank:20,wood:8,stone:7,essence:4,title:"Realm Pathfinder Cache"},
