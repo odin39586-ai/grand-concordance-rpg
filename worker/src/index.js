@@ -19,6 +19,7 @@ import { handleV3Academy } from './v3-academy-api.js';
 import { handleV3Campaigns } from './v3-campaigns-api.js';
 import { handleV3Endgame } from './v3-endgame-api.js';
 import { handleV3MissionTelemetry } from './v3-mission-telemetry-api.js';
+import { getV3EndgameDungeon } from './v3-endgame-dungeons.js';
 import { handleV3Skills } from './v3-skills-api.js';
 import { handleV3Equipment } from './v3-equipment-api.js';
 import { handleV3Exploration } from './v3-exploration-api.js';
@@ -1161,7 +1162,7 @@ export default {
     if(!user)return json({error:"Please sign in again."},401,headers);
     const body=await request.json().catch(()=>({}));
     const missionId=String(body?.missionId||"");
-    const mission=V2_WORLD_MISSIONS[missionId];
+    const mission=V2_WORLD_MISSIONS[missionId]||getV3EndgameDungeon(missionId);
     if(!mission)return json({error:"Unknown Version 2 mission."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     const rank=(await getV2WorldRank(env,user.id)).rank;
@@ -1207,7 +1208,7 @@ export default {
     const body = await request.json().catch(()=>({}));
     const missionId=String(body?.missionId||"");
     const attemptId=String(body?.attemptId||"");
-    const mission=V2_WORLD_MISSIONS[missionId];
+    const mission=V2_WORLD_MISSIONS[missionId]||getV3EndgameDungeon(missionId);
     if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
     if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
     const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at,room_id FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
