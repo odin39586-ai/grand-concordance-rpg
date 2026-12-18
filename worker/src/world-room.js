@@ -255,7 +255,7 @@ export class WorldRoom {
       const missionRealm=missionId.split("-")[0];
       const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
       if(Number(player.worldRank||0)<requiredRank){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,requiredRank,reason:"Your verified world rank does not unlock this realm mission."}));return;}
-      if(this.env.DB&&player.campaignSelected&&(!world.mission.id||world.mission.id!==missionId||world.mission.completed)){
+      if(this.env.DB&&player.campaign&&(!world.mission.id||world.mission.id!==missionId||world.mission.completed)){
         const realmIndex=V3_CAMPAIGN_REALMS.findIndex(realm=>realm.id===missionRealm),missionNumber=Number(missionId.slice(-2));
         const previousMissionId=missionNumber>1?missionRealm+"-"+String(missionNumber-1).padStart(2,"0"):realmIndex>0?V3_CAMPAIGN_REALMS[realmIndex-1].id+"-20":null;
         if(previousMissionId){const prerequisite=await this.env.DB.prepare("SELECT mission_id FROM v3_campaign_mission_claims WHERE user_id=? AND campaign=? AND mission_id=?").bind(player.playerId,player.campaign||"light",previousMissionId).first();if(!prerequisite){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,prerequisite:previousMissionId,reason:"Complete the previous campaign operation before this mission unlocks."}));return;}}
