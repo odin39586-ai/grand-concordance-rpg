@@ -347,7 +347,14 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0032_v3_housing_upgrades.sql",
       "0033_v3_banner_definitions.sql",
       "0034_v3_character_relationship_claims.sql",
-      "0035_v3_mission_room_binding.sql"
+      "0035_v3_mission_room_binding.sql",
+      "0036_v3_academy_progress.sql",
+      "0037_v3_rank_reward_claims.sql",
+      "0038_v3_branch_exam_attempts.sql",
+      "0039_v3_campaign_mission_claims.sql",
+      "0040_v3_endgame_contract_claims.sql",
+      "0041_v3_mission_movement.sql",
+      "0042_v3_mission_combat_actions.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -589,5 +596,23 @@ test("housing upgrades migration adds capped house levels and idempotent project
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_housing_project_requests WHERE user_id=?").get("homesteader").count,1);
   db.prepare("DELETE FROM users WHERE id=?").run("homesteader");
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_housing_project_requests").get().count,0);
+ }finally{db.close();}
+});
+
+
+const v3MissionCombatActionsMigration=readFileSync(new URL("../worker/migrations/0042_v3_mission_combat_actions.sql",import.meta.url),"utf8");
+test("solo combat action ledger is replay-safe, indexed and account-scoped",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('combat-a'),('combat-b');");
+  db.exec(v3MissionCombatActionsMigration);db.exec(v3MissionCombatActionsMigration);
+  const insert=db.prepare("INSERT INTO v3_mission_combat_actions(user_id,attempt_id,event_id,action,accepted_at) VALUES(?,?,?,?,?)");
+  insert.run("combat-a","attempt-12345678","event-0001","attack",100);
+  assert.throws(()=>insert.run("combat-a","attempt-12345678","event-0001","attack",101));
+  assert.throws(()=>insert.run("combat-a","attempt-12345678","event-0002","damage",102));
+  insert.run("combat-b","attempt-12345678","event-0001","guard",103);
+  db.prepare("DELETE FROM users WHERE id=?").run("combat-a");
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_mission_combat_actions WHERE user_id=?").get("combat-a").count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_mission_combat_actions WHERE user_id=?").get("combat-b").count,1);
  }finally{db.close();}
 });

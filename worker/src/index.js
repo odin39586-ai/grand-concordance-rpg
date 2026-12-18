@@ -15,6 +15,11 @@ import { canJoinV2MonthlyWorldEvent } from './v2-world-events.js';
 import { buildV2AchievementSummary } from './v2-achievements.js';
 import { handleV3Gathering } from './v3-gathering.js';
 import { handleV3Progression } from './v3-progression-api.js';
+import { handleV3Academy } from './v3-academy-api.js';
+import { handleV3Campaigns } from './v3-campaigns-api.js';
+import { handleV3Endgame } from './v3-endgame-api.js';
+import { handleV3MissionTelemetry } from './v3-mission-telemetry-api.js';
+import { getV3EndgameDungeon } from './v3-endgame-dungeons.js';
 import { handleV3Skills } from './v3-skills-api.js';
 import { handleV3Equipment } from './v3-equipment-api.js';
 import { handleV3Exploration } from './v3-exploration-api.js';
@@ -241,6 +246,30 @@ export default {
     const staffHeaders=new Headers(staffResponse.headers);
     for(const [key,value] of Object.entries(headers))staffHeaders.set(key,value);
     return new Response(staffResponse.body,{status:staffResponse.status,headers:staffHeaders});
+   }
+   if (url.pathname === "/api/v3/academy" || url.pathname === "/api/v3/academy/answer") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const academyResponse = await handleV3Academy(request,env,url,user,headers);
+    if (academyResponse) return academyResponse;
+   }
+   if (url.pathname === "/api/v3/mission/movement" || url.pathname === "/api/v3/mission/combat") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const telemetryResponse=await handleV3MissionTelemetry(request,env,url,user,headers);
+    if(telemetryResponse)return telemetryResponse;
+   }
+   if (url.pathname === "/api/v3/endgame/contracts" || url.pathname === "/api/v3/endgame/contracts/claim") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const endgameResponse=await handleV3Endgame(request,env,url,user,headers);
+    if(endgameResponse)return endgameResponse;
+   }
+   if (url.pathname === "/api/v3/campaigns") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const campaignsResponse = await handleV3Campaigns(request,env,url,user,headers);
+    if (campaignsResponse) return campaignsResponse;
    }
    if (url.pathname.startsWith("/api/v3/progression")) {
     const user = await sessionUser(request,env);
@@ -1058,7 +1087,7 @@ export default {
     internalHeaders.set("X-Player-Character-Variant",activeCharacterVariant);
     internalHeaders.set("X-Player-Character-Role",activeCharacterRole);
     const v3Identity=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(ticketRow.user_id).first();
-    if(v3Identity){const typing=getV3SpeciesTyping(getV3SpeciesFamily(activeCharacter));internalHeaders.set("X-Player-Types",JSON.stringify(typing.types));}
+    if(v3Identity){internalHeaders.set("X-Player-Campaign-Selected","1");internalHeaders.set("X-Player-Campaign",v3Identity.campaign);internalHeaders.set("X-Player-Campaign-Branch",v3Identity.branch);const typing=getV3SpeciesTyping(getV3SpeciesFamily(activeCharacter));internalHeaders.set("X-Player-Types",JSON.stringify(typing.types));}
     internalHeaders.set("X-Player-World-Rank",String(rankState.rank));
     internalHeaders.set("X-Player-Gear",String(companionRow?.gear_json||"{}").slice(0,4096));
     const internalRequest=new Request(request,{headers:internalHeaders});
@@ -1133,7 +1162,7 @@ export default {
     if(!user)return json({error:"Please sign in again."},401,headers);
     const body=await request.json().catch(()=>({}));
     const missionId=String(body?.missionId||"");
-    const mission=V2_WORLD_MISSIONS[missionId];
+    const mission=V2_WORLD_MISSIONS[missionId]||getV3EndgameDungeon(missionId);
     if(!mission)return json({error:"Unknown Version 2 mission."},400,headers);
     const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
     const rank=(await getV2WorldRank(env,user.id)).rank;
@@ -1179,7 +1208,7 @@ export default {
     const body = await request.json().catch(()=>({}));
     const missionId=String(body?.missionId||"");
     const attemptId=String(body?.attemptId||"");
-    const mission=V2_WORLD_MISSIONS[missionId];
+    const mission=V2_WORLD_MISSIONS[missionId]||getV3EndgameDungeon(missionId);
     if (!mission) return json({error:"Unknown Version 2 mission."},400,headers);
     if(!attemptId)return json({error:"A completed server mission attempt is required before rewards can be claimed."},400,headers);
     const attempt=await env.DB.prepare("SELECT stage,completed_at,started_at,room_id FROM v2_mission_attempts WHERE id=? AND user_id=? AND mission_id=?").bind(attemptId,user.id,missionId).first();
@@ -1189,7 +1218,7 @@ export default {
     const activeRoster=await getV2CharacterRoster(env,user),activeCompanionSlot=activeRoster.activeSlot>1?activeRoster.activeSlot:0;
     const realmMinRank=V2_REALM_GATES.find(realm=>realm.id===mission.realm)?.minRank||1;
     if (rank<Math.max(mission.minRank,realmMinRank)) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
-    let partyBonus=null, sharedWorldEvent=null;
+    let partyBonus=null, sharedWorldEvent=null,movementTelemetry=[],combatTelemetry=[];
     const roomId=String(body?.roomId||"");
     const boundRoomId=String(attempt.room_id||"");
     if(boundRoomId&&boundRoomId!==roomId)return json({error:"This mission attempt is bound to a different co-op room. Use its original room ID."},403,headers);
@@ -1217,6 +1246,8 @@ export default {
       if(!roomResponse.ok)return json({error:"The shared party mission could not be verified."},503,headers);
       const sharedWorld=await roomResponse.json();
       if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true||sharedWorld?.mission?.failed===true||sharedWorld?.mission?.outcome==="defeat")return json({error:"This party mission ended in defeat. Its failure report is available, but victory rewards cannot be claimed."},403,headers);
+      movementTelemetry=Array.isArray(sharedWorld.mission.victoryReport?.movement)?sharedWorld.mission.victoryReport.movement:[];
+      combatTelemetry=Array.isArray(sharedWorld.mission.victoryReport?.combatTelemetry)?sharedWorld.mission.victoryReport.combatTelemetry:Array.isArray(sharedWorld.turnBattle?.events)?sharedWorld.turnBattle.events:[];
       if(sharedWorld.mission.seasonal?.seasonKey&&sharedWorld.mission.seasonal.seasonKey!==seasonal.seasonKey)return json({error:"The party mission was started in a different seasonal campaign. Its rewards cannot be mixed with this attempt."},409,headers);
       if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
       if(sharedWorld.worldEvent?.missionId===missionId&&sharedWorld.worldEvent.completed){
@@ -1226,6 +1257,13 @@ export default {
         if(contribution)sharedWorldEvent={state:sharedWorld.worldEvent,contribution,reward:getV2WorldEventBonusReward(sharedWorld.worldEvent)};
       }
       partyBonus={xp:Math.ceil(mission.xp*.1),wood:1,essence:1};
+    }
+    if(!roomId){const soloMovement=await env.DB.prepare("SELECT steps,distance,sprint_seconds,moving_seconds FROM v3_mission_movement WHERE user_id=? AND attempt_id=?").bind(user.id,attemptId).first();if(soloMovement)movementTelemetry=[{playerId:user.id,steps:Number(soloMovement.steps)||0,distance:Number(soloMovement.distance)||0,sprintSeconds:Number(soloMovement.sprint_seconds)||0,movingSeconds:Number(soloMovement.moving_seconds)||0}];}
+    if(!roomId){
+      const soloCombat=await env.DB.prepare("SELECT action,COUNT(*) AS count FROM v3_mission_combat_actions WHERE user_id=? AND attempt_id=? GROUP BY action").bind(user.id,attemptId).all();
+      const actions=Object.fromEntries((soloCombat.results||[]).map(row=>[String(row.action),Number(row.count)||0]));
+      const totalActions=Object.values(actions).reduce((sum,value)=>sum+value,0);
+      if(totalActions)combatTelemetry=[{source:"server-accepted-solo-actions",actions,totalActions}];
     }
     const baseReward={xp:mission.xp+(partyBonus?.xp||0),wood:mission.wood+(partyBonus?.wood||0),stone:mission.stone,essence:mission.essence+(partyBonus?.essence||0)};
     const reward=applyV2SeasonalBonus(baseReward,seasonal);
@@ -1255,20 +1293,25 @@ export default {
       discoveries:[String(mission.realm)+" mission record"],
       objectives:["Scout the field","Solve the realm trial","Recover three sigils","Defeat patrols and guardian","Recover the cache","File the mission report"],
       performance:{rating:"mission-cleared"},
+      movement:movementTelemetry,
+      combatTelemetry,
       notes:[
         "Campaign: "+String(identityForReport?.campaign||"legacy"),
         "Branch: "+String(identityForReport?.branch||"unassigned"),
         "Realm: "+String(mission.realm),
         "World XP before claim: "+String(Number(priorWorldProgress?.xp)||0),
         "World XP after claim: "+String((Number(priorWorldProgress?.xp)||0)+reward.xp),
-        "Combat telemetry such as per-action damage and equipment durability is not yet captured by this mission path."
+        "Movement and solo combat action inputs are recorded by authenticated mission attempt; solo combat telemetry counts accepted actions and does not claim client-reported damage as server-verified. Tactical party combat events are recorded separately; equipment durability telemetry remains separate work."
       ]
     });
+    await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
+    if(identityForReport?.branch)await env.DB.prepare("INSERT OR IGNORE INTO v3_branch_progress(user_id,branch,xp,branch_rank,updated_at) VALUES(?,?,0,1,?)").bind(user.id,identityForReport.branch,now).run();
     const claimStatements=[
       env.DB.prepare("INSERT OR IGNORE INTO v2_mission_claims (user_id,mission_id,claimed_at) VALUES (?,?,?)").bind(user.id,missionId,now),
       env.DB.prepare("INSERT INTO v2_world_resources (user_id,wood,stone,essence,updated_at) SELECT ?,MIN(?,?),MIN(?,?),MIN(?,?),? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET wood=MIN(?,wood+excluded.wood),stone=MIN(?,stone+excluded.stone),essence=MIN(?,essence+excluded.essence),updated_at=excluded.updated_at").bind(user.id,storageCapacity,reward.wood,storageCapacity,reward.stone,storageCapacity,reward.essence,now,storageCapacity,storageCapacity,storageCapacity),
       env.DB.prepare("INSERT INTO v2_world_progress (user_id,xp,completed_count,updated_at) SELECT ?,?,1,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,completed_count=completed_count+1,updated_at=excluded.updated_at").bind(user.id,reward.xp,now)
     ];
+    if(identityForReport?.branch)claimStatements.push(env.DB.prepare("UPDATE v3_branch_progress SET xp=xp+?,updated_at=? WHERE user_id=? AND branch=? AND changes()=1").bind(reward.xp,now,user.id,identityForReport.branch));
     if(activeCompanionSlot){
       claimStatements.push(env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,updated_at) SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,slot) DO UPDATE SET xp=MIN(9999,v2_companion_progress.xp+excluded.xp),updated_at=excluded.updated_at").bind(user.id,activeCompanionSlot,Math.ceil(reward.xp*(1+companionXpBonus)),now));
     }
@@ -1287,6 +1330,7 @@ export default {
     const battleReportId="mission-report:"+attemptId;
     const reportInsertIndex=claimStatements.length;
     if(reportResult.ok)claimStatements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_battle_reports(report_id,user_id,battle_id,outcome,duration_seconds,report_json,created_at) SELECT ?,?,?,'victory',?,?,? WHERE EXISTS(SELECT 1 FROM v2_mission_claims WHERE user_id=? AND mission_id=? AND claimed_at=?)").bind(battleReportId,user.id,attemptId,reportResult.report.durationSeconds,JSON.stringify({...reportResult.report,missionId,realm:mission.realm,campaign:identityForReport?.campaign||null,branch:identityForReport?.branch||null}),now,user.id,missionId,now));
+    if(identityForReport?.campaign)claimStatements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_campaign_mission_claims(user_id,campaign,mission_id,claimed_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM v2_mission_claims WHERE user_id=? AND mission_id=?)").bind(user.id,identityForReport.campaign,missionId,now,user.id,missionId));
     const results=await env.DB.batch(claimStatements);
     const battleReport=await env.DB.prepare("SELECT report_id FROM v3_battle_reports WHERE user_id=? AND battle_id=?").bind(user.id,attemptId).first();
     const skillPointsAwarded=firstQuestAwardStatements.length===3&&Boolean(results[firstQuestAwardStart+1]?.meta?.changes);

@@ -135,3 +135,8 @@ test('flankers pressure companion backliners instead of always selecting the low
  result=resolveV3TurnAction(state,{actorId:'two',action:'end',connectedPlayerIds:['one','two'],now:1200});state=result.state;
  assert.ok(state.events.some(event=>event.type==='enemy-hit'&&event.targetId==='two'));
 });
+
+test('Endgame is preserved as a distinct tactical encounter difficulty',()=>{
+ const state=createV3TurnBattle({missionId:'frost-20',difficulty:'endgame',participants:lineup,enemies:[{id:'endgame-sentinel',role:'striker',hp:100,maxHp:100}],now:1000});
+ assert.equal(state.difficulty,'endgame');
+});

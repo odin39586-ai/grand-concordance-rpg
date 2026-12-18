@@ -117,3 +117,11 @@ test("team combos require both enemy roles and can be disrupted before impact",(
  assert.equal(interrupted.damage,0);
  assert.equal(interrupted.disrupted,true);
 });
+test("Endgame difficulty increases tactical pressure beyond Hard",()=>{
+ const endgame=getV3CombatDifficulty("endgame"),hard=getV3CombatDifficulty("hard");
+ assert.equal(endgame.key,"endgame");
+ assert.ok(endgame.telegraphMultiplier<hard.telegraphMultiplier);
+ assert.ok(endgame.comboFrequency>hard.comboFrequency);
+ assert.ok(endgame.statMultiplier>hard.statMultiplier);
+ assert.equal(endgame.bossPhaseComplexity,4);
+});

@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getV3BranchExam,gradeV3BranchExam,getV3BranchExamPublic } from "../worker/src/v3-branch-exams.js";
+
+const branches=["Terrafort Legion","Naval Defence","Aerial Defence","Dreadmarch Covenant","Abyssal Dominion","Ebonwing Host"];
+test("each ordinary Light and Dark branch has a distinct five-question promotion exam",()=>{
+ for(const branch of branches){
+  const privateQuestions=getV3BranchExam(branch),publicQuestions=getV3BranchExamPublic(branch);
+  assert.equal(privateQuestions.length,5);
+  assert.equal(publicQuestions.length,5);
+  assert.ok(publicQuestions.every(question=>!Object.hasOwn(question,"correct")));
+  assert.equal(new Set(privateQuestions.map(question=>question.id)).size,5);
+ }
+});
+test("branch examination requires four of five answers and grades server-side",()=>{
+ const branch="Terrafort Legion",questions=getV3BranchExam(branch);
+ const perfect=Object.fromEntries(questions.map(question=>[question.id,question.correct]));
+ assert.deepEqual(gradeV3BranchExam(branch,perfect),{ok:true,correct:5,total:5,passed:true});
+ const four={...perfect,[questions[0].id]:(questions[0].correct+1)%3};
+ assert.equal(gradeV3BranchExam(branch,four).passed,true);
+ const three={...four,[questions[1].id]:(questions[1].correct+1)%3};
+ assert.equal(gradeV3BranchExam(branch,three).passed,false);
+ assert.equal(gradeV3BranchExam(branch,{}).ok,false);
+});
+test("the six branch exams use varied answer positions",()=>{
+ for(const branch of branches){
+  const positions=getV3BranchExam(branch).map(question=>question.correct);
+  assert.ok(new Set(positions).size>=2);
+ }
+});
+
+test("each branch promotion rank receives a rank-bound examination layout",()=>{
+ const rankTwo=getV3BranchExam("Terrafort Legion",2);
+ const rankThree=getV3BranchExam("Terrafort Legion",3);
+ assert.notDeepEqual(rankTwo.map(question=>question.correct),rankThree.map(question=>question.correct));
+ const rankTwoAnswers=Object.fromEntries(rankTwo.map(question=>[question.id,question.correct]));
+ assert.equal(gradeV3BranchExam("Terrafort Legion",rankTwoAnswers,2).passed,true);
+ assert.equal(gradeV3BranchExam("Terrafort Legion",rankTwoAnswers,3).passed,false);
+});

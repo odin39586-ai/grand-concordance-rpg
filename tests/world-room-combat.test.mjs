@@ -7,7 +7,7 @@ import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
 import { V2_WORLD_MISSIONS } from '../worker/src/v2-world.js';
 import { createV3TurnBattle } from '../worker/src/v3-turn-battle.js';
 
-function fixture({players,world}={}) {
+function fixture({players,world,env={}}={}) {
   const sockets=(players||[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]).map(player=>new MockSocket({worldRank:60,...player}));
   const stored=structuredClone(world||{
     version:2,
@@ -25,7 +25,7 @@ function fixture({players,world}={}) {
     deleteAlarm:async()=>alarms.push(null)
   };
   const state={storage,getWebSockets:()=>sockets,acceptWebSocket(){}};
-  return {room:new WorldRoom(state,{}),sockets,values,alarms};
+  return {room:new WorldRoom(state,env),sockets,values,alarms};
 }
 class MockSocket {
   constructor(player){this.player=structuredClone(player);this.messages=[];this.readyState=1}
@@ -58,6 +58,9 @@ test('movement is calculated by the room and ignores submitted world coordinates
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'move',dx:1,dy:0,x:.99,y:.99}));
   assert.ok(sockets[0].player.x>.5&&sockets[0].player.x<.53);
   assert.equal(sockets[0].player.y,.5);
+  assert.equal(sockets[0].player.movementTelemetry.steps,1);
+  assert.ok(sockets[0].player.movementTelemetry.distance>0);
+  assert.ok(sockets[0].player.movementTelemetry.movingSeconds>0);
 });
 
 test('guard and dodge windows are server-owned and unavailable outside combat',async()=>{
@@ -431,14 +434,18 @@ test('a full-party wipe creates a durable defeat report, restores commanders and
 
 test('party victory reports preserve active character roster and an explicit victory outcome',async()=>{
   const world={version:2,mission:{id:'aether-01',stage:4,collectCount:3,trialSolved:true,completed:false,participants:['one'],participantCharacters:[{playerId:'one',characterId:'one:slot:1',characterSlot:1,name:'Commander',kind:'Human',variant:'Hybrid'}],targets:{scout:[.5,.5]},relays:[false,false],updatedAt:Date.now()},enemies:[{id:'enemy-1',defeated:true}],boss:{id:'aether-01-guardian',missionId:'aether-01',hp:0,maxHp:190,defeated:true},updatedAt:Date.now()};
+  world.turnBattle={events:[{type:'party-attack',actorId:'one:slot:1',targetId:'enemy',amount:21,round:1,text:'A focused strike.'}]};
   const {room,sockets,values}=fixture({world});
-  sockets[0].player.x=.5;sockets[0].player.y=.5;
+  sockets[0].player.x=.5;sockets[0].player.y=.5;sockets[0].player.movementTelemetry={missionId:'aether-01',steps:12,distance:.42,sprintSeconds:1.2,movingSeconds:4.8};
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'report'}));
   const saved=values.get('shared-world').mission;
   assert.equal(saved.outcome,'victory');
   assert.equal(saved.failed,false);
   assert.equal(saved.victoryReport.outcome,'victory');
   assert.deepEqual(saved.victoryReport.participantCharacters.map(item=>item.name),['Commander']);
+  assert.equal(saved.victoryReport.movement[0].steps,12);
+  assert.equal(saved.victoryReport.movement[0].sprintSeconds,1.2);
+  assert.equal(saved.victoryReport.combatTelemetry[0].amount,21);
   assert.equal(saved.partyRewards.claimState,'pending');
 });
 
@@ -524,4 +531,56 @@ test('mission start binds the active server attempt to its validated room before
   assert.equal(updates.length,1);
   assert.deepEqual(updates[0].args,[roomId,updates[0].args[1],attemptId,'one','aether-01',roomId]);
   assert.equal(values.get('shared-world').mission.id,'aether-01');
+});
+
+test('mission start attaches the selected Light or Dark campaign briefing to the live realm mission',async()=>{
+ const players=[{playerId:'dark-commander',username:'Dark Commander',branch:'terrafort',campaign:'dark',campaignSelected:true,campaignBranch:'Dreadmarch Covenant',worldRank:41,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'dark-commander:slot:1',characterName:'Commander',characterKind:'Human',characterVariant:'Hybrid'}];
+ const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'frost-01-guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+ const {room,sockets,values}=fixture({players,world});
+ await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-01',difficulty:'hard'}));
+ const savedWorld=values.get('shared-world');
+ assert.equal(savedWorld.mission.campaign,'dark');
+ assert.equal(savedWorld.mission.campaignBranch,'Dreadmarch Covenant');
+ assert.equal(savedWorld.mission.campaignBriefing.title,'The Winter Throne');
+ assert.equal(savedWorld.mission.campaignBriefing.difficulty,'Hard');
+ assert.equal(savedWorld.mission.campaignObjectives.length,3);
+ assert.ok(savedWorld.mission.campaignObjectives.every(objective=>objective.completed===false));
+ const scout=savedWorld.mission.targets.scout;sockets[0].player.x=scout[0];sockets[0].player.y=scout[1];sockets[0].player.lastMessageAt=0;
+ await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'contact'}));
+ assert.equal(values.get('shared-world').mission.campaignObjectives[0].completed,true);
+});
+
+test('Light and Dark commanders cannot join the same active campaign operation',async()=>{
+ const players=[{playerId:'dark-commander',username:'Dark Commander',branch:'terrafort',campaign:'dark',campaignBranch:'Dreadmarch Covenant',worldRank:41,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'dark-commander:slot:1',characterName:'Commander',characterKind:'Human',characterVariant:'Hybrid'}];
+ const world={version:2,mission:{id:'aether-01',completed:false,campaign:'light',participants:['light-commander'],participantCharacters:[{playerId:'light-commander',role:'main'}]},enemies:[],boss:{id:'aether-01-guardian',missionId:'aether-01',hp:100,maxHp:100,defeated:false}};
+ const {room,sockets,values}=fixture({players,world});
+ await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'aether-01',difficulty:'medium'}));
+ assert.equal(sockets[0].messages.at(-1)?.type,'mission_start_rejected');
+ assert.match(sockets[0].messages.at(-1)?.reason,/Light and Dark/i);
+ assert.equal(values.get('shared-world').mission.participants.length,1);
+});
+
+test('campaign chapters require the previous operation to be claimed for the same campaign',async()=>{
+ const players=[{playerId:'light-commander',username:'Light Commander',branch:'terrafort',campaign:'light',campaignSelected:true,campaignBranch:'Terrafort Legion',worldRank:6,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'light-commander:slot:1'}];
+ const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'verdant-01-guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+ const {room,sockets}=fixture({players,world,env:{DB:{prepare(sql){return {bind(){return this;},async first(){return null;}};}}}});
+ await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'verdant-01',difficulty:'easy'}));
+ const rejection=sockets[0].messages.at(-1);
+ assert.equal(rejection?.type,'mission_start_rejected');
+ assert.equal(rejection?.prerequisite,'aether-20');
+ assert.match(rejection?.reason,/previous campaign operation/i);
+});
+
+test('Endgame field operations scale patrol and guardian durability and damage beyond Hard',async()=>{
+ const create=async difficulty=>{
+  const players=[{playerId:'endgame-player',username:'Endgame Player',branch:'terrafort',worldRank:60,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main'}];
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+  const {room,sockets,values}=fixture({players,world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-01',difficulty}));
+  return values.get('shared-world');
+ };
+ const hard=await create('hard'),endgame=await create('endgame');
+ assert.ok(endgame.boss.maxHp>hard.boss.maxHp);
+ assert.ok(endgame.enemies[0].maxHp>hard.enemies[0].maxHp);
+ assert.ok(endgame.enemies[0].attackDamage>hard.enemies[0].attackDamage);
 });

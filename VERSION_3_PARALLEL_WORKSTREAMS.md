@@ -21,8 +21,8 @@ A feature may be coded in parallel but cannot be marked integrated until its dep
 | 0 | Project foundation, architecture and safety | In progress | Development branch, Worker/D1 migration chain, CI and baseline regression suite exist. Finish development-environment verification, domain contracts, observability, recovery and accessibility/performance budgets. |
 | 1 | Account identity, onboarding and faction entry | Tested; complete | Identity/onboarding, six starting branches, character/banner entry, moderation, seasonal presentation and pre-branch audio silence are verified. Automated browser coverage checks all 35 human/creature previews; Worker/D1 integration verifies registration, identity, uniqueness and reset. CI run #49888491176 passed all three jobs. |
 | 2 | Character roster, lineage and personal progression | Tested; complete | PR #97 adds server-controlled designation of up to three main characters while preserving at least one; three lineage-specific evolution stages and main-only 7-star Awakening with lineage-specific cores; individual Light/Dark character campaigns with sequential chapters and saved decisions; replay-safe relationship bonds from verified shared victories; anatomy-compatible persisted equipment loadout UI; and a personal skill tree with unique base techniques and one signature unlock for each of all 35 lineages. Character Growth and Skills screens expose these systems. GitHub CI run #49899555832 passed all three jobs (syntax/unit/migration suite, browser suite and Worker/D1 integration). Final rigged 3D meshes, GLB assets and animation-fit renders remain Phase 15 deliverables, not Phase 2 blockers. |
-| 3 | Core playable world, movement and battle engine | In progress — implementation complete; acceptance verification pending | Responsive 2D field now supports keyboard, touch and standard Gamepad input. Server-authoritative turn-based squad encounters are integrated with role-based initiative, party lineups, target selection, strike/signature actions, cooldowns, guard, evade, rally, healing, cleansing, revival, buffs/debuffs, status effects and enemy telegraph counterplay. The live field can enter Tactical Squad mode; real-time enemy AI pauses while turn orders resolve. Authenticated character roles are recorded, at least one designated main character is required to start a party mission, standard parties cap at four, and designated active world events cap at six. Victory produces an extraction report and reward settlement; full-party defeat creates a no-reward failure report and field recovery. Remaining gate: fresh full browser + Worker/D1 acceptance checks, then merge to the V3 development branch. |
-| 4 | Academy, campaigns, missions and rank progression | In progress | Authenticated 100-rank progression, branch-rank records and Rank 47 specialist-offer locking are implemented. Ten playable Academy quests, practical exam, rank-award integration, branch XP/promotions and distinct Easy/Medium/Hard campaign storylines remain outstanding. Battle-report snapshots and account-scoped history APIs are implemented with a player-facing after-action archive. Character evolution/material claims and awakening APIs have a Character Growth screen; personal/world skill APIs have a Skills & Disciplines screen. Detailed per-action combat telemetry remains outstanding. The custom non-elemental typing system supports primary/secondary typing and matchup calculations. Role-aware enemies execute telegraphed team combos with movement/guard counterplay, and each realm has an authored three-phase guardian encounter with unique moves and mechanics. |
+| 3 | Core playable world, movement and battle engine | Complete — merged and verified | Phase 3 merged to version-3-development in PR #98. Latest acceptance run #49920440520 passed all three jobs: browser onboarding, Worker/D1 integration and gathering. No production deployment. |
+| 4 | Academy, campaigns, missions and rank progression | In progress — core systems implemented; final acceptance and one design decision pending | Ten ordered Academy quests and a five-question practical exam (4/5 pass mark) are implemented with account-scoped progress, replay-safe answers and XP awards. Selected lessons require verified movement, combat actions, missions, resources, equipment and compatible-tool harvest evidence. Combat telemetry records authenticated solo attack/signature/guard/evade/supply action inputs with rate limits and replay protection; after-action reports include accepted action counts without claiming client damage as verified. Light/Dark campaigns cover all Seven Realms, with distinct branch orders for all six ordinary branches and Easy/Medium/Hard/Endgame scenarios/objectives/enemy scaling. Sequential mission and realm gates are stored separately by campaign. The 100-rank ladder, milestone rewards, branch XP, five-question branch promotion exams/history and Rank 61+ daily/weekly endgame contracts are implemented. Remaining: latest browser/Worker/D1/gathering acceptance checks and fresh-account regression; Dark specialist branch name/doctrine/exam still needs an approved distinct identity. |
 | 5 | Seven Realms exploration, secrets and archaeology | In progress | Seven-realm map, authored destinations and exploration records. Add hidden sites, excavation/puzzles, persistent codex/discovery rewards, route planning and field-camp loops. |
 | 6 | Shared-world simulation and realm consequences | In progress | Existing world-event and contribution primitives. Add durable shared realm/settlement state, bounded offline simulation, control/influence, supply/defence operations and return reports. |
 | 7 | Active resource gathering and tool progression | In progress | Server-authoritative harvests cover five tool families and expanded realm resource nodes. Authenticated rarity upgrades consume tier-matched ore/crystal, increase durability capacity and unlock higher-grade nodes; repairs restore durability using each tool family's common material. Upgrade/repair operations are idempotent and persisted. The Gathering & Tools screen exposes tools, durability, realm nodes, harvesting, upgrades and repairs. Further high-grade routes, ecology and anti-monopoly safeguards remain outstanding. |
@@ -224,3 +224,73 @@ Every stream must include:
 - Completed mission outcomes: victory stores the participating active-character roster, extraction timestamp, and reward summary; defeat stores a no-reward report, restores the party at the field camp after a full wipe, and the reward API rejects victory claims for defeated missions.
 - Added tests for turn order, target validation, abilities/cooldowns, buffs/debuffs, status effects, guard/evade, healing/cleanse/revive, victory/defeat, WorldRoom integration, party rules, and browser Tactical Squad controls.
 - Latest code is on version-3-phase-3-completion and PR #98. Phase 3 is not marked complete until the fresh browser and Worker/D1 CI jobs pass on the latest commit and the PR is merged into version-3-development. No production deployment.
+
+
+## Phase 4 development update — Academy foundation (16 December 2026)
+
+- Added ten ordered Academy lessons covering Seven Realms history, movement, interactions, combat, mission objectives, loot, species-compatible equipment, healing/recovery, gathering tools, and party coordination/reporting.
+- Added a five-scenario final practical exam. A score of at least four correct answers is required; failed attempts may be repeated.
+- Added authenticated `/api/v3/academy` and `/api/v3/academy/answer` endpoints, per-account progress persistence, optimistic step validation, replay-safe request IDs, and idempotent XP award claims.
+- Academy answers are validated on the Worker. Correct-answer keys are not included in the lesson or exam state returned to the browser.
+- Added D1 migration `0036_v3_academy_progress.sql` (kept sequential after Phase 3's `0035_v3_mission_room_binding.sql`), automated API tests, and a dedicated responsive Academy screen.
+- Phase 4 remains in progress: the Academy currently uses interactive tactical scenario decisions; practical movement/combat/gathering tasks still need direct integration with the playable field. Campaign chapters, difficulty-specific narrative, branch exams and full rank-award rules remain outstanding.
+- Phase 3 is still awaiting successful full acceptance CI and merge. Phase 4 work is on `version-3-phase-4-development`, stacked on the Phase 3 completion branch. No production deployment.
+
+- Follow-up campaign work: authored distinct Light/Dark stories for each of the Seven Realms, six branch operation mandates, difficulty-specific tactical briefings, and a Campaign Chronicle API/screen that derives chapter progress from verified mission claims. Verified campaign mission rewards now add branch XP and advance branch rank through the server's unique mission-claim settlement. Added campaign API/content tests.
+
+- Rank and branch promotion follow-up: added one-time resource reward claims at World Ranks 10 through 100; campaign and Academy XP now increases branch XP without automatically bypassing branch certification. Six distinct Light/Dark ordinary branch exam banks are server-graded, require 4/5, and only a passing exam advances branch rank. Career now displays the 100-rank ladder, milestone reward claims and eligible branch exam questions.
+- Added browser coverage for Academy, Campaign Chronicle, the 100-rank ladder and branch exam submission. Phase 4 remains in progress until all new checks pass and the remaining playable-field Academy/campaign integration is complete.
+
+- Phase 3 release gate completed: PR #98 merged into `version-3-development` as commit `541f8d7955a404d9579e32f78b88997a60bceab6` after browser acceptance, Worker/D1 integration and gathering checks all passed in CI run #49920440520. Production `main`, the live Worker and GitHub Pages backup were not changed.
+
+- Academy practical-proof update: the Worker now gates selected lessons on real account records: verified realm mission claims, three mission completions, recovered world resources, acquired character equipment, a successful gathering harvest and a completed field mission report. These proofs are checked server-side before lesson XP is awarded. Direct movement-specific telemetry and additional fully playable Academy field missions remain to be built.
+
+- Branch promotion reward update: passing each ordinary branch's server-graded examination now advances its branch rank and atomically grants a branch-specific material bundle. Light and Dark branch bundles differ by doctrine; XP alone cannot raise branch rank.
+
+- Specialist progression update: the Light-campaign Rank 47 Concordant Vanguard Corps offer now exposes a five-question server-graded qualification exam; at least four correct answers are required before the offer can be accepted. Failed exams leave the offer open for another attempt, while existing expiry/decline locking remains account-scoped. The Dark specialist identity and its separate path remain deliberately unassigned pending approved design.
+- Campaign integration update: live WorldRoom missions now carry the selected Light/Dark realm chapter briefing, branch operation order and rank-tier difficulty briefing into the playable field HUD. The WorldRoom now accepts the full 100-rank world rank for gate evaluation.
+
+
+## Phase 4 development update — Academy, campaign and rank progression (17 December 2026)
+
+- Phase 3 was confirmed complete: PR #98 merged to `version-3-development`; final CI run 49920440520 passed browser onboarding, Worker/D1 integration and gathering validation.
+- Continued PR #101 on `version-3-phase-4-final`; no production branch or deployment changes.
+- Fixed the campaign briefing integration test to begin from an idle shared field rather than inheriting an already active mission from the common test fixture.
+- Fixed the browser branch-exam assertion to scope the five ordinary branch questions separately from the five specialist questions.
+- Added migration 0038 for persistent branch-exam attempts, records pass/fail score and timestamp, and exposes the latest ten attempts in the Career screen.
+- Added server-authoritative movement telemetry (steps, distance, sprint seconds and moving seconds) to WorldRoom party mission reports; added bounds validation in the battle-summary builder and tests for telemetry capture.
+- Fresh Phase 4 browser, Worker/D1 and gathering CI must pass on the latest commit before PR #101 can merge. Remaining design-dependent item: Dark specialist branch identity is intentionally not invented without approval.
+
+
+## Phase 4 follow-up — campaign gates and telemetry (17 December 2026)
+
+- Added side-specific campaign mission claims in migration 0039. The Campaign Chronicle reads only the selected campaign's claim ledger; Light progress cannot unlock Dark chapters and vice versa.
+- WorldRoom enforces sequential mission claims for selected V3 campaign identities. Each operation requires the preceding operation; the first mission in a new realm requires the previous realm's final operation. Legacy V2 room sessions without a selected V3 campaign identity are not subjected to these new gates.
+- Authored campaign objectives are attached to the active mission, advance as verified field stages are completed, and are displayed in the field HUD. The Chronicle reports each realm's lock reason and next operation.
+- Tactical party action events are retained in mission reports and summarized as damage dealt, damage received, healing and action count. Event types and fields are allowlisted and bounded before persistence.
+- Fresh CI after these final additions is pending; no merge or production deployment until the latest required checks pass.
+
+
+## Phase 4 endgame progression update — 17 December 2026
+
+- Added daily Frontier Rotation (two different realm operations), daily Guardian's Last Stand (a realm's twentieth operation), and weekly Seven Realms Expedition (five completed operations). Contracts unlock at World Rank 61.
+- Claims are verified against completed account-owned mission attempts, cannot be replayed within the same period, and award both World XP and the selected branch's XP. Added migration 0040 and Career UI claim controls.
+- Endgame contract API tests cover rank gating, eligibility, attempt validation, one-time claims and XP settlement. Latest full CI for this addition is pending.
+
+
+## Phase 4 solo movement and difficulty integration (17 December 2026)
+
+- Added migration 0041 and an authenticated movement-intent endpoint for solo mission attempts. The server normalizes direction, clamps movement time/speed, calculates position delta, distance, sprint seconds and moving seconds, and rejects inactive attempts or forged direction values.
+- The 2D field sends movement input at a bounded cadence only when no co-op room socket is active. Solo movement summaries are attached to the account's completed battle report.
+- The Academy movement lesson now requires a report containing server-verified movement evidence.
+- Added four distinct campaign difficulty arcs and Endgame scaling for tactical and real-time enemies/guardians; Endgame has faster telegraphs, stronger coordination, more complex phases, and increased durability/damage beyond Hard.
+- Latest fresh acceptance after these changes remains pending; merge is blocked until browser, Worker/D1 and gathering checks all pass.
+
+## Phase 4 update — solo combat evidence and Academy practical validation (17 December 2026)
+
+- Added migration 0042 for account-scoped solo combat action records, with a per-attempt index, constrained action vocabulary and replay-safe event IDs.
+- Added authenticated combat telemetry. It accepts only an active mission attempt owned by the session, rejects unknown actions, rate-limits repeat actions, and records server timestamps. It does not accept client-supplied damage or hit totals.
+- Connected solo field attacks that hit, signature abilities, guard, evade and successful field-supply use to the telemetry endpoint.
+- Added accepted solo action counts to after-action reports, clearly distinguished from server-authoritative tactical party event logs.
+- The Academy combat lesson now requires at least two recorded strikes and one defensive action. Added tests for replay protection, action allowlisting, rate limits, ownership/active-attempt checks, migration constraints and the Academy field-proof gate.
+- Phase 4 remains open until the newest browser, Worker/D1 and gathering jobs pass and the Dark specialist branch has an approved distinct name/doctrine for its rank-47 offer and specialist exam. No production deployment.

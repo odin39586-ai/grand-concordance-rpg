@@ -4,7 +4,8 @@
 export const V3_COMBAT_DIFFICULTIES = Object.freeze({
   easy:Object.freeze({name:"Easy",telegraphMultiplier:1.3,coordination:0.55,adaptation:0.35,focusFire:0.45,comboFrequency:0.45,bossPhaseComplexity:1,statMultiplier:1}),
   medium:Object.freeze({name:"Medium",telegraphMultiplier:1,coordination:0.85,adaptation:0.7,focusFire:0.7,comboFrequency:0.75,bossPhaseComplexity:2,statMultiplier:1}),
-  hard:Object.freeze({name:"Hard",telegraphMultiplier:0.82,coordination:1.2,adaptation:1,focusFire:0.95,comboFrequency:1,bossPhaseComplexity:3,statMultiplier:1})
+  hard:Object.freeze({name:"Hard",telegraphMultiplier:0.82,coordination:1.2,adaptation:1,focusFire:0.95,comboFrequency:1,bossPhaseComplexity:3,statMultiplier:1}),
+  endgame:Object.freeze({name:"Endgame",telegraphMultiplier:0.7,coordination:1.4,adaptation:1.25,focusFire:1.2,comboFrequency:1.25,bossPhaseComplexity:4,statMultiplier:1.35})
 });
 export const V3_ENEMY_ROLES = Object.freeze({
   bulwark:{purpose:"protect allies and hold space",preferredTargets:["frontline"],counters:["flank","disrupt"]},

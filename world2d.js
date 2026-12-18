@@ -6,7 +6,12 @@
   if (!canvas) return;
   let ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
-  const worlds = window.GC_V2_WORLDS?.realms || [];
+  const dungeonRealm={id:"dungeon",name:"Endgame Dungeons",palette:{sky:"#1d1b2d",ground:"#393548",foliage:"#51445c",canopy:"#292336",rock:"#777184",water:"#354b66",path:"#8e7c9d",accent:"#d4a8f0"},missions:[
+    {id:"dungeon-01",title:"Vault of the First Concord",act:"Endgame Dungeon · Rank 61",brief:"Descend beneath the first treaty hall, restore the three seal pylons and defeat the Warden before the vault collapses.",objectives:["Secure the sealed entrance and map the vault patrols.","Restore three ancient pylons and recover the concordance key.","Defeat the Concordant Warden and extract the vault record."],reward:{wood:4,stone:5,essence:6}},
+    {id:"dungeon-02",title:"The Drowned Crown",act:"Endgame Dungeon · Rank 70",brief:"Cross the flooded throne galleries, break the tide locks and silence the ancient crown-beast beneath the abyss.",objectives:["Chart the flooded galleries and secure a dry route.","Break the three tide locks while surviving abyssal pressure.","Defeat the Maw of the Drowned Crown and recover its heart-seal."],reward:{wood:5,stone:6,essence:8}},
+    {id:"dungeon-03",title:"The Ebonwing Catacombs",act:"Endgame Dungeon · Rank 80",brief:"Enter the buried aerie, disrupt the shadow roosts and confront the Sovereign in a chained multi-phase trial.",objectives:["Scout the buried aerie and disable its warning roosts.","Break the shadow anchors while countering coordinated ambushes.","Defeat the Hollowwing Sovereign and seal the catacomb breach."],reward:{wood:7,stone:7,essence:12}}
+  ]};
+  const worlds = [...(window.GC_V2_WORLDS?.realms || []),dungeonRealm];
   const realmMap = new Map(worlds.map(realm => [realm.id, realm]));
   const fallback = {id:'verdant',name:'Verdant Reach',palette:{sky:'#172a2c',ground:'#536b48',foliage:'#526c45',canopy:'#38533d',rock:'#77796a',water:'#527d8a',path:'#a58d65',accent:'#d7b75e'}};
   const palettes = {
@@ -16,7 +21,8 @@
     tide:{ground:'#54716d',foliage:'#527b70',canopy:'#315a57',rock:'#627b7e',water:'#347e98',path:'#b6a47a',accent:'#80d7d5'},
     sky:{ground:'#718078',foliage:'#66806e',canopy:'#3e5d62',rock:'#87939a',water:'#6ba0b2',path:'#b8b7a0',accent:'#b9dfff'},
     umbra:{ground:'#403f50',foliage:'#4e5361',canopy:'#292d40',rock:'#55566b',water:'#444d70',path:'#777184',accent:'#bd9be8'},
-    frost:{ground:'#9aa8a7',foliage:'#6d8883',canopy:'#46636a',rock:'#aab8bd',water:'#6b9caf',path:'#c8c9bb',accent:'#d7f1f5'}
+    frost:{ground:'#9aa8a7',foliage:'#6d8883',canopy:'#46636a',rock:'#aab8bd',water:'#6b9caf',path:'#c8c9bb',accent:'#d7f1f5'},
+    dungeon:{ground:'#393548',foliage:'#51445c',canopy:'#292336',rock:'#777184',water:'#354b66',path:'#8e7c9d',accent:'#d4a8f0'}
   };
   const commanderSprites = {};
   const commanderSpritePaths = {
@@ -384,12 +390,14 @@
     $('gc2d-health-value').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
     $('gc2d-sigil-count').textContent=found+' / 3';
     const mechanic=missionMechanic();
-    $('gc2d-objective').textContent=state.missionStep===1&&!state.trial?.solved?mechanic.name+': '+mechanic.hint:(objectives[Math.min(state.missionStep,objectives.length-1)]||'Report to command');
+    const campaignObjectives=state.coopMission?.id===mission.id&&Array.isArray(state.coopMission.campaignObjectives)?state.coopMission.campaignObjectives:[];
+    const activeCampaignObjective=campaignObjectives.find(item=>!item.completed);
+    $('gc2d-objective').textContent=activeCampaignObjective?'Campaign objective: '+activeCampaignObjective.description:state.missionStep===1&&!state.trial?.solved?mechanic.name+': '+mechanic.hint:(objectives[Math.min(state.missionStep,objectives.length-1)]||'Report to command');
     $('gc2d-objective').title=mechanic.hint;
     $('gc2d-mission-act').textContent=mission.act||'FIELD OPERATION';
     $('gc2d-step-label').textContent=missionMechanic().name+' · Objective '+Math.min(state.missionStep+1,4)+' of 4';
     $('gc2d-mission-title').textContent=mission.title;
-    $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
+    $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('')+(campaignObjectives.length?'<li class="campaign-objectives-heading">Campaign orders</li>'+campaignObjectives.map(item=>'<li class="'+(item.completed?'done':'campaign-current')+'">'+(item.completed?'✓ ':'')+escapeHtml(item.description)+'</li>').join(''):'');
     $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
     const party=state.coopMission?.id===mission.id?' · Party objective '+(state.coopMission.completed?'complete':Math.min(5,Number(state.coopMission.stage||0))+'/5'):'';
     const worldEvent=state.worldEvent?.missionId===mission.id?' · Monthly event: '+state.worldEvent.label+' · '+state.worldEvent.phase+' ('+Math.min(5,Number(state.worldEvent.progress)||0)+'/5) · '+(state.worldEvent.participants?.length||0)+' contributors':'';
@@ -397,7 +405,8 @@
     const encounter=state.coopMission?.id===mission.id?state.coopMission.encounterBrief:null;
     const tacticalText=encounter?' · '+String(encounter.difficulty||'medium').toUpperCase()+' tactics: '+(encounter.tacticalWarnings||[]).slice(0,2).join(' '):'';
     const comboText=tactical?.combos?.length?' · Formation: '+tactical.combos[0].telegraph+' Counter: '+tactical.combos[0].counterplay.join('; '):'';
-    $('gc2d-status').textContent=state.message+party+worldEvent+tacticalText+comboText+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
+    const campaignProgress=campaignObjectives.length?' · Campaign orders '+campaignObjectives.filter(item=>item.completed).length+'/'+campaignObjectives.length:'';
+    $('gc2d-status').textContent=state.message+party+campaignProgress+worldEvent+tacticalText+comboText+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
     renderTacticalPanel();
   }
   function renderTacticalPanel(){
@@ -830,14 +839,19 @@
     if(state.tacticalMode){sendTacticalAction(type==='guard'?'guard':'evade');return;}
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type}))}catch{}}
-    else if(type==='dodge'){state.evadeUntil=Date.now()+520;state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';}
-    else {state.guardUntil=Date.now()+1150;state.message='You brace behind your guard.';}
+    else if(type==='dodge'){state.evadeUntil=Date.now()+520;state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';trackSoloCombatAction('evade');}
+    else {state.guardUntil=Date.now()+1150;state.message='You brace behind your guard.';trackSoloCombatAction('guard');}
     window.gcPlayFieldSfx?.(type);
     state.player.attack=.12;updateHud();
   }
   function sendCoopAction(action,value=''){
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type:'action',action,value:String(value).slice(0,32)}))}catch{}}
+  }
+  function trackSoloCombatAction(action){
+    const socket=window.gcV2GetWorldRoomSocket?.();
+    if(socket?.readyState===1||!state.serverAttemptId)return;
+    window.gcV3TrackCombatAction?.({attemptId:state.serverAttemptId,action});
   }
   function sendCoopMission(type,value,extra={}){
     const socket=window.gcV2GetWorldRoomSocket?.();
@@ -872,7 +886,7 @@
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
     const job=String(window.gcV2GetActiveCharacter?.().job||'Commander'),jobProfile=({Vanguard:{damage:1.16,range:.96,cooldown:1.04},Pathfinder:{damage:.96,range:1.22,cooldown:.9},Spellkeeper:{damage:1.08,range:1.08,cooldown:1.02}})[job]||{damage:1,range:1,cooldown:1},baseSkill=styles[kind],skill={...baseSkill,damage:Math.round(baseSkill.damage*jobProfile.damage),range:baseSkill.range*jobProfile.range,cooldown:baseSkill.cooldown*jobProfile.cooldown,label:job==='Commander'?baseSkill.label:job+' · '+baseSkill.label},effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;window.gcPlayFieldSfx?.('attack');if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
-    let coopStrikeSent=false;
+    let coopStrikeSent=false,soloHits=0;
     state.enemies.forEach(e=>{
       if(roomSocket?.readyState===1&&coopStrikeSent)return;
       if(e.hp<=0||(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<2)||(e.boss&&state.missionStep<2))return;
@@ -885,13 +899,14 @@
       const socket=window.gcV2GetWorldRoomSocket?.();
       const sharedDamage=e.boss?Math.round(({terrafort:38,naval:27,aerial:25,vanguard:32}[kind]||20)*jobProfile.damage*Number(missionGuardianRules().strikeDamage||1)):Math.round(({terrafort:43,naval:32,aerial:30,vanguard:37}[kind]||32)*jobProfile.damage);
       const hitDamage=socket?.readyState===1?sharedDamage:Math.round((skill.damage+(e.boss?0:5))*abilityPower*(e.boss?Number(missionGuardianRules().strikeDamage||1):1));
-      e.hp=Math.max(0,e.hp-hitDamage);e.flash=.15;
+      e.hp=Math.max(0,e.hp-hitDamage);e.flash=.15;if(roomSocket?.readyState!==1)soloHits++;
       if(socket?.readyState===1){try{socket.send(JSON.stringify(e.boss?{type:'boss_strike'}:{type:'enemy_strike',enemyId:e.id}));coopStrikeSent=true}catch{}}
       if(kind==='naval'){e.x+=dx/(d||1)*22;e.y+=dy/(d||1)*22;}
       if(kind==='terrafort'){e.x+=dx/(d||1)*10;e.y+=dy/(d||1)*10;}
       for(let i=0;i<9;i++)state.particles.push({x:e.x,y:e.y,life:.5,r:2+Math.random()*4,color:branchColors()[1]});
       if(e.boss){const ratio=e.hp/Math.max(1,e.maxHp),phase=ratio>.66?'opening':ratio>.33?'pressure':'final-stand';if(e.phase!==phase){e.phase=phase;e.enraged=phase!=='opening';for(let i=0;i<30;i++)state.particles.push({x:e.x+(Math.random()-.5)*e.r*2,y:e.y+(Math.random()-.5)*e.r*2,life:.9,r:3+Math.random()*6,color:phase==='final-stand'?'#ff765e':phase==='pressure'?'#f0ce79':'#d8e7ef'});window.gcPlayFieldSfx?.('telegraph');state.message=(activeRealm().boss||'The guardian')+' enters '+phase.replace('-',' ')+' phase!';}}
     });
+    if(soloHits>0)trackSoloCombatAction('attack');
     markEnemiesDefeated();
     state.message=skill.label+' unleashed.';
     updateHud();
@@ -924,7 +939,7 @@
     }else{
       const jobScale=({Vanguard:1.16,Pathfinder:.96,Spellkeeper:1.08})[job]||1;
       const damage=Math.max(1,Math.round((Number(chosen.enemy.maxHp)||100)*.22*ability.scale*jobScale));
-      chosen.enemy.hp=Math.max(0,chosen.enemy.hp-damage);chosen.enemy.flash=.25;
+      chosen.enemy.hp=Math.max(0,chosen.enemy.hp-damage);chosen.enemy.flash=.25;trackSoloCombatAction('signature');
       for(let i=0;i<18;i++)state.particles.push({x:chosen.enemy.x,y:chosen.enemy.y,life:.75,r:3+Math.random()*5,color:branchColors()[1]});
       markEnemiesDefeated();
     }
@@ -949,6 +964,7 @@
         state.focusTimer=Math.max(state.focusTimer,Number(result.duration)||10);
         state.message='Sevenfold Arcane Surge active. Branch ability damage increased for '+Math.ceil(state.focusTimer)+' seconds.';
       }
+      trackSoloCombatAction(result.effect==='heal'?'heal':result.effect==='ward'?'ward':'focus');
       updateHud();
     }catch(error){state.message=error.message||'That field supply is not available.';updateHud();}
   }
@@ -1235,6 +1251,7 @@
     if(mission?.id===activeMission().id){
       state.coopMission={...mission};
       if(message?.type==='welcome'||message?.type==='shared_world_state'||message?.type==='shared_mission_state')restoreSharedMissionState(mission,world);
+      if(world?.mission?.campaignBriefing&&state.campaignBriefingMissionId!==mission.id){const briefing=world.mission.campaignBriefing;state.campaignBriefingMissionId=mission.id;state.message=[briefing.difficultyTitle||briefing.title||'Campaign operation',briefing.difficultyScenario||briefing.brief,briefing.enemyProgression,briefing.branchOperation].filter(Boolean).map(String).join(' ');}
       updateHud();
     }
     if(world?.mission?.id===activeMission().id&&Array.isArray(world.mission.relays)){state.beacons.forEach((beacon,index)=>{beacon.active=!!world.mission.relays[index]})}
@@ -1270,6 +1287,8 @@
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1&&now-state.lastCoopSent>100){
       try{socket.send(JSON.stringify({type:'move',dx:state.dialogue||state.complete?0:state.moveX,dy:state.dialogue||state.complete?0:state.moveY,sprint:!state.dialogue&&!state.complete&&state.moveSprint}));state.lastCoopSent=now}catch{}
+    }else if(state.serverAttemptId&&now-Number(state.lastSoloMovementSent||0)>200&&(state.moveX||state.moveY)&&!state.dialogue&&!state.complete&&!state.downed){
+      window.gcV3TrackMovement?.({attemptId:state.serverAttemptId,dx:state.moveX,dy:state.moveY,sprint:state.moveSprint});state.lastSoloMovementSent=now;
     }
     draw();requestAnimationFrame(frame);
   }
@@ -1322,7 +1341,7 @@
   resize();setRealm('verdant');requestAnimationFrame(frame);
   window.gcV2Set2DFieldMission=function(missionId){
     const id=String(missionId||''),realmId=id.split('-')[0];
-    if(!realmMap.has(realmId)||!/^((aether|verdant|pyra|tide|sky|umbra|frost))-0[1-3]$/.test(id))return false;
+    if(!realmMap.has(realmId)||!/^((aether|verdant|pyra|tide|sky|umbra|frost|dungeon))-0[1-3]$/.test(id))return false;
     if(state.realm!==realmId)setRealm(realmId,true);
     if(!missionsForRealm().some(mission=>mission.id===id))return false;
     state.missionId=id;populateMissions();reset();

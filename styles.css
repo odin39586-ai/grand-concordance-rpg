@@ -680,3 +680,116 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 @media(max-width:560px){.gc2d-tactical-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.gc2d-tactical-panel{padding:10px}}
 
 #gc2d-tactical-lineup{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:8px;border-radius:8px;background:rgba(95,119,145,.18);color:#dce5ef;font-size:.78rem;line-height:1.5}
+
+
+/* Version 3 mandatory Academy */
+.academy-progress{margin:14px 0;padding:18px}
+.academy-progress-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.academy-progress-top h3{margin:4px 0}
+.academy-progress .progress-track{margin:14px 0 8px}
+.academy-challenge{margin:16px 0;padding:clamp(18px,3vw,28px);border-color:rgba(205,177,124,.42)}
+.academy-challenge h3{margin:8px 0}
+.academy-challenge h4{font-size:1.08rem;line-height:1.5;margin:22px 0 14px}
+.academy-options{display:grid;gap:9px}
+.academy-option{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:12px 14px;text-align:left;border:1px solid rgba(205,177,124,.35);border-radius:10px;background:rgba(30,43,57,.78);color:var(--text,#f3efe5);cursor:pointer;line-height:1.45}
+.academy-option:hover:not(:disabled){border-color:#d7b77c;background:rgba(74,62,43,.62)}
+.academy-option:disabled{opacity:.55;cursor:wait}
+.academy-option span{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:rgba(205,177,124,.2);color:#f0d6a1;font-weight:800}
+.academy-feedback{min-height:24px;margin:8px 2px 14px;color:var(--green,#8fc6a0);line-height:1.5}
+.academy-curriculum{padding:18px}
+.academy-lesson{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:start;gap:12px;padding:14px 0;border-top:1px solid rgba(205,177,124,.16)}
+.academy-lesson-number{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(205,177,124,.35);border-radius:50%;color:#e2c58f;font-weight:700}
+.academy-lesson strong{display:block}
+.academy-lesson small{display:block;margin:4px 0;color:var(--muted,#aab4c0)}
+.academy-lesson p{margin:4px 0 0;color:var(--muted,#aab4c0);font-size:.88rem;line-height:1.45}
+.academy-lesson-status{font-size:.78rem;color:var(--muted,#aab4c0);white-space:nowrap}
+.academy-lesson.is-complete .academy-lesson-number{background:rgba(91,151,112,.2);border-color:#79b58d;color:#9cdbac}
+.academy-lesson.is-complete .academy-lesson-status{color:#9cdbac}
+.academy-lesson.is-active .academy-lesson-number{background:rgba(205,177,124,.2);border-color:#d7b77c}
+.academy-graduation{margin:16px 0;padding:28px;text-align:center;border-color:rgba(205,177,124,.55)}
+.academy-graduation h3{font-size:1.5rem}
+.academy-graduation strong{display:block;margin-top:14px;color:#e8cf9f;letter-spacing:.08em}
+@media(max-width:560px){.academy-lesson{grid-template-columns:32px minmax(0,1fr)}.academy-lesson-status{grid-column:2}.academy-progress-top{align-items:flex-start;flex-direction:column}}
+
+
+/* Version 3 faction campaign chronicle */
+.campaign-summary{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:20px;margin:14px 0}
+.campaign-summary h3{margin:5px 0}
+.campaign-xp{text-align:right;display:grid;gap:3px}
+.campaign-xp strong{font-size:1.6rem;color:#e8cf9f;font-variant-numeric:tabular-nums}
+.campaign-xp span,.campaign-xp small{color:var(--muted,#aab4c0)}
+.campaign-chapter-list{display:grid;gap:14px}
+.campaign-chapter{padding:18px;border-color:rgba(205,177,124,.25)}
+.campaign-chapter.is-complete{border-color:rgba(121,181,141,.48)}
+.campaign-chapter.is-locked{opacity:.78}
+.campaign-chapter-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.campaign-chapter h3{margin:5px 0 8px}
+.campaign-chapter>p{line-height:1.55;color:var(--muted,#aab4c0)}
+.campaign-operation,.campaign-difficulty{margin:12px 0;padding:12px 14px;border-radius:10px;background:rgba(83,103,128,.13)}
+.campaign-operation strong,.campaign-difficulty strong{color:#e5ca96}
+.campaign-operation p,.campaign-difficulty p{margin:5px 0 0;color:var(--muted,#aab4c0);line-height:1.5}
+.campaign-objectives{margin:12px 0}
+.campaign-objectives ol{padding-left:22px;color:var(--muted,#aab4c0);line-height:1.7}
+.campaign-progress-row{display:flex;justify-content:space-between;gap:12px;font-size:.86rem;margin:14px 0 6px}
+.campaign-progress-row strong{color:#e8cf9f;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.campaign-summary,.campaign-chapter-top{align-items:flex-start;flex-direction:column}.campaign-xp{text-align:left}}
+
+
+/* Version 3 100-rank career progression */
+.v3-career-panel{margin:16px 0;padding:20px}
+.v3-career-heading{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.v3-career-heading h3{font-size:1.5rem;margin:5px 0}
+.v3-branch-rank{display:grid;justify-items:center;gap:2px;padding:10px 16px;border:1px solid rgba(205,177,124,.4);border-radius:12px;min-width:112px}
+.v3-branch-rank strong{font-size:1.8rem;color:#e8cf9f}
+.v3-branch-rank span,.v3-branch-rank small{color:var(--muted,#aab4c0);font-size:.8rem}
+.v3-rank-ladder{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:16px 0}
+.v3-rank-cell{display:grid;place-items:center;min-height:30px;border:1px solid rgba(205,177,124,.15);border-radius:6px;color:var(--muted,#aab4c0);font-size:.72rem;font-variant-numeric:tabular-nums;background:rgba(27,39,52,.55)}
+.v3-rank-cell.earned{border-color:rgba(121,181,141,.28);color:#9cdbac;background:rgba(91,151,112,.1)}
+.v3-rank-cell.current{border-color:#e0bf7e;background:rgba(205,177,124,.2);color:#ffe2a5;font-weight:800;box-shadow:0 0 12px rgba(205,177,124,.18)}
+.v3-specialist-offer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding:14px;border-radius:10px;background:rgba(205,177,124,.08)}
+.v3-specialist-offer strong{color:#e8cf9f}
+.v3-specialist-offer p{margin:5px 0 0;color:var(--muted,#aab4c0);line-height:1.45}
+@media(max-width:560px){.v3-career-heading,.v3-specialist-offer{align-items:flex-start;flex-direction:column}.v3-rank-ladder{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+
+.v3-rank-rewards{margin:18px 0;padding-top:14px;border-top:1px solid rgba(205,177,124,.2)}
+.v3-rank-rewards>.eyebrow{margin-bottom:8px}
+.v3-rank-reward{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(205,177,124,.12)}
+.v3-rank-reward strong,.v3-rank-reward small{display:block}
+.v3-rank-reward small{margin-top:4px;color:var(--muted,#aab4c0);font-size:.8rem}
+@media(max-width:560px){.v3-rank-reward{align-items:flex-start;flex-direction:column}}
+
+
+.v3-branch-exam{margin:18px 0;padding:16px;border:1px solid rgba(205,177,124,.3);border-radius:10px;background:rgba(205,177,124,.06)}
+.v3-branch-exam h4{margin:6px 0}
+.v3-branch-exam>p{color:var(--muted,#aab4c0);line-height:1.5}
+.v3-branch-exam-question{display:grid;gap:7px;padding:10px 0;border-top:1px solid rgba(205,177,124,.12)}
+.v3-branch-exam-question strong{font-size:.9rem;line-height:1.45}
+.v3-branch-exam-question select{width:100%;min-height:40px;padding:8px 10px;border:1px solid rgba(205,177,124,.28);border-radius:7px;background:#152338;color:var(--text,#f3efe5)}
+.v3-branch-exam>[data-v3-branch-exam-submit]{margin-top:12px}
+
+
+.academy-practical{margin:14px 0;padding:12px 14px;border:1px solid rgba(205,177,124,.3);border-radius:9px;background:rgba(205,177,124,.06)}
+.academy-practical strong{color:#e8cf9f}
+.academy-practical p{margin:5px 0;color:var(--muted,#aab4c0);line-height:1.45}
+.academy-practical small{color:var(--muted,#aab4c0)}
+.academy-practical.is-ready{border-color:rgba(121,181,141,.5);background:rgba(91,151,112,.08)}
+.academy-practical.is-ready strong{color:#9cdbac}
+.academy-practical.is-pending{border-color:rgba(205,177,124,.38)}
+
+
+.v3-specialist-exam{margin:16px 0;padding:16px;border:1px solid rgba(214,180,113,.48);border-radius:10px;background:rgba(214,180,113,.07)}
+.v3-specialist-exam h4{margin:6px 0}
+.v3-specialist-exam>p{color:var(--muted,#aab4c0);line-height:1.5}
+.v3-specialist-exam>[data-v3-specialist-accept]{margin-top:12px}
+
+.v3-branch-rank strong{font-size:1rem;line-height:1.25;text-align:center;max-width:170px}
+.v3-commander-profile,.v3-endgame-contracts{margin:18px 0;padding:16px;border:1px solid rgba(205,177,124,.22);border-radius:14px;background:rgba(18,29,40,.62)}
+.v3-commander-profile h4{margin:8px 0 4px;font-size:1.15rem;color:#e8cf9f}
+.v3-commander-profile .progress-track{margin:10px 0 16px}
+.v3-commander-profile .eyebrow,.v3-endgame-contracts .eyebrow{margin-bottom:8px}
+.v3-commander-profile .v3-rank-reward:last-child{border-bottom:0}
+.v3-endgame-contracts .v3-rank-reward{padding:12px 0}
+.campaign-difficulty ol{margin:8px 0 0;padding-left:22px}
+.campaign-difficulty li{margin:4px 0;color:var(--muted,#aab4c0);font-size:.86rem}
+.campaign-difficulty small{display:block;color:var(--muted,#aab4c0);margin-top:5px}

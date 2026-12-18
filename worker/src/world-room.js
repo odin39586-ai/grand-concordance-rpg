@@ -11,6 +11,8 @@ import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
 import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3TeamComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
 import { createV3TurnBattle, addV3TurnParticipant, resolveV3TurnAction } from './v3-turn-battle.js';
+import { V3_CAMPAIGN_REALMS,getV3CampaignChapter } from './v3-campaigns.js';
+import { getV3EndgameDungeon } from './v3-endgame-dungeons.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -31,10 +33,14 @@ export class WorldRoom {
     const username = request.headers.get("X-Player-Name") || "Commander";
     const savedBranch = String(request.headers.get("X-Player-Branch") || "vanguard").toLowerCase();
     const branch = ["terrafort", "naval", "aerial", "vanguard"].includes(savedBranch) ? savedBranch : "vanguard";
+    const campaignSelected=request.headers.get("X-Player-Campaign-Selected")==="1";
+    const campaignHeader=request.headers.get("X-Player-Campaign");
+    const campaign=campaignSelected?(campaignHeader==="dark"?"dark":"light"):null;
+    const campaignBranch=campaignSelected?String(request.headers.get("X-Player-Campaign-Branch")||"Terrafort Legion").slice(0,64):null;
     const job=normalizeV2CharacterJob(request.headers.get("X-Player-Job"));
     let concordanceTypes=[];
     try { const parsedTypes=JSON.parse(request.headers.get("X-Player-Types")||"[]"); const checked=validateV3CharacterTyping(parsedTypes); if(checked.ok)concordanceTypes=[checked.primaryType,...(checked.secondaryType?[checked.secondaryType]:[])]; } catch {}
-    const worldRank=Math.max(0,Math.min(60,Math.floor(Number(request.headers.get("X-Player-World-Rank"))||0)));
+    const worldRank=Math.max(0,Math.min(100,Math.floor(Number(request.headers.get("X-Player-World-Rank"))||0)));
     const characterSlot=Math.max(1,Math.min(3,Math.floor(Number(request.headers.get("X-Player-Character-Slot"))||1)));
     const characterId=String(request.headers.get("X-Player-Character-Id")||playerId+":slot:"+characterSlot).slice(0,96);
     const characterName=String(request.headers.get("X-Player-Character-Name")||username||"Commander").replace(/[<>\\u0000-\\u001f]/g,"").trim().slice(0,24)||"Commander";
@@ -84,6 +90,7 @@ export class WorldRoom {
       playerId,
       username: String(username).slice(0, 24),
       characterId,characterSlot,characterName,characterKind,characterVariant,characterRole,roomId,
+      campaign,campaignBranch,campaignSelected,
       x: Number.isFinite(Number(savedPosition?.x)) ? Math.max(0.01, Math.min(0.99, Number(savedPosition.x))) : 0.5,
       y: Number.isFinite(Number(savedPosition?.y)) ? Math.max(0.04, Math.min(0.99, Number(savedPosition.y))) : 0.82,
       branch,
@@ -91,6 +98,7 @@ export class WorldRoom {
       concordanceTypes,
       worldRank,
       companionBonuses,
+      movementTelemetry:{missionId:null,steps:0,distance:0,sprintSeconds:0,movingSeconds:0},
       joinedAt: Date.now(),
       lastMessageAt: 0,
       hp: activeCombat && Number.isFinite(Number(savedCombat.hp)) ? Math.max(0,Math.min(100,Number(savedCombat.hp))) : 100,
@@ -154,7 +162,8 @@ export class WorldRoom {
       "frost-01":[3,1.04],"frost-02":[2,1.2],"frost-03":[1,1.34]
     };
     const [patrols,vitality] = rules[missionId] || [2,1];
-    return { patrols, vitality };
+    const dungeon=getV3EndgameDungeon(missionId);
+    return dungeon?{patrols:dungeon.patrols,vitality:dungeon.vitality}:{ patrols, vitality };
   }
 
   async getWorldState() {
@@ -214,8 +223,13 @@ export class WorldRoom {
       // and world bounds; submitted coordinates are deliberately ignored.
       const speed = (sprint ? 0.127 : 0.0876) * v2JobProfile(player.job).move * (1+Math.min(.15,Number(player.companionBonuses?.move)||0));
       if (player.downed) { socket.serializeAttachment(player); return; }
+      const previousX=Number(player.x)||0.5,previousY=Number(player.y)||0.82;
       player.x = Math.max(0.01, Math.min(0.99, player.x + dx * speed * elapsed));
       player.y = Math.max(0.04, Math.min(0.99, player.y + dy * speed * 1.6 * elapsed));
+      const movedDistance=Math.hypot(player.x-previousX,player.y-previousY);
+      const telemetry=player.movementTelemetry&&typeof player.movementTelemetry==="object"?player.movementTelemetry:{missionId:null,steps:0,distance:0,sprintSeconds:0,movingSeconds:0};
+      if(movedDistance>0){telemetry.steps=Math.min(1000000,Number(telemetry.steps||0)+1);telemetry.distance=Math.min(1000000,Number(telemetry.distance||0)+movedDistance);telemetry.movingSeconds=Math.min(86400,Number(telemetry.movingSeconds||0)+elapsed);if(sprint)telemetry.sprintSeconds=Math.min(86400,Number(telemetry.sprintSeconds||0)+elapsed);}
+      player.movementTelemetry=telemetry;
       player.lastMoveAt = now;
       // Branch identity is supplied by the authenticated account save at ticket redemption.
       // Never accept client-reported branch changes for combat damage calculations.
@@ -228,7 +242,7 @@ export class WorldRoom {
 
     if (message.type === "mission_start") {
       const missionId = String(message.missionId || "");
-      if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)$/.test(missionId)) return;
+      if (!/^(?:(?:aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)|dungeon-0[1-3])$/.test(missionId)) return;
       const world = await this.getWorldState();
       if(message.attemptId!==undefined){
         const attemptId=String(message.attemptId||"");
@@ -241,12 +255,18 @@ export class WorldRoom {
       }
       const characterRecord={playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot||1,name:player.characterName||player.username||"Commander",kind:player.characterKind||"Human",variant:player.characterVariant||"Hybrid",role:player.characterRole==="main"||Number(player.characterSlot||1)===1?"main":"companion"};
       const missionRealm=missionId.split("-")[0];
-      const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
+      const dungeonDefinition=getV3EndgameDungeon(missionId),requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||Number(dungeonDefinition?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
       if(Number(player.worldRank||0)<requiredRank){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,requiredRank,reason:"Your verified world rank does not unlock this realm mission."}));return;}
+      if(this.env.DB&&player.campaign&&(!world.mission.id||world.mission.id!==missionId||world.mission.completed)){
+        const realmIndex=V3_CAMPAIGN_REALMS.findIndex(realm=>realm.id===missionRealm),missionNumber=Number(missionId.slice(-2));
+        const previousMissionId=missionNumber>1?missionRealm+"-"+String(missionNumber-1).padStart(2,"0"):realmIndex>0?V3_CAMPAIGN_REALMS[realmIndex-1].id+"-20":null;
+        if(previousMissionId){const prerequisite=await this.env.DB.prepare("SELECT mission_id FROM v3_campaign_mission_claims WHERE user_id=? AND campaign=? AND mission_id=?").bind(player.playerId,player.campaign||"light",previousMissionId).first();if(!prerequisite){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,prerequisite:previousMissionId,reason:"Complete the previous campaign operation before this mission unlocks."}));return;}}
+      }
       if (world.mission.id && world.mission.id !== missionId && !world.mission.completed) {
         socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
         return;
       }
+      if(world.mission.id===missionId&&!world.mission.completed&&world.mission.campaign&&world.mission.campaign!==player.campaign){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"Light and Dark campaign parties cannot be mixed in the same operation."}));return;}
       const existingCharacters=world.mission.id===missionId&&!world.mission.completed&&Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters.filter(item=>item.playerId!==player.playerId):[];
       if(![...existingCharacters,characterRecord].some(item=>item.role==="main")){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,reason:"At least one designated main character must lead the battle party."}));return;}
       const eventParty = world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now;
@@ -259,8 +279,13 @@ export class WorldRoom {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
+        const campaignDifficulty=({easy:"Easy",medium:"Medium",hard:"Hard",endgame:"Endgame"})[difficulty]||"Medium";
+        const chapterBriefing=getV3CampaignChapter({campaign:player.campaign,branch:player.campaignBranch,realmId:missionRealm,rank:player.worldRank,difficulty:campaignDifficulty});
+        const campaignBriefing=dungeonDefinition?{realm:"dungeon",realmName:"Endgame Dungeons",title:dungeonDefinition.title,brief:dungeonDefinition.brief,objectives:dungeonDefinition.objectives,difficulty:campaignDifficulty,difficultyTitle:dungeonDefinition.title+" · "+campaignDifficulty+" Trial",difficultyScenario:dungeonDefinition.brief,enemyProgression:dungeonDefinition.enemyProfile.name+" patrols and a multi-phase guardian.",difficultyObjectives:dungeonDefinition.objectives.map((objective,index)=>campaignDifficulty==="Endgame"?"Endgame objective "+(index+1)+": "+objective:objective)}:chapterBriefing;
+        const campaignObjectives=(campaignBriefing?.difficultyObjectives||campaignBriefing?.objectives||[]).map((description,index)=>({id:"campaign-"+String(player.campaign||"light")+"-"+missionRealm+"-"+(index+1),description:String(description).slice(0,180),completed:false,completedAt:null}));
         world.turnBattle=null;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, campaign:player.campaign, campaignBranch:player.campaignBranch, campaignBriefing, campaignObjectives, campaignStoryObjectives:campaignBriefing?.objectives||[], maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        player.movementTelemetry={missionId,steps:0,distance:0,sprintSeconds:0,movingSeconds:0};
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
@@ -275,15 +300,15 @@ export class WorldRoom {
           const n = enemyPoints.length, point = targets.enemies[n % targets.enemies.length] || [0.5,0.5];
           enemyPoints.push([Math.max(.12,Math.min(.88,point[0]+(n%2?.08:-.08))),Math.max(.12,Math.min(.88,point[1]+(n%2?-.07:.07)))]);
         }
-        const enemyProfile=getV2MissionEnemyProfile(missionId)||{id:"standard-patrol",name:"Realm Patrol",style:"melee",healthScale:1,moveSpeed:.0028,attackRange:.055,damage:9,cooldownMs:1850};
+        const enemyProfile=getV2MissionEnemyProfile(missionId)||dungeonDefinition?.enemyProfile||{id:"standard-patrol",name:"Realm Patrol",style:"melee",healthScale:1,moveSpeed:.0028,attackRange:.055,damage:9,cooldownMs:1850};
         const enemyRoleTypes=[["bulwark",["bastion","crown"]],["striker",["hunt","rift"]],["flanker",["veil","hunt"]],["controller",["oracle","echo"]],["disruptor",["rift","hollow"]],["marksman",["hunt","oracle"]],["support",["concord","crown"]]];
-        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth*enemyProfile.healthScale),[role,concordanceTypes]=enemyRoleTypes[index%enemyRoleTypes.length];return {id:missionId+"-sentinel-"+(index+1),name:enemyProfile.name,archetype:enemyProfile.id,role,concordanceTypes,style:enemyProfile.style,moveSpeed:enemyProfile.moveSpeed,attackRange:enemyProfile.attackRange,attackDamage:enemyProfile.damage,attackCooldownMs:enemyProfile.cooldownMs,x,y,hp,maxHp:hp,defeated:false};});
+        world.enemies = enemyPoints.map(([x,y],index)=>{const difficultyStats=getV3CombatDifficulty(difficulty).statMultiplier,baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth*enemyProfile.healthScale*difficultyStats),[role,concordanceTypes]=enemyRoleTypes[index%enemyRoleTypes.length];return {id:missionId+"-sentinel-"+(index+1),name:enemyProfile.name,archetype:enemyProfile.id,role,concordanceTypes,style:enemyProfile.style,moveSpeed:enemyProfile.moveSpeed,attackRange:enemyProfile.attackRange,attackDamage:Math.round(enemyProfile.damage*difficultyStats),attackCooldownMs:enemyProfile.cooldownMs,x,y,hp,maxHp:hp,defeated:false};});
         const bossProfiles={
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
-      const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth);
+      const bossHp=Math.round((dungeonDefinition?.bossHp||(bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1))*seasonal.guardianHealth*getV3CombatDifficulty(difficulty).statMultiplier);
       const bossTypeByRealm={aether:["oracle","crown"],verdant:["concord","echo"],pyra:["rift","bastion"],tide:["hollow","concord"],sky:["hunt","oracle"],umbra:["veil","hollow"],frost:["bastion","echo"]};
-      world.boss = { id: missionId + "-guardian", missionId, name: MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), concordanceTypes:bossTypeByRealm[realmId]||["bastion"], x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
+      world.boss = { id: missionId + "-guardian", missionId, name: dungeonDefinition?.bossName||MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), concordanceTypes:bossTypeByRealm[realmId]||["bastion"], x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
       const enemyRoles=world.enemies.map(enemy=>enemy.role);
       world.mission.encounterBrief=buildV3EncounterBrief({difficulty,enemyName:world.boss.name,enemyRoles,objective:"Defeat the patrol formation and realm guardian."});
       world.mission.tacticalOptions=evaluateV3TacticalOptions({difficulty,enemyRoles});
@@ -292,6 +317,7 @@ export class WorldRoom {
         if(world.worldEvent?.nextPhaseAt)await this.state.storage.setAlarm(world.worldEvent.nextPhaseAt);
       }
       world.mission.maxPartySize = Math.max(Number(world.mission.maxPartySize)||0,partyLimit);
+      if(player.movementTelemetry?.missionId!==missionId)player.movementTelemetry={missionId,steps:0,distance:0,sprintSeconds:0,movingSeconds:0};
       if (!world.mission.participants.includes(player.playerId)) world.mission.participants.push(player.playerId);
       world.mission.participantCharacters=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
       const characterIndex=world.mission.participantCharacters.findIndex(item=>item.playerId===player.playerId);
@@ -427,11 +453,14 @@ export class WorldRoom {
         const missionReward=V2_WORLD_MISSIONS[mission.id]||{xp:80,wood:1,stone:1,essence:1};
         const reward={xp:missionReward.xp,wood:missionReward.wood,stone:missionReward.stone,essence:missionReward.essence};
         mission.extractedAt=now;mission.extractedBy=player.playerId;
-        mission.victoryReport={missionId:mission.id,outcome:"victory",difficulty:mission.difficulty||"medium",endedAt:now,extraction:{type:"scout-report",at:now,commanderId:player.playerId},participants:mission.participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:5,rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence}};
+        const movement=this.getPlayers().filter(member=>mission.participants.includes(member.playerId)&&Number(member.movementTelemetry?.distance)>0).map(member=>({playerId:member.playerId,...(member.movementTelemetry||{steps:0,distance:0,sprintSeconds:0,movingSeconds:0})}));
+        mission.victoryReport={missionId:mission.id,outcome:"victory",difficulty:mission.difficulty||"medium",endedAt:now,extraction:{type:"scout-report",at:now,commanderId:player.playerId},participants:mission.participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],movement,combatTelemetry:Array.isArray(world.turnBattle?.events)?world.turnBattle.events.slice(-80):[],objectivesCompleted:5,rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence}};
         mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),participantCharacters:mission.victoryReport.participantCharacters,rewardPerCommander:{...reward},claimState:"pending"};
         await this.state.storage.deleteAlarm();
       }
       if (!accepted) return;
+      const campaignStageThresholds=[1,2,5];
+      if(Array.isArray(mission.campaignObjectives))mission.campaignObjectives.forEach((objective,index)=>{if(!objective.completed&&Number(mission.stage)>=campaignStageThresholds[index]){objective.completed=true;objective.completedAt=now;}});
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
       this.ensureTurnBattle(world,now);
       let sharedEvent=world.worldEvent;
@@ -644,7 +673,8 @@ export class WorldRoom {
     const wipeStates=participants.map(playerId=>({playerId,state:world.playerStates?.[playerId]}));
     const partyWiped=participants.length>0&&wipeStates.every(item=>item.state?.downed===true&&Number(item.state.downedAt)>0&&now-Number(item.state.downedAt)>=30000);
     if(partyWiped){
-      const report={missionId:mission.id,outcome:"defeat",difficulty:mission.difficulty||"medium",endedAt:now,participants:participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:Math.max(0,Number(mission.stage)||0),reason:"Every participating commander was downed and the party could not recover within the field recovery window.",rewards:{experience:0,wood:0,stone:0,essence:0}};
+      const movement=live.filter(entry=>participants.includes(entry.player.playerId)&&Number(entry.player.movementTelemetry?.distance)>0).map(entry=>({playerId:entry.player.playerId,...(entry.player.movementTelemetry||{steps:0,distance:0,sprintSeconds:0,movingSeconds:0})}));
+      const report={missionId:mission.id,outcome:"defeat",difficulty:mission.difficulty||"medium",endedAt:now,participants:participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],movement,combatTelemetry:Array.isArray(world.turnBattle?.events)?world.turnBattle.events.slice(-80):[],objectivesCompleted:Math.max(0,Number(mission.stage)||0),reason:"Every participating commander was downed and the party could not recover within the field recovery window.",rewards:{experience:0,wood:0,stone:0,essence:0}};
       mission.completed=true;mission.failed=true;mission.outcome="defeat";mission.failedAt=now;mission.failureReport=report;mission.partyRewards=null;mission.updatedAt=now;
       for(const {playerId,state} of wipeStates){state.hp=30;state.downed=false;state.downedAt=0;state.recoveredAt=now;world.playerStates[playerId]=state;const entry=live.find(item=>item.player.playerId===playerId);if(entry){entry.player.hp=30;entry.player.downed=false;entry.player.downedAt=0;entry.player.recoveredAt=now;entry.socket.serializeAttachment(entry.player);entry.socket.send(JSON.stringify({type:"self_combat_state",playerId,hp:30,maxHp:100,downed:false,source:"party-defeat-recovery"}));}}
       if(world.worldEvent?.missionId===mission.id)world.worldEvent.objectivePhase="defeat";
@@ -702,7 +732,7 @@ export class WorldRoom {
         const dx=target.player.x-boss.x,dy=target.player.y-boss.y,length=Math.hypot(dx,dy)||1;
         const radius=profile.radius*Number(move.range||1)*(move.shape==="radial-pulse"?1.3:move.shape==="sweeping-arc"?1.8:.82);
         const telegraphX=move.shape==="radial-pulse"?boss.x:target.player.x,telegraphY=move.shape==="radial-pulse"?boss.y:target.player.y;
-        const damage=Math.round(Number(move.damage||profile.damage)*phase.damageScale*Number(mission.seasonal?.guardianDamage||1));
+        const damage=Math.round(Number(move.damage||profile.damage)*phase.damageScale*Number(mission.seasonal?.guardianDamage||1)*getV3CombatDifficulty(mission.difficulty).statMultiplier);
         boss.telegraph={id:mission.id+"-"+move.id,attackName:move.name,mechanic:move.mechanic||"",counterplay:move.counterplay||[],encounterName:authoredEncounter?.name||encounter.boss,x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,damage,impactAt:now+Math.max(450,scaleV3EnemyTelegraph((Number(move.windupMs)||profile.windup)*phase.windupScale,mission.difficulty||"medium")),move:move.shape,moveId:move.id,phase:phase.id,phaseLabel:phase.label,concordanceType:boss.concordanceTypes?.[0]||"bastion"};
         boss.nextAttackAt=boss.telegraph.impactAt+Math.max(900,Math.round((Number(move.cooldownMs)||profile.cooldown)*phase.cooldownScale));
         this.broadcast({type:"boss_telegraph",bossId:boss.id,bossName:authoredEncounter?.name||encounter.boss,phase:phase.id,phaseLabel:phase.label,attack:move.shape,attackId:move.id,attackName:move.name,mechanic:move.mechanic||"",counterplay:move.counterplay||[],x:telegraphX,y:telegraphY,bossX:boss.x,bossY:boss.y,directionX:dx/length,directionY:dy/length,radius,impactAt:boss.telegraph.impactAt,warning:phase.label+" phase: "+move.name+". "+(move.mechanic||"")+". Counterplay: "+(move.counterplay||[]).join("; ")+". Move clear or brace."});

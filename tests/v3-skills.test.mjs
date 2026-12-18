@@ -25,13 +25,14 @@ test("skill points come from verified one-time milestones, not repeat farming",(
  assert.equal(V3_REPEATABLE_REWARD_POLICY.repeatClearSkillPoints,0);
 });
 test("battle report includes reward, companion, objective, discovery and performance sections",()=>{
- const result=buildV3BattleSummary({battleId:"b-1",startedAt:1000,endedAt:61000,outcome:"victory",participants:["Mage"],enemies:["Ash Warden"],rewards:{gold:25,experience:80},companionsEncountered:["Moon Phoenix"],discoveries:["Hidden Shrine"],objectives:["Defend the caravan"],performance:{rating:"A",turns:8,damageDealt:120},unlocks:["Phoenix companion"],injuries:["Minor fatigue"]});
+ const result=buildV3BattleSummary({battleId:"b-1",startedAt:1000,endedAt:61000,outcome:"victory",participants:["Mage"],enemies:["Ash Warden"],rewards:{gold:25,experience:80},companionsEncountered:["Moon Phoenix"],discoveries:["Hidden Shrine"],objectives:["Defend the caravan"],performance:{rating:"A",turns:8,damageDealt:120},movement:[{playerId:"player-1",steps:42,distance:1.25,sprintSeconds:3.5,movingSeconds:9}],unlocks:["Phoenix companion"],injuries:["Minor fatigue"]});
  assert.equal(result.ok,true);
  assert.equal(result.report.durationSeconds,60);
  assert.equal(result.report.rewards.gold,25);
  assert.deepEqual(result.report.companionsEncountered,["Moon Phoenix"]);
  assert.deepEqual(result.report.discoveries,["Hidden Shrine"]);
  assert.equal(result.report.performance.rating,"A");
+ assert.deepEqual(result.report.movement,[{playerId:"player-1",steps:42,distance:1.25,sprintSeconds:3.5,movingSeconds:9}]);
 });
 test("battle report rejects invalid times and sanitizes extreme values",()=>{
  assert.equal(buildV3BattleSummary({battleId:"bad",startedAt:10,endedAt:2}).ok,false);
@@ -82,4 +83,28 @@ test("all 35 character lineages have distinct base techniques and a lineage-lock
   const otherLineage=lineage==="human-mage"?"human-hybrid":"human-mage";
   assert.equal(validateV3SkillUnlock({moveId:kit.skill.id,availablePoints:3,characterMoves:moves,lineage:otherLineage}).ok,false,lineage+" skill leaked to another lineage");
  }
+});
+
+test("battle report movement telemetry is bounded and excludes malformed entries",()=>{
+ const result=buildV3BattleSummary({battleId:"movement",startedAt:0,endedAt:1000,movement:[{playerId:"x".repeat(200),steps:99999999,distance:99999999,sprintSeconds:999999,movingSeconds:-4},null]});
+ assert.equal(result.report.movement.length,1);
+ assert.equal(result.report.movement[0].playerId.length,96);
+ assert.equal(result.report.movement[0].steps,1000000);
+ assert.equal(result.report.movement[0].distance,1000000);
+ assert.equal(result.report.movement[0].movingSeconds,0);
+});
+
+test("battle reports summarize verified tactical actions without accepting arbitrary event types",()=>{
+ const result=buildV3BattleSummary({battleId:"combat",startedAt:0,endedAt:5000,combatTelemetry:[
+  {type:"party-attack",actorId:"one",targetId:"enemy",amount:30,round:1,text:"strike"},
+  {type:"enemy-hit",actorId:"enemy",targetId:"one",amount:12,round:1,text:"counter"},
+  {type:"party-heal",actorId:"two",targetId:"one",amount:8,round:2,text:"heal"},
+  {type:"admin-grant",amount:999999,text:"untrusted"}
+ ]});
+ assert.equal(result.report.performance.damageDealt,30);
+ assert.equal(result.report.performance.damageTaken,12);
+ assert.equal(result.report.performance.healing,8);
+ assert.equal(result.report.performance.turns,2);
+ assert.equal(result.report.combatTelemetry.length,3);
+ assert.ok(result.report.combatTelemetry.every(event=>!Object.hasOwn(event,"untrusted")));
 });
