@@ -12,6 +12,7 @@ import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affiniti
 import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3TeamComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
 import { createV3TurnBattle, addV3TurnParticipant, resolveV3TurnAction } from './v3-turn-battle.js';
 import { V3_CAMPAIGN_REALMS,getV3CampaignChapter } from './v3-campaigns.js';
+import { getV3EndgameDungeon } from './v3-endgame-dungeons.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -161,7 +162,8 @@ export class WorldRoom {
       "frost-01":[3,1.04],"frost-02":[2,1.2],"frost-03":[1,1.34]
     };
     const [patrols,vitality] = rules[missionId] || [2,1];
-    return { patrols, vitality };
+    const dungeon=getV3EndgameDungeon(missionId);
+    return dungeon?{patrols:dungeon.patrols,vitality:dungeon.vitality}:{ patrols, vitality };
   }
 
   async getWorldState() {
@@ -240,7 +242,7 @@ export class WorldRoom {
 
     if (message.type === "mission_start") {
       const missionId = String(message.missionId || "");
-      if (!/^(aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)$/.test(missionId)) return;
+      if (!/^(?:(?:aether|verdant|pyra|tide|sky|umbra|frost)-(?:0[1-9]|1[0-9]|20)|dungeon-0[1-3])$/.test(missionId)) return;
       const world = await this.getWorldState();
       if(message.attemptId!==undefined){
         const attemptId=String(message.attemptId||"");
@@ -253,7 +255,7 @@ export class WorldRoom {
       }
       const characterRecord={playerId:player.playerId,characterId:player.characterId,characterSlot:player.characterSlot||1,name:player.characterName||player.username||"Commander",kind:player.characterKind||"Human",variant:player.characterVariant||"Hybrid",role:player.characterRole==="main"||Number(player.characterSlot||1)===1?"main":"companion"};
       const missionRealm=missionId.split("-")[0];
-      const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
+      const dungeonDefinition=getV3EndgameDungeon(missionId),requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||Number(dungeonDefinition?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
       if(Number(player.worldRank||0)<requiredRank){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,requiredRank,reason:"Your verified world rank does not unlock this realm mission."}));return;}
       if(this.env.DB&&player.campaign&&(!world.mission.id||world.mission.id!==missionId||world.mission.completed)){
         const realmIndex=V3_CAMPAIGN_REALMS.findIndex(realm=>realm.id===missionRealm),missionNumber=Number(missionId.slice(-2));
@@ -278,7 +280,8 @@ export class WorldRoom {
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
         const campaignDifficulty=({easy:"Easy",medium:"Medium",hard:"Hard",endgame:"Endgame"})[difficulty]||"Medium";
-        const campaignBriefing=getV3CampaignChapter({campaign:player.campaign,branch:player.campaignBranch,realmId:missionRealm,rank:player.worldRank,difficulty:campaignDifficulty});
+        const chapterBriefing=getV3CampaignChapter({campaign:player.campaign,branch:player.campaignBranch,realmId:missionRealm,rank:player.worldRank,difficulty:campaignDifficulty});
+        const campaignBriefing=dungeonDefinition?{realm:"dungeon",realmName:"Endgame Dungeons",title:dungeonDefinition.title,brief:dungeonDefinition.brief,objectives:dungeonDefinition.objectives,difficulty:campaignDifficulty,difficultyTitle:dungeonDefinition.title+" · "+campaignDifficulty+" Trial",difficultyScenario:dungeonDefinition.brief,enemyProgression:dungeonDefinition.enemyProfile.name+" patrols and a multi-phase guardian.",difficultyObjectives:dungeonDefinition.objectives.map((objective,index)=>campaignDifficulty==="Endgame"?"Endgame objective "+(index+1)+": "+objective:objective)}:chapterBriefing;
         const campaignObjectives=(campaignBriefing?.difficultyObjectives||campaignBriefing?.objectives||[]).map((description,index)=>({id:"campaign-"+String(player.campaign||"light")+"-"+missionRealm+"-"+(index+1),description:String(description).slice(0,180),completed:false,completedAt:null}));
         world.turnBattle=null;
         world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, campaign:player.campaign, campaignBranch:player.campaignBranch, campaignBriefing, campaignObjectives, campaignStoryObjectives:campaignBriefing?.objectives||[], maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
@@ -297,15 +300,15 @@ export class WorldRoom {
           const n = enemyPoints.length, point = targets.enemies[n % targets.enemies.length] || [0.5,0.5];
           enemyPoints.push([Math.max(.12,Math.min(.88,point[0]+(n%2?.08:-.08))),Math.max(.12,Math.min(.88,point[1]+(n%2?-.07:.07)))]);
         }
-        const enemyProfile=getV2MissionEnemyProfile(missionId)||{id:"standard-patrol",name:"Realm Patrol",style:"melee",healthScale:1,moveSpeed:.0028,attackRange:.055,damage:9,cooldownMs:1850};
+        const enemyProfile=getV2MissionEnemyProfile(missionId)||dungeonDefinition?.enemyProfile||{id:"standard-patrol",name:"Realm Patrol",style:"melee",healthScale:1,moveSpeed:.0028,attackRange:.055,damage:9,cooldownMs:1850};
         const enemyRoleTypes=[["bulwark",["bastion","crown"]],["striker",["hunt","rift"]],["flanker",["veil","hunt"]],["controller",["oracle","echo"]],["disruptor",["rift","hollow"]],["marksman",["hunt","oracle"]],["support",["concord","crown"]]];
         world.enemies = enemyPoints.map(([x,y],index)=>{const difficultyStats=getV3CombatDifficulty(difficulty).statMultiplier,baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth*enemyProfile.healthScale*difficultyStats),[role,concordanceTypes]=enemyRoleTypes[index%enemyRoleTypes.length];return {id:missionId+"-sentinel-"+(index+1),name:enemyProfile.name,archetype:enemyProfile.id,role,concordanceTypes,style:enemyProfile.style,moveSpeed:enemyProfile.moveSpeed,attackRange:enemyProfile.attackRange,attackDamage:Math.round(enemyProfile.damage*difficultyStats),attackCooldownMs:enemyProfile.cooldownMs,x,y,hp,maxHp:hp,defeated:false};});
         const bossProfiles={
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
-      const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth*getV3CombatDifficulty(difficulty).statMultiplier);
+      const bossHp=Math.round((dungeonDefinition?.bossHp||(bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1))*seasonal.guardianHealth*getV3CombatDifficulty(difficulty).statMultiplier);
       const bossTypeByRealm={aether:["oracle","crown"],verdant:["concord","echo"],pyra:["rift","bastion"],tide:["hollow","concord"],sky:["hunt","oracle"],umbra:["veil","hollow"],frost:["bastion","echo"]};
-      world.boss = { id: missionId + "-guardian", missionId, name: MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), concordanceTypes:bossTypeByRealm[realmId]||["bastion"], x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
+      world.boss = { id: missionId + "-guardian", missionId, name: dungeonDefinition?.bossName||MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), concordanceTypes:bossTypeByRealm[realmId]||["bastion"], x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
       const enemyRoles=world.enemies.map(enemy=>enemy.role);
       world.mission.encounterBrief=buildV3EncounterBrief({difficulty,enemyName:world.boss.name,enemyRoles,objective:"Defeat the patrol formation and realm guardian."});
       world.mission.tacticalOptions=evaluateV3TacticalOptions({difficulty,enemyRoles});
