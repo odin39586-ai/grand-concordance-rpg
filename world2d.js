@@ -833,14 +833,19 @@
     if(state.tacticalMode){sendTacticalAction(type==='guard'?'guard':'evade');return;}
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type}))}catch{}}
-    else if(type==='dodge'){state.evadeUntil=Date.now()+520;state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';}
-    else {state.guardUntil=Date.now()+1150;state.message='You brace behind your guard.';}
+    else if(type==='dodge'){state.evadeUntil=Date.now()+520;state.player.invuln=Math.max(state.player.invuln,.52);state.message='You evade the next incoming strike.';trackSoloCombatAction('evade');}
+    else {state.guardUntil=Date.now()+1150;state.message='You brace behind your guard.';trackSoloCombatAction('guard');}
     window.gcPlayFieldSfx?.(type);
     state.player.attack=.12;updateHud();
   }
   function sendCoopAction(action,value=''){
     const socket=window.gcV2GetWorldRoomSocket?.();
     if(socket?.readyState===1){try{socket.send(JSON.stringify({type:'action',action,value:String(value).slice(0,32)}))}catch{}}
+  }
+  function trackSoloCombatAction(action){
+    const socket=window.gcV2GetWorldRoomSocket?.();
+    if(socket?.readyState===1||!state.serverAttemptId)return;
+    window.gcV3TrackCombatAction?.({attemptId:state.serverAttemptId,action});
   }
   function sendCoopMission(type,value,extra={}){
     const socket=window.gcV2GetWorldRoomSocket?.();
@@ -875,7 +880,7 @@
       vanguard:{range:102,damage:32,cooldown:.62,label:'Vanguard concordance burst'}
     };
     const job=String(window.gcV2GetActiveCharacter?.().job||'Commander'),jobProfile=({Vanguard:{damage:1.16,range:.96,cooldown:1.04},Pathfinder:{damage:.96,range:1.22,cooldown:.9},Spellkeeper:{damage:1.08,range:1.08,cooldown:1.02}})[job]||{damage:1,range:1,cooldown:1},baseSkill=styles[kind],skill={...baseSkill,damage:Math.round(baseSkill.damage*jobProfile.damage),range:baseSkill.range*jobProfile.range,cooldown:baseSkill.cooldown*jobProfile.cooldown,label:job==='Commander'?baseSkill.label:job+' · '+baseSkill.label},effects=window.gcV2GetSpecialtyEffects?.()||{},baseEffects=window.gcV2GetBaseBonuses?.()||{},abilityPower=1+Number(effects.abilityDamage||0)+Number(baseEffects.abilityDamage||0)+(state.focusTimer>0?.3:0);state.cooldown=skill.cooldown;state.player.attack=.32;window.gcPlayFieldSfx?.('attack');if(roomSocket?.readyState!==1)sendCoopAction('attack',skill.label);
-    let coopStrikeSent=false;
+    let coopStrikeSent=false,soloHits=0;
     state.enemies.forEach(e=>{
       if(roomSocket?.readyState===1&&coopStrikeSent)return;
       if(e.hp<=0||(roomSocket?.readyState===1&&Number(state.coopMission?.stage||0)<2)||(e.boss&&state.missionStep<2))return;
@@ -888,13 +893,14 @@
       const socket=window.gcV2GetWorldRoomSocket?.();
       const sharedDamage=e.boss?Math.round(({terrafort:38,naval:27,aerial:25,vanguard:32}[kind]||20)*jobProfile.damage*Number(missionGuardianRules().strikeDamage||1)):Math.round(({terrafort:43,naval:32,aerial:30,vanguard:37}[kind]||32)*jobProfile.damage);
       const hitDamage=socket?.readyState===1?sharedDamage:Math.round((skill.damage+(e.boss?0:5))*abilityPower*(e.boss?Number(missionGuardianRules().strikeDamage||1):1));
-      e.hp=Math.max(0,e.hp-hitDamage);e.flash=.15;
+      e.hp=Math.max(0,e.hp-hitDamage);e.flash=.15;if(roomSocket?.readyState!==1)soloHits++;
       if(socket?.readyState===1){try{socket.send(JSON.stringify(e.boss?{type:'boss_strike'}:{type:'enemy_strike',enemyId:e.id}));coopStrikeSent=true}catch{}}
       if(kind==='naval'){e.x+=dx/(d||1)*22;e.y+=dy/(d||1)*22;}
       if(kind==='terrafort'){e.x+=dx/(d||1)*10;e.y+=dy/(d||1)*10;}
       for(let i=0;i<9;i++)state.particles.push({x:e.x,y:e.y,life:.5,r:2+Math.random()*4,color:branchColors()[1]});
       if(e.boss){const ratio=e.hp/Math.max(1,e.maxHp),phase=ratio>.66?'opening':ratio>.33?'pressure':'final-stand';if(e.phase!==phase){e.phase=phase;e.enraged=phase!=='opening';for(let i=0;i<30;i++)state.particles.push({x:e.x+(Math.random()-.5)*e.r*2,y:e.y+(Math.random()-.5)*e.r*2,life:.9,r:3+Math.random()*6,color:phase==='final-stand'?'#ff765e':phase==='pressure'?'#f0ce79':'#d8e7ef'});window.gcPlayFieldSfx?.('telegraph');state.message=(activeRealm().boss||'The guardian')+' enters '+phase.replace('-',' ')+' phase!';}}
     });
+    if(soloHits>0)trackSoloCombatAction('attack');
     markEnemiesDefeated();
     state.message=skill.label+' unleashed.';
     updateHud();
@@ -927,7 +933,7 @@
     }else{
       const jobScale=({Vanguard:1.16,Pathfinder:.96,Spellkeeper:1.08})[job]||1;
       const damage=Math.max(1,Math.round((Number(chosen.enemy.maxHp)||100)*.22*ability.scale*jobScale));
-      chosen.enemy.hp=Math.max(0,chosen.enemy.hp-damage);chosen.enemy.flash=.25;
+      chosen.enemy.hp=Math.max(0,chosen.enemy.hp-damage);chosen.enemy.flash=.25;trackSoloCombatAction('signature');
       for(let i=0;i<18;i++)state.particles.push({x:chosen.enemy.x,y:chosen.enemy.y,life:.75,r:3+Math.random()*5,color:branchColors()[1]});
       markEnemiesDefeated();
     }
@@ -952,6 +958,7 @@
         state.focusTimer=Math.max(state.focusTimer,Number(result.duration)||10);
         state.message='Sevenfold Arcane Surge active. Branch ability damage increased for '+Math.ceil(state.focusTimer)+' seconds.';
       }
+      trackSoloCombatAction(result.effect==='heal'?'heal':result.effect==='ward'?'ward':'focus');
       updateHud();
     }catch(error){state.message=error.message||'That field supply is not available.';updateHud();}
   }
