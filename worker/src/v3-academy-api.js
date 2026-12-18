@@ -6,6 +6,7 @@ const parseState=value=>{try{const state=JSON.parse(value||"{}");return {complet
 const proofDetails={
  "field-mission":{label:"Complete at least one realm mission and claim its verified reward.",sql:"SELECT COUNT(*) AS count FROM v2_mission_claims WHERE user_id=?",minimum:1},
  "movement-record":{label:"Move through a field operation and record server-verified movement.",sql:"SELECT COUNT(*) AS count FROM v3_battle_reports WHERE user_id=? AND CAST(json_extract(report_json,'$.movement[0].distance') AS REAL)>0",minimum:1},
+ "combat-actions":{label:"Complete two field strikes and use a defensive response during an active operation.",sql:"SELECT CASE WHEN SUM(action='attack')>=2 AND SUM(action IN ('guard','evade'))>=1 THEN 1 ELSE 0 END AS count FROM v3_mission_combat_actions WHERE user_id=?",minimum:1},
  "three-missions":{label:"Complete and claim three realm missions.",sql:"SELECT COUNT(*) AS count FROM v2_mission_claims WHERE user_id=?",minimum:3},
  "field-rewards":{label:"Recover resources from a verified field mission.",sql:"SELECT COALESCE(wood+stone+essence,0) AS count FROM v2_world_resources WHERE user_id=?",minimum:1},
  "equipment-item":{label:"Acquire at least one piece of character equipment.",sql:"SELECT COUNT(*) AS count FROM v3_character_equipment_inventory WHERE user_id=?",minimum:1},
