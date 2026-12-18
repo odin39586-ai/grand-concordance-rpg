@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { handleV3Exploration } from "../worker/src/v3-exploration-api.js";
 
 function makeDb({realm="aether",missionId="aether-01",wood=100,stone=100,records=[],hideExistingRecordOnce=false}={}) {
-  const state={realm,missionId,records:[...records],camps:[],claims:new Set(),resources:{wood,stone,essence:0},wallet:{personal_points:0,world_points:0}};\n  let hideExistingRecordOnceFlag=hideExistingRecordOnce;
+  const state={realm,missionId,records:[...records],camps:[],claims:new Set(),resources:{wood,stone,essence:0},wallet:{personal_points:0,world_points:0}};
+  let hideExistingRecordOnceFlag=hideExistingRecordOnce;
   const DB={
     prepare(sql){
       let args=[];
