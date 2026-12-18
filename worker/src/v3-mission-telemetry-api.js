@@ -18,7 +18,7 @@ export async function handleV3MissionTelemetry(request,env,url,user,headers){
  if(!previous)return json({error:"Movement telemetry could not be initialized."},503,headers);
  const since=now-Number(previous.last_input_at||now);
  if(since<40)return json({error:"Movement input is arriving too quickly."},429,headers);
- const elapsed=Math.min(.2,Math.max(0,since/1000)),speed=sprint?.127:.0876;
+ const elapsed=Math.min(.2,Math.max(0,since/1000)),speed=sprint?0.127:0.0876;
  const x=clamp(Number(previous.x)+dx*speed*elapsed,.01,.99),y=clamp(Number(previous.y)+dy*speed*1.6*elapsed,.04,.99);
  const distance=Math.hypot(x-Number(previous.x),y-Number(previous.y));
  if(distance<=0)return json({ok:true,movement:{steps:Number(previous.steps)||0,distance:Number(previous.distance)||0,sprintSeconds:Number(previous.sprint_seconds)||0,movingSeconds:Number(previous.moving_seconds)||0}},200,headers);
