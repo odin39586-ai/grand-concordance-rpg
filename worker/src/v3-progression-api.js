@@ -1,4 +1,4 @@
-import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS } from "./v3-ranks.js";
+import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS, getV3BranchRankProgress, getV3BranchAchievements } from "./v3-ranks.js";
 import { gradeV3BranchExam, getV3BranchExamPublic, getV3BranchPromotionReward, gradeV3SpecialistExam, getV3SpecialistExamPublic } from "./v3-branch-exams.js";
 
 const json = (data, status, headers) => new Response(JSON.stringify(data), {
@@ -88,6 +88,7 @@ export async function handleV3Progression(request, env, url, user, headers) {
       "SELECT branch,xp,branch_rank,updated_at FROM v3_branch_progress WHERE user_id=? AND branch=?"
     ).bind(user.id, identity.branch).first();
     const branchXp=Number(branchProgress?.xp||0),branchRank=Number(branchProgress?.branch_rank||1),nextBranchRank=branchRank+1,branchExamQuestions=getV3BranchExamPublic(identity.branch,nextBranchRank);
+    const branchRankProgress=getV3BranchRankProgress(identity.branch,branchRank),branchAchievements=getV3BranchAchievements(identity.branch,branchRank);
     const branchExam={available:branchExamQuestions.length===5,eligible:branchExamQuestions.length===5&&nextBranchRank<=100&&branchXp>=nextBranchRank*500,currentRank:branchRank,nextRank:nextBranchRank,branchXp,requiredXp:nextBranchRank*500,questions:branchXp>=nextBranchRank*500?branchExamQuestions:[]};
     const examHistory=await env.DB.prepare("SELECT target_rank,score,total,passed,attempted_at FROM v3_branch_exam_attempts WHERE user_id=? AND branch=? ORDER BY attempted_at DESC LIMIT 10").bind(user.id,identity.branch).all();
     const branchExamAttempts=(examHistory.results||[]).map(row=>({targetRank:Number(row.target_rank),score:Number(row.score),total:Number(row.total),passed:row.passed===1||row.passed===true,attemptedAt:Number(row.attempted_at)}));
@@ -132,8 +133,13 @@ export async function handleV3Progression(request, env, url, user, headers) {
         world: progress,
         branchProgress: {
           name: identity.branch,
-          xp: Number(branchProgress?.xp || 0),
-          rank: Number(branchProgress?.branch_rank || 1)
+          xp: branchXp,
+          rank: branchRank,
+          title: branchRankProgress.title,
+          nextTitle: branchRankProgress.nextTitle,
+          nextRank: branchRankProgress.nextRank,
+          progressPercent: branchRankProgress.progressPercent,
+          achievements: branchAchievements
         },
         branchExam,
         branchExamAttempts,
