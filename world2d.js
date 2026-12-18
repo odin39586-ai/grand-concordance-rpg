@@ -384,12 +384,14 @@
     $('gc2d-health-value').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
     $('gc2d-sigil-count').textContent=found+' / 3';
     const mechanic=missionMechanic();
-    $('gc2d-objective').textContent=state.missionStep===1&&!state.trial?.solved?mechanic.name+': '+mechanic.hint:(objectives[Math.min(state.missionStep,objectives.length-1)]||'Report to command');
+    const campaignObjectives=state.coopMission?.id===mission.id&&Array.isArray(state.coopMission.campaignObjectives)?state.coopMission.campaignObjectives:[];
+    const activeCampaignObjective=campaignObjectives.find(item=>!item.completed);
+    $('gc2d-objective').textContent=activeCampaignObjective?'Campaign objective: '+activeCampaignObjective.description:state.missionStep===1&&!state.trial?.solved?mechanic.name+': '+mechanic.hint:(objectives[Math.min(state.missionStep,objectives.length-1)]||'Report to command');
     $('gc2d-objective').title=mechanic.hint;
     $('gc2d-mission-act').textContent=mission.act||'FIELD OPERATION';
     $('gc2d-step-label').textContent=missionMechanic().name+' · Objective '+Math.min(state.missionStep+1,4)+' of 4';
     $('gc2d-mission-title').textContent=mission.title;
-    $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('');
+    $('gc2d-mission-steps').innerHTML=objectives.map((item,i)=>'<li class="'+(i<state.missionStep?'done':i===state.missionStep?'current':'')+'">'+item+'</li>').join('')+(campaignObjectives.length?'<li class="campaign-objectives-heading">Campaign orders</li>'+campaignObjectives.map(item=>'<li class="'+(item.completed?'done':'campaign-current')+'">'+(item.completed?'✓ ':'')+escapeHtml(item.description)+'</li>').join(''):'');
     $('gc2d-server-sync').textContent=state.serverAttemptId?'Mission attempt synced to your account':state.serverSyncError?'Account sync: '+state.serverSyncError:state.serverStartPromise?'Connecting to account mission service…':'Sign in to record mission rewards to your account.';
     const party=state.coopMission?.id===mission.id?' · Party objective '+(state.coopMission.completed?'complete':Math.min(5,Number(state.coopMission.stage||0))+'/5'):'';
     const worldEvent=state.worldEvent?.missionId===mission.id?' · Monthly event: '+state.worldEvent.label+' · '+state.worldEvent.phase+' ('+Math.min(5,Number(state.worldEvent.progress)||0)+'/5) · '+(state.worldEvent.participants?.length||0)+' contributors':'';
@@ -397,7 +399,8 @@
     const encounter=state.coopMission?.id===mission.id?state.coopMission.encounterBrief:null;
     const tacticalText=encounter?' · '+String(encounter.difficulty||'medium').toUpperCase()+' tactics: '+(encounter.tacticalWarnings||[]).slice(0,2).join(' '):'';
     const comboText=tactical?.combos?.length?' · Formation: '+tactical.combos[0].telegraph+' Counter: '+tactical.combos[0].counterplay.join('; '):'';
-    $('gc2d-status').textContent=state.message+party+worldEvent+tacticalText+comboText+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
+    const campaignProgress=campaignObjectives.length?' · Campaign orders '+campaignObjectives.filter(item=>item.completed).length+'/'+campaignObjectives.length:'';
+    $('gc2d-status').textContent=state.message+party+campaignProgress+worldEvent+tacticalText+comboText+(state.seasonalModifier?.label?' · Seasonal condition: '+state.seasonalModifier.label:'');
     renderTacticalPanel();
   }
   function renderTacticalPanel(){
