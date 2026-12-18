@@ -7,7 +7,7 @@ import { MISSION_COMBAT } from '../worker/src/mission-combat.js';
 import { V2_WORLD_MISSIONS } from '../worker/src/v2-world.js';
 import { createV3TurnBattle } from '../worker/src/v3-turn-battle.js';
 
-function fixture({players,world}={}) {
+function fixture({players,world,env={}}={}) {
   const sockets=(players||[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]).map(player=>new MockSocket({worldRank:60,...player}));
   const stored=structuredClone(world||{
     version:2,
@@ -25,7 +25,7 @@ function fixture({players,world}={}) {
     deleteAlarm:async()=>alarms.push(null)
   };
   const state={storage,getWebSockets:()=>sockets,acceptWebSocket(){}};
-  return {room:new WorldRoom(state,{}),sockets,values,alarms};
+  return {room:new WorldRoom(state,env),sockets,values,alarms};
 }
 class MockSocket {
   constructor(player){this.player=structuredClone(player);this.messages=[];this.readyState=1}
@@ -561,8 +561,7 @@ test('Light and Dark commanders cannot join the same active campaign operation',
 test('campaign chapters require the previous operation to be claimed for the same campaign',async()=>{
  const players=[{playerId:'light-commander',username:'Light Commander',branch:'terrafort',campaign:'light',campaignSelected:true,campaignBranch:'Terrafort Legion',worldRank:6,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'light-commander:slot:1'}];
  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'verdant-01-guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
- const {room,sockets}=fixture({players,world});
- room.env={DB:{prepare(sql){return {bind(){return this;},async first(){return null;}};}}};
+ const {room,sockets}=fixture({players,world,env:{DB:{prepare(sql){return {bind(){return this;},async first(){return null;}};}}}});
  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'verdant-01',difficulty:'easy'}));
  const rejection=sockets[0].messages.at(-1);
  assert.equal(rejection?.type,'mission_start_rejected');
