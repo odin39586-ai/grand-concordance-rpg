@@ -1203,7 +1203,7 @@ export default {
     const activeRoster=await getV2CharacterRoster(env,user),activeCompanionSlot=activeRoster.activeSlot>1?activeRoster.activeSlot:0;
     const realmMinRank=V2_REALM_GATES.find(realm=>realm.id===mission.realm)?.minRank||1;
     if (rank<Math.max(mission.minRank,realmMinRank)) return json({error:"Your commander rank is not high enough for this realm."},403,headers);
-    let partyBonus=null, sharedWorldEvent=null;
+    let partyBonus=null, sharedWorldEvent=null,movementTelemetry=[];
     const roomId=String(body?.roomId||"");
     const boundRoomId=String(attempt.room_id||"");
     if(boundRoomId&&boundRoomId!==roomId)return json({error:"This mission attempt is bound to a different co-op room. Use its original room ID."},403,headers);
@@ -1231,6 +1231,7 @@ export default {
       if(!roomResponse.ok)return json({error:"The shared party mission could not be verified."},503,headers);
       const sharedWorld=await roomResponse.json();
       if(sharedWorld?.mission?.id!==missionId||sharedWorld?.mission?.completed!==true||sharedWorld?.mission?.failed===true||sharedWorld?.mission?.outcome==="defeat")return json({error:"This party mission ended in defeat. Its failure report is available, but victory rewards cannot be claimed."},403,headers);
+      movementTelemetry=Array.isArray(sharedWorld.mission.victoryReport?.movement)?sharedWorld.mission.victoryReport.movement:[];
       if(sharedWorld.mission.seasonal?.seasonKey&&sharedWorld.mission.seasonal.seasonKey!==seasonal.seasonKey)return json({error:"The party mission was started in a different seasonal campaign. Its rewards cannot be mixed with this attempt."},409,headers);
       if(!Array.isArray(sharedWorld.mission.participants)||!sharedWorld.mission.participants.includes(user.id))return json({error:"Only commanders who participated in the shared mission can claim its party reward."},403,headers);
       if(sharedWorld.worldEvent?.missionId===missionId&&sharedWorld.worldEvent.completed){
@@ -1269,13 +1270,14 @@ export default {
       discoveries:[String(mission.realm)+" mission record"],
       objectives:["Scout the field","Solve the realm trial","Recover three sigils","Defeat patrols and guardian","Recover the cache","File the mission report"],
       performance:{rating:"mission-cleared"},
+      movement:movementTelemetry,
       notes:[
         "Campaign: "+String(identityForReport?.campaign||"legacy"),
         "Branch: "+String(identityForReport?.branch||"unassigned"),
         "Realm: "+String(mission.realm),
         "World XP before claim: "+String(Number(priorWorldProgress?.xp)||0),
         "World XP after claim: "+String((Number(priorWorldProgress?.xp)||0)+reward.xp),
-        "Combat telemetry such as per-action damage and equipment durability is not yet captured by this mission path."
+        "Server-authoritative field movement is recorded for connected party members; per-action damage and equipment durability remain separate telemetry work."
       ]
     });
     await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
