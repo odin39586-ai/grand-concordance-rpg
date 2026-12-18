@@ -536,11 +536,11 @@ test('mission start attaches the selected Light or Dark campaign briefing to the
  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'frost-01-guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
  const {room,sockets,values}=fixture({players,world});
  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-01',difficulty:'hard'}));
- const world=values.get('shared-world');
- assert.equal(world.mission.campaign,'dark');
- assert.equal(world.mission.campaignBranch,'Dreadmarch Covenant');
- assert.equal(world.mission.campaignBriefing.title,'The Winter Throne');
- assert.equal(world.mission.campaignBriefing.difficulty,'Hard');
+ const savedWorld=values.get('shared-world');
+ assert.equal(savedWorld.mission.campaign,'dark');
+ assert.equal(savedWorld.mission.campaignBranch,'Dreadmarch Covenant');
+ assert.equal(savedWorld.mission.campaignBriefing.title,'The Winter Throne');
+ assert.equal(savedWorld.mission.campaignBriefing.difficulty,'Hard');
 });
 
 test('Light and Dark commanders cannot join the same active campaign operation',async()=>{
