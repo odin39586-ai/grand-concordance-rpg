@@ -11,7 +11,7 @@ import { V2_REALM_GATES } from './v2-ranks.js';
 import { getV3TypeEffectiveness, validateV3CharacterTyping } from './v3-affinities.js';
 import { getV3CombatDifficulty, scaleV3EnemyTelegraph, buildV3EncounterBrief, evaluateV3TacticalOptions, selectV3EnemyTarget, selectV3SupportHealTarget, buildV3EnemyComboTelegraph, resolveV3TeamComboStrike, getV3BossPhase, getV3BossMove, getV3BossEncounter } from './v3-tactics.js';
 import { createV3TurnBattle, addV3TurnParticipant, resolveV3TurnAction } from './v3-turn-battle.js';
-import { getV3CampaignChapter } from './v3-campaigns.js';
+import { V3_CAMPAIGN_REALMS,getV3CampaignChapter } from './v3-campaigns.js';
 export class WorldRoom {
   constructor(state, env) {
     this.state = state;
@@ -253,6 +253,11 @@ export class WorldRoom {
       const missionRealm=missionId.split("-")[0];
       const requiredRank=Math.max(Number(V2_WORLD_MISSIONS[missionId]?.minRank)||1,Number(V2_REALM_GATES.find(realm=>realm.id===missionRealm)?.minRank)||1);
       if(Number(player.worldRank||0)<requiredRank){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,requiredRank,reason:"Your verified world rank does not unlock this realm mission."}));return;}
+      if(this.env.DB&&(!world.mission.id||world.mission.id!==missionId||world.mission.completed)){
+        const realmIndex=V3_CAMPAIGN_REALMS.findIndex(realm=>realm.id===missionRealm),missionNumber=Number(missionId.slice(-2));
+        const previousMissionId=missionNumber>1?missionRealm+"-"+String(missionNumber-1).padStart(2,"0"):realmIndex>0?V3_CAMPAIGN_REALMS[realmIndex-1].id+"-20":null;
+        if(previousMissionId){const prerequisite=await this.env.DB.prepare("SELECT mission_id FROM v3_campaign_mission_claims WHERE user_id=? AND campaign=? AND mission_id=?").bind(player.playerId,player.campaign||"light",previousMissionId).first();if(!prerequisite){socket.send(JSON.stringify({type:"mission_start_rejected",missionId,prerequisite:previousMissionId,reason:"Complete the previous campaign operation before this mission unlocks."}));return;}}
+      }
       if (world.mission.id && world.mission.id !== missionId && !world.mission.completed) {
         socket.send(JSON.stringify({ type: "mission_start_rejected", missionId, activeMissionId: world.mission.id, reason: "A party mission is already in progress." }));
         return;
@@ -272,8 +277,9 @@ export class WorldRoom {
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
         const campaignDifficulty=({easy:"Easy",medium:"Medium",hard:"Hard"})[difficulty]||"Medium";
         const campaignBriefing=getV3CampaignChapter({campaign:player.campaign,branch:player.campaignBranch,realmId:missionRealm,rank:player.worldRank,difficulty:campaignDifficulty});
+        const campaignObjectives=(campaignBriefing?.objectives||[]).map((description,index)=>({id:"campaign-"+String(player.campaign||"light")+"-"+missionRealm+"-"+(index+1),description:String(description).slice(0,180),completed:false,completedAt:null}));
         world.turnBattle=null;
-        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, campaign:player.campaign, campaignBranch:player.campaignBranch, campaignBriefing, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, campaign:player.campaign, campaignBranch:player.campaignBranch, campaignBriefing, campaignObjectives, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.movementTelemetry={missionId,steps:0,distance:0,sprintSeconds:0,movingSeconds:0};
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
@@ -448,6 +454,8 @@ export class WorldRoom {
         await this.state.storage.deleteAlarm();
       }
       if (!accepted) return;
+      const campaignStageThresholds=[1,2,5];
+      if(Array.isArray(mission.campaignObjectives))mission.campaignObjectives.forEach((objective,index)=>{if(!objective.completed&&Number(mission.stage)>=campaignStageThresholds[index]){objective.completed=true;objective.completedAt=now;}});
       if (!mission.participants.includes(player.playerId)) mission.participants.push(player.playerId);
       this.ensureTurnBattle(world,now);
       let sharedEvent=world.worldEvent;
