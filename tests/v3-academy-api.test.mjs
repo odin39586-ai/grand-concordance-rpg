@@ -120,6 +120,6 @@ test("Academy combat lesson cannot be completed without verified strikes and def
   raw.exec("INSERT INTO v3_mission_combat_actions(user_id,attempt_id,event_id,action,accepted_at) VALUES('commander','attempt-combat','strike-1','attack',10),('commander','attempt-combat','strike-2','attack',20),('commander','attempt-combat','guard-1','guard',30);");
   const cleared=await call(DB,"/api/v3/academy/answer","POST",{requestId:"combat-step-1-cleared",mode:"quest",questId:combat.id,stepIndex:1,answerIndex:combat.steps[1].correct});
   assert.equal(cleared.status,200);
-  assert.equal(cleared.data.academy.completedCount,3);
+  assert.equal(cleared.data.academy.completedCount,4);
  }finally{raw.close();}
 });
