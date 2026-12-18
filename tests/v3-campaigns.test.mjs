@@ -50,3 +50,13 @@ test("campaign API uses verified mission claims and account branch progression",
  const darkData=await darkResponse.json();
  assert.equal(darkData.campaign.chapters[0].completed,false);
 });
+
+test("Easy, Medium, Hard and Endgame campaigns have distinct mission arcs and objective orders",()=>{
+ const arcs=["Easy","Medium","Hard","Endgame"].map(difficulty=>getV3CampaignChapter({campaign:"light",branch:"Terrafort Legion",realmId:"aether",rank:100,difficulty}));
+ assert.equal(new Set(arcs.map(arc=>arc.difficultyTitle)).size,4);
+ assert.equal(new Set(arcs.map(arc=>arc.difficultyScenario)).size,4);
+ assert.equal(new Set(arcs.map(arc=>arc.enemyProgression)).size,4);
+ assert.ok(arcs.every(arc=>arc.difficultyObjectives.length===3));
+ assert.match(arcs[2].enemyProgression,/combos|support|disruptor/i);
+ assert.match(arcs[3].difficultyScenario,/realm-scale crisis/i);
+});
