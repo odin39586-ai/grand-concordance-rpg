@@ -2,13 +2,14 @@ name: Version 3 Development Checks
 
 on:
   push:
-    branches: [version-3-development]
+    branches: [version-3-development, version-3-phase-5-development]
     paths:
       - "worker/src/**"
       - "worker/migrations/**"
       - "auth.js"
       - "staff-room.js"
       - "game.js"
+      - "version2.js"
       - "world2d.js"
       - "world2d-gamepad.js"
       - "index.html"
@@ -21,7 +22,7 @@ on:
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   pull_request:
-    branches: [version-3-development, version-3-phase-3-completion]
+    branches: [version-3-development, version-3-phase-3-completion, version-3-phase-5-development]
     paths:
       - "worker/src/**"
       - "worker/migrations/**"
