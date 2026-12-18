@@ -17,6 +17,7 @@ import { handleV3Gathering } from './v3-gathering.js';
 import { handleV3Progression } from './v3-progression-api.js';
 import { handleV3Academy } from './v3-academy-api.js';
 import { handleV3Campaigns } from './v3-campaigns-api.js';
+import { handleV3Endgame } from './v3-endgame-api.js';
 import { handleV3Skills } from './v3-skills-api.js';
 import { handleV3Equipment } from './v3-equipment-api.js';
 import { handleV3Exploration } from './v3-exploration-api.js';
@@ -249,6 +250,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const academyResponse = await handleV3Academy(request,env,url,user,headers);
     if (academyResponse) return academyResponse;
+   }
+   if (url.pathname === "/api/v3/endgame/contracts" || url.pathname === "/api/v3/endgame/contracts/claim") {
+    const user=await sessionUser(request,env);
+    if(!user)return json({error:"Please sign in again."},401,headers);
+    const endgameResponse=await handleV3Endgame(request,env,url,user,headers);
+    if(endgameResponse)return endgameResponse;
    }
    if (url.pathname === "/api/v3/campaigns") {
     const user = await sessionUser(request,env);
