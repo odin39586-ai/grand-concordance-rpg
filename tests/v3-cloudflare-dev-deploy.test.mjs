@@ -22,8 +22,11 @@ test("preview deployment is isolated from the production Worker and database", (
   assert.match(workflow, /https:\/\/gc-rpg-dev\.grandconcordance\.workers\.dev\/api\/health/);
 });
 
-test("remote deployment is manual and blocked until preflight succeeds", () => {
-  assert.match(workflow, /^on:\n  workflow_dispatch:\s*$/m);
+test("preview deployment supports manual dispatch and automatic Phase 5 updates", () => {
+  assert.match(workflow, /^on:\n  workflow_dispatch:\n  push:/m);
+  assert.match(workflow, /branches: \[version-3-development\]/);
+  assert.match(workflow, /"worker\/migrations\/\*\*"/);
+  assert.match(workflow, /"version2\.js"/);
   assert.match(workflow, /deploy:\n    needs: preflight/);
   assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
   assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
@@ -32,12 +35,13 @@ test("remote deployment is manual and blocked until preflight succeeds", () => {
   assert.match(workflow, /if \[\[ -z "\$GC_RPG_DEV_D1_DATABASE_ID" \]\]/);
 });
 
-test("Phase 4 database migrations and acceptance tables are checked before preview deploy", () => {
+test("Phase 4 and Phase 5 database tables are checked after migrations and before deployment", () => {
   const migrationStep = workflow.indexOf("Apply migrations to the development database only");
-  const schemaStep = workflow.indexOf("Verify Phase 4 tables in the development database");
+  const schemaStep = workflow.indexOf("Verify Phase 4 and Phase 5 tables in the development database");
   const deployStep = workflow.indexOf("Deploy the isolated Version 3 development Worker");
   assert.ok(migrationStep >= 0 && schemaStep > migrationStep && deployStep > schemaStep);
   for (const table of [
+    "users",
     "v3_player_identity",
     "v3_academy_progress",
     "v3_branch_exam_attempts",
@@ -45,7 +49,9 @@ test("Phase 4 database migrations and acceptance tables are checked before previ
     "v3_endgame_contract_claims",
     "v3_mission_movement",
     "v3_mission_combat_actions",
+    "v3_archaeology_records",
+    "v3_field_camps",
   ]) {
-    assert.ok(workflow.includes(table), `Missing required Phase 4 verification table: ${table}`);
+    assert.ok(workflow.includes(table), `Missing required Version 3 verification table: ${table}`);
   }
 });
