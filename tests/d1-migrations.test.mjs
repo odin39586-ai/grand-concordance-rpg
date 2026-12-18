@@ -351,7 +351,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0036_v3_academy_progress.sql",
       "0037_v3_rank_reward_claims.sql",
       "0038_v3_branch_exam_attempts.sql",
-      "0039_v3_campaign_mission_claims.sql"
+      "0039_v3_campaign_mission_claims.sql",
+      "0040_v3_endgame_contract_claims.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
