@@ -48,7 +48,7 @@ function enemyTurn(state,enemy,now){
   }
   const target=chooseEnemyTarget(enemy,party);
   const damageBase=clamp(enemy.damage||enemy.attackDamage||14,6,28);
-  const damageScale=state.difficulty==="hard"?1.25:state.difficulty==="easy"?.75:1;
+  const damageScale=state.difficulty==="endgame"?1.5:state.difficulty==="hard"?1.25:state.difficulty==="easy"?.75:1;
   const marked=status(target,"marked"),guarded=status(target,"guarded"),evading=status(target,"evading");
   const damage=evading?0:Math.max(1,Math.round(damageBase*damageScale*(marked?1.2:1)*(guarded?.5:1)));
   pushEvent(state,{type:"enemy-telegraph",actorId:enemy.id,targetId:target.id,attack:enemy.isBoss?"guardian technique":"enemy formation strike",text:enemy.name+" telegraphs an attack against "+target.name+". Counterplay: guard, cleanse a mark, or defeat the attacker."});
@@ -93,7 +93,7 @@ export function createV3TurnBattle({missionId,difficulty="medium",participants=[
     actors.push({id:String(enemy.id),name:String(enemy.name||enemy.archetype||"Enemy"),team:"enemy",role:String(enemy.role||"striker"),initiative:({flanker:15,striker:14,controller:13,marksman:12,disruptor:11,bulwark:10,support:9}[enemy.role]||12),hp:clamp(Number.isFinite(Number(enemy.hp))?Number(enemy.hp):(enemy.maxHp||40),0,99999),maxHp:clamp(Number.isFinite(Number(enemy.maxHp))?Number(enemy.maxHp):(enemy.hp||40),1,99999),damage:clamp(enemy.attackDamage||10,6,28),statusEffects:[],cooldowns:{},buffs:[],isBoss:false});
   }
   if(boss?.id)actors.push({id:String(boss.id),name:String(boss.name||"Realm Guardian"),team:"enemy",role:"guardian",initiative:10,hp:clamp(Number.isFinite(Number(boss.hp))?Number(boss.hp):(boss.maxHp||180),0,99999),maxHp:clamp(Number.isFinite(Number(boss.maxHp))?Number(boss.maxHp):(boss.hp||180),1,99999),damage:clamp(boss.attackDamage||18,8,30),statusEffects:[],cooldowns:{},buffs:[],isBoss:true});
-  const state={version:1,missionId:String(missionId||""),difficulty:["easy","medium","hard"].includes(difficulty)?difficulty:"medium",round:1,turnIndex:0,turnOrder:[],activeActorId:null,actors,outcome:null,events:[],startedAt:now,updatedAt:now};
+  const state={version:1,missionId:String(missionId||""),difficulty:["easy","medium","hard","endgame"].includes(difficulty)?difficulty:"medium",round:1,turnIndex:0,turnOrder:[],activeActorId:null,actors,outcome:null,events:[],startedAt:now,updatedAt:now};
   state.turnOrder=actorOrder(state);state.activeActorId=state.turnOrder[0]||null;
   return state;
 }
