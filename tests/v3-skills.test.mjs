@@ -93,3 +93,18 @@ test("battle report movement telemetry is bounded and excludes malformed entries
  assert.equal(result.report.movement[0].distance,1000000);
  assert.equal(result.report.movement[0].movingSeconds,0);
 });
+
+test("battle reports summarize verified tactical actions without accepting arbitrary event types",()=>{
+ const result=buildV3BattleSummary({battleId:"combat",startedAt:0,endedAt:5000,combatTelemetry:[
+  {type:"party-attack",actorId:"one",targetId:"enemy",amount:30,round:1,text:"strike"},
+  {type:"enemy-hit",actorId:"enemy",targetId:"one",amount:12,round:1,text:"counter"},
+  {type:"party-heal",actorId:"two",targetId:"one",amount:8,round:2,text:"heal"},
+  {type:"admin-grant",amount:999999,text:"untrusted"}
+ ]});
+ assert.equal(result.report.performance.damageDealt,30);
+ assert.equal(result.report.performance.damageTaken,12);
+ assert.equal(result.report.performance.healing,8);
+ assert.equal(result.report.performance.turns,2);
+ assert.equal(result.report.combatTelemetry.length,3);
+ assert.ok(result.report.combatTelemetry.every(event=>!Object.hasOwn(event,"untrusted")));
+});
