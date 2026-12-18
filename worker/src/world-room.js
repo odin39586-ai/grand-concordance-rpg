@@ -32,9 +32,10 @@ export class WorldRoom {
     const username = request.headers.get("X-Player-Name") || "Commander";
     const savedBranch = String(request.headers.get("X-Player-Branch") || "vanguard").toLowerCase();
     const branch = ["terrafort", "naval", "aerial", "vanguard"].includes(savedBranch) ? savedBranch : "vanguard";
-    const campaign=request.headers.get("X-Player-Campaign")==="dark"?"dark":"light";
     const campaignSelected=request.headers.get("X-Player-Campaign-Selected")==="1";
-    const campaignBranch=String(request.headers.get("X-Player-Campaign-Branch")||"Terrafort Legion").slice(0,64);
+    const campaignHeader=request.headers.get("X-Player-Campaign");
+    const campaign=campaignSelected?(campaignHeader==="dark"?"dark":"light"):null;
+    const campaignBranch=campaignSelected?String(request.headers.get("X-Player-Campaign-Branch")||"Terrafort Legion").slice(0,64):null;
     const job=normalizeV2CharacterJob(request.headers.get("X-Player-Job"));
     let concordanceTypes=[];
     try { const parsedTypes=JSON.parse(request.headers.get("X-Player-Types")||"[]"); const checked=validateV3CharacterTyping(parsedTypes); if(checked.ok)concordanceTypes=[checked.primaryType,...(checked.secondaryType?[checked.secondaryType]:[])]; } catch {}
