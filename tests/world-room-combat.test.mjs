@@ -528,7 +528,8 @@ test('mission start binds the active server attempt to its validated room before
 
 test('mission start attaches the selected Light or Dark campaign briefing to the live realm mission',async()=>{
  const players=[{playerId:'dark-commander',username:'Dark Commander',branch:'terrafort',campaign:'dark',campaignBranch:'Dreadmarch Covenant',worldRank:41,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'dark-commander:slot:1',characterName:'Commander',characterKind:'Human',characterVariant:'Hybrid'}];
- const {room,sockets,values}=fixture({players});
+ const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'frost-01-guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+ const {room,sockets,values}=fixture({players,world});
  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-01',difficulty:'hard'}));
  const world=values.get('shared-world');
  assert.equal(world.mission.campaign,'dark');
