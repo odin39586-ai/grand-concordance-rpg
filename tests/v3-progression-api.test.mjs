@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { handleV3Progression } from "../worker/src/v3-progression-api.js";
 import { xpRequiredForV3Rank } from "../worker/src/v3-ranks.js";
 
-function makeDb({offerStatus="offered",expiresAt=Date.now()-1,acceptedAt=null,claimedRanks=[],claimChanges=1}={}) {
-  const offer={campaign:"light",branch:"Concordant Vanguard Corps",offered_at:1,expires_at:expiresAt,status:offerStatus,accepted_at:acceptedAt};
+function makeDb({campaign="light",branch="Terrafort Legion",offerBranch="Concordant Vanguard Corps",offerStatus="offered",expiresAt=Date.now()-1,acceptedAt=null,claimedRanks=[],claimChanges=1}={}) {
+  const offer={campaign,branch:offerBranch,offered_at:1,expires_at:expiresAt,status:offerStatus,accepted_at:acceptedAt};
   const statements=[];
   const DB={
     prepare(sql) {
@@ -13,7 +13,7 @@ function makeDb({offerStatus="offered",expiresAt=Date.now()-1,acceptedAt=null,cl
       const statement={
         bind(...args){values=args;return statement;},
         async first(){
-          if(sql.includes("SELECT campaign,branch FROM v3_player_identity"))return {campaign:"light",branch:"Terrafort Legion"};
+          if(sql.includes("SELECT campaign,branch FROM v3_player_identity"))return {campaign,branch};
           if(sql.includes("SELECT xp FROM v2_world_progress"))return {xp:xpRequiredForV3Rank(47)};
           if(sql.includes("SELECT campaign,branch,offered_at,expires_at,status,accepted_at FROM v3_specialist_offers"))return {...offer};
           if(sql.includes("SELECT branch,xp,branch_rank,updated_at FROM v3_branch_progress"))return {branch:"Terrafort Legion",xp:0,branch_rank:1,updated_at:1};
@@ -166,4 +166,31 @@ test("a failed Vanguard specialist examination leaves the commission unaccepted"
  assert.equal(response.status,200);
  assert.equal(payload.passed,false);
  assert.equal(offer.status,"offered");
+});
+
+test("Dark campaign Rank 47 commission issues the Eclipse Directorate exam and accepts only that branch",async()=>{
+ const {getV3SpecialistExam}=await import("../worker/src/v3-branch-exams.js");
+ const questions=getV3SpecialistExam("Eclipse Directorate");
+ const answers=Object.fromEntries(questions.map(q=>[q.id,q.correct]));
+ const {DB,offer}=makeDb({campaign:"dark",branch:"Dreadmarch Covenant",offerBranch:"Eclipse Directorate",expiresAt:Date.now()+60000});
+ const url=new URL("https://game.test/api/v3/progression");
+ const read=await handleV3Progression(new Request(url),{DB},url,{id:"dark-player"},{});
+ const payload=await read.json();
+ assert.equal(payload.progression.specialist.branch,"Eclipse Directorate");
+ assert.equal(payload.progression.specialist.questions.length,5);
+ assert.ok(payload.progression.specialist.questions.every(q=>!Object.hasOwn(q,"correct")));
+ const acceptUrl=new URL("https://game.test/api/v3/progression/specialist/accept");
+ const accepted=await handleV3Progression(new Request(acceptUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})}),{DB},acceptUrl,{id:"dark-player"},{});
+ const acceptedPayload=await accepted.json();
+ assert.equal(accepted.status,200);assert.equal(acceptedPayload.passed,true);
+ assert.equal(offer.status,"accepted");
+});
+test("Dark specialist acceptance rejects an offer for a different branch",async()=>{
+ const {getV3SpecialistExam}=await import("../worker/src/v3-branch-exams.js");
+ const questions=getV3SpecialistExam("Eclipse Directorate");
+ const answers=Object.fromEntries(questions.map(q=>[q.id,q.correct]));
+ const {DB}=makeDb({campaign:"dark",branch:"Dreadmarch Covenant",offerBranch:"Concordant Vanguard Corps",expiresAt:Date.now()+60000});
+ const url=new URL("https://game.test/api/v3/progression/specialist/accept");
+ const response=await handleV3Progression(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})}),{DB},url,{id:"dark-player"},{});
+ assert.equal(response.status,409);
 });
