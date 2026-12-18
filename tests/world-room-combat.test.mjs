@@ -541,6 +541,8 @@ test('mission start attaches the selected Light or Dark campaign briefing to the
  assert.equal(savedWorld.mission.campaignBranch,'Dreadmarch Covenant');
  assert.equal(savedWorld.mission.campaignBriefing.title,'The Winter Throne');
  assert.equal(savedWorld.mission.campaignBriefing.difficulty,'Hard');
+ assert.equal(savedWorld.mission.campaignObjectives.length,3);
+ assert.ok(savedWorld.mission.campaignObjectives.every(objective=>objective.completed===false));
 });
 
 test('Light and Dark commanders cannot join the same active campaign operation',async()=>{
@@ -551,4 +553,16 @@ test('Light and Dark commanders cannot join the same active campaign operation',
  assert.equal(sockets[0].messages.at(-1)?.type,'mission_start_rejected');
  assert.match(sockets[0].messages.at(-1)?.reason,/Light and Dark/i);
  assert.equal(values.get('shared-world').mission.participants.length,1);
+});
+
+test('campaign chapters require the previous operation to be claimed for the same campaign',async()=>{
+ const players=[{playerId:'light-commander',username:'Light Commander',branch:'terrafort',campaign:'light',campaignBranch:'Terrafort Legion',worldRank:6,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'light-commander:slot:1'}];
+ const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'verdant-01-guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+ const {room,sockets}=fixture({players,world});
+ room.env={DB:{prepare(sql){return {bind(){return this;},async first(){return null;}};}}};
+ await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'verdant-01',difficulty:'easy'}));
+ const rejection=sockets[0].messages.at(-1);
+ assert.equal(rejection?.type,'mission_start_rejected');
+ assert.equal(rejection?.prerequisite,'aether-20');
+ assert.match(rejection?.reason,/previous campaign operation/i);
 });
