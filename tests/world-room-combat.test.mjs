@@ -434,6 +434,7 @@ test('a full-party wipe creates a durable defeat report, restores commanders and
 
 test('party victory reports preserve active character roster and an explicit victory outcome',async()=>{
   const world={version:2,mission:{id:'aether-01',stage:4,collectCount:3,trialSolved:true,completed:false,participants:['one'],participantCharacters:[{playerId:'one',characterId:'one:slot:1',characterSlot:1,name:'Commander',kind:'Human',variant:'Hybrid'}],targets:{scout:[.5,.5]},relays:[false,false],updatedAt:Date.now()},enemies:[{id:'enemy-1',defeated:true}],boss:{id:'aether-01-guardian',missionId:'aether-01',hp:0,maxHp:190,defeated:true},updatedAt:Date.now()};
+  world.turnBattle={events:[{type:'party-attack',actorId:'one:slot:1',targetId:'enemy',amount:21,round:1,text:'A focused strike.'}]};
   const {room,sockets,values}=fixture({world});
   sockets[0].player.x=.5;sockets[0].player.y=.5;sockets[0].player.movementTelemetry={missionId:'aether-01',steps:12,distance:.42,sprintSeconds:1.2,movingSeconds:4.8};
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'report'}));
@@ -444,6 +445,7 @@ test('party victory reports preserve active character roster and an explicit vic
   assert.deepEqual(saved.victoryReport.participantCharacters.map(item=>item.name),['Commander']);
   assert.equal(saved.victoryReport.movement[0].steps,12);
   assert.equal(saved.victoryReport.movement[0].sprintSeconds,1.2);
+  assert.equal(saved.victoryReport.combatTelemetry[0].amount,21);
   assert.equal(saved.partyRewards.claimState,'pending');
 });
 
