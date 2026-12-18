@@ -82,6 +82,16 @@ const GC_API=location.hostname==='gc-rpg-dev.grandconcordance.workers.dev'?'http
 function cloudToken(){return localStorage.getItem('gcSessionToken')||''}
 function setSaveStatus(message){const el=document.getElementById('saveStatus');if(el)el.textContent=message}
 async function cloudRequest(path,options={}){const token=cloudToken();if(!token)throw new Error('Sign in required');const response=await fetch(GC_API+path,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Cloud save request failed');return data}
+let v3MovementTelemetryBusy=false,v3MovementTelemetryQueued=null;
+window.gcV3TrackMovement=function(payload){
+ if(!payload?.attemptId)return;
+ if(v3MovementTelemetryBusy){v3MovementTelemetryQueued=payload;return;}
+ v3MovementTelemetryBusy=true;
+ cloudRequest('/api/v3/mission/movement',{method:'POST',body:JSON.stringify(payload)}).catch(()=>{}).finally(()=>{
+  v3MovementTelemetryBusy=false;
+  if(v3MovementTelemetryQueued){const next=v3MovementTelemetryQueued;v3MovementTelemetryQueued=null;window.gcV3TrackMovement(next);}
+ });
+};
 
 window.gcAcademyAnswerNotice='';
 async function renderAcademy(){
