@@ -543,6 +543,9 @@ test('mission start attaches the selected Light or Dark campaign briefing to the
  assert.equal(savedWorld.mission.campaignBriefing.difficulty,'Hard');
  assert.equal(savedWorld.mission.campaignObjectives.length,3);
  assert.ok(savedWorld.mission.campaignObjectives.every(objective=>objective.completed===false));
+ const scout=savedWorld.mission.targets.scout;sockets[0].player.x=scout[0];sockets[0].player.y=scout[1];sockets[0].player.lastMessageAt=0;
+ await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'contact'}));
+ assert.equal(values.get('shared-world').mission.campaignObjectives[0].completed,true);
 });
 
 test('Light and Dark commanders cannot join the same active campaign operation',async()=>{
