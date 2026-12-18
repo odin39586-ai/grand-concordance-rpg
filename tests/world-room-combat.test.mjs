@@ -532,7 +532,7 @@ test('mission start binds the active server attempt to its validated room before
 });
 
 test('mission start attaches the selected Light or Dark campaign briefing to the live realm mission',async()=>{
- const players=[{playerId:'dark-commander',username:'Dark Commander',branch:'terrafort',campaign:'dark',campaignBranch:'Dreadmarch Covenant',worldRank:41,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'dark-commander:slot:1',characterName:'Commander',characterKind:'Human',characterVariant:'Hybrid'}];
+ const players=[{playerId:'dark-commander',username:'Dark Commander',branch:'terrafort',campaign:'dark',campaignSelected:true,campaignBranch:'Dreadmarch Covenant',worldRank:41,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'dark-commander:slot:1',characterName:'Commander',characterKind:'Human',characterVariant:'Hybrid'}];
  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'frost-01-guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
  const {room,sockets,values}=fixture({players,world});
  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-01',difficulty:'hard'}));
@@ -559,7 +559,7 @@ test('Light and Dark commanders cannot join the same active campaign operation',
 });
 
 test('campaign chapters require the previous operation to be claimed for the same campaign',async()=>{
- const players=[{playerId:'light-commander',username:'Light Commander',branch:'terrafort',campaign:'light',campaignBranch:'Terrafort Legion',worldRank:6,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'light-commander:slot:1'}];
+ const players=[{playerId:'light-commander',username:'Light Commander',branch:'terrafort',campaign:'light',campaignSelected:true,campaignBranch:'Terrafort Legion',worldRank:6,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main',characterId:'light-commander:slot:1'}];
  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'verdant-01-guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
  const {room,sockets}=fixture({players,world});
  room.env={DB:{prepare(sql){return {bind(){return this;},async first(){return null;}};}}};
