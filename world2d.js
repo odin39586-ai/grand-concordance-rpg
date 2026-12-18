@@ -6,7 +6,12 @@
   if (!canvas) return;
   let ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
-  const worlds = window.GC_V2_WORLDS?.realms || [];
+  const dungeonRealm={id:"dungeon",name:"Endgame Dungeons",palette:{sky:"#1d1b2d",ground:"#393548",foliage:"#51445c",canopy:"#292336",rock:"#777184",water:"#354b66",path:"#8e7c9d",accent:"#d4a8f0"},missions:[
+    {id:"dungeon-01",title:"Vault of the First Concord",act:"Endgame Dungeon · Rank 61",brief:"Descend beneath the first treaty hall, restore the three seal pylons and defeat the Warden before the vault collapses.",objectives:["Secure the sealed entrance and map the vault patrols.","Restore three ancient pylons and recover the concordance key.","Defeat the Concordant Warden and extract the vault record."],reward:{wood:4,stone:5,essence:6}},
+    {id:"dungeon-02",title:"The Drowned Crown",act:"Endgame Dungeon · Rank 70",brief:"Cross the flooded throne galleries, break the tide locks and silence the ancient crown-beast beneath the abyss.",objectives:["Chart the flooded galleries and secure a dry route.","Break the three tide locks while surviving abyssal pressure.","Defeat the Maw of the Drowned Crown and recover its heart-seal."],reward:{wood:5,stone:6,essence:8}},
+    {id:"dungeon-03",title:"The Ebonwing Catacombs",act:"Endgame Dungeon · Rank 80",brief:"Enter the buried aerie, disrupt the shadow roosts and confront the Sovereign in a chained multi-phase trial.",objectives:["Scout the buried aerie and disable its warning roosts.","Break the shadow anchors while countering coordinated ambushes.","Defeat the Hollowwing Sovereign and seal the catacomb breach."],reward:{wood:7,stone:7,essence:12}}
+  ]};
+  const worlds = [...(window.GC_V2_WORLDS?.realms || []),dungeonRealm];
   const realmMap = new Map(worlds.map(realm => [realm.id, realm]));
   const fallback = {id:'verdant',name:'Verdant Reach',palette:{sky:'#172a2c',ground:'#536b48',foliage:'#526c45',canopy:'#38533d',rock:'#77796a',water:'#527d8a',path:'#a58d65',accent:'#d7b75e'}};
   const palettes = {
@@ -16,7 +21,8 @@
     tide:{ground:'#54716d',foliage:'#527b70',canopy:'#315a57',rock:'#627b7e',water:'#347e98',path:'#b6a47a',accent:'#80d7d5'},
     sky:{ground:'#718078',foliage:'#66806e',canopy:'#3e5d62',rock:'#87939a',water:'#6ba0b2',path:'#b8b7a0',accent:'#b9dfff'},
     umbra:{ground:'#403f50',foliage:'#4e5361',canopy:'#292d40',rock:'#55566b',water:'#444d70',path:'#777184',accent:'#bd9be8'},
-    frost:{ground:'#9aa8a7',foliage:'#6d8883',canopy:'#46636a',rock:'#aab8bd',water:'#6b9caf',path:'#c8c9bb',accent:'#d7f1f5'}
+    frost:{ground:'#9aa8a7',foliage:'#6d8883',canopy:'#46636a',rock:'#aab8bd',water:'#6b9caf',path:'#c8c9bb',accent:'#d7f1f5'},
+    dungeon:{ground:'#393548',foliage:'#51445c',canopy:'#292336',rock:'#777184',water:'#354b66',path:'#8e7c9d',accent:'#d4a8f0'}
   };
   const commanderSprites = {};
   const commanderSpritePaths = {
@@ -1335,7 +1341,7 @@
   resize();setRealm('verdant');requestAnimationFrame(frame);
   window.gcV2Set2DFieldMission=function(missionId){
     const id=String(missionId||''),realmId=id.split('-')[0];
-    if(!realmMap.has(realmId)||!/^((aether|verdant|pyra|tide|sky|umbra|frost))-0[1-3]$/.test(id))return false;
+    if(!realmMap.has(realmId)||!/^((aether|verdant|pyra|tide|sky|umbra|frost|dungeon))-0[1-3]$/.test(id))return false;
     if(state.realm!==realmId)setRealm(realmId,true);
     if(!missionsForRealm().some(mission=>mission.id===id))return false;
     state.missionId=id;populateMissions();reset();
