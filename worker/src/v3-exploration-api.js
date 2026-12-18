@@ -63,7 +63,7 @@ export async function handleV3Exploration(request, env, url, user, headers) {
     const claimId="archaeology:"+user.id+":"+site.id;
     const batch=await env.DB.batch([
       env.DB.prepare("INSERT OR IGNORE INTO v3_archaeology_records(user_id,site_id,realm_id,discovered_at,proof_hash) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM v2_realm_exploration WHERE user_id=? AND realm_id=? AND is_current=1) AND EXISTS(SELECT 1 FROM v2_mission_claims WHERE user_id=? AND mission_id=? AND claimed_at=?)").bind(user.id,site.id,site.realm,now,proofHash,user.id,site.realm,user.id,mission.mission_id,mission.claimed_at),
-      env.DB.prepare("INSERT OR IGNORE INTO v3_skill_point_claims(id,user_id,point_pool,milestone,source_id,points,created_at) SELECT ?,?,'world','archaeology',?,1,? WHERE EXISTS(SELECT 1 FROM v3_archaeology_records WHERE user_id=? AND site_id=?)").bind(claimId,user.id,site.id,now,user.id,site.id),
+      env.DB.prepare("INSERT OR IGNORE INTO v3_skill_point_claims(id,user_id,point_pool,milestone,source_id,points,created_at) SELECT ?,?,'world','archaeology',?,1,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM v3_archaeology_records WHERE user_id=? AND site_id=?)").bind(claimId,user.id,site.id,now,user.id,site.id),
       env.DB.prepare("UPDATE v2_world_resources SET wood=wood+?,stone=stone+?,essence=essence+?,updated_at=? WHERE user_id=? AND changes()=1").bind(site.reward.wood,site.reward.stone,site.reward.essence,now,user.id),
       env.DB.prepare("UPDATE v3_skill_wallets SET world_points=world_points+1,updated_at=? WHERE user_id=? AND changes()=1").bind(now,user.id)
     ]);
