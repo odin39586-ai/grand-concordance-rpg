@@ -58,6 +58,9 @@ test('movement is calculated by the room and ignores submitted world coordinates
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'move',dx:1,dy:0,x:.99,y:.99}));
   assert.ok(sockets[0].player.x>.5&&sockets[0].player.x<.53);
   assert.equal(sockets[0].player.y,.5);
+  assert.equal(sockets[0].player.movementTelemetry.steps,1);
+  assert.ok(sockets[0].player.movementTelemetry.distance>0);
+  assert.ok(sockets[0].player.movementTelemetry.movingSeconds>0);
 });
 
 test('guard and dodge windows are server-owned and unavailable outside combat',async()=>{
@@ -432,13 +435,15 @@ test('a full-party wipe creates a durable defeat report, restores commanders and
 test('party victory reports preserve active character roster and an explicit victory outcome',async()=>{
   const world={version:2,mission:{id:'aether-01',stage:4,collectCount:3,trialSolved:true,completed:false,participants:['one'],participantCharacters:[{playerId:'one',characterId:'one:slot:1',characterSlot:1,name:'Commander',kind:'Human',variant:'Hybrid'}],targets:{scout:[.5,.5]},relays:[false,false],updatedAt:Date.now()},enemies:[{id:'enemy-1',defeated:true}],boss:{id:'aether-01-guardian',missionId:'aether-01',hp:0,maxHp:190,defeated:true},updatedAt:Date.now()};
   const {room,sockets,values}=fixture({world});
-  sockets[0].player.x=.5;sockets[0].player.y=.5;
+  sockets[0].player.x=.5;sockets[0].player.y=.5;sockets[0].player.movementTelemetry={missionId:'aether-01',steps:12,distance:.42,sprintSeconds:1.2,movingSeconds:4.8};
   await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_objective',event:'report'}));
   const saved=values.get('shared-world').mission;
   assert.equal(saved.outcome,'victory');
   assert.equal(saved.failed,false);
   assert.equal(saved.victoryReport.outcome,'victory');
   assert.deepEqual(saved.victoryReport.participantCharacters.map(item=>item.name),['Commander']);
+  assert.equal(saved.victoryReport.movement[0].steps,12);
+  assert.equal(saved.victoryReport.movement[0].sprintSeconds,1.2);
   assert.equal(saved.partyRewards.claimState,'pending');
 });
 
