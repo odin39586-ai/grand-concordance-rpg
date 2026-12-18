@@ -106,7 +106,7 @@ export function validateV3SkillPointAward({source,sourceId,alreadyClaimed=false,
 export function buildV3BattleSummary({battleId,startedAt,endedAt,outcome="victory",participants=[],enemies=[],rewards={},companionsEncountered=[],discoveries=[],objectives=[],performance={},movement=[],unlocks=[],injuries=[],notes=[]}={}) {
   if(!battleId||!Number.isFinite(Number(startedAt))||!Number.isFinite(Number(endedAt))||Number(endedAt)<Number(startedAt))return {ok:false,error:"Battle report timing or identity is invalid."};
   const safeList=(items,max=40)=>Array.isArray(items)?items.slice(0,max).map(x=>typeof x==="string"?x:String(x?.name||x?.id||"Unknown")):[];
-  const safeMovement=Array.isArray(movement)?movement.slice(0,8).map(item=>({playerId:String(item?.playerId||"").slice(0,96),steps:Math.max(0,Math.min(1000000,Math.floor(Number(item?.steps)||0))),distance:Math.max(0,Math.min(1000000,Number(item?.distance)||0)),sprintSeconds:Math.max(0,Math.min(86400,Number(item?.sprintSeconds)||0)),movingSeconds:Math.max(0,Math.min(86400,Number(item?.movingSeconds)||0))})):[];
+  const safeMovement=Array.isArray(movement)?movement.filter(item=>item&&typeof item==="object").slice(0,8).map(item=>({playerId:String(item?.playerId||"").slice(0,96),steps:Math.max(0,Math.min(1000000,Math.floor(Number(item?.steps)||0))),distance:Math.max(0,Math.min(1000000,Number(item?.distance)||0)),sprintSeconds:Math.max(0,Math.min(86400,Number(item?.sprintSeconds)||0)),movingSeconds:Math.max(0,Math.min(86400,Number(item?.movingSeconds)||0))})):[];
   const safeCounts={};
   for(const [key,value] of Object.entries(rewards||{}).slice(0,40)){
     const n=Number(value);
