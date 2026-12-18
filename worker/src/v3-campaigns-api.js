@@ -11,7 +11,7 @@ export async function handleV3Campaigns(request,env,url,user,headers){
  const world=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first();
  const rank=getV3RankProgress(world?.xp||0);
  const branchProgress=await env.DB.prepare("SELECT xp,branch_rank FROM v3_branch_progress WHERE user_id=? AND branch=?").bind(user.id,identity.branch).first();
- const claims=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=?").bind(user.id).all();
+ const claims=await env.DB.prepare("SELECT mission_id FROM v3_campaign_mission_claims WHERE user_id=? AND campaign=?").bind(user.id,identity.campaign).all();
  const claimed=new Set((claims.results||[]).map(row=>String(row.mission_id||"")));
  const chapters=V3_CAMPAIGN_REALMS.map(realm=>{
   const missionIds=Object.entries(V2_WORLD_MISSIONS).filter(([,mission])=>mission.realm===realm.id).map(([id,mission])=>mission.id||id);
