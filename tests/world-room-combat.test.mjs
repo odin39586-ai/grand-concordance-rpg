@@ -570,3 +570,17 @@ test('campaign chapters require the previous operation to be claimed for the sam
  assert.equal(rejection?.prerequisite,'aether-20');
  assert.match(rejection?.reason,/previous campaign operation/i);
 });
+
+test('Endgame field operations scale patrol and guardian durability and damage beyond Hard',async()=>{
+ const create=async difficulty=>{
+  const players=[{playerId:'endgame-player',username:'Endgame Player',branch:'terrafort',worldRank:60,x:.5,y:.5,hp:100,maxHp:100,downed:false,characterSlot:1,characterRole:'main'}];
+  const world={version:2,mission:{id:null,stage:0,collectCount:0,completed:false,participants:[]},enemies:[],boss:{id:'guardian',missionId:null,x:.5,y:.5,hp:100,maxHp:100,defeated:false}};
+  const {room,sockets,values}=fixture({players,world});
+  await room.webSocketMessage(sockets[0],JSON.stringify({type:'mission_start',missionId:'frost-01',difficulty}));
+  return values.get('shared-world');
+ };
+ const hard=await create('hard'),endgame=await create('endgame');
+ assert.ok(endgame.boss.maxHp>hard.boss.maxHp);
+ assert.ok(endgame.enemies[0].maxHp>hard.enemies[0].maxHp);
+ assert.ok(endgame.enemies[0].attackDamage>hard.enemies[0].attackDamage);
+});
