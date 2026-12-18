@@ -100,3 +100,26 @@ test("practical Academy lessons require verified field activity before completio
   assert.equal(cleared.data.academy.completedCount,2);
  }finally{raw.close();}
 });
+
+test("Academy combat lesson cannot be completed without verified strikes and defense",async()=>{
+ const {DB,raw}=fixture({withProofs:false});
+ try{
+  for(const questIndex of [0,1]){
+   const quest=V3_ACADEMY_QUESTS[questIndex];
+   for(let step=0;step<quest.steps.length;step++){
+    if(questIndex===1&&step===1)raw.exec("INSERT INTO v3_battle_reports VALUES('movement-proof','commander','movement-proof','victory',30,json_object('movement',json_array(json_object('distance',0.25))),1);");
+    const result=await call(DB,"/api/v3/academy/answer","POST",{requestId:"practical-"+questIndex+"-"+step,mode:"quest",questId:quest.id,stepIndex:step,answerIndex:quest.steps[step].correct});
+    assert.equal(result.status,200);
+   }
+  }
+  const combat=V3_ACADEMY_QUESTS[2];
+  await call(DB,"/api/v3/academy/answer","POST",{requestId:"combat-step-0",mode:"quest",questId:combat.id,stepIndex:0,answerIndex:combat.steps[0].correct});
+  const blocked=await call(DB,"/api/v3/academy/answer","POST",{requestId:"combat-step-1-blocked",mode:"quest",questId:combat.id,stepIndex:1,answerIndex:combat.steps[1].correct});
+  assert.equal(blocked.status,403);
+  assert.match(blocked.data.error,/field activity/i);
+  raw.exec("INSERT INTO v3_mission_combat_actions(user_id,attempt_id,event_id,action,accepted_at) VALUES('commander','attempt-combat','strike-1','attack',10),('commander','attempt-combat','strike-2','attack',20),('commander','attempt-combat','guard-1','guard',30);");
+  const cleared=await call(DB,"/api/v3/academy/answer","POST",{requestId:"combat-step-1-cleared",mode:"quest",questId:combat.id,stepIndex:1,answerIndex:combat.steps[1].correct});
+  assert.equal(cleared.status,200);
+  assert.equal(cleared.data.academy.completedCount,3);
+ }finally{raw.close();}
+});
