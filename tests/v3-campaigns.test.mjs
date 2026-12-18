@@ -29,7 +29,8 @@ test("campaign briefing includes branch operations and rank-tier challenge rules
 
 test("campaign API uses verified mission claims and account branch progression",async()=>{
  const claims=Object.entries(V2_WORLD_MISSIONS).filter(([,mission])=>mission.realm==="aether").map(([id,mission])=>({mission_id:mission.id||id}));
- const DB={prepare(sql){let args=[];const q={bind(...values){args=values;return q;},async first(){if(sql.includes("v3_player_identity"))return {campaign:"light",branch:"Naval Defence"};if(sql.includes("v2_world_progress"))return {xp:xpRequiredForV3Rank(41)};if(sql.includes("v3_branch_progress"))return {xp:900,branch_rank:2};return null;},async all(){if(sql.includes("v3_campaign_mission_claims"))return {results:args[1]==="light"?claims:[]};return {results:[]};}};return q;}};
+ let campaignSide="light";
+ const DB={prepare(sql){let args=[];const q={bind(...values){args=values;return q;},async first(){if(sql.includes("v3_player_identity"))return {campaign:campaignSide,branch:"Naval Defence"};if(sql.includes("v2_world_progress"))return {xp:xpRequiredForV3Rank(41)};if(sql.includes("v3_branch_progress"))return {xp:900,branch_rank:2};return null;},async all(){if(sql.includes("v3_campaign_mission_claims"))return {results:args[1]==="light"?claims:[]};return {results:[]};}};return q;}};
  const url=new URL("https://game.test/api/v3/campaigns");
  const response=await handleV3Campaigns(new Request(url),{DB},url,{id:"commander"},{});
  const data=await response.json();
@@ -39,6 +40,13 @@ test("campaign API uses verified mission claims and account branch progression",
  assert.equal(data.campaign.worldRank,41);
  assert.equal(data.campaign.chapters[0].completed,true);
  assert.equal(data.campaign.chapters[1].completed,false);
+ assert.equal(data.campaign.chapters[1].unlocked,true);
+ assert.equal(data.campaign.chapters[1].nextMissionId,"verdant-01");
+ assert.equal(data.campaign.chapters[2].unlocked,false);
  assert.equal(data.campaign.chapters[2].difficulty,"Hard");
  assert.equal(data.campaign.branchProgress.rank,2);
+ campaignSide="dark";
+ const darkResponse=await handleV3Campaigns(new Request(url),{DB},url,{id:"commander"},{});
+ const darkData=await darkResponse.json();
+ assert.equal(darkData.campaign.chapters[0].completed,false);
 });
