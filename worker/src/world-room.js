@@ -95,6 +95,7 @@ export class WorldRoom {
       concordanceTypes,
       worldRank,
       companionBonuses,
+      movementTelemetry:{missionId:null,steps:0,distance:0,sprintSeconds:0,movingSeconds:0},
       joinedAt: Date.now(),
       lastMessageAt: 0,
       hp: activeCombat && Number.isFinite(Number(savedCombat.hp)) ? Math.max(0,Math.min(100,Number(savedCombat.hp))) : 100,
@@ -218,8 +219,13 @@ export class WorldRoom {
       // and world bounds; submitted coordinates are deliberately ignored.
       const speed = (sprint ? 0.127 : 0.0876) * v2JobProfile(player.job).move * (1+Math.min(.15,Number(player.companionBonuses?.move)||0));
       if (player.downed) { socket.serializeAttachment(player); return; }
+      const previousX=Number(player.x)||0.5,previousY=Number(player.y)||0.82;
       player.x = Math.max(0.01, Math.min(0.99, player.x + dx * speed * elapsed));
       player.y = Math.max(0.04, Math.min(0.99, player.y + dy * speed * 1.6 * elapsed));
+      const movedDistance=Math.hypot(player.x-previousX,player.y-previousY);
+      const telemetry=player.movementTelemetry&&typeof player.movementTelemetry==="object"?player.movementTelemetry:{missionId:null,steps:0,distance:0,sprintSeconds:0,movingSeconds:0};
+      if(movedDistance>0){telemetry.steps=Math.min(1000000,Number(telemetry.steps||0)+1);telemetry.distance=Math.min(1000000,Number(telemetry.distance||0)+movedDistance);telemetry.movingSeconds=Math.min(86400,Number(telemetry.movingSeconds||0)+elapsed);if(sprint)telemetry.sprintSeconds=Math.min(86400,Number(telemetry.sprintSeconds||0)+elapsed);}
+      player.movementTelemetry=telemetry;
       player.lastMoveAt = now;
       // Branch identity is supplied by the authenticated account save at ticket redemption.
       // Never accept client-reported branch changes for combat damage calculations.
@@ -268,6 +274,7 @@ export class WorldRoom {
         const campaignBriefing=getV3CampaignChapter({campaign:player.campaign,branch:player.campaignBranch,realmId:missionRealm,rank:player.worldRank,difficulty:campaignDifficulty});
         world.turnBattle=null;
         world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, campaign:player.campaign, campaignBranch:player.campaignBranch, campaignBriefing, maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
+        player.movementTelemetry={missionId,steps:0,distance:0,sprintSeconds:0,movingSeconds:0};
         player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
@@ -434,7 +441,8 @@ export class WorldRoom {
         const missionReward=V2_WORLD_MISSIONS[mission.id]||{xp:80,wood:1,stone:1,essence:1};
         const reward={xp:missionReward.xp,wood:missionReward.wood,stone:missionReward.stone,essence:missionReward.essence};
         mission.extractedAt=now;mission.extractedBy=player.playerId;
-        mission.victoryReport={missionId:mission.id,outcome:"victory",difficulty:mission.difficulty||"medium",endedAt:now,extraction:{type:"scout-report",at:now,commanderId:player.playerId},participants:mission.participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:5,rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence}};
+        const movement=this.getPlayers().filter(member=>mission.participants.includes(member.playerId)).map(member=>({playerId:member.playerId,...(member.movementTelemetry||{steps:0,distance:0,sprintSeconds:0,movingSeconds:0})}));
+        mission.victoryReport={missionId:mission.id,outcome:"victory",difficulty:mission.difficulty||"medium",endedAt:now,extraction:{type:"scout-report",at:now,commanderId:player.playerId},participants:mission.participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],movement,objectivesCompleted:5,rewards:{experience:reward.xp,wood:reward.wood,stone:reward.stone,essence:reward.essence}};
         mission.partyRewards = {missionId:mission.id,issuedAt:now,participants:mission.participants.slice(),participantCharacters:mission.victoryReport.participantCharacters,rewardPerCommander:{...reward},claimState:"pending"};
         await this.state.storage.deleteAlarm();
       }
@@ -651,7 +659,8 @@ export class WorldRoom {
     const wipeStates=participants.map(playerId=>({playerId,state:world.playerStates?.[playerId]}));
     const partyWiped=participants.length>0&&wipeStates.every(item=>item.state?.downed===true&&Number(item.state.downedAt)>0&&now-Number(item.state.downedAt)>=30000);
     if(partyWiped){
-      const report={missionId:mission.id,outcome:"defeat",difficulty:mission.difficulty||"medium",endedAt:now,participants:participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],objectivesCompleted:Math.max(0,Number(mission.stage)||0),reason:"Every participating commander was downed and the party could not recover within the field recovery window.",rewards:{experience:0,wood:0,stone:0,essence:0}};
+      const movement=live.filter(entry=>participants.includes(entry.player.playerId)).map(entry=>({playerId:entry.player.playerId,...(entry.player.movementTelemetry||{steps:0,distance:0,sprintSeconds:0,movingSeconds:0})}));
+      const report={missionId:mission.id,outcome:"defeat",difficulty:mission.difficulty||"medium",endedAt:now,participants:participants.slice(),participantCharacters:Array.isArray(mission.participantCharacters)?mission.participantCharacters.slice():[],movement,objectivesCompleted:Math.max(0,Number(mission.stage)||0),reason:"Every participating commander was downed and the party could not recover within the field recovery window.",rewards:{experience:0,wood:0,stone:0,essence:0}};
       mission.completed=true;mission.failed=true;mission.outcome="defeat";mission.failedAt=now;mission.failureReport=report;mission.partyRewards=null;mission.updatedAt=now;
       for(const {playerId,state} of wipeStates){state.hp=30;state.downed=false;state.downedAt=0;state.recoveredAt=now;world.playerStates[playerId]=state;const entry=live.find(item=>item.player.playerId===playerId);if(entry){entry.player.hp=30;entry.player.downed=false;entry.player.downedAt=0;entry.player.recoveredAt=now;entry.socket.serializeAttachment(entry.player);entry.socket.send(JSON.stringify({type:"self_combat_state",playerId,hp:30,maxHp:100,downed:false,source:"party-defeat-recovery"}));}}
       if(world.worldEvent?.missionId===mission.id)world.worldEvent.objectivePhase="defeat";
