@@ -1072,7 +1072,7 @@ export default {
     internalHeaders.set("X-Player-Character-Variant",activeCharacterVariant);
     internalHeaders.set("X-Player-Character-Role",activeCharacterRole);
     const v3Identity=await env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(ticketRow.user_id).first();
-    if(v3Identity){internalHeaders.set("X-Player-Campaign",v3Identity.campaign);internalHeaders.set("X-Player-Campaign-Branch",v3Identity.branch);const typing=getV3SpeciesTyping(getV3SpeciesFamily(activeCharacter));internalHeaders.set("X-Player-Types",JSON.stringify(typing.types));}
+    if(v3Identity){internalHeaders.set("X-Player-Campaign-Selected","1");internalHeaders.set("X-Player-Campaign",v3Identity.campaign);internalHeaders.set("X-Player-Campaign-Branch",v3Identity.branch);const typing=getV3SpeciesTyping(getV3SpeciesFamily(activeCharacter));internalHeaders.set("X-Player-Types",JSON.stringify(typing.types));}
     internalHeaders.set("X-Player-World-Rank",String(rankState.rank));
     internalHeaders.set("X-Player-Gear",String(companionRow?.gear_json||"{}").slice(0,4096));
     const internalRequest=new Request(request,{headers:internalHeaders});
