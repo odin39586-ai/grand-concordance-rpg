@@ -277,7 +277,7 @@ export class WorldRoom {
         const seasonal=getV2SeasonalModifier(new Date(now));
         world.worldEvent=seasonal.event?.missionId===missionId&&now<Number(seasonal.event.endAt)?initializeV2SharedWorldEvent(createV2WorldEventState(seasonal,now),now):null;
         const difficulty=getV3CombatDifficulty(message.difficulty).key;
-        const campaignDifficulty=({easy:"Easy",medium:"Medium",hard:"Hard"})[difficulty]||"Medium";
+        const campaignDifficulty=({easy:"Easy",medium:"Medium",hard:"Hard",endgame:"Endgame"})[difficulty]||"Medium";
         const campaignBriefing=getV3CampaignChapter({campaign:player.campaign,branch:player.campaignBranch,realmId:missionRealm,rank:player.worldRank,difficulty:campaignDifficulty});
         const campaignObjectives=(campaignBriefing?.difficultyObjectives||campaignBriefing?.objectives||[]).map((description,index)=>({id:"campaign-"+String(player.campaign||"light")+"-"+missionRealm+"-"+(index+1),description:String(description).slice(0,180),completed:false,completedAt:null}));
         world.turnBattle=null;
@@ -299,11 +299,11 @@ export class WorldRoom {
         }
         const enemyProfile=getV2MissionEnemyProfile(missionId)||{id:"standard-patrol",name:"Realm Patrol",style:"melee",healthScale:1,moveSpeed:.0028,attackRange:.055,damage:9,cooldownMs:1850};
         const enemyRoleTypes=[["bulwark",["bastion","crown"]],["striker",["hunt","rift"]],["flanker",["veil","hunt"]],["controller",["oracle","echo"]],["disruptor",["rift","hollow"]],["marksman",["hunt","oracle"]],["support",["concord","crown"]]];
-        world.enemies = enemyPoints.map(([x,y],index)=>{const baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth*enemyProfile.healthScale),[role,concordanceTypes]=enemyRoleTypes[index%enemyRoleTypes.length];return {id:missionId+"-sentinel-"+(index+1),name:enemyProfile.name,archetype:enemyProfile.id,role,concordanceTypes,style:enemyProfile.style,moveSpeed:enemyProfile.moveSpeed,attackRange:enemyProfile.attackRange,attackDamage:enemyProfile.damage,attackCooldownMs:enemyProfile.cooldownMs,x,y,hp,maxHp:hp,defeated:false};});
+        world.enemies = enemyPoints.map(([x,y],index)=>{const difficultyStats=getV3CombatDifficulty(difficulty).statMultiplier,baseHp=index===0?65:38,hp=Math.round(baseHp*fieldRules.vitality*seasonal.enemyHealth*enemyProfile.healthScale*difficultyStats),[role,concordanceTypes]=enemyRoleTypes[index%enemyRoleTypes.length];return {id:missionId+"-sentinel-"+(index+1),name:enemyProfile.name,archetype:enemyProfile.id,role,concordanceTypes,style:enemyProfile.style,moveSpeed:enemyProfile.moveSpeed,attackRange:enemyProfile.attackRange,attackDamage:enemyProfile.damage,attackCooldownMs:enemyProfile.cooldownMs,x,y,hp,maxHp:hp,defeated:false};});
         const bossProfiles={
         aether:190,verdant:220,pyra:250,tide:205,sky:185,umbra:235,frost:270
       };
-      const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth);
+      const bossHp=Math.round((bossProfiles[realmId]||190)*(missionIndex===0?.72:missionIndex===1?.84:1)*seasonal.guardianHealth*getV3CombatDifficulty(difficulty).statMultiplier);
       const bossTypeByRealm={aether:["oracle","crown"],verdant:["concord","echo"],pyra:["rift","bastion"],tide:["hollow","concord"],sky:["hunt","oracle"],umbra:["veil","hollow"],frost:["bastion","echo"]};
       world.boss = { id: missionId + "-guardian", missionId, name: MISSION_COMBAT[missionId]?.boss || (missionId+"-guardian"), concordanceTypes:bossTypeByRealm[realmId]||["bastion"], x: 0.5 + realmShift, y: 0.56, hp: bossHp, maxHp: bossHp, enraged: false, defeated: false, phase: "opening", moveIndex:0 };
       const enemyRoles=world.enemies.map(enemy=>enemy.role);
