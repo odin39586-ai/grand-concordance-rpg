@@ -103,9 +103,10 @@ export function validateV3SkillPointAward({source,sourceId,alreadyClaimed=false,
   const bonus=Math.max(0,Math.min(1,Math.floor(Number(activityVariety)||0)));
   return {ok:true,amount:amount+bonus,source,sourceId:String(sourceId)};
 }
-export function buildV3BattleSummary({battleId,startedAt,endedAt,outcome="victory",participants=[],enemies=[],rewards={},companionsEncountered=[],discoveries=[],objectives=[],performance={},unlocks=[],injuries=[],notes=[]}={}) {
+export function buildV3BattleSummary({battleId,startedAt,endedAt,outcome="victory",participants=[],enemies=[],rewards={},companionsEncountered=[],discoveries=[],objectives=[],performance={},movement=[],unlocks=[],injuries=[],notes=[]}={}) {
   if(!battleId||!Number.isFinite(Number(startedAt))||!Number.isFinite(Number(endedAt))||Number(endedAt)<Number(startedAt))return {ok:false,error:"Battle report timing or identity is invalid."};
   const safeList=(items,max=40)=>Array.isArray(items)?items.slice(0,max).map(x=>typeof x==="string"?x:String(x?.name||x?.id||"Unknown")):[];
+  const safeMovement=Array.isArray(movement)?movement.slice(0,8).map(item=>({playerId:String(item?.playerId||"").slice(0,96),steps:Math.max(0,Math.min(1000000,Math.floor(Number(item?.steps)||0))),distance:Math.max(0,Math.min(1000000,Number(item?.distance)||0)),sprintSeconds:Math.max(0,Math.min(86400,Number(item?.sprintSeconds)||0)),movingSeconds:Math.max(0,Math.min(86400,Number(item?.movingSeconds)||0))})):[];
   const safeCounts={};
   for(const [key,value] of Object.entries(rewards||{}).slice(0,40)){
     const n=Number(value);
@@ -115,7 +116,7 @@ export function buildV3BattleSummary({battleId,startedAt,endedAt,outcome="victor
     battleId:String(battleId).slice(0,120),startedAt:Number(startedAt),endedAt:Number(endedAt),
     durationSeconds:Math.floor((Number(endedAt)-Number(startedAt))/1000),outcome,
     participants:safeList(participants),enemies:safeList(enemies),rewards:safeCounts,
-    companionsEncountered:safeList(companionsEncountered),discoveries:safeList(discoveries),
+    companionsEncountered:safeList(companionsEncountered),discoveries:safeList(discoveries),movement:safeMovement,
     objectives:safeList(objectives),performance:{rating:String(performance.rating||"unrated"),turns:Math.max(0,Math.floor(Number(performance.turns)||0)),damageDealt:Math.max(0,Math.floor(Number(performance.damageDealt)||0)),damageTaken:Math.max(0,Math.floor(Number(performance.damageTaken)||0)),healing:Math.max(0,Math.floor(Number(performance.healing)||0))},
     unlocks:safeList(unlocks),injuries:safeList(injuries),notes:safeList(notes)
   }};
