@@ -782,3 +782,14 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .v3-specialist-exam h4{margin:6px 0}
 .v3-specialist-exam>p{color:var(--muted,#aab4c0);line-height:1.5}
 .v3-specialist-exam>[data-v3-specialist-accept]{margin-top:12px}
+
+.v3-branch-rank strong{font-size:1rem;line-height:1.25;text-align:center;max-width:170px}
+.v3-commander-profile,.v3-endgame-contracts{margin:18px 0;padding:16px;border:1px solid rgba(205,177,124,.22);border-radius:14px;background:rgba(18,29,40,.62)}
+.v3-commander-profile h4{margin:8px 0 4px;font-size:1.15rem;color:#e8cf9f}
+.v3-commander-profile .progress-track{margin:10px 0 16px}
+.v3-commander-profile .eyebrow,.v3-endgame-contracts .eyebrow{margin-bottom:8px}
+.v3-commander-profile .v3-rank-reward:last-child{border-bottom:0}
+.v3-endgame-contracts .v3-rank-reward{padding:12px 0}
+.campaign-difficulty ol{margin:8px 0 0;padding-left:22px}
+.campaign-difficulty li{margin:4px 0;color:var(--muted,#aab4c0);font-size:.86rem}
+.campaign-difficulty small{display:block;color:var(--muted,#aab4c0);margin-top:5px}
