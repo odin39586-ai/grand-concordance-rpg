@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import {
   advanceV3OfflineWorldState,
+  advanceV3SettlementState,
   applyV3RealmOperation,
   normalizeV3RealmState,
   resolveV3RealmControl,
@@ -20,6 +21,16 @@ test("realm simulation clamps metrics and bounds offline catch-up",()=>{
   assert.equal(advanced.simulatedMs,6*60*60*1000);
   assert.equal(advanced.state.supplies,69);
   assert.equal(advanced.state.threat,21);
+});
+
+test("settlement offline simulation is bounded and gently degrades local readiness",()=>{
+  const settlement={settlement_id:"concord-spire",realm_id:"aether",name:"Concord Spire",stability:70,supplies:70,defence:70,environment:70,updated_at:1000,version:1};
+  const advanced=advanceV3SettlementState(settlement,1000+24*60*60*1000);
+  assert.equal(advanced.simulatedMs,6*60*60*1000);
+  assert.equal(advanced.stability,70);
+  assert.equal(advanced.supplies,69);
+  assert.equal(advanced.defence,70);
+  assert.equal(advanced.environment,70);
 });
 
 test("all four realm operations apply authored bounded consequences and costs",()=>{
