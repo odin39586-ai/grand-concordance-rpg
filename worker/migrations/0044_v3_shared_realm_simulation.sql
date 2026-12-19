@@ -53,3 +53,27 @@ FROM (SELECT 'aether' AS realm_id UNION ALL SELECT 'verdant' UNION ALL SELECT 'p
 INSERT OR IGNORE INTO v3_realm_influence(realm_id,light_influence,dark_influence,updated_at)
 SELECT realm_id,0,0,0
 FROM (SELECT 'aether' AS realm_id UNION ALL SELECT 'verdant' UNION ALL SELECT 'pyra' UNION ALL SELECT 'tide' UNION ALL SELECT 'sky' UNION ALL SELECT 'umbra' UNION ALL SELECT 'frost');
+
+CREATE TABLE IF NOT EXISTS v3_settlement_state (
+  settlement_id TEXT PRIMARY KEY,
+  realm_id TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  stability INTEGER NOT NULL DEFAULT 70 CHECK(stability BETWEEN 0 AND 100),
+  supplies INTEGER NOT NULL DEFAULT 70 CHECK(supplies BETWEEN 0 AND 100),
+  defence INTEGER NOT NULL DEFAULT 70 CHECK(defence BETWEEN 0 AND 100),
+  environment INTEGER NOT NULL DEFAULT 70 CHECK(environment BETWEEN 0 AND 100),
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS v3_settlement_state_realm_idx
+  ON v3_settlement_state(realm_id);
+
+INSERT OR IGNORE INTO v3_settlement_state(settlement_id,realm_id,name,stability,supplies,defence,environment,updated_at,version)
+VALUES
+  ('concord-spire','aether','Concord Spire',70,70,70,70,0,1),
+  ('elderbough-enclave','verdant','Elderbough Enclave',70,70,70,70,0,1),
+  ('cinderhold','pyra','Cinderhold',70,70,70,70,0,1),
+  ('pearlharbor','tide','Pearlharbor',70,70,70,70,0,1),
+  ('stormwatch','sky','Stormwatch',70,70,70,70,0,1),
+  ('nightglass-citadel','umbra','Nightglass Citadel',70,70,70,70,0,1),
+  ('glaciershield','frost','Glaciershield',70,70,70,70,0,1);
