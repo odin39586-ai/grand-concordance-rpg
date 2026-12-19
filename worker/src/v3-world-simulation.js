@@ -76,3 +76,31 @@ export function resolveV3RealmControl(lightInfluence, darkInfluence) {
   if (total < 20) return "contested";
   return light > dark ? "light" : "dark";
 }
+
+
+export function advanceV3SettlementState(value, now = Date.now()) {
+  const current = {
+    settlementId: String(value?.settlement_id || value?.settlementId || ""),
+    realmId: String(value?.realm_id || value?.realmId || "aether"),
+    name: String(value?.name || "Realm settlement"),
+    stability: clamp(value?.stability ?? 70),
+    supplies: clamp(value?.supplies ?? 70),
+    defence: clamp(value?.defence ?? 70),
+    environment: clamp(value?.environment ?? 70),
+    updatedAt: Math.max(0, Math.floor(Number(value?.updated_at ?? value?.updatedAt) || 0)),
+    version: Math.max(1, Math.floor(Number(value?.version) || 1))
+  };
+  const timestamp = Math.max(current.updatedAt, Math.floor(Number(now) || 0));
+  const elapsedMs = Math.min(V3_OFFLINE_CATCHUP_CAP_MS, Math.max(0, timestamp - current.updatedAt));
+  const hours = elapsedMs / 3600000;
+  return Object.freeze({
+    ...current,
+    stability: clamp(current.stability - hours * 0.05),
+    supplies: clamp(current.supplies - hours * 0.2),
+    defence: clamp(current.defence - hours * 0.04),
+    environment: clamp(current.environment - hours * 0.02),
+    updatedAt: timestamp,
+    simulatedMs: elapsedMs,
+    version: current.version + (elapsedMs > 0 ? 1 : 0)
+  });
+}
