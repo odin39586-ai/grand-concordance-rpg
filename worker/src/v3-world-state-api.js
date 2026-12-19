@@ -14,11 +14,13 @@ async function currentRealm(env,userId){
   return row?.realm_id||"aether";
 }
 async function readStates(env){
-  const [rows,influenceRows]=await Promise.all([
+  const [rows,influenceRows,settlementRows]=await Promise.all([
     env.DB.prepare("SELECT realm_id,control,metrics_json,updated_at,version FROM v3_realm_state ORDER BY realm_id").all(),
-    env.DB.prepare("SELECT realm_id,light_influence,dark_influence,updated_at FROM v3_realm_influence ORDER BY realm_id").all()
+    env.DB.prepare("SELECT realm_id,light_influence,dark_influence,updated_at FROM v3_realm_influence ORDER BY realm_id").all(),
+    env.DB.prepare("SELECT settlement_id,realm_id,name,stability,supplies,defence,environment,updated_at,version FROM v3_settlement_state ORDER BY realm_id").all()
   ]);
   const influence=new Map((influenceRows.results||[]).map(row=>[row.realm_id,row]));
+  const settlements=new Map((settlementRows.results||[]).map(row=>[row.realm_id,row]));
   return (rows.results||[]).map(row=>{
     let metrics={...DEFAULT_METRICS};try{metrics={...metrics,...JSON.parse(row.metrics_json||"{}")}}catch{}
     const points=influence.get(row.realm_id)||{};
@@ -46,7 +48,7 @@ async function getWorldState(env,userId,headers){
         .bind(JSON.stringify(state.state),state.updatedAt,state.version,state.realmId,states[i].version).run();
     }
   }
-  const realms=advanced.map((state,index)=>({...state,influence:states[index].influence,metrics:state.state}));
+  const realms=advanced.map((state,index)=>({...state,influence:states[index].influence,settlement:states[index].settlement,metrics:state.state}));
   return json({ok:true,currentRealm:realmId,campaign:String(identity?.campaign||"").toLowerCase(),eligibleMissionId:mission?.mission_id||null,resources:resources||{wood:0,stone:0,essence:0},realms},200,headers);
 }
 
@@ -96,6 +98,8 @@ async function performRealmOperation(request,env,user,headers){
       .bind(operationId,user.id,realmId,campaign,operationType,missionId,now),
     env.DB.prepare("UPDATE v3_realm_state SET metrics_json=json_set(metrics_json,'$.stability',MIN(100,MAX(0,COALESCE(json_extract(metrics_json,'$.stability'),70)+?)),'$.militaryReadiness',MIN(100,MAX(0,COALESCE(json_extract(metrics_json,'$.militaryReadiness'),70)+?)),'$.economy',MIN(100,MAX(0,COALESCE(json_extract(metrics_json,'$.economy'),70)+?)),'$.supplies',MIN(100,MAX(0,COALESCE(json_extract(metrics_json,'$.supplies'),70)+?)),'$.morale',MIN(100,MAX(0,COALESCE(json_extract(metrics_json,'$.morale'),70)+?)),'$.threat',MIN(100,MAX(0,COALESCE(json_extract(metrics_json,'$.threat'),20)+?)),'$.environment',MIN(100,MAX(0,COALESCE(json_extract(metrics_json,'$.environment'),70)+?)),updated_at=?,version=version+1 WHERE realm_id=? AND changes()=1")
       .bind(preview.effects.stability||0,preview.effects.militaryReadiness||0,preview.effects.economy||0,preview.effects.supplies||0,preview.effects.morale||0,preview.effects.threat||0,preview.effects.environment||0,now,realmId),
+    env.DB.prepare("UPDATE v3_settlement_state SET stability=MIN(100,MAX(0,stability+?)),supplies=MIN(100,MAX(0,supplies+?)),defence=MIN(100,MAX(0,defence+?)),environment=MIN(100,MAX(0,environment+?)),updated_at=?,version=version+1 WHERE realm_id=? AND changes()=1")
+      .bind(preview.effects.stability||0,preview.effects.supplies||0,preview.effects.militaryReadiness||0,preview.effects.environment||0,now,realmId),
     env.DB.prepare("UPDATE v3_realm_influence SET light_influence=light_influence+?,dark_influence=dark_influence+?,updated_at=? WHERE realm_id=? AND changes()=1")
       .bind(campaign==="light"?preview.influence:0,campaign==="dark"?preview.influence:0,now,realmId),
     env.DB.prepare("UPDATE v3_realm_state SET control=(SELECT CASE WHEN light_influence+dark_influence<10 THEN 'neutral' WHEN ABS(light_influence-dark_influence)<10 OR light_influence+dark_influence<20 THEN 'contested' WHEN light_influence>dark_influence THEN 'light' ELSE 'dark' END FROM v3_realm_influence WHERE realm_id=?),updated_at=?,version=version+1 WHERE realm_id=? AND changes()=1")
@@ -109,7 +113,7 @@ async function performRealmOperation(request,env,user,headers){
     readStates(env).then(states=>states.find(item=>item.realmId===realmId)),
     env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(user.id).first()
   ]);
-  return json({ok:true,operation:{id:operationId,type:operationType,campaign,missionId,cost,effects:preview.effects,influence:preview.influence},realm:realm?{realmId,control:realm.control,metrics:realm.state,influence:realm.influence,version:realm.version}:null,resources},201,headers);
+  return json({ok:true,operation:{id:operationId,type:operationType,campaign,missionId,cost,effects:preview.effects,influence:preview.influence},realm:realm?{realmId,control:realm.control,metrics:realm.state,influence:realm.influence,settlement:realm.settlement,version:realm.version}:null,resources},201,headers);
 }
 
 export async function handleV3WorldState(request,env,url,user,headers){
