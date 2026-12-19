@@ -271,7 +271,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,explorationFieldState=null,seasonShopState=null,operationBoardState=null,holidayBoardState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,explorationFieldState=null,sharedWorldState=null,seasonShopState=null,operationBoardState=null,holidayBoardState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
   let serverCharacterRoster=null;
   let characterSnapshotTimer=null;
   function queueCharacterSnapshotSave(){
@@ -387,7 +387,7 @@
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
-  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions'||next==='achievements')refreshServerWorldState();if(next==='exploration')refreshExplorationState()}
+  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions'||next==='achievements')refreshServerWorldState();if(next==='exploration')refreshExplorationState();if(next==='shared')refreshSharedWorldState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function serverSeasonKey(date=new Date()){
     const month=date.getUTCMonth(),year=date.getUTCFullYear(),season=month===11||month<=1?'winter':month<=4?'spring':month<=7?'summer':'autumn';
@@ -410,6 +410,22 @@
     if(!localStorage.getItem('gcSessionToken')){explorationFieldState={error:'Sign in to save discoveries and field camps.'};if(tab==='exploration')render();return null}
     try{explorationFieldState=await v2Request('/api/v3/exploration/field');if(tab==='exploration')render();return explorationFieldState}
     catch(error){explorationFieldState={error:error.message};if(tab==='exploration')render();return null}
+  }
+  async function refreshSharedWorldState(){
+    if(!localStorage.getItem('gcSessionToken')){sharedWorldState={error:'Sign in to view the persistent shared realm simulation.'};if(tab==='shared')render();return null}
+    try{sharedWorldState=await v2Request('/api/v3/world-state');if(tab==='shared')render();return sharedWorldState}
+    catch(error){sharedWorldState={error:error.message};if(tab==='shared')render();return null}
+  }
+  function renderSharedWorld(){
+    const world=sharedWorldState;
+    if(!world||world.error)return '<article class="gc-v2-panel"><div class="eyebrow">SEVEN REALMS · SHARED WORLD</div><h3>Realm conditions and consequences</h3><p class="muted">'+esc(world?.error||'Loading the persistent realm simulation…')+'</p><button class="button" type="button" id="v3-refresh-shared-world">Refresh shared world</button></article>';
+    const names={aether:'Aetherion Crown',verdant:'Verdant Reach',pyra:'Pyraxis Dominion',tide:'Tidemarch Expanse',sky:'Skyrend Heights',umbra:'Umbral Veil',frost:'Frostbound Marches'};
+    const metricLabels=[['stability','Stability'],['militaryReadiness','Military readiness'],['economy','Economy'],['supplies','Supplies'],['morale','Morale'],['threat','Threat'],['environment','Environment']];
+    const cards=(world.realms||[]).map(realm=>'<article class="gc-v2-panel"><div class="eyebrow">'+esc(names[realm.realmId]||realm.realmId)+' · '+esc(realm.control||'neutral')+' control</div><div class="gc-v2-stats"><div><strong>'+Number(realm.influence?.light||0)+'</strong><span>Light influence</span></div><div><strong>'+Number(realm.influence?.dark||0)+'</strong><span>Dark influence</span></div></div><div class="gc-v2-grid">'+metricLabels.map(([key,label])=>'<div class="gc-v2-achievement"><span>'+esc(label)+'</span><strong>'+Number(realm.metrics?.[key]||0)+'/100</strong></div>').join('')+'</div></article>').join('');
+    const current=(world.realms||[]).find(realm=>realm.realmId===world.currentRealm);
+    const operationOptions=[['supply','Supply convoy','2 wood · 1 stone'],['defence','Defensive deployment','2 stone · 1 essence'],['restoration','Realm restoration','2 wood · 2 essence'],['reconnaissance','Reconnaissance sweep','1 essence']];
+    const operationReady=Boolean(world.eligibleMissionId)&&['light','dark'].includes(world.campaign);
+    return '<article class="gc-v2-panel"><div class="eyebrow">PERSISTENT SHARED WORLD</div><h3>'+esc(names[world.currentRealm]||world.currentRealm)+' · '+esc(world.campaign||'Campaign unavailable')+' campaign</h3><p>Realm conditions drift gradually while time passes. Verified operations change shared supplies, readiness, stability, morale, threat and environment. Campaign influence is shared by all players and can move a realm from neutral to contested or controlled.</p><div class="gc-v2-stats"><div><strong>'+Number(current?.influence?.light||0)+'</strong><span>Light influence</span></div><div><strong>'+Number(current?.influence?.dark||0)+'</strong><span>Dark influence</span></div><div><strong>'+esc(current?.control||'neutral')+'</strong><span>Realm control</span></div></div><h4>Order a realm operation</h4><p class="muted">'+(operationReady?'Your latest verified mission in this realm can authorize one operation. Each operation can be claimed only once per mission and operation type.':'Complete and claim a mission in your current realm to unlock an operation.')+'</p><form id="v3-realm-operation-form"><label>Operation<select name="operationType">'+operationOptions.map(([id,label,cost])=>'<option value="'+id+'">'+label+' — '+cost+'</option>').join('')+'</select></label><button class="button button-gold" type="submit" '+(operationReady?'':'disabled')+'>Commit realm operation</button><p class="gc-v2-note" id="v3-realm-operation-status" aria-live="polite"></p></form></article><div class="gc-v2-grid">'+cards+'</div><button class="button" type="button" id="v3-refresh-shared-world">Refresh shared world</button>';
   }
   function renderExploration(){
     const field=explorationFieldState;
@@ -690,14 +706,17 @@
     if(sidebar){const color=BANNER_COLORS.find(x=>x[0]===data.character.banner.color)?.[1]||'#3475bd';sidebar.style.setProperty('--banner',color);sidebar.querySelector('strong').textContent=data.character.banner.insignia;sidebar.querySelector('small').textContent=data.character.name||'Create your standard';}
 
     if(data.corps.lockedOut&&tab==='corps')tab='character';
-    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['companions','Companions'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements'],['exploration','Field Journal']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
-    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,companions:renderCompanions,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements,exploration:renderExploration}[tab]());
+    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['companions','Companions'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements'],['exploration','Field Journal'],['shared','Shared World']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
+    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,companions:renderCompanions,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements,exploration:renderExploration,shared:renderSharedWorld}[tab]());
     root.querySelectorAll('[data-v2-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.v2Tab));
     bindTab();
   }
   function bindTab(){
     const root=$('gc-v2-content');
     $('v3-refresh-exploration')?.addEventListener('click',()=>refreshExplorationState());
+    $('v3-refresh-shared-world')?.addEventListener('click',()=>refreshSharedWorldState());
+    $('v3-realm-operation-form')?.addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=$('v3-realm-operation-status'),operationType=form.elements.operationType.value;if(button)button.disabled=true;if(status)status.textContent='Verifying mission proof and committing realm operation…';try{const result=await v2Request('/api/v3/world-state/operation',{missionId:sharedWorldState?.eligibleMissionId,operationType});if(status)status.textContent='Operation recorded. '+operationType+' changed the shared realm and added '+result.operation.influence+' campaign influence.';await refreshSharedWorldState()}catch(error){if(status)status.textContent=error.message;if(button)button.disabled=false}});
+
     root.querySelectorAll('[data-archaeology-form]').forEach(form=>form.addEventListener('submit',async event=>{event.preventDefault();const siteId=form.dataset.archaeologyForm,answer=form.querySelector('input[name="answer"]')?.value||'',button=form.querySelector('button[type="submit"]'),status=form.querySelector('[data-archaeology-status]');if(button)button.disabled=true;if(status)status.textContent='Checking the clue and verifying your field evidence…';try{const result=await v2Request('/api/v3/exploration/puzzle',{siteId,answer});if(status)status.textContent='Discovery recorded. World Skill Point: '+(result.worldSkillPointAwarded?'awarded':'already claimed')+'.';await refreshExplorationState()}catch(error){if(status)status.textContent=error.message;if(button)button.disabled=false}}));
     root.querySelectorAll('[data-camp-operation]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;try{await v2Request('/api/v3/exploration/camp',{operation:button.dataset.campOperation});await refreshExplorationState()}catch(error){alert(error.message);button.disabled=false}}));
     $('v2-kind')?.addEventListener('change',e=>{const human=$('v2-human'),creature=$('v2-creature');human.disabled=e.target.value!=='Human';creature.disabled=e.target.value!=='Magical Creature'});
