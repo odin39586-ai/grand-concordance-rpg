@@ -55,6 +55,8 @@ test("Phase 6 migration seeds all Seven Realms and enforces unique operation cla
     db.exec(migration);db.exec(migration);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_realm_state").get().count,7);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_realm_influence").get().count,7);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_settlement_state").get().count,7);
+    assert.equal(db.prepare("SELECT name FROM v3_settlement_state WHERE realm_id='aether'").get().name,"Concord Spire");
     db.prepare("INSERT INTO v3_realm_operation_claims(operation_id,user_id,realm_id,campaign,operation_type,mission_id,created_at) VALUES(?,?,?,?,?,?,?)")
       .run("operation-1","light-player","aether","light","supply","aether-01",100);
     assert.throws(()=>db.prepare("INSERT INTO v3_realm_operation_claims(operation_id,user_id,realm_id,campaign,operation_type,mission_id,created_at) VALUES(?,?,?,?,?,?,?)")
