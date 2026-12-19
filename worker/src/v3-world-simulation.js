@@ -39,3 +39,40 @@ export function applyV3RealmContribution(value, { metric, amount, actionId, acti
   const state = { ...advanced.state, [metric]: clamp(advanced.state[metric] + delta) };
   return { ok: true, state: Object.freeze({ ...advanced, state: Object.freeze(state), version: advanced.version + 1 }), actionId: String(actionId) };
 }
+
+export const V3_REALM_OPERATION_PROFILES = Object.freeze({
+  supply: Object.freeze({ cost: Object.freeze({ wood: 2, stone: 1, essence: 0 }), effects: Object.freeze({ supplies: 4, economy: 1, morale: 1 }), influence: 2 }),
+  defence: Object.freeze({ cost: Object.freeze({ wood: 0, stone: 2, essence: 1 }), effects: Object.freeze({ militaryReadiness: 4, stability: 1, threat: -2 }), influence: 2 }),
+  restoration: Object.freeze({ cost: Object.freeze({ wood: 2, stone: 0, essence: 2 }), effects: Object.freeze({ environment: 4, stability: 2, economy: 1 }), influence: 2 }),
+  reconnaissance: Object.freeze({ cost: Object.freeze({ wood: 0, stone: 0, essence: 1 }), effects: Object.freeze({ threat: -3, stability: 1, morale: 1 }), influence: 2 })
+});
+
+export function applyV3RealmOperation(value, operationType, now = Date.now()) {
+  const profile = V3_REALM_OPERATION_PROFILES[String(operationType || "")];
+  if (!profile) return { ok: false, error: "Choose a valid realm operation." };
+  const advanced = advanceV3OfflineWorldState(value, now);
+  const state = { ...advanced.state };
+  for (const [metric, delta] of Object.entries(profile.effects)) {
+    if (!V3_WORLD_STATE_FIELDS.includes(metric)) return { ok: false, error: "The operation contains an invalid realm effect." };
+    state[metric] = clamp(state[metric] + delta);
+  }
+  return {
+    ok: true,
+    operationType: String(operationType),
+    cost: profile.cost,
+    effects: profile.effects,
+    influence: profile.influence,
+    state: Object.freeze({ ...advanced, state: Object.freeze(state), version: advanced.version + 1 })
+  };
+}
+
+export function resolveV3RealmControl(lightInfluence, darkInfluence) {
+  const light = Math.max(0, Math.floor(Number(lightInfluence) || 0));
+  const dark = Math.max(0, Math.floor(Number(darkInfluence) || 0));
+  const total = light + dark;
+  const gap = Math.abs(light - dark);
+  if (total < 10) return "neutral";
+  if (gap < 10) return "contested";
+  if (total < 20) return "contested";
+  return light > dark ? "light" : "dark";
+}
