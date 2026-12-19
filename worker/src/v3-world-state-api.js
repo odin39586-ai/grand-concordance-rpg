@@ -2,7 +2,7 @@ import {
   normalizeV3RealmState,
   advanceV3OfflineWorldState,
   applyV3RealmOperation,
-  resolveV3RealmControl
+  advanceV3SettlementState
 } from "./v3-world-simulation.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
@@ -41,14 +41,20 @@ async function getWorldState(env,userId,headers){
   ]);
   const now=Date.now();
   const advanced=states.map(state=>advanceV3OfflineWorldState({...state,...state.state},now));
+  const advancedSettlements=states.map(item=>item.settlement?advanceV3SettlementState(item.settlement,now):null);
   for(let i=0;i<states.length;i++){
     if(advanced[i].simulatedMs>=3600000){
       const state=advanced[i];
       await env.DB.prepare("UPDATE v3_realm_state SET metrics_json=?,updated_at=?,version=? WHERE realm_id=? AND version=?")
         .bind(JSON.stringify(state.state),state.updatedAt,state.version,state.realmId,states[i].version).run();
     }
+    const settlement=advancedSettlements[i];
+    if(settlement&&settlement.simulatedMs>=3600000){
+      await env.DB.prepare("UPDATE v3_settlement_state SET stability=?,supplies=?,defence=?,environment=?,updated_at=?,version=? WHERE realm_id=? AND version=?")
+        .bind(settlement.stability,settlement.supplies,settlement.defence,settlement.environment,settlement.updatedAt,settlement.version,settlement.realmId,states[i].settlement.version).run();
+    }
   }
-  const realms=advanced.map((state,index)=>({...state,influence:states[index].influence,settlement:states[index].settlement,metrics:state.state}));
+  const realms=advanced.map((state,index)=>({...state,influence:states[index].influence,settlement:advancedSettlements[index],metrics:state.state}));
   return json({ok:true,currentRealm:realmId,campaign:String(identity?.campaign||"").toLowerCase(),eligibleMissionId:mission?.mission_id||null,resources:resources||{wood:0,stone:0,essence:0},realms},200,headers);
 }
 
