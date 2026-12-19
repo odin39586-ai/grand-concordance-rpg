@@ -46,13 +46,17 @@ CREATE TABLE IF NOT EXISTS v3_realm_operation_claims (
 CREATE INDEX IF NOT EXISTS v3_realm_operation_realm_idx
   ON v3_realm_operation_claims(realm_id, created_at DESC);
 
-INSERT OR IGNORE INTO v3_realm_state(realm_id,control,metrics_json,updated_at,version)
-SELECT realm_id,'neutral','{"stability":70,"militaryReadiness":70,"economy":70,"supplies":70,"morale":70,"threat":20,"environment":70}',0,1
-FROM (SELECT 'aether' AS realm_id UNION ALL SELECT 'verdant' UNION ALL SELECT 'pyra' UNION ALL SELECT 'tide' UNION ALL SELECT 'sky' UNION ALL SELECT 'umbra' UNION ALL SELECT 'frost');
+INSERT OR IGNORE INTO v3_realm_state(realm_id,control,metrics_json,updated_at,version) VALUES
+  ('aether','neutral','{"stability":70,"militaryReadiness":70,"economy":70,"supplies":70,"morale":70,"threat":20,"environment":70}',0,1),
+  ('verdant','neutral','{"stability":70,"militaryReadiness":70,"economy":70,"supplies":70,"morale":70,"threat":20,"environment":70}',0,1),
+  ('pyra','neutral','{"stability":70,"militaryReadiness":70,"economy":70,"supplies":70,"morale":70,"threat":20,"environment":70}',0,1),
+  ('tide','neutral','{"stability":70,"militaryReadiness":70,"economy":70,"supplies":70,"morale":70,"threat":20,"environment":70}',0,1),
+  ('sky','neutral','{"stability":70,"militaryReadiness":70,"economy":70,"supplies":70,"morale":70,"threat":20,"environment":70}',0,1),
+  ('umbra','neutral','{"stability":70,"militaryReadiness":70,"economy":70,"supplies":70,"morale":70,"threat":20,"environment":70}',0,1),
+  ('frost','neutral','{"stability":70,"militaryReadiness":70,"economy":70,"supplies":70,"morale":70,"threat":20,"environment":70}',0,1);
 
-INSERT OR IGNORE INTO v3_realm_influence(realm_id,light_influence,dark_influence,updated_at)
-SELECT realm_id,0,0,0
-FROM (SELECT 'aether' AS realm_id UNION ALL SELECT 'verdant' UNION ALL SELECT 'pyra' UNION ALL SELECT 'tide' UNION ALL SELECT 'sky' UNION ALL SELECT 'umbra' UNION ALL SELECT 'frost');
+INSERT OR IGNORE INTO v3_realm_influence(realm_id,light_influence,dark_influence,updated_at) VALUES
+  ('aether',0,0,0),('verdant',0,0,0),('pyra',0,0,0),('tide',0,0,0),('sky',0,0,0),('umbra',0,0,0),('frost',0,0,0);
 
 CREATE TABLE IF NOT EXISTS v3_settlement_state (
   settlement_id TEXT PRIMARY KEY,
