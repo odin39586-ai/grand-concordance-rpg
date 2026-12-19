@@ -25,7 +25,7 @@ async function readStates(env){
     let metrics={...DEFAULT_METRICS};try{metrics={...metrics,...JSON.parse(row.metrics_json||"{}")}}catch{}
     const points=influence.get(row.realm_id)||{};
     return {...normalizeV3RealmState({realmId:row.realm_id,control:row.control,state:metrics,...metrics,updatedAt:Number(row.updated_at)||0,version:Number(row.version)||1}),
-      influence:{light:Number(points.light_influence)||0,dark:Number(points.dark_influence)||0}};
+      influence:{light:Number(points.light_influence)||0,dark:Number(points.dark_influence)||0},settlement:settlements.get(row.realm_id)||null};
   });
 }
 
