@@ -28,10 +28,12 @@ async function readStates(env){
 }
 
 async function getWorldState(env,userId,headers){
+  const realmPromise=currentRealm(env,userId);
+  const realmIdForMission=await realmPromise;
   const [realmId,states,mission,identity,resources]=await Promise.all([
-    currentRealm(env,userId),
+    realmPromise,
     readStates(env),
-    env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id LIKE ? ORDER BY claimed_at DESC LIMIT 1").bind(userId, (await currentRealm(env,userId))+"-%").first(),
+    env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id LIKE ? ORDER BY claimed_at DESC LIMIT 1").bind(userId, realmIdForMission+"-%").first(),
     env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(userId).first(),
     env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(userId).first()
   ]);
@@ -44,7 +46,7 @@ async function getWorldState(env,userId,headers){
         .bind(JSON.stringify(state.state),state.updatedAt,state.version,state.realmId,states[i].version).run();
     }
   }
-  const realms=advanced.map(state=>({...state,metrics:state.state}));
+  const realms=advanced.map((state,index)=>({...state,influence:states[index].influence,metrics:state.state}));
   return json({ok:true,currentRealm:realmId,campaign:String(identity?.campaign||"").toLowerCase(),eligibleMissionId:mission?.mission_id||null,resources:resources||{wood:0,stone:0,essence:0},realms},200,headers);
 }
 
