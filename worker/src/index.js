@@ -411,9 +411,12 @@ export default {
     const salt = randomToken();
     const digest = await passwordHash(password,salt);
     const id = crypto.randomUUID();
+    const registeredAt=Date.now();
     try {
-      await env.DB.prepare("INSERT INTO users (id,username,email,password_hash,password_salt,created_at) VALUES (?,?,?,?,?,?)").bind(id,username,email,digest,salt,Date.now()).run();
+      await env.DB.prepare("INSERT INTO users (id,username,email,password_hash,password_salt,created_at) VALUES (?,?,?,?,?,?)").bind(id,username,email,digest,salt,registeredAt).run();
     } catch (e) { return json({error:"That username or email is already registered."},409,headers); }
+    // Every new account receives a one-time starter Gold grant. Account resets do not re-run registration.
+    await env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,1000,?)").bind(id,registeredAt).run();
     await recordClientIp(env,id,registrationIp);
     const token = randomToken();
     await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)").bind(await hashToken(token),id,Date.now()+604800000).run();
