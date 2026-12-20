@@ -827,3 +827,8 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 #competitionMatchPanel .gc-v2-actions{margin:12px 0}
 #competitionMatchPanel [data-pvp-action]{min-width:90px}
 #competitionTerritories .item-row{min-width:0}
+
+.gc-spectacle{margin:12px 0;padding:14px;border:1px solid rgba(203,166,99,.4);background:linear-gradient(125deg,#1b2b3d,#251f31)}
+.gc-spectacle h3{margin:6px 0 10px}
+.gc-spectacle-health{height:10px;overflow:hidden;border-radius:10px;background:#0b1421;border:1px solid #596276;margin:10px 0}
+.gc-spectacle-health i{display:block;height:100%;background:linear-gradient(90deg,#a54f4b,#d4a65e);transition:width .35s ease}
