@@ -628,7 +628,7 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 /* Version 3 character growth and evolution */
 .character-growth-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .rarity-stars{letter-spacing:3px;color:var(--gold,#e7c77a);font-size:20px}
-.evolution-stage-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.evolution-stage-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
 .evolution-stage{border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
 .evolution-stage>span{font-size:20px;font-weight:700}
 .evolution-stage.complete{border-color:var(--gold,#b89a55)}
