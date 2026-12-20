@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS v3_companion_collection (
   quantity INTEGER NOT NULL DEFAULT 1 CHECK(quantity>=1),
   level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 100),
   xp INTEGER NOT NULL DEFAULT 0 CHECK(xp>=0),
+  gear_json TEXT NOT NULL DEFAULT '{}',
   evolution_stage INTEGER NOT NULL DEFAULT 0 CHECK(evolution_stage BETWEEN 0 AND 3),
   awakened INTEGER NOT NULL DEFAULT 0 CHECK(awakened IN (0,1)),
   active_slot INTEGER CHECK(active_slot IN (2,3)),
