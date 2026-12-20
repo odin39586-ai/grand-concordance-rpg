@@ -101,8 +101,8 @@ export async function publishV3StarterBannerRotations(env,user,now=Date.now()){
    const startsAt=Math.max(now,rawStart),endsAt=rawEnd;
    for(const campaign of campaigns)for(const category of categories){
     const prefix=campaign==="light"?"Light":"Dark";
-    add("Classic",category,campaign,prefix+" Classic "+category+" · "+monthKey+" "+label,startsAt,endsAt,classicOdds,starterPool(campaign,category,[1,2,3],null,monthKey+"-"+label),"starter-classic-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
-    add("Supreme",category,campaign,prefix+" Supreme "+category+" · "+monthKey+" "+label,startsAt,endsAt,supremeOdds,starterPool(campaign,category,[3,4,5,6],null,monthKey+"-"+label),"starter-supreme-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
+    add("Classic",category,campaign,prefix+" Classic "+category+" · "+monthKey+" "+label,startsAt,endsAt,classicOdds,starterPool(campaign,category,[1,2,3],null,"classic-"+monthKey+"-"+label),"starter-classic-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
+    add("Supreme",category,campaign,prefix+" Supreme "+category+" · "+monthKey+" "+label,startsAt,endsAt,supremeOdds,starterPool(campaign,category,[3,4,5,6],null,"supreme-"+monthKey+"-"+label),"starter-supreme-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
    }
   }
  }
