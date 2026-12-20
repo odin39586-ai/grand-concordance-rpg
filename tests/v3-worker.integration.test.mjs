@@ -197,6 +197,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   for (const [nodeId,toolId,requestId] of [
     ["aether-dawnmeadow-ore",pickaxe.id,"craftgatherore001"],
     ["aether-archive-stone",pickaxe.id,"craftgatherstone01"],
+    ["aether-resonance-well",pickaxe.id,"craftgatheressence01"],
     ["aether-crownwatch-pine",axe.id,"craftgatherwood001"]
   ]) {
     const harvest=await api("/api/v3/gathering/harvest",{method:"POST",body:{nodeId,toolId,requestId}});
@@ -267,7 +268,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(refined.data.output.id,"ingot");
   const refinedReplay=await api("/api/v3/crafting/refine",{method:"POST",body:{recipeId:"smelt-common-ore",requestId:"refinecommonore0001"}});
   assert.equal(refinedReplay.status,200);
-  const marketListing=await api("/api/v3/crafting/market/list",{method:"POST",body:{materialId:"stone",grade:"common",quantity:1,price:{wood:1,stone:0,essence:0}}});
+  const marketListing=await api("/api/v3/crafting/market/list",{method:"POST",body:{materialId:"realm-essence",grade:"common",quantity:1,price:{wood:1,stone:0,essence:0}}});
   assert.equal(marketListing.status,201,JSON.stringify(marketListing.data));
   const ownPurchase=await api("/api/v3/crafting/market/buy",{method:"POST",body:{listingId:marketListing.data.listing.id,requestId:"buyownlisting0001"}});
   assert.equal(ownPurchase.status,403);
