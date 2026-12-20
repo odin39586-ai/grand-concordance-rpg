@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS v3_crafting_market_seller_idx ON v3_crafting_market_l
 CREATE TABLE IF NOT EXISTS v3_market_purchase_requests (
   buyer_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   request_id TEXT NOT NULL,
-  listing_id TEXT NOT NULL REFERENCES v3_crafting_market_listings(id),
+  listing_id TEXT NOT NULL REFERENCES v3_crafting_market_listings(id) ON DELETE CASCADE,
   result_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   PRIMARY KEY(buyer_user_id,request_id),
