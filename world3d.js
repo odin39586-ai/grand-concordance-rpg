@@ -9,6 +9,17 @@
     if(brief&&realm&&mission)brief.textContent=realm.name+' · '+realm.biome+'\n'+realm.tone+'\n\n'+mission.act+' — '+mission.title+'\n'+mission.brief+'\n\nFIELD OBJECTIVES\n'+mission.objectives.map((item,index)=>(index+1)+'. '+item).join('\n');
   };
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
+  let previewVisual=null,previewGear="branch",photoMode=false,weatherMeshes=[];
+  const GC3D_PREVIEW_ROSTER=[
+   ["Hybrid","Human"],["Mage","Human"],["Knight","Human"],["Ranger","Human"],["Scholar","Human"],
+   ["Aetherwing Dragon","Creature"],["Ember Dragon","Creature"],["Frost Dragon","Creature"],["Verdant Dragon","Creature"],["Storm Dragon","Creature"],
+   ["Celestial Phoenix","Creature"],["Moon Phoenix","Creature"],["Griffin","Creature"],["Hippogriff","Creature"],["Kitsune","Creature"],
+   ["Celestial Fox","Creature"],["Shadow Wolf","Creature"],["Dire Wolf","Creature"],["Moon Stag","Creature"],["Crystal Elk","Creature"],
+   ["Thunder Roc","Creature"],["Basilisk","Creature"],["Wyvern","Creature"],["Drake","Creature"],["Serpent Wyrm","Creature"],
+   ["Leviathan","Creature"],["Siren","Creature"],["Naga","Creature"],["Faerie","Creature"],["Dryad","Creature"],
+   ["Golem","Creature"],["Stoneborn Giant","Creature"],["Unicorn","Creature"],["Pegasus","Creature"],["Manticore","Creature"]
+  ];
+
   let playerHealth = 100, chestOpened = false, enemyDefeated = false, npcMet = false;
   let initialized = false, running = false, lastDamage = 0, lastHeal = 0, abilityReadyAt = 0, enemyAttackReadyAt = 0, enemyWindupUntil = 0, jumpVelocity = 0, grounded = true;
   const keys = new Set();
