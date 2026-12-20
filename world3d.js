@@ -11,7 +11,7 @@
   };
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
   const PREVIEW_ONLY=true;
-  let previewVisual=null,previewGear="branch",previewWorld="realm",photoMode=false,weatherMeshes=[],babylonLoading=null;
+  let previewVisual=null,previewGear="branch",previewWorld="realm",previewAnimation="idle",photoMode=false,weatherMeshes=[],babylonLoading=null;
   const GC3D_PREVIEW_ROSTER=[
    ["Hybrid","Human"],["Mage","Human"],["Knight","Human"],["Ranger","Human"],["Scholar","Human"],
    ["Aetherwing Dragon","Creature"],["Ember Dragon","Creature"],["Frost Dragon","Creature"],["Verdant Dragon","Creature"],["Storm Dragon","Creature"],
@@ -351,7 +351,7 @@
       else family='mystic-humanoid';
       attachBanner(avatar,banner,1.55,-.42);
     }
-    avatar.metadata.characterName=name;avatar.metadata.variant=variant;avatar.metadata.rigFamily=family;
+    avatar.metadata.characterName=name;avatar.metadata.variant=variant;avatar.metadata.rigFamily=family;avatar.metadata.baseY=avatar.position.y;avatar.metadata.previewClock=0;
     if(kind!=='Human')addLineageSignature(avatar,variant,colors);
     attachEquipmentPreview(avatar,family,colors);
     return avatar;
@@ -708,12 +708,35 @@
       if(enemyDefeated){enemy.setEnabled(false);enemyTell?.setEnabled(false);}
       if(chestOpened&&window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=-.7;
       updateHud();bindControls();initialized=true;running=true;
-      engine.runRenderLoop(()=>{if(scene&&$('view-field3d')?.classList.contains('active'))scene.render();});
+      engine.runRenderLoop(()=>{if(scene&&$('view-field3d')?.classList.contains('active')){updatePreviewAnimation(engine.getDeltaTime()/1000);scene.render();}});
       loadingEl.hidden=true;say('The frontier is ready. Click the field to look around and begin exploring.');
     }catch(error){window.gc3dPrototypeReady=false;console.error('3D prototype initialization failed:',error);loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The 3D scene could not start: '+error.message;}
   }
   window.gc3dRefreshPlayerAvatar=function(){if(scene&&player)rebuildPlayerAvatar();else if(typeof window.gcV2GetPlayerVisual==='function')window.gc3dPlayerVisual=window.gcV2GetPlayerVisual()};
   window.addEventListener('gc-v2-character-updated',()=>window.gc3dRefreshPlayerAvatar());
+  function updatePreviewAnimation(dt){
+    if(!PREVIEW_ONLY||!player?.metadata)return;
+    const md=player.metadata,t=md.previewClock=(Number(md.previewClock)||0)+Math.min(.05,Math.max(0,dt)),mode=previewAnimation;
+    const rate=mode==='walk'?7.5:mode==='flight'?5.5:mode==='swim'?4.2:mode==='attack'?8.5:mode==='cast'?3.2:mode==='gather'?2.8:1.7;
+    const wave=Math.sin(t*rate),slow=Math.sin(t*1.35),baseY=Number(md.baseY)||0;
+    player.position.y=baseY+(mode==='walk'?Math.abs(wave)*.055:mode==='flight'?.18+Math.sin(t*2.8)*.12:mode==='swim'?.035*Math.sin(t*2.2):.025*slow);
+    player.rotation.x=mode==='attack'?.045*Math.sin(t*rate):mode==='gather'?.075:mode==='cast'?.025:0;
+    if(md.legs?.length)md.legs.forEach((mesh,i)=>{
+      const offset=i%2?Math.PI:0;
+      mesh.rotation.x=mode==='walk'?Math.sin(t*rate+offset)*.48:mode==='attack'?Math.sin(t*rate+offset)*.22:mode==='gather'?-.08:0;
+    });
+    if(md.arms?.length)md.arms.forEach((mesh,i)=>{
+      const side=i===0?-1:1;
+      mesh.rotation.x=mode==='walk'?Math.sin(t*rate+(i?Math.PI:0))*.28:mode==='attack'?Math.sin(t*rate)*.82*side:mode==='cast'?-.85+Math.sin(t*rate)*.12:mode==='gather'?.55+Math.sin(t*rate)*.16:0;
+      mesh.rotation.z=mode==='cast'?side*.24:0;
+    });
+    if(md.wings?.length>=2)md.wings.forEach((mesh,i)=>{
+      const side=i===0?-1:1,rest=side*-.28;
+      mesh.rotation.z=mode==='flight'?rest+side*Math.sin(t*rate)*.62:mode==='attack'?rest+side*Math.sin(t*rate)*.24:rest+side*Math.sin(t*1.7)*.045;
+    });
+    if(md.tail)md.tail.rotation.y=mode==='swim'?Math.sin(t*rate)*.42:mode==='attack'?Math.sin(t*rate)*.3:Math.sin(t*1.15)*.12;
+    if(md.bodySegments?.length)md.bodySegments.forEach((mesh,i)=>{mesh.rotation.y=Math.sin(t*rate-i*.55)*(mode==='swim'?.22:.09)});
+  }
   function setupPreviewControls(){
     const select=$('gc3d-preview-select'),gear=$('gc3d-preview-gear'),stage=document.querySelector('.gc3d-stage');
     if(select){
@@ -726,6 +749,7 @@
       });
     }
     gear?.addEventListener('change',()=>{previewGear=gear.value;if(initialized)rebuildPlayerAvatar();say('Equipment preview changed. The selected model remains a visual preview.');});
+    $('gc3d-animation-preview')?.addEventListener('change',event=>{previewAnimation=event.target.value;if(player?.metadata)player.metadata.previewClock=0;say('Showing '+event.target.options[event.target.selectedIndex].text.toLowerCase()+'. This is an illustrative animation preview, not a production rig.');});
     $('gc3d-world-preview')?.addEventListener('change',event=>{
       previewWorld=event.target.value;
       if(initialized){scene?.dispose();buildScene();say(previewWorld==='light-castle'?'Showing the Light campaign castle.':previewWorld==='dark-castle'?'Showing the Dark campaign castle.':'Showing the Seven Realms environment.');}
