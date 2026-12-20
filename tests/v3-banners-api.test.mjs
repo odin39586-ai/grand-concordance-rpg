@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards,publishV3StarterBannerRotations} from "../worker/src/v3-banners-api.js";
 import {handleV3Guilds} from "../worker/src/v3-guilds-api.js";
 import {handleV3Companions} from "../worker/src/v3-companions-api.js";
+import {getV3GuildInactivitySuccessor,V3_GUILD_WARDEN_INACTIVITY_MS,V3_GUILD_SUCCESSOR_ACTIVITY_MS} from "../worker/src/v3-guilds.js";
 const base={tier:"Master",category:"Characters",campaign:"light",startsAt:2000000000000,endsAt:2000001000000,publishedOdds:{"5":7000,"6":2500,"7":500},rewardPool:[{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"},{id:"light-seven",stars:7,campaign:"light",releaseId:"launch-event"}]};
 test("banner odds use published basis points totaling exactly 10,000",()=>{assert.equal(validateV3BannerDefinition(base,1000).ok,true);assert.equal(validateV3BannerDefinition({...base,publishedOdds:{"5":70,"6":25,"7":5}},1000).ok,false);});
 test("seven-star rewards are faction exclusive and release gated",()=>{assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool.slice(0,2),{id:"shared-seven",stars:7,campaign:"shared",releaseId:"event"}]},1000).ok,false);assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool.slice(0,2),{id:"no-release",stars:7,campaign:"light"}]},1000).ok,false);});
@@ -154,4 +155,23 @@ test("configured Founder can publish the scheduled starter banner rotations",asy
  assert.equal(response.status,201);
  assert.ok(data.createdBanners>0);
  assert.equal(created,data.createdBanners);
+});
+
+
+test("guild inactivity succession selects the highest active senior leader after the 90-day Warden threshold",()=>{
+ const now=Date.UTC(2026,11,20),warden={userId:"warden",lastActiveAt:now-V3_GUILD_WARDEN_INACTIVITY_MS-1};
+ const candidates=[
+  {userId:"high",officerRank:"Guild High Commander",enlistedRank:"Master Sentinel",lastActiveAt:now-2*86400000},
+  {userId:"nobel",officerRank:"Guild Nobel",enlistedRank:"Master Sentinel",lastActiveAt:now-86400000},
+  {userId:"archon",officerRank:"Guild Archon",enlistedRank:"Senior Sentinel",lastActiveAt:now-5*86400000}
+ ];
+ assert.deepEqual(getV3GuildInactivitySuccessor({warden,candidates,now}),{previousWardenUserId:"warden",newWardenUserId:"archon",successorOfficerRank:"Guild Archon",successorEnlistedRank:"Senior Sentinel"});
+});
+
+test("guild inactivity succession requires a recently active eligible successor and preserves an active Warden",()=>{
+ const now=Date.UTC(2026,11,20),activeWarden={userId:"warden",lastActiveAt:now-89*86400000};
+ const candidate={userId:"archon",officerRank:"Guild Archon",enlistedRank:"Senior Sentinel",lastActiveAt:now-86400000};
+ assert.equal(getV3GuildInactivitySuccessor({warden:activeWarden,candidates:[candidate],now}),null);
+ assert.equal(getV3GuildInactivitySuccessor({warden:{...activeWarden,lastActiveAt:now-91*86400000},candidates:[{...candidate,lastActiveAt:now-V3_GUILD_SUCCESSOR_ACTIVITY_MS-1}],now}),null);
+ assert.equal(getV3GuildInactivitySuccessor({warden:{...activeWarden,lastActiveAt:now-91*86400000},candidates:[{...candidate,officerRank:"Commander",lastActiveAt:now}],now}),null);
 });
