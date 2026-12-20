@@ -71,6 +71,7 @@ test("Phase 4 through Phase 12 database tables are checked after migrations and 
     "v3_vehicle_operation_requests",
     "v3_vehicle_crew_assignments",
     "v3_companion_collection",
+    "v3_mount_collection",
     "v3_banner_wallet",
     "v3_banner_pity",
     "v3_banner_rolls",
