@@ -75,7 +75,7 @@ function makeOperationsDb(){
     if(sql.includes("v2_world_progress"))return {xp:0};
     if(sql.includes("v3_specialist_offers"))return null;
     if(sql.includes("v3_banner")||sql.includes("v3_vehicle_operation_requests"))return null;
-    if(sql.includes("SELECT id,blueprint_id,branch,vehicle_state_json FROM v3_vehicle_ownership"))return {id:"vehicle-1",blueprint_id:"dreadmarch-war-wagon",branch:"Dreadmarch Covenant",vehicle_state_json:'{"status":"stored","durability":45}'};
+    if(sql.includes("FROM v3_vehicle_ownership WHERE user_id=? AND id=?"))return {id:"vehicle-1",blueprint_id:"dreadmarch-war-wagon",branch:"Dreadmarch Covenant",vehicle_state_json:'{"status":"stored","durability":45}'};
     if(sql.includes("v2_character_roster"))return {slot:2};
     if(sql.includes("v3_vehicle_crew_assignments"))return null;
     return null;
