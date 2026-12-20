@@ -238,3 +238,14 @@ test("3D showcase has separate Light and Dark castle scene previews", () => {
   assert.match(world3d, /Light campaign castle/);
   assert.match(world3d, /Dark campaign castle/);
 });
+
+
+test("3D showcase exposes explicit animation previews while keeping the playable 2D world separate",()=>{
+  assert.match(html,/id="gc3d-animation-preview"/);
+  for(const pose of ["idle","walk","attack","cast","gather","flight","swim"])assert.match(html,new RegExp('value="'+pose+'"'));
+  assert.match(world3d,/function updatePreviewAnimation\(dt\)/);
+  assert.match(world3d,/mode==='flight'/);
+  assert.match(world3d,/mode==='swim'/);
+  assert.match(world3d,/illustrative animation preview, not a production rig/);
+  assert.match(world3d,/updatePreviewAnimation\(engine\.getDeltaTime\(\)\/1000\)/);
+});
