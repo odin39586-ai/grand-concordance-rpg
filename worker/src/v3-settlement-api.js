@@ -25,14 +25,14 @@ export const V3_SETTLEMENT_SERVICES=Object.freeze([
  {id:"infirmary",name:"Infirmary Service",module:"infirmary",rank:15,wood:12,stone:15,essence:12,description:"Restore one owned gathering tool once per day."}
 ]);
 export const V3_BRANCH_COMMAND_POSTS=Object.freeze({
- "Terrafort Legion":{id:"terrafort-citadel",name:"Terrafort Citadel",campaign:"light",doctrine:"Fortified land command, logistics and defensive readiness."},
- "Naval Defence":{id:"admiralty-fortress",name:"Admiralty Tidefort",campaign:"light",doctrine:"Coastal command, fleet coordination and maritime defence."},
- "Aerial Defence":{id:"skywatch-spire",name:"Skywatch Spire",campaign:"light",doctrine:"Aerial reconnaissance, air-lane control and rapid response."},
- "Concordant Vanguard Corps":{id:"vanguard-command-keep",name:"Vanguard Command Keep",campaign:"light",doctrine:"Joint-branch command and specialist expedition planning."},
- "Dreadmarch Covenant":{id:"dreadmarch-ironhold",name:"Dreadmarch Ironhold",campaign:"dark",doctrine:"Disciplined ground command and controlled territorial pressure."},
- "Abyssal Dominion":{id:"abyssal-throne-fort",name:"Abyssal Throne-Fort",campaign:"dark",doctrine:"Deep-water command, coastal control and patient manoeuvre."},
- "Ebonwing Host":{id:"ebonwing-aerie",name:"Ebonwing Aerie",campaign:"dark",doctrine:"High-altitude reconnaissance and fast aerial operations."},
- "Eclipse Directorate":{id:"eclipse-observatory",name:"Eclipse Observatory",campaign:"dark",doctrine:"Intelligence coordination, strategic research and covert logistics."}
+ "Terrafort Legion":{id:"terrafort-citadel",name:"Terrafort Citadel",campaign:"light",theme:"terrafort",emblem:"🛡",doctrine:"Fortified land command, logistics and defensive readiness."},
+ "Naval Defence":{id:"admiralty-fortress",name:"Admiralty Tidefort",campaign:"light",theme:"naval",emblem:"⚓",doctrine:"Coastal command, fleet coordination and maritime defence."},
+ "Aerial Defence":{id:"skywatch-spire",name:"Skywatch Spire",campaign:"light",theme:"aerial",emblem:"🪶",doctrine:"Aerial reconnaissance, air-lane control and rapid response."},
+ "Concordant Vanguard Corps":{id:"vanguard-command-keep",name:"Vanguard Command Keep",campaign:"light",theme:"vanguard",emblem:"⚔",doctrine:"Joint-branch command and specialist expedition planning."},
+ "Dreadmarch Covenant":{id:"dreadmarch-ironhold",name:"Dreadmarch Ironhold",campaign:"dark",theme:"dreadmarch",emblem:"⚒",doctrine:"Disciplined ground command and controlled territorial pressure."},
+ "Abyssal Dominion":{id:"abyssal-throne-fort",name:"Abyssal Throne-Fort",campaign:"dark",theme:"abyssal",emblem:"🌊",doctrine:"Deep-water command, coastal control and patient manoeuvre."},
+ "Ebonwing Host":{id:"ebonwing-aerie",name:"Ebonwing Aerie",campaign:"dark",theme:"ebonwing",emblem:"🦅",doctrine:"High-altitude reconnaissance and fast aerial operations."},
+ "Eclipse Directorate":{id:"eclipse-observatory",name:"Eclipse Observatory",campaign:"dark",theme:"eclipse",emblem:"☾",doctrine:"Intelligence coordination, strategic research and covert logistics."}
 });
 const MODULES=V3_SETTLEMENT_MODULES,DECORATIONS=V3_SETTLEMENT_DECORATIONS,SERVICES=V3_SETTLEMENT_SERVICES,POSTS=V3_BRANCH_COMMAND_POSTS;
 async function realm(env,userId){const row=await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(userId).first();return row?.realm_id||"aether";}
