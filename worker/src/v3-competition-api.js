@@ -57,17 +57,27 @@ async function joinQueue(env,user,profile,mode,zoneId,headers){
  }
  const matchId=id(),created=Date.now(),teamOne=String(candidate.user_id),teamTwo=user.id;
  const repeat=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_pvp_participants a JOIN v3_pvp_participants b ON a.match_id=b.match_id WHERE a.user_id=? AND b.user_id=?").bind(teamOne,teamTwo).first();
+ const reserve=await env.DB.prepare("UPDATE v3_pvp_queue SET status='matched',match_id=? WHERE id=? AND status='queued' AND expires_at>?").bind(matchId,candidate.id,created).run();
+ if(!reserve.meta?.changes)return json({ok:true,status:"queued",queueId,expiresAt:expires,message:"The selected opponent entered another match. You remain queued."},202,headers);
+ const ownReserve=await env.DB.prepare("UPDATE v3_pvp_queue SET status='matched',match_id=? WHERE id=? AND status='queued' AND expires_at>?").bind(matchId,queueId,created).run();
+ if(!ownReserve.meta?.changes){
+  await env.DB.prepare("UPDATE v3_pvp_queue SET status='queued',match_id=NULL WHERE id=? AND match_id=?").bind(candidate.id,matchId).run();
+  return json({error:"Your queue entry expired. Please enter matchmaking again."},409,headers);
+ }
  const statements=[
-  env.DB.prepare("UPDATE v3_pvp_queue SET status='matched',match_id=? WHERE id=? AND status='queued'").bind(matchId,candidate.id),
-  env.DB.prepare("UPDATE v3_pvp_queue SET status='matched',match_id=? WHERE id=? AND status='queued'").bind(matchId,queueId),
   env.DB.prepare("INSERT INTO v3_pvp_matches(id,mode,zone_id,status,created_at) VALUES(?,?,?,'active',?)").bind(matchId,mode,zoneId,created),
   env.DB.prepare("INSERT INTO v3_pvp_participants(match_id,user_id,team,campaign,rating_band,loadout_json,joined_at) VALUES(?,?,1,?,?,?,?)").bind(matchId,teamOne,candidate.campaign,Number(candidate.rating_band)||0,JSON.stringify(candidateLoadout),created),
   env.DB.prepare("INSERT INTO v3_pvp_participants(match_id,user_id,team,campaign,rating_band,loadout_json,joined_at) VALUES(?,?,2,?,?,?,?)").bind(matchId,teamTwo,profile.campaign,profile.loadout.ratingBand,JSON.stringify(profile.loadout),created),
   env.DB.prepare("INSERT INTO v3_pvp_match_state(match_id,round_number,player_one_hp,player_two_hp,updated_at) VALUES(?,1,100,100,?)").bind(matchId,created)
  ];
  if(Number(repeat?.count)>=2)statements.push(env.DB.prepare("INSERT INTO v3_pvp_integrity_flags(id,match_id,user_id,reason,created_at) VALUES(?,?,?,?,?)").bind(id(),matchId,teamTwo,"Repeated opponent pairing: review for possible coordination.",created));
- const result=await env.DB.batch(statements);
- if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The opponent entered another match first. Please queue again."},409,headers);
+ try{await env.DB.batch(statements);}catch(error){
+  await env.DB.batch([
+   env.DB.prepare("UPDATE v3_pvp_queue SET status='queued',match_id=NULL WHERE id=? AND match_id=?").bind(candidate.id,matchId),
+   env.DB.prepare("UPDATE v3_pvp_queue SET status='queued',match_id=NULL WHERE id=? AND match_id=?").bind(queueId,matchId)
+  ]);
+  throw error;
+ }
  return json({ok:true,status:"matched",matchId,match:await matchState(env,matchId,user.id)},201,headers);
 }
 export async function handleV3Competition(request,env,url,user,headers){
