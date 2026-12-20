@@ -35,9 +35,9 @@ test("preview deployment supports manual dispatch and automatic Version 3 update
   assert.match(workflow, /if \[\[ -z "\$GC_RPG_DEV_D1_DATABASE_ID" \]\]/);
 });
 
-test("Phase 4 through Phase 12 database tables are checked after migrations and before deployment", () => {
+test("Phase 4 through Phase 13 database tables are checked after migrations and before deployment", () => {
   const migrationStep = workflow.indexOf("Apply migrations to the development database only");
-  const schemaStep = workflow.indexOf("Verify Phase 4 through Phase 12 tables in the development database");
+  const schemaStep = workflow.indexOf("Verify Phase 4 through Phase 13 tables in the development database");
   const deployStep = workflow.indexOf("Deploy the isolated Version 3 development Worker");
   assert.ok(migrationStep >= 0 && schemaStep > migrationStep && deployStep > schemaStep);
   for (const table of [
@@ -89,6 +89,15 @@ test("Phase 4 through Phase 12 database tables are checked after migrations and 
     "v3_guild_workshops",
     "v3_guild_workshop_contributions",
     "v3_guild_messages",
+    "v3_pvp_queue",
+    "v3_pvp_match_state",
+    "v3_pvp_match_actions",
+    "v3_pvp_round_resolutions",
+    "v3_pvp_ratings",
+    "v3_pvp_integrity_flags",
+    "v3_pvp_territories",
+    "v3_pvp_territory_contributions",
+    "v3_pvp_cosmetics",
   ]) {
     assert.ok(workflow.includes(table), `Missing required Version 3 verification table: ${table}`);
   }
