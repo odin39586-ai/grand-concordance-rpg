@@ -125,13 +125,14 @@ test("replayed vehicle repair requests return the stored result without a second
 test("seasonal guardian mount rewards require a defeated spectacle, event claim and contribution",async()=>{
  const event={event_id:"frostbound-convergence",realm_id:"frost",boss_name:"Frostbound Titan",status:"defeated",damage:300};
  const saved={mount_id:"frostbound-convergence-guardian-mount",event_id:event.event_id,realm_id:event.realm_id,boss_name:event.boss_name,acquired_at:1234};
+ let mountReads=0;
  const db={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},
   async first(){
    if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};
    if(sql.includes("v2_world_progress"))return {xp:0};
    if(sql.includes("v3_specialist_offers"))return null;
    if(sql.includes("FROM v3_event_spectacles s JOIN v3_event_spectacle_contributions"))return event;
-   if(sql.includes("FROM v3_mount_collection"))return saved;
+   if(sql.includes("FROM v3_mount_collection"))return ++mountReads===1?null:saved;
    return null;
   },
   async all(){return {results:[]};},
