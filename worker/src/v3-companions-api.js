@@ -17,11 +17,12 @@ export async function handleV3Companions(request,env,url,user,headers){
   const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||""),slot=Number(body?.slot);
   if(!companionId||![2,3].includes(slot))return json({error:"Choose a collected companion and companion slot 2 or 3. Your main character in slot 1 cannot be replaced."},400,headers);
   const [companion,rosterSlot]=await Promise.all([
-   env.DB.prepare("SELECT companion_id,character_json,campaign,stars,xp,gear_json FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first(),
+   env.DB.prepare("SELECT companion_id,character_json,campaign,stars,xp,gear_json,active_slot FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first(),
    env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,slot).first()
   ]);
   if(!companion)return json({error:"That companion is not in your collection."},404,headers);
   if(!rosterSlot)return json({error:"Unlock this companion slot through the Seven Realms character progression first."},409,headers);
+  if(companion.active_slot&&Number(companion.active_slot)!==slot)return json({error:"This companion is already assigned to another slot. Move it back before reassigning."},409,headers);
   const raw=parse(companion.character_json),kind=raw.kind==="Magical Creature"?"Magical Creature":"Human";
   const variant=String(raw.variant||(kind==="Magical Creature"?"Aetherwing Dragon":"Hybrid"));
   if(!isV2CharacterAppearanceValid(kind,variant))return json({error:"This companion's appearance is not supported by the current character renderer."},409,headers);
