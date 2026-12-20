@@ -9,7 +9,7 @@
     if(brief&&realm&&mission)brief.textContent=realm.name+' · '+realm.biome+'\n'+realm.tone+'\n\n'+mission.act+' — '+mission.title+'\n'+mission.brief+'\n\nFIELD OBJECTIVES\n'+mission.objectives.map((item,index)=>(index+1)+'. '+item).join('\n');
   };
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
-  let previewVisual=null,previewGear="branch",photoMode=false,weatherMeshes=[];
+  let previewVisual=null,previewGear="branch",photoMode=false,weatherMeshes=[],babylonLoading=null;
   const GC3D_PREVIEW_ROSTER=[
    ["Hybrid","Human"],["Mage","Human"],["Knight","Human"],["Ranger","Human"],["Scholar","Human"],
    ["Aetherwing Dragon","Creature"],["Ember Dragon","Creature"],["Frost Dragon","Creature"],["Verdant Dragon","Creature"],["Storm Dragon","Creature"],
@@ -639,12 +639,23 @@
     if(window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=0;
     saveProgress();hideDialogue();updateHud();say('Field progress reset. Explore the frontier again.');
   }
-  function start(){
+  function ensureBabylon(){
+    if(window.BABYLON)return Promise.resolve();
+    if(babylonLoading)return babylonLoading;
+    babylonLoading=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src='https://cdn.babylonjs.com/babylon.js';script.async=true;
+      script.onload=()=>window.BABYLON?resolve():reject(new Error('Babylon.js loaded without exposing its engine.'));
+      script.onerror=()=>reject(new Error('The 3D engine could not be downloaded. Check your connection and retry.'));
+      document.head.appendChild(script);
+    });
+    return babylonLoading;
+  }
+  async function start(){
     if(initialized){engine?.resize();return;}
     window.gc3dPrototypeReady=false;
     loadingEl.hidden=false;errorEl.hidden=true;
-    if(!window.BABYLON){loadingEl.hidden=true;errorEl.hidden=false;$('gc3d-error-text').textContent='The Babylon.js library did not load. Check your internet connection and refresh the game.';return;}
     try{
+      await ensureBabylon();
       const realm=activeRealm();updateRealmBrief();
       const saved=readProgress();chestOpened=!!saved.chestOpened;enemyDefeated=!!saved.enemyDefeated;npcMet=!!saved.npcMet;playerHealth=Number.isFinite(saved.playerHealth)?saved.playerHealth:100;
       if(!window.gcV2GetFieldProgress?.())saveProgress();
