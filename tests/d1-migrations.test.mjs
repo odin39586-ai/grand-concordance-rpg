@@ -709,7 +709,8 @@ test("realm invasion migration enforces three phases, valid realms and one contr
   insert.run("frostbound-convergence","defender-a",1,"invasion_request_0001",1000,101);
   assert.throws(()=>insert.run("frostbound-convergence","defender-a",1,"invasion_request_0002",1000,102));
   insert.run("frostbound-convergence","defender-a",2,"invasion_request_0003",1000,103);
-  assert.throws(()=>insert.run("frostbound-convergence","defender-b",2,"invasion_request_0003",1000,104));
+  assert.throws(()=>insert.run("frostbound-convergence","defender-a",2,"invasion_request_0001",1000,104));
+  insert.run("frostbound-convergence","defender-b",2,"invasion_request_0003",1000,105);
   assert.throws(()=>db.prepare("UPDATE v3_realm_invasions SET phase=4 WHERE event_id='frostbound-convergence'").run());
   assert.throws(()=>db.prepare("UPDATE v3_realm_invasions SET phase_progress=10000 WHERE event_id='frostbound-convergence'").run());
   db.prepare("DELETE FROM users WHERE id='defender-a'").run();
