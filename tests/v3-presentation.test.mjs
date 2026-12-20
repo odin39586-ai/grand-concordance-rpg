@@ -200,6 +200,9 @@ test("3D showcase includes anatomy-aware equipment, seasonal weather and photo c
   assert.match(html, /id="gc3d-photo-mode"/);
   assert.match(html, /id="gc3d-capture"/);
   assert.match(world3d, /function attachEquipmentPreview/);
+  assert.match(world3d, /function addLineageSignature/);
+  assert.match(world3d, /ManticoreScorpionTail/);
+  assert.match(world3d, /PhoenixTailPlume/);
   assert.match(world3d, /function createWeatherEffects/);
   assert.match(world3d, /gc3d-photo-active/);
 });
