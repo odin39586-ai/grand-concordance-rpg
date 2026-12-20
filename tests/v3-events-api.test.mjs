@@ -32,7 +32,7 @@ test("spectacle contributions use one atomic batch and reject a contribution aft
 
 
 test("invasion defence requires verified realm victory and commits contribution plus phase progress atomically",async()=>{
- const now=Date.now(),event={event_id:"frostbound-convergence",realm_id:"frost",phase:1,phase_progress:9000,status:"active",starts_at:now-1000,ends_at:now+86400000,config_json:JSON.stringify({realm:"frost",missionId:"frost-03"})};
+ const now=Date.now(),event={event_id:"frostbound-convergence",realm_id:"frost",phase:1,phase_progress:9000,status:"scheduled",starts_at:now-1000,ends_at:now+86400000,config_json:JSON.stringify({realm:"frost",missionId:"frost-03"})};
  let batches=0,statements=[];
  const db={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
   if(sql.includes("FROM v2_realm_exploration"))return {realm_id:"frost"};
