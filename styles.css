@@ -814,3 +814,9 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .gc-command-post-abyssal{background:linear-gradient(120deg,rgba(33,67,77,.95),rgba(19,31,42,.96))}
 .gc-command-post-ebonwing{background:linear-gradient(120deg,rgba(63,54,86,.95),rgba(30,29,47,.96))}
 .gc-command-post-eclipse{background:linear-gradient(120deg,rgba(69,54,86,.95),rgba(29,28,42,.96))}
+
+
+.gc-settlement-decoration-preview{display:grid;gap:12px}
+.gc-settlement-preview-plot{display:grid;gap:6px}
+.gc-settlement-preview-plot>strong{font-family:Georgia,serif;font-size:13px;letter-spacing:.04em;text-transform:capitalize}
+.gc-settlement-preview-canvas{position:relative;min-height:150px;overflow:hidden;border:1px dashed rgba(224,199,145,.28);border-radius:10px;background:radial-gradient(ellipse at 50% 45%,rgba(63,104,79,.24),rgba(18,29,31,.72) 72%)}
