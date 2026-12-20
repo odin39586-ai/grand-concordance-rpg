@@ -161,6 +161,7 @@ export async function handleV3Competition(request,env,url,user,headers){
   if(final){
    for(const p of participants.results||[]){
     const won=winner!==0&&String(p.user_id)===winnerUser,lost=winner!==0&&!won;
+    statements.push(env.DB.prepare("UPDATE v3_pvp_participants SET result=? WHERE match_id=? AND user_id=? AND result IS NULL").bind(winner===0?"draw":won?"win":"loss",matchId,p.user_id));
     statements.push(env.DB.prepare("INSERT INTO v3_pvp_ratings(user_id,rating,wins,losses,draws,prestige,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET rating=MAX(0,MIN(5000,v3_pvp_ratings.rating+excluded.rating-1000)),wins=v3_pvp_ratings.wins+excluded.wins,losses=v3_pvp_ratings.losses+excluded.losses,draws=v3_pvp_ratings.draws+excluded.draws,prestige=v3_pvp_ratings.prestige+1,updated_at=excluded.updated_at").bind(p.user_id,1000+(won?15:lost?-8:3),won?1:0,lost?1:0,winner===0?1:0,1,now));
     if(won&&p.campaign)statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_cosmetics(user_id,cosmetic_id,unlocked_at) SELECT ?, 'arena-veteran-title',? WHERE (SELECT wins FROM v3_pvp_ratings WHERE user_id=?)>=10").bind(p.user_id,now,p.user_id));
     if(String(state.match.mode)==="territory-warfare"&&won)statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_territory_contributions(id,zone_id,user_id,campaign,match_id,points,created_at) VALUES(?,?,?,?,?,1,?)").bind(id(),state.match.zone_id,p.user_id,p.campaign,matchId,now));
