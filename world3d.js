@@ -9,6 +9,7 @@
     if(brief&&realm&&mission)brief.textContent=realm.name+' · '+realm.biome+'\n'+realm.tone+'\n\n'+mission.act+' — '+mission.title+'\n'+mission.brief+'\n\nFIELD OBJECTIVES\n'+mission.objectives.map((item,index)=>(index+1)+'. '+item).join('\n');
   };
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
+  const PREVIEW_ONLY=true;
   let previewVisual=null,previewGear="branch",photoMode=false,weatherMeshes=[],babylonLoading=null;
   const GC3D_PREVIEW_ROSTER=[
    ["Hybrid","Human"],["Mage","Human"],["Knight","Human"],["Ranger","Human"],["Scholar","Human"],
@@ -456,6 +457,7 @@
     const npcMaterials={skin:'#d2ae8a',cloth:palette.canopy,trim:palette.accent};
     const npc=createHumanoid('ScoutElowen',new BABYLON.Vector3(4,0,7),npcMaterials,.95);
     npc.rotation.y=-.5; npc.metadata.kind='npc'; window.gc3dNPC=npc;
+    if(PREVIEW_ONLY)npc.setEnabled(false);
     npc.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));
     // Enemy sentinel is a temporary creature stand-in for combat and targeting tests.
     const wolfMat=material('realm-guardian-hide',palette.canopy),glowMat=material('realm-guardian-eyes',palette.accent,.35);
@@ -465,6 +467,7 @@
     for(const x of [-.22,.22]){const eye=BABYLON.MeshBuilder.CreateSphere('sentinel-eye',{diameter:.12},scene);eye.parent=enemy;eye.position.set(x,1.42,1.27);eye.material=glowMat;}
     for(const x of [-.5,.5]){const leg=BABYLON.MeshBuilder.CreateCylinder('sentinel-leg',{height:.9,diameterTop:.2,diameterBottom:.3},scene);leg.parent=enemy;leg.position.set(x,.42,.15);leg.material=wolfMat;}
     enemy.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));window.gc3dEnemy=enemy;
+    if(PREVIEW_ONLY)enemy.setEnabled(false);
     const tellMat=new BABYLON.StandardMaterial('sentinel-attack-warning-material',scene);
     tellMat.emissiveColor=new BABYLON.Color3(.95,.16,.08);
     tellMat.alpha=.72;
@@ -474,6 +477,7 @@
     enemyTell.setEnabled(false);
     const chestMat=material('supply-cache-wood','#65452d'),goldMat=material('cache-brass','#c2a15d',.35,.6);
     const chest=new BABYLON.TransformNode('supplyCache',scene);chest.position.set(8,0,20);window.gc3dChest=chest;
+    if(PREVIEW_ONLY)chest.setEnabled(false);
     const box=BABYLON.MeshBuilder.CreateBox('cache-body',{width:1.8,height:1.1,depth:1.2},scene);box.parent=chest;box.position.y=.55;box.material=chestMat;
     const lid=BABYLON.MeshBuilder.CreateBox('cache-lid',{width:1.9,height:.35,depth:1.3},scene);lid.parent=chest;lid.position.y=1.25;lid.material=goldMat;chest.metadata={lid};
     const cameraTarget=new BABYLON.Vector3(0,2,0);
@@ -605,36 +609,45 @@
     updateHud();
   }
   function bindControls(){
-    const canvas=$('gc3d-canvas');
-    interactionEl.addEventListener('click',interact);
-    canvas.addEventListener('click',()=>{if(document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});
-    window.addEventListener('keydown',e=>{
-      if(!document.getElementById('view-field3d')?.classList.contains('active'))return;
-      if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code))e.preventDefault();
-      keys.add(e.code);
-      if(e.code==='KeyE'&&!e.repeat)interact();
-      if(e.code==='KeyQ'&&!e.repeat)castAbility();
-      if(e.code==='Space'&&!e.repeat&&grounded){grounded=false;jumpVelocity=7.2;}
-    },{passive:false});
-    window.addEventListener('keyup',e=>keys.delete(e.code));
-    document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas)keys.clear();});
-    $('gc3d-dialogue-close').addEventListener('click',hideDialogue);
-    $('gc3d-completion-close').addEventListener('click',()=>{completionEl.hidden=true});
-    $('gc3d-reset').addEventListener('click',()=>resetField());
+    const canvas=$('gc3d-canvas'),stage=$('view-field3d').querySelector('.gc3d-stage');
+    if(PREVIEW_ONLY){
+      stage.classList.add('gc3d-preview-only');
+      interactionEl.hidden=true;dialogueEl.hidden=true;completionEl.hidden=true;
+    }else{
+      interactionEl.addEventListener('click',interact);
+      canvas.addEventListener('click',()=>{if(document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});
+      window.addEventListener('keydown',e=>{
+        if(!document.getElementById('view-field3d')?.classList.contains('active'))return;
+        if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code))e.preventDefault();
+        keys.add(e.code);
+        if(e.code==='KeyE'&&!e.repeat)interact();
+        if(e.code==='KeyQ'&&!e.repeat)castAbility();
+        if(e.code==='Space'&&!e.repeat&&grounded){grounded=false;jumpVelocity=7.2;}
+      },{passive:false});
+      window.addEventListener('keyup',e=>keys.delete(e.code));
+      document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas)keys.clear();});
+      $('gc3d-dialogue-close').addEventListener('click',hideDialogue);
+      $('gc3d-completion-close').addEventListener('click',()=>{completionEl.hidden=true});
+    }
+    $('gc3d-reset').addEventListener('click',()=>{
+      if(PREVIEW_ONLY){if(camera){camera.alpha=-Math.PI/2;camera.beta=1.12;camera.radius=10;}rebuildPlayerAvatar();say('3D preview view reset.');}
+      else resetField();
+    });
     $('gc3d-realm-select')?.addEventListener('change',()=>{
       const realm=activeRealm();updateRealmBrief();
       if(initialized){
-        resetField();scene?.dispose();buildScene();
-        updateHud();say('Field environment changed to '+(realm?.name||'the selected realm')+'. Your patrol has been redeployed.');
+        if(!PREVIEW_ONLY)resetField();
+        scene?.dispose();buildScene();
+        updateHud();say('Preview environment changed to '+(realm?.name||'the selected realm')+'.');
       }
     });
-    $('gc3d-fullscreen').addEventListener('click',()=>{const stage=$('view-field3d').querySelector('.gc3d-stage');if(stage.requestFullscreen)stage.requestFullscreen();});
+    $('gc3d-fullscreen').addEventListener('click',()=>{const target=$('view-field3d').querySelector('.gc3d-stage');if(target.requestFullscreen)target.requestFullscreen();});
     $('gc3d-retry').addEventListener('click',()=>start());
     window.addEventListener('resize',()=>engine?.resize());
   }
   function resetField(){
     chestOpened=false;enemyDefeated=false;npcMet=false;enemyHealth=100;playerHealth=100;lastDamage=0;lastHeal=0;abilityReadyAt=0;enemyAttackReadyAt=0;enemyWindupUntil=0;enemyTell?.setEnabled(false);completionShown=false;if(completionEl)completionEl.hidden=true;
-    if(enemy){enemy.setEnabled(true);enemy.position.set(-7,0,17);}
+    if(enemy){enemy.setEnabled(!PREVIEW_ONLY);enemy.position.set(-7,0,17);}
     if(player){player.position.set(0,0,-3);player.rotation.y=0;}
     if(window.gc3dChest?.metadata?.lid)window.gc3dChest.metadata.lid.rotation.x=0;
     saveProgress();hideDialogue();updateHud();say('Field progress reset. Explore the frontier again.');
