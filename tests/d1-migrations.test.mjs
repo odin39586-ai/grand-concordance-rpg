@@ -359,7 +359,10 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0044_v3_shared_realm_simulation.sql",
       "0045_v3_gathering_ecology_and_tool_types.sql",
       "0046_v3_crafting_economy.sql",
-      "0047_v3_settlements_and_command_posts.sql"
+      "0047_v3_settlements_and_command_posts.sql",
+      "0048_v3_banner_exchange_and_duplicates.sql",
+      "0049_v3_guild_social_systems.sql",
+      "0050_v3_vehicle_operations.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -381,6 +384,9 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v3_guilds", "v3_guild_members", "v3_guild_duties", "v3_guild_treasury_log", "v3_player_wallets", "v3_guild_treasury_requests", "v3_guild_treasury_approvals", "v3_pvp_matches", "v3_pvp_participants", "v3_named_events", "v3_event_claims",
       "v3_crafting_station_visits", "v3_refining_requests", "v3_crafting_market_listings", "v3_market_purchase_requests",
       "v3_housing_modules", "v3_housing_decorations", "v3_command_posts", "v3_settlement_services", "v3_settlement_service_claims",
+      "v3_banner_exchange_requests", "v3_banner_duplicate_compensation",
+      "v3_guild_invitations", "v3_guild_alliances", "v3_guild_workshops", "v3_guild_workshop_contributions", "v3_guild_messages",
+      "v3_vehicle_operation_requests", "v3_vehicle_crew_assignments",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
       "v2_season_shop_purchases", "v2_base_decorations", "v2_operation_claims", "v3_archaeology_records", "v3_field_camps",
       "staff_positions", "staff_personnel_cases", "staff_case_evidence",
