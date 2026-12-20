@@ -11,6 +11,7 @@ on:
       - "game.js"
       - "version2.js"
       - "world2d.js"
+      - "world3d.js"
       - "world2d-gamepad.js"
       - "index.html"
       - "styles.css"
