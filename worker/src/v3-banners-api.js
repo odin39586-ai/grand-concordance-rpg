@@ -4,6 +4,17 @@ const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,head
 const parse=v=>{try{return JSON.parse(v||"{}")}catch{return {}}};
 const side=v=>["light","dark","shared"].includes(String(v||"").toLowerCase())?String(v).toLowerCase():null;
 const requestIdOk=v=>/^[A-Za-z0-9_-]{12,80}$/.test(String(v||""));
+export function validateV3BannerExchange({tier,amount,worldRank,requestId}={}){
+ const config=V3_BANNER_TIERS[String(tier||"")],value=Number(amount);
+ if(!config||!Number.isSafeInteger(value)||value<1||value>100)return {ok:false,error:"Choose a valid banner tier and 1–100 gems."};
+ if(Math.floor(Number(worldRank)||0)<5)return {ok:false,error:"Diamond exchanges unlock at World Rank 5."};
+ if(!requestIdOk(requestId))return {ok:false,error:"A valid unique exchange request ID is required."};
+ return {ok:true,tier:String(tier),amount:value,diamondsSpent:value,gemColumn:tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems"};
+}
+export function getV3BannerDuplicateShards(stars){
+ const value=Math.floor(Number(stars));
+ return Number.isInteger(value)&&value>=1&&value<=7?value*5:0;
+}
 export function validateV3BannerDefinition(d,now=Date.now()){
  const cfg=V3_BANNER_TIERS[String(d?.tier||"")],campaign=side(d?.campaign),category=String(d?.category||"");
  const startsAt=Number(d?.startsAt),endsAt=Number(d?.endsAt),odds=d?.publishedOdds,pool=d?.rewardPool;
@@ -61,7 +72,8 @@ export async function handleV3Banners(request,env,url,user,headers){
  }
  if(url.pathname==="/api/v3/banners/exchange"&&request.method==="POST"){
   const body=await request.json().catch(()=>({})),tier=String(body.tier||""),amount=Number(body.amount),requestId=String(body.requestId||"");
-  if(!V3_BANNER_TIERS[tier]||!Number.isSafeInteger(amount)||amount<1||amount>100||!requestIdOk(requestId))return json({error:"Choose a valid banner tier, 1–100 gems, and a unique exchange request ID."},400,headers);
+  const exchange=validateV3BannerExchange({tier,amount,worldRank:5,requestId});
+  if(!exchange.ok)return json({error:exchange.error},400,headers);
   const prior=await env.DB.prepare("SELECT tier,gem_amount,diamonds_spent FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?").bind(requestId,user.id).first();
   if(prior)return json({ok:true,alreadyExchanged:true,tier:prior.tier,gemAmount:Number(prior.gem_amount),diamondsSpent:Number(prior.diamonds_spent)},200,headers);
   const [world,identity]=await Promise.all([
@@ -105,7 +117,7 @@ export async function handleV3Banners(request,env,url,user,headers){
   const chosen=chooseV3BannerReward({definition:{tier,startsAt:Number(banner.starts_at),endsAt:Number(banner.ends_at),publishedOdds:odds,rewardPool:Array.isArray(pool)?pool:[]},playerCampaign:identity.campaign,pityCount:Number(pity?.pull_count)||0,activeReleaseIds:(events.results||[]).map(e=>e.event_id),random:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296});
   if(!chosen.ok)return json({error:chosen.error},409,headers);
   const gem=tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems",next=chosen.reward.stars>=6?0:(Number(pity?.pull_count)||0)+1;
-  const duplicateShards=Number(chosen.reward.stars)*5;
+  const duplicateShards=getV3BannerDuplicateShards(chosen.reward.stars);
   const batch=await env.DB.batch([
    env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"-?,updated_at=? WHERE user_id=? AND "+gem+">=?").bind(check.cost,now,user.id,check.cost),
    env.DB.prepare("INSERT INTO v3_banner_rolls(request_id,user_id,tier,category,reward_id,stars,created_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1").bind(requestId,user.id,tier,category,chosen.reward.id,chosen.reward.stars,now),
