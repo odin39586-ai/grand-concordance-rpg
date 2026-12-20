@@ -63,10 +63,13 @@ export async function handleV3Events(request,env,url,user,headers){
   const prior=await env.DB.prepare("SELECT id,damage FROM v3_event_spectacle_contributions WHERE event_id=? AND user_id=?").bind(eventId,user.id).first();
   if(prior)return json({ok:true,alreadyContributed:true,damage:Number(prior.damage)||0},200,headers);
   const world=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),damage=Math.max(100,Math.min(500,100+Math.floor((Number(world?.xp)||0)/500)));
-  const created=Date.now(),insert=await env.DB.prepare("INSERT OR IGNORE INTO v3_event_spectacle_contributions(id,event_id,user_id,request_id,damage,created_at) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),eventId,user.id,requestId,damage,created).run();
-  if(!insert.meta?.changes)return json({error:"Your spectacle contribution was already recorded."},409,headers);
-  const update=await env.DB.prepare("UPDATE v3_event_spectacles SET health=MAX(0,health-?),phase=CASE WHEN health-?<=max_health/3 THEN 3 WHEN health-?<=max_health*2/3 THEN 2 ELSE 1 END,status=CASE WHEN health-?<=0 THEN 'defeated' ELSE 'active' END,completed_at=CASE WHEN health-?<=0 THEN ? ELSE completed_at END WHERE event_id=? AND status='active'").bind(damage,damage,damage,damage,damage,created,eventId).run();
-  if(!update.meta?.changes)return json({error:"The guardian has already fallen. Your contribution remains recorded."},409,headers);
+  const created=Date.now();
+  const contributionBatch=await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO v3_event_spectacle_contributions(id,event_id,user_id,request_id,damage,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM v3_event_spectacles WHERE event_id=? AND status='active' AND health>0) AND NOT EXISTS(SELECT 1 FROM v3_event_spectacle_contributions WHERE event_id=? AND user_id=?)").bind(crypto.randomUUID(),eventId,user.id,requestId,damage,created,eventId,eventId,user.id),
+   env.DB.prepare("UPDATE v3_event_spectacles SET health=MAX(0,health-?),phase=CASE WHEN health-?<=max_health/3 THEN 3 WHEN health-?<=max_health*2/3 THEN 2 ELSE 1 END,status=CASE WHEN health-?<=0 THEN 'defeated' ELSE 'active' END,completed_at=CASE WHEN health-?<=0 THEN ? ELSE completed_at END WHERE event_id=? AND status='active' AND health>0 AND changes()=1").bind(damage,damage,damage,damage,damage,created,eventId)
+  ]);
+  if(!contributionBatch[0]?.meta?.changes)return json({error:"Your contribution was already recorded or the guardian has already fallen."},409,headers);
+  if(!contributionBatch[1]?.meta?.changes)return json({error:"The guardian contribution could not be applied. Refresh the event board before trying again."},409,headers);
   const boss=await env.DB.prepare("SELECT boss_name,health,max_health,phase,status FROM v3_event_spectacles WHERE event_id=?").bind(eventId).first();
   await env.DB.prepare("UPDATE v3_realm_state SET metrics_json=json_set(metrics_json,'$.threat',MAX(0,COALESCE(json_extract(metrics_json,'$.threat'),20)-1),'$.morale',MIN(100,COALESCE(json_extract(metrics_json,'$.morale'),70)+1)),updated_at=?,version=version+1 WHERE realm_id=?").bind(created,config.realm).run();
   return json({ok:true,eventId,bossName:boss?.boss_name,damage,health:Number(boss?.health)||0,maxHealth:Number(boss?.max_health)||10000,phase:Number(boss?.phase)||1,status:boss?.status},201,headers);
