@@ -313,7 +313,7 @@ export default {
     const treasuryResponse = await handleV3GuildTreasury(request,env,url,user,headers);
     if (treasuryResponse) return treasuryResponse;
    }
-   if (url.pathname === "/api/v3/transport/state" || url.pathname === "/api/v3/transport/claim" || url.pathname === "/api/v3/transport/travel") {
+   if (url.pathname === "/api/v3/transport/state" || url.pathname === "/api/v3/transport/claim" || url.pathname === "/api/v3/transport/travel" || url.pathname === "/api/v3/transport/repair" || url.pathname.startsWith("/api/v3/transport/crew/")) {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const transportResponse = await handleV3Transport(request,env,url,user,headers);
