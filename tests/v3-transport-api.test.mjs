@@ -53,6 +53,8 @@ test("all eight military branches have branch-specific vehicle options", async (
   }
  }
  assert.equal(validateV3VehicleOperation({ blueprintId: "eclipse-void-sloop", branch: "Dreadmarch Covenant" }).ok, false);
+ assert.equal(validateV3VehicleOperation({ blueprintId: "vanguard-concordant-escort", branch: "Concordant Vanguard Corps" }).ok, false);
+ assert.equal(validateV3VehicleOperation({ blueprintId: "vanguard-concordant-escort", branch: "Concordant Vanguard Corps", specialistUnlocked: true }).ok, true);
 });
 
 test("travel encounters are deterministic, route-specific and non-economic",()=>{
