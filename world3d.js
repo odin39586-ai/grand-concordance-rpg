@@ -702,7 +702,7 @@
       const realm=activeRealm();updateRealmBrief();
       const saved=readProgress();chestOpened=!!saved.chestOpened;enemyDefeated=!!saved.enemyDefeated;npcMet=!!saved.npcMet;playerHealth=Number.isFinite(saved.playerHealth)?saved.playerHealth:100;
       if(!window.gcV2GetFieldProgress?.())saveProgress();
-      engine=new BABYLON.Engine($('gc3d-canvas'),true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
+      engine=new BABYLON.Engine($('gc3d-canvas'),true,{preserveDrawingBuffer:true,stencil:true,adaptToDeviceRatio:true});
       buildScene();
       window.gc3dPrototypeReady=true;
       if(enemyDefeated){enemy.setEnabled(false);enemyTell?.setEnabled(false);}
@@ -716,7 +716,7 @@
   window.addEventListener('gc-v2-character-updated',()=>window.gc3dRefreshPlayerAvatar());
   function updatePreviewAnimation(dt){
     if(!PREVIEW_ONLY||!player?.metadata)return;
-    const md=player.metadata,t=md.previewClock=(Number(md.previewClock)||0)+Math.min(.05,Math.max(0,dt)),mode=previewAnimation;
+    const md=player.metadata,reduced=document.body.classList.contains('gc-reduced-motion')||document.body.classList.contains('gc-effects-off'),t=md.previewClock=(Number(md.previewClock)||0)+(reduced?0:Math.min(.05,Math.max(0,dt))),mode=previewAnimation;
     const rate=mode==='walk'?7.5:mode==='flight'?5.5:mode==='swim'?4.2:mode==='attack'?8.5:mode==='cast'?3.2:mode==='gather'?2.8:1.7;
     const wave=Math.sin(t*rate),slow=Math.sin(t*1.35),baseY=Number(md.baseY)||0;
     player.position.y=baseY+(mode==='walk'?Math.abs(wave)*.055:mode==='flight'?.18+Math.sin(t*2.8)*.12:mode==='swim'?.035*Math.sin(t*2.2):.025*slow);
