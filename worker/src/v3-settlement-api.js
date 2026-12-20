@@ -1,16 +1,17 @@
 import { getV3RankProgress } from "./v3-ranks.js";
 
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
+const MODULES=V3_SETTLEMENT_MODULES,DECORATIONS=V3_SETTLEMENT_DECORATIONS,SERVICES=V3_SETTLEMENT_SERVICES,POSTS=V3_BRANCH_COMMAND_POSTS;
 const idPattern=/^[A-Za-z0-9_-]{12,80}$/;
 const integer=(v,min,max)=>Number.isSafeInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
-const MODULES=Object.freeze([
+export const V3_SETTLEMENT_MODULES=Object.freeze([
  {id:"barracks",name:"Barracks",rank:10,wood:30,stone:35,essence:8,description:"Provides quarters and supports the training-hall service."},
  {id:"infirmary",name:"Field Infirmary",rank:10,wood:20,stone:20,essence:15,description:"Provides recovery facilities and the infirmary service."},
  {id:"workshop",name:"Settlement Workshop",rank:15,wood:35,stone:20,essence:15,description:"Supports advanced projects and the trade-office service."},
  {id:"granary",name:"Granary & Stores",rank:10,wood:25,stone:15,essence:5,description:"Improves supply storage and supports the quartermaster service."},
  {id:"watchtower",name:"Watchtower",rank:15,wood:20,stone:35,essence:10,description:"Improves settlement oversight and defence."}
 ]);
-const DECORATIONS=Object.freeze([
+export const V3_SETTLEMENT_DECORATIONS=Object.freeze([
  {id:"branch-banner",name:"Branch Banner",wood:8,stone:2,essence:1},
  {id:"realm-lantern",name:"Realm Lantern",wood:5,stone:4,essence:3},
  {id:"stone-fountain",name:"Stone Fountain",wood:4,stone:18,essence:5},
@@ -18,13 +19,13 @@ const DECORATIONS=Object.freeze([
  {id:"herb-planter",name:"Herb Planter",wood:8,stone:3,essence:1},
  {id:"trophy-pedestal",name:"Trophy Pedestal",wood:5,stone:12,essence:4}
 ]);
-const SERVICES=Object.freeze([
+export const V3_SETTLEMENT_SERVICES=Object.freeze([
  {id:"quartermaster",name:"Quartermaster",module:"granary",rank:10,wood:15,stone:10,essence:2,description:"Collect a small daily wood and stone supply."},
  {id:"training-hall",name:"Training Hall",module:"barracks",rank:15,wood:20,stone:20,essence:8,description:"Earn profession experience once per day."},
  {id:"trade-office",name:"Trade Office",module:"workshop",rank:20,wood:25,stone:15,essence:12,description:"Collect a daily refined essence allowance for crafting and trade."},
  {id:"infirmary",name:"Infirmary Service",module:"infirmary",rank:15,wood:12,stone:15,essence:12,description:"Restore one owned gathering tool once per day."}
 ]);
-const POSTS=Object.freeze({
+export const V3_BRANCH_COMMAND_POSTS=Object.freeze({
  "Terrafort Legion":{id:"terrafort-citadel",name:"Terrafort Citadel",campaign:"light",doctrine:"Fortified land command, logistics and defensive readiness."},
  "Naval Defence":{id:"admiralty-fortress",name:"Admiralty Tidefort",campaign:"light",doctrine:"Coastal command, fleet coordination and maritime defence."},
  "Aerial Defence":{id:"skywatch-spire",name:"Skywatch Spire",campaign:"light",doctrine:"Aerial reconnaissance, air-lane control and rapid response."},
