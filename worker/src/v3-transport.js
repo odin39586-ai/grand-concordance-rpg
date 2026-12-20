@@ -21,8 +21,10 @@ export function getV3VehicleBlueprints(branch = null) {
 export function validateV3VehicleOperation({ blueprintId, branch, specialistUnlocked = false }) {
   const blueprint = VEHICLES.find(item => item.id === String(blueprintId || ""));
   if (!blueprint) return { ok: false, error: "Unknown vehicle blueprint." };
-  if (blueprint.branches.includes(String(branch || "")) || (specialistUnlocked && ["Concordant Vanguard Corps"].includes(String(branch || "")))) return { ok: true, blueprint: { ...blueprint } };
-  return { ok: false, error: "Your military branch is not authorized to operate this vehicle." };
+  const selectedBranch=String(branch||"");
+  if(!blueprint.branches.includes(selectedBranch))return {ok:false,error:"Your military branch is not authorized to operate this vehicle."};
+  if(selectedBranch==="Concordant Vanguard Corps"&&!specialistUnlocked)return {ok:false,error:"Pass the Vanguard specialist examination before operating its vehicles."};
+  return {ok:true,blueprint:{...blueprint}};
 }
 
 export function normalizeV3Mount(value = {}) {
