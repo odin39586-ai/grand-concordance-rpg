@@ -77,7 +77,7 @@ function starterPool(campaign,category,stars,releaseId=null,poolKey="standard"){
 function bannerOverlaps(existing,tier,category,campaign,startsAt,endsAt){
  return existing.some(row=>row.tier===tier&&row.category===category&&row.campaign===campaign&&Number(row.starts_at)<endsAt&&Number(row.ends_at)>startsAt);
 }
-async function publishStarterRotations(env,user,now=Date.now()){
+export async function publishV3StarterBannerRotations(env,user,now=Date.now()){
  const current=new Date(now),year=current.getUTCFullYear(),events=[...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(event=>event.endsAt>now);
  const existing=(await env.DB.prepare("SELECT tier,category,campaign,starts_at,ends_at FROM v3_banner_definitions WHERE ends_at>?").bind(now).all()).results||[];
  const eventStatements=events.map(event=>env.DB.prepare("INSERT OR IGNORE INTO v3_named_events(event_id,title,starts_at,ends_at,config_json,created_at) VALUES(?,?,?,?,?,?)").bind(event.id,event.title,event.startsAt,event.endsAt,JSON.stringify({realm:event.realm,missionId:event.missionId,reward:event.reward,spectacle:event.spectacle}),now));
@@ -129,7 +129,7 @@ export async function handleV3Banners(request,env,url,user,headers){
  }
  if(url.pathname==="/api/v3/banners/publish-starter-rotations"&&request.method==="POST"){
   if(!await canPublishBanners(env,user))return json({error:"Moderator or Founder permission is required to publish starter rotations."},403,headers);
-  const result=await publishStarterRotations(env,user,Date.now());
+  const result=await publishV3StarterBannerRotations(env,user,Date.now());
   return json({ok:true,...result,message:result.createdBanners+" limited banner rotations published. Classic and Supreme rotate twice monthly; Master seven-star releases align with named seasonal events."},201,headers);
  }
  if(url.pathname==="/api/v3/banners/publish"&&request.method==="POST"){
