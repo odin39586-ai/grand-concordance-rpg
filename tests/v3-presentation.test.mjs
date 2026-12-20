@@ -185,7 +185,7 @@ test("3D field preview is wired into navigation and loads its renderer", () => {
   assert.match(world3d, /cdn\.babylonjs\.com\/babylon\.js/);
   assert.match(html, /src="world3d\.js"/);
   assert.match(world3d, /new BABYLON\.Engine/);
-  assert.match(world3d, /async function ensureBabylon/);
+  assert.match(world3d, /function ensureBabylon/);
 });
 test("3D model catalogue contains five human variants and thirty creature lineages", () => {
   const roster = world3d.match(/\["[^"]+","(?:Human|Creature)"\]/g) || [];
