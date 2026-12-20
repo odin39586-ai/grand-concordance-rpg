@@ -135,3 +135,14 @@ test("starter banner publishing is restricted to moderators or the configured Fo
  assert.equal(response.status,403);
  assert.equal(batchCalled,false);
 });
+
+test("configured Founder can publish the scheduled starter banner rotations",async()=>{
+ let created=0;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){return null;},async all(){return {results:[]};}};return q;},async batch(items){created+=items.filter(item=>item.sql.includes("INSERT OR IGNORE INTO v3_banner_definitions")).length;return items.map(()=>({meta:{changes:1}}));}};
+ const request=new Request("https://game.test/api/v3/banners/publish-starter-rotations",{method:"POST"});
+ const response=await handleV3Banners(request,{DB,ADMIN_EMAIL:"founder@example.test"},new URL(request.url),{id:"founder",username:"Founder",email:"founder@example.test"},{});
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.ok(data.createdBanners>0);
+ assert.equal(created,data.createdBanners);
+});
