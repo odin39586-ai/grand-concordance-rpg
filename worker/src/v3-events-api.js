@@ -93,7 +93,8 @@ export async function handleV3Events(request,env,url,user,headers){
   if(!invasion)return json({error:"That realm invasion does not exist."},404,headers);
   const realm=await currentRealm(env,user.id),config=parse(invasion.config_json),already=await env.DB.prepare("SELECT phase FROM v3_realm_invasion_contributions WHERE event_id=? AND user_id=? AND phase=?").bind(eventId,user.id,Number(invasion.phase)).first();
   const window=validateV3NamedEventWindow({id:invasion.event_id,title:"Realm Invasion",startsAt:Number(invasion.starts_at),endsAt:Number(invasion.ends_at)},now);
-  const status=window.status==="active"?invasion.status:window.status==="ended"?"overrun":"scheduled";
+  const status=window.status==="active"?(invasion.status==="scheduled"?"active":invasion.status):window.status==="ended"?"overrun":"scheduled";
+  if(status==="active"&&invasion.status==="scheduled")await env.DB.prepare("UPDATE v3_realm_invasions SET status='active',updated_at=? WHERE event_id=? AND status='scheduled'").bind(now,eventId).run();
   const validation=validateV3InvasionContribution({status,phase:Number(invasion.phase),currentRealm:realm,requiredRealm:invasion.realm_id,eligibilityVerified:await verifiedEventVictory(env,user.id,String(config.missionId||""),realm),alreadyContributed:Boolean(already),requestId});
   if(!validation.ok)return json({error:validation.error,requiredRealm:invasion.realm_id,requiredMission:config.missionId},409,headers);
   const created=Date.now(),next=advanceV3Invasion({phase:Number(invasion.phase),phaseProgress:Number(invasion.phase_progress),contribution:validation.contribution});
