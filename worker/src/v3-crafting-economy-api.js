@@ -12,7 +12,7 @@ const STATIONS=Object.freeze([
   {id:"shipyard",name:"Concordant Shipyard",realm:"tide",profession:"Shipwright"}
 ]);
 const REFINE=Object.freeze([
-  {id:"smelt-common-ore",station:"forge",realm:"aether",profession:"Blacksmith",rank:1,inputs:{"ore:common":3},output:{id:"ingot",grade:"common",quantity:1},xp:12},
+  {id:"smelt-common-ore",station:"forge",realm:"aether",profession:"Blacksmith",rank:1,inputs:{"ore:common":2},output:{id:"ingot",grade:"common",quantity:1},xp:12},
   {id:"smelt-uncommon-ore",station:"forge",realm:"aether",profession:"Blacksmith",rank:2,inputs:{"ore:uncommon":3},output:{id:"ingot",grade:"uncommon",quantity:1},xp:18},
   {id:"mill-common-wood",station:"workbench",realm:"aether",profession:"Artificer",rank:1,inputs:{"wood:common":3},output:{id:"plank",grade:"common",quantity:2},xp:12},
   {id:"refine-common-crystal",station:"arcane-loom",realm:"aether",profession:"Enchanter",rank:1,inputs:{"crystal:common":2},output:{id:"realm-essence",grade:"common",quantity:1},xp:14},
