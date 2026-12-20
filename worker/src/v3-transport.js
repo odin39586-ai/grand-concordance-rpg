@@ -7,7 +7,11 @@ const VEHICLES = Object.freeze([
   { id: "aerial-stormwing", branches: ["Aerial Defence"], type: "flying-vessel" },
   { id: "dreadmarch-war-wagon", branches: ["Dreadmarch Covenant"], type: "ground" },
   { id: "abyssal-black-keel", branches: ["Abyssal Dominion"], type: "ship" },
-  { id: "ebonwing-night-sailer", branches: ["Ebonwing Host"], type: "airship" }
+  { id: "ebonwing-night-sailer", branches: ["Ebonwing Host"], type: "airship" },
+  { id: "vanguard-concordant-escort", branches: ["Concordant Vanguard Corps"], type: "ground" },
+  { id: "vanguard-aetherwing", branches: ["Concordant Vanguard Corps"], type: "airship" },
+  { id: "eclipse-umbra-carriage", branches: ["Eclipse Directorate"], type: "ground" },
+  { id: "eclipse-void-sloop", branches: ["Eclipse Directorate"], type: "ship" }
 ]);
 
 export function getV3VehicleBlueprints(branch = null) {
