@@ -176,6 +176,9 @@ test("optional PvP screen exposes explicit opt-in, territory selection and cosme
   assert.match(game, /\/api\/v3\/competition\/match\/action/);
 });
 
+test("connected 3D renderer source parses as valid JavaScript", () => {
+  assert.doesNotThrow(() => new Function(world3d));
+});
 test("3D field preview is wired into navigation and loads its renderer", () => {
   assert.match(html, /data-view="field3d"/);
   assert.match(html, /id="gc3d-canvas"/);
