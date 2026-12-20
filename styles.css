@@ -799,3 +799,18 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .gc-settlement-decoration-preview:before{content:"";position:absolute;inset:14px;border:1px dashed rgba(224,199,145,.24);border-radius:10px;pointer-events:none}
 .gc-settlement-decoration-marker{position:absolute;z-index:1;display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(231,205,150,.7);border-radius:50%;background:rgba(20,28,31,.92);color:#f1d69d;font-size:17px;box-shadow:0 3px 12px rgba(0,0,0,.4)}
 .gc-settlement-preview-empty{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:rgba(230,222,204,.68);text-align:center;font-size:13px}
+
+
+.gc-command-post-card{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 0;padding:18px;border:1px solid rgba(201,176,124,.4);border-radius:14px;background:linear-gradient(120deg,rgba(40,56,50,.95),rgba(23,33,38,.96));box-shadow:inset 0 0 24px rgba(0,0,0,.2)}
+.gc-command-post-emblem{display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;border:1px solid rgba(225,203,156,.65);border-radius:18px;background:rgba(10,18,20,.6);font-size:34px}
+.gc-command-post-copy{display:flex;flex:1;min-width:180px;flex-direction:column;gap:5px}
+.gc-command-post-copy>strong{font-family:Georgia,serif;font-size:20px;letter-spacing:.02em}
+.gc-command-post-copy>small{opacity:.75}
+.gc-command-post-terrafort{background:linear-gradient(120deg,rgba(67,87,62,.95),rgba(28,42,39,.96))}
+.gc-command-post-naval{background:linear-gradient(120deg,rgba(35,78,94,.95),rgba(23,37,48,.96))}
+.gc-command-post-aerial{background:linear-gradient(120deg,rgba(76,93,110,.95),rgba(30,39,52,.96))}
+.gc-command-post-vanguard{background:linear-gradient(120deg,rgba(87,75,48,.95),rgba(39,35,31,.96))}
+.gc-command-post-dreadmarch{background:linear-gradient(120deg,rgba(80,48,44,.95),rgba(37,29,32,.96))}
+.gc-command-post-abyssal{background:linear-gradient(120deg,rgba(33,67,77,.95),rgba(19,31,42,.96))}
+.gc-command-post-ebonwing{background:linear-gradient(120deg,rgba(63,54,86,.95),rgba(30,29,47,.96))}
+.gc-command-post-eclipse{background:linear-gradient(120deg,rgba(69,54,86,.95),rgba(29,28,42,.96))}
