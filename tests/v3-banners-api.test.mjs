@@ -127,6 +127,7 @@ test("starter banner publisher creates limited Light and Dark category rotations
  assert.deepEqual([...new Set(JSON.parse(classic.reward_pool_json).map(item=>item.stars))].sort(),[1,2,3]);
  const supreme=existingRows.find(row=>row.tier==="Supreme");
  assert.ok(JSON.parse(supreme.reward_pool_json).some(item=>item.stars===6));
+ assert.notEqual(JSON.parse(classic.reward_pool_json)[0].id,JSON.parse(supreme.reward_pool_json)[0].id,"different tiers must not share reward IDs");
  const repeated=await publishV3StarterBannerRotations({DB},user,now);
  assert.equal(repeated.createdBanners,0,"re-running the publisher must not create overlapping duplicate rotations");
 });
