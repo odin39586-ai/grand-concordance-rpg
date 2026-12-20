@@ -8,7 +8,7 @@ export async function handleV3Companions(request,env,url,user,headers){
  if(!["/api/v3/companions/collection","/api/v3/companions/assign"].includes(path))return null;
  if(request.method==="GET"&&path==="/api/v3/companions/collection"){
   const [rows,account]=await Promise.all([
-   env.DB.prepare("SELECT companion_id,character_json,campaign,stars,quantity,level,xp,evolution_stage,awakened,active_slot,obtained_at,updated_at FROM v3_companion_collection WHERE user_id=? ORDER BY stars DESC,obtained_at DESC").bind(user.id).all(),
+   env.DB.prepare("SELECT companion_id,character_json,campaign,stars,quantity,level,xp,gear_json,evolution_stage,awakened,active_slot,obtained_at,updated_at FROM v3_companion_collection WHERE user_id=? ORDER BY stars DESC,obtained_at DESC").bind(user.id).all(),
    env.DB.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id=?").bind(user.id).first()
   ]);
   return json({ok:true,companions:(rows.results||[]).map(row=>({...row,character:parse(row.character_json)})),activeSlot:Number(account?.active_slot)||1},200,headers);
@@ -17,7 +17,7 @@ export async function handleV3Companions(request,env,url,user,headers){
   const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||""),slot=Number(body?.slot);
   if(!companionId||![2,3].includes(slot))return json({error:"Choose a collected companion and companion slot 2 or 3. Your main character in slot 1 cannot be replaced."},400,headers);
   const [companion,rosterSlot]=await Promise.all([
-   env.DB.prepare("SELECT companion_id,character_json,campaign,stars FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first(),
+   env.DB.prepare("SELECT companion_id,character_json,campaign,stars,xp,gear_json FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first(),
    env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,slot).first()
   ]);
   if(!companion)return json({error:"That companion is not in your collection."},404,headers);
@@ -30,7 +30,7 @@ export async function handleV3Companions(request,env,url,user,headers){
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_companion_progress (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, slot INTEGER NOT NULL CHECK(slot BETWEEN 2 AND 3), xp INTEGER NOT NULL DEFAULT 0 CHECK(xp>=0), gear_json TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,slot))").run();
   await env.DB.batch([
    env.DB.prepare("UPDATE v2_character_roster SET character_json=?,equipment_json='{}',loadouts_json='[]',updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(identity),now,user.id,slot),
-   env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,gear_json,updated_at) VALUES(?,?,0,'{}',?) ON CONFLICT(user_id,slot) DO UPDATE SET xp=0,gear_json='{}',updated_at=excluded.updated_at").bind(user.id,slot,now),
+   env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,gear_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,slot) DO UPDATE SET xp=excluded.xp,gear_json=excluded.gear_json,updated_at=excluded.updated_at").bind(user.id,slot,Number(companion.xp)||0,String(companion.gear_json||'{}'),now),
    env.DB.prepare("UPDATE v3_companion_collection SET active_slot=NULL,updated_at=? WHERE user_id=? AND active_slot=?").bind(now,user.id,slot),
    env.DB.prepare("UPDATE v3_companion_collection SET active_slot=?,updated_at=? WHERE user_id=? AND companion_id=?").bind(slot,now,user.id,companionId)
   ]);
