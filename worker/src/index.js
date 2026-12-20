@@ -273,6 +273,12 @@ export default {
     const campaignsResponse = await handleV3Campaigns(request,env,url,user,headers);
     if (campaignsResponse) return campaignsResponse;
    }
+   if (url.pathname.startsWith("/api/v3/banners")) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const bannerResponse = await handleV3Banners(request,env,url,user,headers);
+    if (bannerResponse) return bannerResponse;
+   }
    if (url.pathname.startsWith("/api/v3/progression")) {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
