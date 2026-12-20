@@ -252,3 +252,20 @@ test('personal skill trees switch to the selected character lineage', async ({pa
   await expect(page.locator('#personalSkillList')).toContainText('mage astral convergence');
   await expect(page.locator('#personalSkillList')).not.toContainText('aetherwing celestial tempest');
 });
+
+
+test('Rank 47 Dark specialist commission displays Eclipse Directorate lore and its own exam', async ({page}) => {
+  await signInWithMockAccount(page);
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/progression', async route => {
+    const lore={alignment:'dark',title:'The Veilwardens',headquarters:'The Obsidian Citadel',symbol:'A black sun encircled by a thin silver eclipse ring',motto:'Where light ends, our vigilance begins.',doctrine:['shadow reconnaissance','counterintelligence','battlefield disruption','forbidden-knowledge containment','precision operations'],history:'The Eclipse Directorate was founded after an invasion exposed hidden fractures in the Concordance. Scouts and cipher-keepers discovered forgotten passages and compromised signals.',identity:'A protective intelligence and intervention force; it is not an evil faction.'};
+    const data={progression:{world:{rank:47,tier:'Hard',xp:47000,xpToNextRank:1000,progressPercent:50},branchProgress:{name:'Dreadmarch Covenant',title:'Dread Major',rank:50,xp:25000,nextTitle:'Dread Colonel',nextRank:60,progressPercent:0,achievements:[]},rankRewards:[],branchExam:{eligible:false,available:true,nextRank:51,requiredXp:25500,branchXp:25000,questions:[]},branchExamAttempts:[],specialist:{status:'offered',branch:'Eclipse Directorate',lore,examRequired:true,questions:[{id:'eclipse-1',prompt:'A signal route is compromised. What comes first?',options:['Verify the source','Ignore it','Reveal the cipher']},{id:'eclipse-2',prompt:'A relic is unsafe. What is the priority?',options:['Contain and assess','Sell it','Hide the report']},{id:'eclipse-3',prompt:'An informant is uncertain. What should you do?',options:['Corroborate evidence','Assume truth','Discard all reports']},{id:'eclipse-4',prompt:'A civilian route is threatened. What is required?',options:['Protect evacuation','Use as bait','Close without notice']},{id:'eclipse-5',prompt:'A covert operation risks exposure. What should command do?',options:['Reassess and adapt','Continue blindly','Abandon oversight']}]}}};
+    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
+  });
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('career')});
+  await expect(page.locator('#v3ProgressionPanel')).toContainText('Eclipse Directorate');
+  await expect(page.locator('#v3ProgressionPanel')).toContainText('The Obsidian Citadel');
+  await expect(page.locator('#v3ProgressionPanel')).toContainText('Where light ends, our vigilance begins.');
+  await expect(page.locator('#v3ProgressionPanel')).toContainText('counterintelligence');
+  await expect(page.locator('#v3ProgressionPanel')).toContainText('Eclipse Directorate Examination');
+  await expect(page.locator('#v3ProgressionPanel')).toContainText('Submit specialist examination');
+});

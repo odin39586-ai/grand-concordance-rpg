@@ -7,6 +7,29 @@ export const V3_SPECIALIST_OFFER_MS = V3_SPECIALIST_OFFER_HOURS * 60 * 60 * 1000
 export const V3_LIGHT_SPECIALIST_BRANCH = "Concordant Vanguard Corps";
 export const V3_DARK_SPECIALIST_BRANCH = "Eclipse Directorate";
 
+export const V3_SPECIALIST_BRANCH_LORE = Object.freeze({
+  [V3_LIGHT_SPECIALIST_BRANCH]: Object.freeze({
+    alignment: "light",
+    title: "Concordance's Shield",
+    headquarters: "The Argent Spire",
+    symbol: "A radiant seven-pointed star held within a silver shield",
+    motto: "Many realms. One unbroken vow.",
+    doctrine: Object.freeze(["unified command", "rapid inter-realm response", "civilian protection", "coordinated defence"]),
+    history: "Formed after the Seven Realms first united against a continent-wide threat, the Concordant Vanguard Corps became the specialist force entrusted with crises no single realm or branch could contain. Its commanders coordinate allied forces, protect evacuation corridors and restore cooperation when the Concordance is threatened.",
+    identity: "A disciplined, openly accountable coalition whose strength comes from trust between the Seven Realms."
+  }),
+  [V3_DARK_SPECIALIST_BRANCH]: Object.freeze({
+    alignment: "dark",
+    title: "The Veilwardens",
+    headquarters: "The Obsidian Citadel",
+    symbol: "A black sun encircled by a thin silver eclipse ring",
+    motto: "Where light ends, our vigilance begins.",
+    doctrine: Object.freeze(["shadow reconnaissance", "counterintelligence", "battlefield disruption", "forbidden-knowledge containment", "precision operations"]),
+    history: "The Eclipse Directorate was founded after an invasion exposed hidden fractures in the Concordance. A circle of scouts, cipher-keepers and field commanders discovered that the enemy was exploiting forgotten passages, compromised signals and dangerous relics. They formed an independent specialist commission to uncover such threats before they could endanger the Seven Realms again.",
+    identity: "A protective, disciplined intelligence and intervention force. Its secrecy is governed by strict internal oversight; it is not an evil faction and does not treat civilians as expendable."
+  })
+});
+
 export const V3_BRANCH_RANK_LADDERS=Object.freeze({
  "Terrafort Legion":["Legion Recruit","Legionary","Shieldbearer","Field Sergeant","Second Lieutenant","Captain","Major","Colonel","General","High Marshal","Grand Marshal"],
  "Naval Defence":["Deck Cadet","Able Sailor","Boatswain","Petty Officer","Lieutenant","Commander","Captain","Commodore","Vice Admiral","Admiral","Grand Admiral"],

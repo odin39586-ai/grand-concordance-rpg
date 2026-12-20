@@ -24,3 +24,31 @@ test("Commander Profile reports branch title, next promotion milestone and achie
  assert.equal(achievements.find(item=>item.target===75).earned,false);
  assert.equal(achievements.find(item=>item.target===100).earned,false);
 });
+
+
+test("specialist branch lore is complete, distinct and aligned with the Light/Dark commissions", async () => {
+ const { V3_SPECIALIST_BRANCH_LORE, V3_LIGHT_SPECIALIST_BRANCH, V3_DARK_SPECIALIST_BRANCH } = await import("../worker/src/v3-ranks.js");
+ const light=V3_SPECIALIST_BRANCH_LORE[V3_LIGHT_SPECIALIST_BRANCH];
+ const dark=V3_SPECIALIST_BRANCH_LORE[V3_DARK_SPECIALIST_BRANCH];
+ assert.equal(light.alignment,"light");
+ assert.equal(light.headquarters,"The Argent Spire");
+ assert.ok(light.history.length>100);
+ assert.ok(light.doctrine.length>=4);
+ assert.equal(dark.alignment,"dark");
+ assert.equal(dark.headquarters,"The Obsidian Citadel");
+ assert.equal(dark.motto,"Where light ends, our vigilance begins.");
+ assert.ok(dark.history.includes("forgotten passages"));
+ assert.ok(dark.identity.includes("not an evil faction"));
+ assert.ok(dark.doctrine.includes("counterintelligence"));
+ assert.notEqual(light.symbol,dark.symbol);
+});
+
+test("Light and Dark specialist commissions unlock at the same World Rank 47", async () => {
+ const { createV3SpecialistOffer, V3_LIGHT_SPECIALIST_BRANCH, V3_DARK_SPECIALIST_BRANCH } = await import("../worker/src/v3-ranks.js");
+ for (const campaign of ["light", "dark"]) {
+  const offer=createV3SpecialistOffer({worldRank:47,campaign,offeredAt:1000});
+  assert.ok(offer, campaign+" specialist offer should unlock at World Rank 47");
+  assert.equal(offer.branch,campaign==="light"?V3_LIGHT_SPECIALIST_BRANCH:V3_DARK_SPECIALIST_BRANCH);
+  assert.equal(createV3SpecialistOffer({worldRank:46,campaign,offeredAt:1000}),null);
+ }
+});
