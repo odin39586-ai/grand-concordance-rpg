@@ -363,7 +363,10 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0048_v3_banner_exchange_and_duplicates.sql",
       "0049_v3_guild_social_systems.sql",
       "0050_v3_vehicle_operations.sql",
-      "0051_v3_companion_collection.sql"
+      "0051_v3_companion_collection.sql",
+      "0052_v3_optional_pvp_and_territory_warfare.sql",
+      "0053_v3_seasonal_spectacles.sql",
+      "0054_v3_pvp_tournaments.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
