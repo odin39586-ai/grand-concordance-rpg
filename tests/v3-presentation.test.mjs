@@ -229,3 +229,12 @@ test("presentation accessibility includes a persistent high-contrast preference"
   assert.match(css, /body\.gc-high-contrast/);
   assert.match(world3d, /gc-reduced-motion/);
 });
+
+test("3D showcase has separate Light and Dark castle scene previews", () => {
+  assert.match(html, /id="gc3d-world-preview"/);
+  assert.match(html, /value="light-castle"/);
+  assert.match(html, /value="dark-castle"/);
+  assert.match(world3d, /function createCastlePreview/);
+  assert.match(world3d, /Light campaign castle/);
+  assert.match(world3d, /Dark campaign castle/);
+});
