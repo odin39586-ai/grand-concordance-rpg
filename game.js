@@ -280,6 +280,13 @@ async function renderTransport(){
    const canClaim=!vehicle.owned&&Number(data.worldRank)>=Number(vehicle.requiredRank);
    return '<div class="item-row"><div class="item-icon">➤</div><div style="flex:1"><strong>'+escapeHtml(vehicle.name||vehicle.id.replaceAll('-',' '))+'</strong><small>'+escapeHtml(vehicle.type)+' · Required rank '+Number(vehicle.requiredRank)+' · '+costText+'</small></div><button class="button '+(canClaim?'button-gold':'button-quiet')+'" data-claim-vehicle="'+escapeHtml(vehicle.id)+'" '+(canClaim?'':'disabled')+'>'+(vehicle.owned?'Owned':canClaim?'Acquire':'Rank locked')+'</button></div>';
   }).join('')||'<p class="muted">No vehicle blueprints are currently available to this branch.</p>';
+  const ownedManagement=(data.owned||[]).map(vehicle=>{
+   let state={};try{state=JSON.parse(vehicle.vehicle_state_json||'{}')}catch{}
+   const durability=Math.max(0,Math.min(100,Number(state.durability??100)));
+   const crew=(data.crew||[]).filter(item=>item.vehicle_id===vehicle.id);
+   return '<div class="item-row transport-owned-row"><div class="item-icon">⚙</div><div style="flex:1"><strong>'+escapeHtml(vehicle.blueprint_id.replaceAll('-',' '))+'</strong><small>Durability '+durability+'/100 · Crew '+crew.length+'/2</small><small>'+crew.map(item=>'Slot '+item.character_slot+' · '+escapeHtml(item.role)).join(' · ')+'</small></div>'+(durability<100&&state.status!=='traveling'?'<button class="button button-quiet" data-repair-vehicle="'+escapeHtml(vehicle.id)+'">Repair · 10 wood / 5 stone / 2 essence</button>':'')+'<select data-crew-slot="'+escapeHtml(vehicle.id)+'"><option value="2">Companion slot 2</option><option value="3">Companion slot 3</option></select><select data-crew-role="'+escapeHtml(vehicle.id)+'"><option value="navigator">Navigator</option><option value="engineer">Engineer</option><option value="scout">Scout</option></select><button class="button button-quiet" data-assign-crew="'+escapeHtml(vehicle.id)+'">Assign crew</button>'+crew.map(item=>'<button class="button button-quiet" data-remove-crew="'+escapeHtml(vehicle.id)+'" data-remove-crew-slot="'+item.character_slot+'">Remove slot '+item.character_slot+'</button>').join('')+'</div>';
+  }).join('');
+  if(ownedManagement)vehicles.innerHTML+='<div class="transport-owned-management"><h3>Your hangar · maintenance and crew</h3>'+ownedManagement+'</div>';
   if(data.activeTravel){
    const trip=data.activeTravel;
    travel.innerHTML='<div class="item-row"><div class="item-icon">➤</div><div style="flex:1"><strong>Journey in progress: '+escapeHtml(trip.from_realm)+' → '+escapeHtml(trip.to_realm)+'</strong><small>Arrival ETA: '+new Date(Number(trip.arrives_at)).toLocaleTimeString()+' · Vehicle durability is committed at departure.</small></div><button class="button button-quiet" id="refreshTravelStatus">Refresh status</button></div>';
@@ -288,13 +295,29 @@ async function renderTransport(){
    travel.innerHTML=(data.routes||[]).map(route=>'<div class="item-row"><div class="item-icon">➤</div><div style="flex:1"><strong>'+escapeHtml(route.from)+' → '+escapeHtml(route.to)+'</strong><small>'+escapeHtml(route.vehicleTypes.join(' / '))+' · Estimated journey '+Math.round(Number(route.durationMs)/1000)+' seconds</small></div><button class="button '+(route.available?'button-gold':'button-quiet')+'" data-start-travel="'+escapeHtml(route.id)+'" data-travel-vehicle="'+escapeHtml(route.vehicleId||'')+'" '+(route.available?'':'disabled')+'>'+(route.available?'Depart':'Compatible vehicle required')+'</button></div>').join('')||'<p class="muted">No connected routes depart from this realm.</p>';
    travel.querySelectorAll('[data-start-travel]').forEach(button=>button.addEventListener('click',async()=>{
     button.disabled=true;button.textContent='Preparing…';
-    try{const requestId='travel_'+(crypto.randomUUID?crypto.randomUUID().replaceAll('-',''):String(Date.now())+Math.random().toString(36).slice(2));const result=await cloudRequest('/api/v3/transport/travel',{method:'POST',body:JSON.stringify({routeId:button.dataset.startTravel,vehicleId:button.dataset.travelVehicle,requestId})});toast('Journey started. Arrival is scheduled.');status.textContent='Traveling to '+result.toRealm+'.';await renderTransport();}
+    try{const requestId='travel_'+(crypto.randomUUID?crypto.randomUUID().replaceAll('-',''):String(Date.now())+Math.random().toString(36).slice(2));const result=await cloudRequest('/api/v3/transport/travel',{method:'POST',body:JSON.stringify({routeId:button.dataset.startTravel,vehicleId:button.dataset.travelVehicle,requestId})});toast('Journey started. '+(result.event?.title||'Route event recorded')+'.');status.textContent='Traveling to '+result.toRealm+'. '+(result.event?.description||'');await renderTransport();}
     catch(error){status.textContent=error.message||'Could not start the journey.';button.disabled=false;button.textContent='Try again';}
    }));
   }
   const history=(data.travelHistory||[]).slice(0,5);
   if(history.length)travel.innerHTML+='<div class="transport-history"><strong>Recent journeys</strong>'+history.map(item=>'<p>'+escapeHtml(item.from_realm)+' → '+escapeHtml(item.to_realm)+' · '+escapeHtml(item.status)+'</p>').join('')+'</div>';
   status.textContent=data.activeTravel?'Your vehicle is traveling. Refresh the status after the arrival time to complete the journey.':'Vehicle ownership and realm travel are available. Choose a route compatible with one of your stored vehicles.';
+  vehicles.querySelectorAll('[data-repair-vehicle]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;button.textContent='Repairing…';
+   try{const requestId='repair_'+(crypto.randomUUID?crypto.randomUUID().replaceAll('-',''):String(Date.now())+Math.random().toString(36).slice(2));await cloudRequest('/api/v3/transport/repair',{method:'POST',body:JSON.stringify({vehicleId:button.dataset.repairVehicle,requestId})});toast('Vehicle repaired to full durability.');await renderTransport();}
+   catch(error){status.textContent=error.message||'Vehicle repair failed.';button.disabled=false;button.textContent='Try repair again';}
+  }));
+  vehicles.querySelectorAll('[data-assign-crew]').forEach(button=>button.addEventListener('click',async()=>{
+   const vehicleId=button.dataset.assignCrew,slot=vehicles.querySelector('[data-crew-slot="'+vehicleId+'"]')?.value,role=vehicles.querySelector('[data-crew-role="'+vehicleId+'"]')?.value;
+   button.disabled=true;
+   try{await cloudRequest('/api/v3/transport/crew/assign',{method:'POST',body:JSON.stringify({vehicleId,characterSlot:Number(slot),role})});toast('Companion crew assignment saved.');await renderTransport();}
+   catch(error){status.textContent=error.message||'Crew assignment failed.';button.disabled=false;}
+  }));
+  vehicles.querySelectorAll('[data-remove-crew]').forEach(button=>button.addEventListener('click',async()=>{
+   button.disabled=true;
+   try{await cloudRequest('/api/v3/transport/crew/remove',{method:'POST',body:JSON.stringify({vehicleId:button.dataset.removeCrew,characterSlot:Number(button.dataset.removeCrewSlot)})});toast('Crew member released from vehicle.');await renderTransport();}
+   catch(error){status.textContent=error.message||'Could not remove crew.';button.disabled=false;}
+  }));
   vehicles.querySelectorAll('[data-claim-vehicle]').forEach(button=>button.addEventListener('click',async()=>{
    button.disabled=true;button.textContent='Acquiring…';
    try{await cloudRequest('/api/v3/transport/claim',{method:'POST',body:JSON.stringify({blueprintId:button.dataset.claimVehicle})});toast('Vehicle added to your hangar.');await renderTransport();}
