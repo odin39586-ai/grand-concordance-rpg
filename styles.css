@@ -820,3 +820,10 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .gc-settlement-preview-plot{display:grid;gap:6px}
 .gc-settlement-preview-plot>strong{font-family:Georgia,serif;font-size:13px;letter-spacing:.04em;text-transform:capitalize}
 .gc-settlement-preview-canvas{position:relative;min-height:150px;overflow:hidden;border:1px dashed rgba(224,199,145,.28);border-radius:10px;background:radial-gradient(ellipse at 50% 45%,rgba(63,104,79,.24),rgba(18,29,31,.72) 72%)}
+
+.gc-competition-label{display:block;margin:12px 0;color:var(--muted);font-size:12px}
+.gc-competition-label input{accent-color:#c7a363;margin-right:8px}
+.gc-competition-label select{display:block;width:100%;margin-top:6px;padding:10px;background:#0c1726;border:1px solid #34455d;border-radius:6px;color:var(--text)}
+#competitionMatchPanel .gc-v2-actions{margin:12px 0}
+#competitionMatchPanel [data-pvp-action]{min-width:90px}
+#competitionTerritories .item-row{min-width:0}
