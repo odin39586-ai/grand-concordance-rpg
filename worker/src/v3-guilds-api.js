@@ -83,15 +83,15 @@ export async function handleV3Guilds(request,env,url,user,headers){
 
  if(path==="/api/v3/guilds/invite"){
   if(!officerRanks.has(mine.officer_rank))return json({error:"Only guild officers may invite members."},403,headers);
-  const targetId=String(body?.userId||"");
-  if(!targetId||targetId===user.id)return json({error:"Choose another player to invite."},400,headers);
-  const target=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(targetId).first();
+  const targetInput=String(body?.userId||body?.username||"").trim();
+  if(!targetInput||targetInput===user.id||targetInput.toLowerCase()===String(user.username||"").toLowerCase())return json({error:"Choose another player to invite."},400,headers);
+  const target=await env.DB.prepare("SELECT id FROM users WHERE id=? OR username=? COLLATE NOCASE").bind(targetInput,targetInput).first();
   if(!target)return json({error:"Player not found."},404,headers);
-  if(await membership(env,targetId))return json({error:"That player already belongs to a guild."},409,headers);
+  if(await membership(env,target.id))return json({error:"That player already belongs to a guild."},409,headers);
   const now=Date.now(),id="invite-"+crypto.randomUUID();
-  const result=await env.DB.prepare("INSERT INTO v3_guild_invitations(id,guild_id,inviter_user_id,invitee_user_id,status,created_at,expires_at) VALUES(?,?,?,?,'pending',?,?)").bind(id,mine.guild_id,user.id,targetId,now,now+7*86400000).run();
+  const result=await env.DB.prepare("INSERT INTO v3_guild_invitations(id,guild_id,inviter_user_id,invitee_user_id,status,created_at,expires_at) VALUES(?,?,?,?,'pending',?,?)").bind(id,mine.guild_id,user.id,target.id,now,now+7*86400000).run();
   if(!result?.meta?.changes)return json({error:"An active invitation already exists for this player."},409,headers);
-  return json({ok:true,invitation:{id,guildId:mine.guild_id,userId:targetId,expiresAt:now+7*86400000}},201,headers);
+  return json({ok:true,invitation:{id,guildId:mine.guild_id,userId:target.id,expiresAt:now+7*86400000}},201,headers);
  }
  if(path==="/api/v3/guilds/invitations/respond"){
   const inviteId=String(body?.invitationId||""),decision=String(body?.decision||"");
