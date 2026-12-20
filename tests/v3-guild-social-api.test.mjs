@@ -76,3 +76,33 @@ test("guild invitations can only be accepted by the addressed account",async()=>
  const response=await handleV3Guilds(request,{DB:database({member:null})},new URL(request.url),{id:"different-player",username:"Guest"},headers);
  assert.equal(response.status,404);
 });
+
+test("guild founding atomically costs 1,000 personal Gold",async()=>{
+ const statements=[];
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return null;if(sql.includes("FROM v3_guilds WHERE lower(name)"))return null;return null;},async run(){return {meta:{changes:1}};}};return q;},
+  async batch(items){statements.push(...items.map(item=>({sql:item.sql,args:item.args})));return [{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}}];}
+ };
+ const request=new Request("https://game.test/api/v3/guilds/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:"Silver Concord"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),{id:"founder",username:"Founder"},headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.goldSpent,1000);
+ assert.match(statements[0].sql,/gold=gold-\?/);
+ assert.equal(statements[0].args[0],1000);
+ assert.match(statements[1].sql,/WHERE changes\(\)=1/);
+ assert.match(statements[2].sql,/WHERE changes\(\)=1/);
+});
+test("guild founding fails without 1,000 Gold and does not create a guild",async()=>{
+ let created=false;
+ const DB={
+  prepare(sql){const q={sql,bind(){return q;},async first(){return null;},async run(){return {meta:{changes:1}};}};return q;},
+  async batch(){return [{meta:{changes:0}},{meta:{changes:0}},{meta:{changes:0}}];}
+ };
+ const request=new Request("https://game.test/api/v3/guilds/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:"Silver Concord"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),{id:"poor-founder",username:"Founder"},headers);
+ const data=await response.json();
+ assert.equal(response.status,409);
+ assert.match(data.error,/1,000 Gold/);
+ assert.equal(created,false);
+});
