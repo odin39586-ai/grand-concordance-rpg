@@ -25,6 +25,12 @@ async function loadState(env,userId,slot){
   const progress=normalizeV3CharacterProgress({role:row.character_role,rarity:row.rarity,evolutionStage:row.evolution_stage,awakened:row.awakened,lineage:character.variant||character.species||"human"});
   return {character,progress,materials:materialMap,updatedAt:Number(row.updated_at)||0};
 }
+async function syncGachaCompanionProgress(env,userId,slot,state,now){
+  if(slot===1)return;
+  const active=await env.DB.prepare("SELECT companion_id FROM v3_companion_collection WHERE user_id=? AND active_slot=?").bind(userId,slot).first();
+  if(!active)return;
+  await env.DB.prepare("UPDATE v3_companion_collection SET stars=?,evolution_stage=?,awakened=?,level=MIN(100,1+CAST(xp/100 AS INTEGER)),updated_at=? WHERE user_id=? AND companion_id=?").bind(state.progress.rarity,state.progress.evolutionStage,state.progress.awakened?1:0,now,userId,active.companion_id).run();
+}
 async function currentRealm(env,userId){
   const row=await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(userId).first();
   return row?.realm_id||"aether";
@@ -86,6 +92,7 @@ export async function handleV3CharacterProgression(request,env,url,user,headers)
     ]);
     if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes||!batch[3]?.meta?.changes)return json({error:"Evolution could not be committed. Refresh your character and try again."},409,headers);
     state=await loadState(env,user.id,slot);
+    await syncGachaCompanionProgress(env,user.id,slot,state,now);
     return json({ok:true,slot,evolvedTo:state.progress.evolutionStage,consumed:required,...statePayload(state)},200,headers);
   }
   if(url.pathname==="/api/v3/characters/awaken"){

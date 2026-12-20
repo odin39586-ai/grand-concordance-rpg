@@ -90,7 +90,7 @@ test("housing plots require realm/rank and farm output respects storage and time
 });
 
 test("branch vehicle restrictions apply and mounts are cosmetic only", () => {
-  assert.equal(getV3VehicleBlueprints().length, 9);
+  assert.equal(getV3VehicleBlueprints().length, 13);
   assert.equal(validateV3VehicleOperation({ blueprintId: "naval-tidecutter", branch: "Terrafort Legion" }).ok, false);
   assert.equal(validateV3VehicleOperation({ blueprintId: "naval-tidecutter", branch: "Naval Defence" }).ok, true);
   assert.deepEqual(normalizeV3Mount({ mountId: "moon-stag", travelSpeedBonus: 10 }), { mountId: "moon-stag", appearanceOnly: true, travelSpeedBonus: 0, combatBonus: 0, progressionBonus: 0 });

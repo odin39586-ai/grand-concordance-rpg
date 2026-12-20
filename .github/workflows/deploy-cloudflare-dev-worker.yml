@@ -140,7 +140,7 @@ jobs:
       - name: Apply migrations to the development database only
         run: npx --yes wrangler@4 d1 migrations apply gc-rpg-dev-db --remote --config worker/wrangler.dev.toml
 
-      - name: Verify Phase 4 through Phase 8 tables in the development database
+      - name: Verify Phase 4 through Phase 12 tables in the development database
         shell: bash
         run: |
           set -euo pipefail
@@ -154,7 +154,7 @@ jobs:
             fi
             echo "Verified development table: $table"
           }
-          for table in users v3_player_identity v3_academy_progress v3_branch_exam_attempts v3_campaign_mission_claims v3_endgame_contract_claims v3_mission_movement v3_mission_combat_actions v3_archaeology_records v3_field_camps v3_gathering_tools v3_gathering_materials v3_gathering_node_claims v3_gathering_harvest_requests v3_gathering_tool_operations v3_gathering_node_ecology v3_crafting_station_visits v3_refining_requests v3_crafting_market_listings v3_market_purchase_requests; do
+          for table in users v3_player_identity v3_academy_progress v3_branch_exam_attempts v3_campaign_mission_claims v3_endgame_contract_claims v3_mission_movement v3_mission_combat_actions v3_archaeology_records v3_field_camps v3_gathering_tools v3_gathering_materials v3_gathering_node_claims v3_gathering_harvest_requests v3_gathering_tool_operations v3_gathering_node_ecology v3_crafting_station_visits v3_refining_requests v3_crafting_market_listings v3_market_purchase_requests v3_housing_modules v3_housing_decorations v3_command_posts v3_settlement_services v3_settlement_service_claims v3_vehicle_ownership v3_vehicle_travel_requests v3_vehicle_operation_requests v3_vehicle_crew_assignments v3_companion_collection v3_banner_wallet v3_banner_pity v3_banner_rolls v3_banner_definitions v3_collection_items v3_banner_exchange_requests v3_banner_duplicate_compensation v3_guilds v3_guild_members v3_guild_duties v3_guild_treasury_requests v3_guild_treasury_approvals v3_guild_treasury_log v3_guild_invitations v3_guild_alliances v3_guild_workshops v3_guild_workshop_contributions v3_guild_messages; do
             verify_table "$table"
           done
 

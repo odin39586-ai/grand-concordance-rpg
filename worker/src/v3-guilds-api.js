@@ -2,12 +2,14 @@ import { V3_GUILD_ENLISTED_RANKS, V3_GUILD_OFFICER_RANKS, getV3GuildPositionCaps
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const namePattern=/^[A-Za-z0-9][A-Za-z0-9 '-]{1,22}[A-Za-z0-9]$/;
+const officerRanks=new Set(V3_GUILD_OFFICER_RANKS);
+const leadershipRanks=new Set(["Guild High Commander","Guild Nobel","Guild Archon","Guild Warden"]);
 async function membership(env,userId){
  return env.DB.prepare("SELECT m.guild_id,m.enlisted_rank,m.officer_rank,m.joined_at,g.name,g.level,g.experience,g.gold_balance,g.founder_user_id FROM v3_guild_members m JOIN v3_guilds g ON g.id=m.guild_id WHERE m.user_id=?").bind(userId).first();
 }
 export async function handleV3Guilds(request,env,url,user,headers){
  const path=url.pathname;
- if(!["/api/v3/guilds","/api/v3/guilds/mine","/api/v3/guilds/create","/api/v3/guilds/join","/api/v3/guilds/leave","/api/v3/guilds/leadership/transfer","/api/v3/guilds/member/rank","/api/v3/guilds/duties","/api/v3/guilds/duties/complete"].includes(path))return null;
+ if(!["/api/v3/guilds","/api/v3/guilds/mine","/api/v3/guilds/create","/api/v3/guilds/join","/api/v3/guilds/leave","/api/v3/guilds/leadership/transfer","/api/v3/guilds/member/rank","/api/v3/guilds/duties","/api/v3/guilds/duties/complete","/api/v3/guilds/invitations","/api/v3/guilds/invite","/api/v3/guilds/invitations/respond","/api/v3/guilds/alliance","/api/v3/guilds/alliance/propose","/api/v3/guilds/alliance/respond","/api/v3/guilds/workshop","/api/v3/guilds/workshop/contribute","/api/v3/guilds/messages","/api/v3/guilds/messages/send"].includes(path))return null;
  if(request.method==="GET"&&path==="/api/v3/guilds"){
   const rows=await env.DB.prepare("SELECT g.id,g.name,g.level,g.created_at,COUNT(m.user_id) AS member_count FROM v3_guilds g LEFT JOIN v3_guild_members m ON m.guild_id=g.id GROUP BY g.id ORDER BY g.level DESC,g.name LIMIT 100").all();
   const mine=await membership(env,user.id);
@@ -21,6 +23,33 @@ export async function handleV3Guilds(request,env,url,user,headers){
    env.DB.prepare("SELECT id,assigned_to,assigned_by,duty,status,due_at,created_at FROM v3_guild_duties WHERE guild_id=? ORDER BY created_at DESC LIMIT 100").bind(mine.guild_id).all()
   ]);
   return json({ok:true,guild:{id:mine.guild_id,name:mine.name,level:Number(mine.level)||1,experience:Number(mine.experience)||0,goldBalance:Number(mine.gold_balance)||0,memberCount:(members.results||[]).length,myRanks:{enlisted:mine.enlisted_rank,officer:mine.officer_rank}},members:members.results||[],duties:duties.results||[]},200,headers);
+ }
+
+ if(request.method==="GET"&&path==="/api/v3/guilds/invitations"){
+  const rows=await env.DB.prepare("SELECT i.id,i.guild_id,g.name,i.inviter_user_id,u.username AS inviter_name,i.created_at,i.expires_at FROM v3_guild_invitations i JOIN v3_guilds g ON g.id=i.guild_id JOIN users u ON u.id=i.inviter_user_id WHERE i.invitee_user_id=? AND i.status='pending' AND i.expires_at>? ORDER BY i.created_at DESC LIMIT 50").bind(user.id,Date.now()).all();
+  return json({ok:true,invitations:rows.results||[]},200,headers);
+ }
+ if(request.method==="GET"&&path==="/api/v3/guilds/workshop"){
+  const mine=await membership(env,user.id);
+  if(!mine)return json({error:"Join a guild to use its workshop."},403,headers);
+  await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_workshops(guild_id,updated_at) VALUES(?,?)").bind(mine.guild_id,Date.now()).run();
+  const [workshop,contributions]=await Promise.all([
+   env.DB.prepare("SELECT level,experience,updated_at FROM v3_guild_workshops WHERE guild_id=?").bind(mine.guild_id).first(),
+   env.DB.prepare("SELECT user_id,gold_amount,experience_awarded,created_at FROM v3_guild_workshop_contributions WHERE guild_id=? ORDER BY created_at DESC LIMIT 30").bind(mine.guild_id).all()
+  ]);
+  return json({ok:true,workshop:{level:Number(workshop?.level)||1,experience:Number(workshop?.experience)||0,nextLevelAt:(Number(workshop?.level)||1)*1000},contributions:contributions.results||[]},200,headers);
+ }
+ if(request.method==="GET"&&path==="/api/v3/guilds/messages"){
+  const mine=await membership(env,user.id);
+  if(!mine)return json({error:"Join a guild to read guild chat."},403,headers);
+  const rows=await env.DB.prepare("SELECT id,sender_user_id,sender_name,body,created_at FROM v3_guild_messages WHERE guild_id=? ORDER BY created_at DESC LIMIT 100").bind(mine.guild_id).all();
+  return json({ok:true,messages:(rows.results||[]).reverse()},200,headers);
+ }
+ if(request.method==="GET"&&path==="/api/v3/guilds/alliance"){
+  const mine=await membership(env,user.id);
+  if(!mine)return json({error:"Join a guild to view alliances."},403,headers);
+  const rows=await env.DB.prepare("SELECT a.id,a.status,a.created_at,a.responded_at,a.proposed_by,CASE WHEN a.guild_a_id=? THEN b.id ELSE g.id END AS other_guild_id,CASE WHEN a.guild_a_id=? THEN b.name ELSE g.name END AS other_guild_name FROM v3_guild_alliances a JOIN v3_guilds g ON g.id=a.guild_a_id JOIN v3_guilds b ON b.id=a.guild_b_id WHERE (a.guild_a_id=? OR a.guild_b_id=?) AND a.status IN ('pending','active') ORDER BY a.created_at DESC").bind(mine.guild_id,mine.guild_id,mine.guild_id,mine.guild_id).all();
+  return json({ok:true,alliances:rows.results||[]},200,headers);
  }
  if(request.method!=="POST")return json({error:"Method not allowed."},405,headers);
  const body=await request.json().catch(()=>({}));
@@ -51,6 +80,90 @@ export async function handleV3Guilds(request,env,url,user,headers){
  }
  const mine=await membership(env,user.id);
  if(!mine)return json({error:"You must belong to a guild first."},403,headers);
+
+ if(path==="/api/v3/guilds/invite"){
+  if(!officerRanks.has(mine.officer_rank))return json({error:"Only guild officers may invite members."},403,headers);
+  const targetInput=String(body?.userId||body?.username||"").trim();
+  if(!targetInput||targetInput===user.id||targetInput.toLowerCase()===String(user.username||"").toLowerCase())return json({error:"Choose another player to invite."},400,headers);
+  const target=await env.DB.prepare("SELECT id FROM users WHERE id=? OR username=? COLLATE NOCASE").bind(targetInput,targetInput).first();
+  if(!target)return json({error:"Player not found."},404,headers);
+  if(await membership(env,target.id))return json({error:"That player already belongs to a guild."},409,headers);
+  const now=Date.now(),id="invite-"+crypto.randomUUID();
+  const result=await env.DB.prepare("INSERT INTO v3_guild_invitations(id,guild_id,inviter_user_id,invitee_user_id,status,created_at,expires_at) VALUES(?,?,?,?,'pending',?,?)").bind(id,mine.guild_id,user.id,target.id,now,now+7*86400000).run();
+  if(!result?.meta?.changes)return json({error:"An active invitation already exists for this player."},409,headers);
+  return json({ok:true,invitation:{id,guildId:mine.guild_id,userId:target.id,expiresAt:now+7*86400000}},201,headers);
+ }
+ if(path==="/api/v3/guilds/invitations/respond"){
+  const inviteId=String(body?.invitationId||""),decision=String(body?.decision||"");
+  if(!inviteId||!["accept","decline"].includes(decision))return json({error:"Choose an invitation and accept or decline it."},400,headers);
+  const invite=await env.DB.prepare("SELECT i.id,i.guild_id,i.status,i.expires_at,g.name,g.level FROM v3_guild_invitations i JOIN v3_guilds g ON g.id=i.guild_id WHERE i.id=? AND i.invitee_user_id=?").bind(inviteId,user.id).first();
+  if(!invite)return json({error:"Invitation not found."},404,headers);
+  if(invite.status!=="pending"||Number(invite.expires_at)<=Date.now())return json({error:"This invitation has expired or is no longer pending."},409,headers);
+  if(decision==="decline"){
+   const declined=await env.DB.prepare("UPDATE v3_guild_invitations SET status='declined',responded_at=? WHERE id=? AND invitee_user_id=? AND status='pending'").bind(Date.now(),inviteId,user.id).run();
+   return json({ok:Boolean(declined?.meta?.changes),status:"declined"},200,headers);
+  }
+  if(await membership(env,user.id))return json({error:"Leave your current guild before accepting an invitation."},409,headers);
+  const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(invite.guild_id).first();
+  if((Number(count?.count)||0)>=Math.max(20,(Number(invite.level)||1)*20))return json({error:"That guild has reached its member capacity."},409,headers);
+  const now=Date.now();
+  const result=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_guild_invitations SET status='accepted',responded_at=? WHERE id=? AND invitee_user_id=? AND status='pending' AND expires_at>?").bind(now,inviteId,user.id,now),
+   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) SELECT ?,?,'Entry Men',NULL,? WHERE changes()=1 AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?)").bind(invite.guild_id,user.id,now,user.id)
+  ]);
+  if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The invitation could not be accepted. Refresh and try again."},409,headers);
+  return json({ok:true,status:"accepted",guildId:invite.guild_id,guildName:invite.name,enlistedRank:"Entry Men"},200,headers);
+ }
+ if(path==="/api/v3/guilds/alliance/propose"){
+  if(mine.officer_rank!=="Guild Warden")return json({error:"Only the Guild Warden may propose an alliance."},403,headers);
+  const targetId=String(body?.guildId||"");
+  if(!targetId||targetId===mine.guild_id)return json({error:"Choose a different guild."},400,headers);
+  const target=await env.DB.prepare("SELECT id,name FROM v3_guilds WHERE id=?").bind(targetId).first();
+  if(!target)return json({error:"Target guild not found."},404,headers);
+  const a=[mine.guild_id,targetId].sort(),id="alliance-"+crypto.randomUUID(),now=Date.now();
+  const result=await env.DB.prepare("INSERT INTO v3_guild_alliances(id,guild_a_id,guild_b_id,proposed_by,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(id,a[0],a[1],user.id,now).run();
+  if(!result?.meta?.changes)return json({error:"An alliance already exists or is pending between these guilds."},409,headers);
+  return json({ok:true,alliance:{id,targetGuildId:target.id,targetGuildName:target.name,status:"pending"}},201,headers);
+ }
+ if(path==="/api/v3/guilds/alliance/respond"){
+  if(mine.officer_rank!=="Guild Warden")return json({error:"Only the Guild Warden may respond to alliance proposals."},403,headers);
+  const id=String(body?.allianceId||""),decision=String(body?.decision||"");
+  if(!id||!["accept","decline"].includes(decision))return json({error:"Choose an alliance proposal and accept or decline it."},400,headers);
+  const row=await env.DB.prepare("SELECT id,guild_a_id,guild_b_id,proposed_by,status FROM v3_guild_alliances WHERE id=? AND (guild_a_id=? OR guild_b_id=?)").bind(id,mine.guild_id,mine.guild_id).first();
+  if(!row||row.status!=="pending")return json({error:"Pending alliance proposal not found."},404,headers);
+  const proposer=await membership(env,row.proposed_by);
+  if(!proposer||proposer.guild_id===mine.guild_id)return json({error:"Only the other guild may respond to this alliance proposal."},403,headers);
+  const next=decision==="accept"?"active":"declined";
+  const updated=await env.DB.prepare("UPDATE v3_guild_alliances SET status=?,responded_at=? WHERE id=? AND status='pending' AND proposed_by<>?").bind(next,Date.now(),id,user.id).run();
+  if(!updated?.meta?.changes)return json({error:"The alliance proposal could not be changed."},409,headers);
+  return json({ok:true,status:next,allianceId:id},200,headers);
+ }
+ if(path==="/api/v3/guilds/workshop/contribute"){
+  const amount=Number(body?.goldAmount),requestId=String(body?.requestId||"");
+  if(!Number.isSafeInteger(amount)||amount<1||amount>100000||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return json({error:"Enter 1–100,000 gold and a unique contribution request ID."},400,headers);
+  const prior=await env.DB.prepare("SELECT gold_amount FROM v3_guild_workshop_contributions WHERE request_id=? AND user_id=?").bind(requestId,user.id).first();
+  if(prior)return json({ok:true,alreadyContributed:true,goldAmount:Number(prior.gold_amount)},200,headers);
+  const now=Date.now();
+  await env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,0,?)").bind(user.id,now).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_workshops(guild_id,updated_at) VALUES(?,?)").bind(mine.guild_id,now).run();
+  const result=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=?").bind(amount,now,user.id,amount),
+   env.DB.prepare("INSERT INTO v3_guild_workshop_contributions(request_id,guild_id,user_id,gold_amount,experience_awarded,created_at) SELECT ?,?,?,?, ?,? WHERE changes()=1").bind(requestId,mine.guild_id,user.id,amount,amount,now),
+   env.DB.prepare("UPDATE v3_guild_workshops SET experience=experience+?,level=MIN(10,1+CAST((experience+?)/1000 AS INTEGER)),updated_at=? WHERE guild_id=? AND EXISTS(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=?)").bind(amount,amount,now,mine.guild_id,requestId)
+  ]);
+  if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes)return json({error:"You do not have enough personal gold or the contribution could not be recorded."},409,headers);
+  const workshop=await env.DB.prepare("SELECT level,experience FROM v3_guild_workshops WHERE guild_id=?").bind(mine.guild_id).first();
+  return json({ok:true,goldContributed:amount,workshop:{level:Number(workshop?.level)||1,experience:Number(workshop?.experience)||0}},201,headers);
+ }
+ if(path==="/api/v3/guilds/messages/send"){
+  const message=String(body?.message||"").trim();
+  if(message.length<1||message.length>500||/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(message))return json({error:"Guild messages must be 1–500 readable characters."},400,headers);
+  const now=Date.now(),recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_messages WHERE guild_id=? AND sender_user_id=? AND created_at>?").bind(mine.guild_id,user.id,now-60*60*1000).first();
+  if((Number(recent?.count)||0)>=20)return json({error:"Guild chat is limited to 20 messages per hour."},429,headers);
+  const id="message-"+crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO v3_guild_messages(id,guild_id,sender_user_id,sender_name,body,created_at) VALUES(?,?,?,?,?,?)").bind(id,mine.guild_id,user.id,String(user.username||"Member").slice(0,32),message,now).run();
+  return json({ok:true,message:{id,senderName:String(user.username||"Member").slice(0,32),body:message,createdAt:now}},201,headers);
+ }
  if(path==="/api/v3/guilds/duties/complete"){
   const dutyId=String(body?.dutyId||"");
   if(!dutyId)return json({error:"Choose a duty to complete."},400,headers);
@@ -87,12 +200,13 @@ export async function handleV3Guilds(request,env,url,user,headers){
   return json({ok:true,guildId:mine.guild_id,formerWardenUserId:user.id,newWardenUserId:targetId,transferredAt:now},200,headers);
  }
  if(path==="/api/v3/guilds/member/rank"){
-  if(mine.officer_rank!=="Guild Warden")return json({error:"Only the Guild Warden can appoint guild ranks."},403,headers);
+  if(!leadershipRanks.has(mine.officer_rank))return json({error:"Only the four highest guild leaders may appoint ranks."},403,headers);
   const targetId=String(body?.userId||""),enlistedRank=String(body?.enlistedRank||"Entry Men"),officerRank=body?.officerRank?String(body.officerRank):null;
   if(!targetId||!V3_GUILD_ENLISTED_RANKS.includes(enlistedRank)||(officerRank&&!V3_GUILD_OFFICER_RANKS.includes(officerRank)))return json({error:"Choose valid guild ranks and a guild member."},400,headers);
   const target=await env.DB.prepare("SELECT user_id FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
   if(!target)return json({error:"That player is not in your guild."},404,headers);
   if(targetId===mine.founder_user_id&&officerRank!=="Guild Warden")return json({error:"The founder must retain the Guild Warden position."},409,headers);
+  if(officerRank&&mine.officer_rank!=="Guild Warden"&&V3_GUILD_OFFICER_RANKS.indexOf(officerRank)>=V3_GUILD_OFFICER_RANKS.indexOf(mine.officer_rank))return json({error:"You may only appoint an officer below your own leadership rank."},403,headers);
   const members=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(mine.guild_id).first();
   const caps=getV3GuildPositionCaps(mine.level,members?.count||1);
   const enlistedCount=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=? AND enlisted_rank=? AND user_id<>?").bind(mine.guild_id,enlistedRank,targetId).first();

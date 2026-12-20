@@ -7,7 +7,11 @@ const VEHICLES = Object.freeze([
   { id: "aerial-stormwing", branches: ["Aerial Defence"], type: "flying-vessel" },
   { id: "dreadmarch-war-wagon", branches: ["Dreadmarch Covenant"], type: "ground" },
   { id: "abyssal-black-keel", branches: ["Abyssal Dominion"], type: "ship" },
-  { id: "ebonwing-night-sailer", branches: ["Ebonwing Host"], type: "airship" }
+  { id: "ebonwing-night-sailer", branches: ["Ebonwing Host"], type: "airship" },
+  { id: "vanguard-concordant-escort", branches: ["Concordant Vanguard Corps"], type: "ground" },
+  { id: "vanguard-aetherwing", branches: ["Concordant Vanguard Corps"], type: "airship" },
+  { id: "eclipse-umbra-carriage", branches: ["Eclipse Directorate"], type: "ground" },
+  { id: "eclipse-void-sloop", branches: ["Eclipse Directorate"], type: "ship" }
 ]);
 
 export function getV3VehicleBlueprints(branch = null) {
@@ -17,8 +21,10 @@ export function getV3VehicleBlueprints(branch = null) {
 export function validateV3VehicleOperation({ blueprintId, branch, specialistUnlocked = false }) {
   const blueprint = VEHICLES.find(item => item.id === String(blueprintId || ""));
   if (!blueprint) return { ok: false, error: "Unknown vehicle blueprint." };
-  if (blueprint.branches.includes(String(branch || "")) || (specialistUnlocked && ["Concordant Vanguard Corps"].includes(String(branch || "")))) return { ok: true, blueprint: { ...blueprint } };
-  return { ok: false, error: "Your military branch is not authorized to operate this vehicle." };
+  const selectedBranch=String(branch||"");
+  if(!blueprint.branches.includes(selectedBranch))return {ok:false,error:"Your military branch is not authorized to operate this vehicle."};
+  if(["Concordant Vanguard Corps","Eclipse Directorate"].includes(selectedBranch)&&!specialistUnlocked)return {ok:false,error:"Pass your specialist branch examination before operating its vehicles."};
+  return {ok:true,blueprint:{...blueprint}};
 }
 
 export function normalizeV3Mount(value = {}) {
@@ -52,4 +58,21 @@ export function validateV3TravelRoute({routeId,currentRealm,vehicleType}={}){
  if(route.from!==String(currentRealm||""))return {ok:false,error:"Travel must begin in your current realm."};
  if(!route.vehicleTypes.includes(String(vehicleType||"")))return {ok:false,error:"This vehicle cannot operate the selected route."};
  return {ok:true,route:{...route,vehicleTypes:[...route.vehicleTypes]}};
+}
+
+const TRAVEL_EVENTS=Object.freeze([
+ {id:"wayfarer-caravan",title:"A Wayfarer's Caravan",description:"A passing caravan shares news of changing conditions in the next realm."},
+ {id:"storm-front",title:"A Shifting Front",description:"Unusual weather rolls across the route. Your crew records the change for future journeys."},
+ {id:"lost-signal",title:"A Fading Signal",description:"A distant beacon briefly appears, then vanishes beyond the horizon."},
+ {id:"old-waystone",title:"An Ancient Waystone",description:"Your vehicle passes a weathered waystone bearing the mark of an older Concordance."},
+ {id:"patrol-crossing",title:"A Friendly Patrol",description:"A patrol from your side exchanges route intelligence and confirms the road ahead."},
+ {id:"wildlife-migration",title:"Wildlife Migration",description:"A large migration crosses the route, revealing a rarely seen natural corridor."},
+ {id:"distant-fortress",title:"A Distant Fortress",description:"A previously obscured fortress comes into view across the realm's skyline."}
+]);
+export function getV3TravelEvent({routeId="",requestId=""}={}){
+ const key=String(routeId)+"|"+String(requestId);
+ let hash=2166136261;
+ for(let i=0;i<key.length;i++){hash^=key.charCodeAt(i);hash=Math.imul(hash,16777619);}
+ const event=TRAVEL_EVENTS[(hash>>>0)%TRAVEL_EVENTS.length];
+ return {...event,impact:"narrative-only"};
 }

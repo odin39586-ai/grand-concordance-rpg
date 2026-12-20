@@ -35,6 +35,7 @@ import { handleV3CraftingEconomy } from './v3-crafting-economy-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
 import { handleV3Events } from './v3-events-api.js';
 import { handleV3Banners } from './v3-banners-api.js';
+import { handleV3Companions } from './v3-companions-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
 import { buildV3BattleSummary } from './v3-skills.js';
 import { getV3SpeciesFamily } from './v3-equipment.js';
@@ -273,6 +274,18 @@ export default {
     const campaignsResponse = await handleV3Campaigns(request,env,url,user,headers);
     if (campaignsResponse) return campaignsResponse;
    }
+   if (url.pathname.startsWith("/api/v3/banners")) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const bannerResponse = await handleV3Banners(request,env,url,user,headers);
+    if (bannerResponse) return bannerResponse;
+   }
+   if (url.pathname.startsWith("/api/v3/companions")) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const companionResponse = await handleV3Companions(request,env,url,user,headers);
+    if (companionResponse) return companionResponse;
+   }
    if (url.pathname.startsWith("/api/v3/progression")) {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
@@ -307,7 +320,7 @@ export default {
     const treasuryResponse = await handleV3GuildTreasury(request,env,url,user,headers);
     if (treasuryResponse) return treasuryResponse;
    }
-   if (url.pathname === "/api/v3/transport/state" || url.pathname === "/api/v3/transport/claim" || url.pathname === "/api/v3/transport/travel") {
+   if (url.pathname === "/api/v3/transport/state" || url.pathname === "/api/v3/transport/claim" || url.pathname === "/api/v3/transport/travel" || url.pathname === "/api/v3/transport/repair" || url.pathname.startsWith("/api/v3/transport/crew/")) {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const transportResponse = await handleV3Transport(request,env,url,user,headers);
@@ -1030,6 +1043,8 @@ export default {
       if(!results[1]?.meta?.changes)return json({error:"Training could not be recorded. Refresh your account state."},409,headers);
     }
     const updated=await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,slot).first();
+    const assignedCompanion=await env.DB.prepare("SELECT companion_id FROM v3_companion_collection WHERE user_id=? AND active_slot=?").bind(user.id,slot).first();
+    if(assignedCompanion)await env.DB.prepare("UPDATE v3_companion_collection SET xp=?,level=MIN(100,1+CAST(?/100 AS INTEGER)),gear_json=?,updated_at=? WHERE user_id=? AND companion_id=?").bind(Number(updated?.xp)||0,Number(updated?.xp)||0,String(updated?.gear_json||"{}"),Date.now(),user.id,assignedCompanion.companion_id).run();
     const gear=normalizeCompanionGear(JSON.parse(String(updated?.gear_json||"{}")));
     return json({ok:true,companion:normalizeV2CompanionProgress(updated),gear,training:{...V2_COMPANION_TRAINING,...facility.training},facility},200,headers);
    }

@@ -4,6 +4,17 @@ const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,head
 const parse=v=>{try{return JSON.parse(v||"{}")}catch{return {}}};
 const side=v=>["light","dark","shared"].includes(String(v||"").toLowerCase())?String(v).toLowerCase():null;
 const requestIdOk=v=>/^[A-Za-z0-9_-]{12,80}$/.test(String(v||""));
+export function validateV3BannerExchange({tier,amount,worldRank,requestId}={}){
+ const config=V3_BANNER_TIERS[String(tier||"")],value=Number(amount);
+ if(!config||!Number.isSafeInteger(value)||value<1||value>100)return {ok:false,error:"Choose a valid banner tier and 1–100 gems."};
+ if(Math.floor(Number(worldRank)||0)<5)return {ok:false,error:"Diamond exchanges unlock at World Rank 5."};
+ if(!requestIdOk(requestId))return {ok:false,error:"A valid unique exchange request ID is required."};
+ return {ok:true,tier:String(tier),amount:value,diamondsSpent:value,gemColumn:tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems"};
+}
+export function getV3BannerDuplicateShards(stars){
+ const value=Math.floor(Number(stars));
+ return Number.isInteger(value)&&value>=1&&value<=7?value*5:0;
+}
 export function validateV3BannerDefinition(d,now=Date.now()){
  const cfg=V3_BANNER_TIERS[String(d?.tier||"")],campaign=side(d?.campaign),category=String(d?.category||"");
  const startsAt=Number(d?.startsAt),endsAt=Number(d?.endsAt),odds=d?.publishedOdds,pool=d?.rewardPool;
@@ -41,7 +52,7 @@ export async function handleV3Banners(request,env,url,user,headers){
   const [identity,world,wallet,pity,banners,items]=await Promise.all([
    env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
-   env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first(),
+   env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT tier,category,pull_count FROM v3_banner_pity WHERE user_id=?").bind(user.id).all(),
    env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_definitions WHERE ends_at>? ORDER BY starts_at").bind(now).all(),
    env.DB.prepare("SELECT item_id,category,stars,quantity,obtained_at FROM v3_collection_items WHERE user_id=? ORDER BY obtained_at DESC LIMIT 500").bind(user.id).all()
@@ -58,6 +69,29 @@ export async function handleV3Banners(request,env,url,user,headers){
   if(overlap)return json({error:"This rotation overlaps an existing banner."},409,headers);
   const now=Date.now();await env.DB.prepare("INSERT INTO v3_banner_definitions(banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(banner_id) DO UPDATE SET tier=excluded.tier,category=excluded.category,campaign=excluded.campaign,title=excluded.title,starts_at=excluded.starts_at,ends_at=excluded.ends_at,published_odds_json=excluded.published_odds_json,reward_pool_json=excluded.reward_pool_json,created_by=excluded.created_by,created_at=excluded.created_at").bind(id,d.tier,d.category,d.campaign,title,d.startsAt,d.endsAt,JSON.stringify(d.publishedOdds),JSON.stringify(d.rewardPool),user.id,now).run();
   return json({ok:true,bannerId:id,title,...d},201,headers);
+ }
+ if(url.pathname==="/api/v3/banners/exchange"&&request.method==="POST"){
+  const body=await request.json().catch(()=>({})),tier=String(body.tier||""),amount=Number(body.amount),requestId=String(body.requestId||"");
+  if(!V3_BANNER_TIERS[tier]||!Number.isSafeInteger(amount)||amount<1||amount>100||!requestIdOk(requestId))return json({error:"Choose a valid banner tier, 1–100 gems, and a unique exchange request ID."},400,headers);
+  const prior=await env.DB.prepare("SELECT tier,gem_amount,diamonds_spent FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?").bind(requestId,user.id).first();
+  if(prior)return json({ok:true,alreadyExchanged:true,tier:prior.tier,gemAmount:Number(prior.gem_amount),diamondsSpent:Number(prior.diamonds_spent)},200,headers);
+  const [world,identity]=await Promise.all([
+   env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
+   env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first()
+  ]);
+  if(!identity||!["light","dark"].includes(identity.campaign))return json({error:"Choose a Light or Dark campaign before exchanging banner gems."},409,headers);
+  const exchange=validateV3BannerExchange({tier,amount,worldRank:getV3RankProgress(world?.xp||0).rank,requestId});
+  if(!exchange.ok)return json({error:exchange.error},403,headers);
+  await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,Date.now()).run();
+  const gem=tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems",now=Date.now();
+  const batch=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_banner_wallet SET diamonds=diamonds-?,updated_at=? WHERE user_id=? AND diamonds>=?").bind(amount,now,user.id,amount),
+   env.DB.prepare("INSERT INTO v3_banner_exchange_requests(request_id,user_id,tier,gem_amount,diamonds_spent,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(requestId,user.id,tier,amount,amount,now),
+   env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?)").bind(amount,now,user.id,requestId,user.id)
+  ]);
+  if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return json({error:"You do not have enough Diamonds to complete this exchange."},409,headers);
+  const wallet=await env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first();
+  return json({ok:true,tier,gemAmount:amount,diamondsSpent:amount,wallet},201,headers);
  }
  if(url.pathname==="/api/v3/banners/roll"&&request.method==="POST"){
   const body=await request.json().catch(()=>({})),tier=String(body.tier||""),category=String(body.category||""),bannerId=String(body.bannerId||""),requestId=String(body.requestId||"");
@@ -83,15 +117,20 @@ export async function handleV3Banners(request,env,url,user,headers){
   const chosen=chooseV3BannerReward({definition:{tier,startsAt:Number(banner.starts_at),endsAt:Number(banner.ends_at),publishedOdds:odds,rewardPool:Array.isArray(pool)?pool:[]},playerCampaign:identity.campaign,pityCount:Number(pity?.pull_count)||0,activeReleaseIds:(events.results||[]).map(e=>e.event_id),random:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296});
   if(!chosen.ok)return json({error:chosen.error},409,headers);
   const gem=tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems",next=chosen.reward.stars>=6?0:(Number(pity?.pull_count)||0)+1;
+  const duplicateShards=getV3BannerDuplicateShards(chosen.reward.stars);
+  const companionCampaign=chosen.reward.campaign&&chosen.reward.campaign!=="shared"?chosen.reward.campaign:(banner.campaign==="shared"?identity.campaign:banner.campaign);
   const batch=await env.DB.batch([
    env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"-?,updated_at=? WHERE user_id=? AND "+gem+">=?").bind(check.cost,now,user.id,check.cost),
    env.DB.prepare("INSERT INTO v3_banner_rolls(request_id,user_id,tier,category,reward_id,stars,created_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1").bind(requestId,user.id,tier,category,chosen.reward.id,chosen.reward.stars,now),
-   env.DB.prepare("INSERT INTO v3_collection_items(user_id,item_id,category,stars,quantity,obtained_at) SELECT ?,?,?,?,1,? WHERE changes()=1 ON CONFLICT(user_id,item_id) DO UPDATE SET quantity=quantity+1,obtained_at=excluded.obtained_at").bind(user.id,chosen.reward.id,category,chosen.reward.stars,now),
-   env.DB.prepare("INSERT INTO v3_banner_pity(user_id,tier,category,pull_count,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,tier,category) DO UPDATE SET pull_count=excluded.pull_count,updated_at=excluded.updated_at").bind(user.id,tier,category,next,now)
+   env.DB.prepare("INSERT INTO v3_banner_duplicate_compensation(request_id,user_id,item_id,stars,shards_awarded,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM v3_collection_items WHERE user_id=? AND item_id=?)").bind(requestId,user.id,chosen.reward.id,chosen.reward.stars,duplicateShards,now,user.id,chosen.reward.id),
+   env.DB.prepare("UPDATE v3_banner_wallet SET duplicate_shards=duplicate_shards+(SELECT shards_awarded FROM v3_banner_duplicate_compensation WHERE request_id=?),updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_banner_duplicate_compensation WHERE request_id=?)").bind(requestId,now,user.id,requestId),
+   env.DB.prepare("INSERT INTO v3_collection_items(user_id,item_id,category,stars,quantity,obtained_at) SELECT ?,?,?,?,1,? WHERE EXISTS(SELECT 1 FROM v3_banner_rolls WHERE request_id=?) ON CONFLICT(user_id,item_id) DO UPDATE SET quantity=quantity+1,obtained_at=excluded.obtained_at").bind(user.id,chosen.reward.id,category,chosen.reward.stars,now,requestId),
+   env.DB.prepare("INSERT INTO v3_companion_collection(user_id,companion_id,character_json,campaign,stars,quantity,level,xp,evolution_stage,awakened,active_slot,obtained_at,updated_at) SELECT ?,?,?,?,?,1,1,0,0,0,NULL,?,? WHERE ?='Characters' AND EXISTS(SELECT 1 FROM v3_banner_rolls WHERE request_id=?) ON CONFLICT(user_id,companion_id) DO UPDATE SET character_json=excluded.character_json,campaign=excluded.campaign,stars=MAX(stars,excluded.stars),quantity=quantity+1,updated_at=excluded.updated_at").bind(user.id,chosen.reward.id,JSON.stringify(chosen.reward),companionCampaign,chosen.reward.stars,now,now,category,requestId),
+   env.DB.prepare("INSERT INTO v3_banner_pity(user_id,tier,category,pull_count,updated_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM v3_banner_rolls WHERE request_id=?) ON CONFLICT(user_id,tier,category) DO UPDATE SET pull_count=excluded.pull_count,updated_at=excluded.updated_at").bind(user.id,tier,category,next,now,requestId)
   ]);
   if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes)return json({error:"The roll could not be committed. Refresh the banner wallet."},409,headers);
-  const wallet=await env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first();
-  return json({ok:true,reward:chosen.reward,pityTriggered:chosen.pityTriggered,pityCount:next,wallet},201,headers);
+  const wallet=await env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first();
+  return json({ok:true,reward:chosen.reward,pityTriggered:chosen.pityTriggered,pityCount:next,duplicateCompensation:batch[2]?.meta?.changes?{shards:duplicateShards}:null,wallet},201,headers);
  }
  if(url.pathname.startsWith("/api/v3/banners/"))return json({error:"Method not allowed."},405,headers);
  return null;

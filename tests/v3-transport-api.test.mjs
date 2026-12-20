@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleV3Transport } from "../worker/src/v3-transport-api.js";
-import { getV3TravelRoutes, validateV3TravelRoute } from "../worker/src/v3-transport.js";
+import { getV3TravelRoutes, validateV3TravelRoute, getV3TravelEvent } from "../worker/src/v3-transport.js";
 function makeDb(){
  const DB={prepare(sql){const s={sql,bind(...args){s.args=args;return s;},async first(){if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};if(sql.includes("v2_world_progress"))return {xp:0};if(sql.includes("v3_specialist_offers"))return null;if(sql.includes("v3_vehicle_ownership"))return null;return null;},async all(){if(sql.includes("v3_vehicle_ownership"))return {results:[]};return {results:[]};},async run(){return {meta:{changes:1}};}};return s;}};
  return DB;
@@ -37,4 +37,68 @@ test("vehicle route graph connects all seven realms with compatible transport mo
  assert.equal(validateV3TravelRoute({routeId:"aether-verdant-road",currentRealm:"aether",vehicleType:"ship"}).ok,false);
  assert.equal(validateV3TravelRoute({routeId:"aether-verdant-road",currentRealm:"verdant",vehicleType:"ground"}).ok,false);
  assert.equal(getV3TravelRoutes("frost").length,3);
+});
+
+test("all eight military branches have branch-specific vehicle options", async () => {
+ const { getV3VehicleBlueprints, validateV3VehicleOperation } = await import("../worker/src/v3-transport.js");
+ const branches = [
+  "Terrafort Legion","Naval Defence","Aerial Defence","Concordant Vanguard Corps",
+  "Dreadmarch Covenant","Abyssal Dominion","Ebonwing Host","Eclipse Directorate"
+ ];
+ for (const branch of branches) {
+  const options = getV3VehicleBlueprints(branch);
+  assert.ok(options.length >= 1, `missing vehicle for ${branch}`);
+  for (const vehicle of options) {
+   assert.equal(validateV3VehicleOperation({ blueprintId: vehicle.id, branch, specialistUnlocked: true }).ok, true);
+  }
+ }
+ assert.equal(validateV3VehicleOperation({ blueprintId: "eclipse-void-sloop", branch: "Dreadmarch Covenant" }).ok, false);
+ assert.equal(validateV3VehicleOperation({ blueprintId: "vanguard-concordant-escort", branch: "Concordant Vanguard Corps" }).ok, false);
+ assert.equal(validateV3VehicleOperation({ blueprintId: "vanguard-concordant-escort", branch: "Concordant Vanguard Corps", specialistUnlocked: true }).ok, true);
+ assert.equal(validateV3VehicleOperation({ blueprintId: "eclipse-void-sloop", branch: "Eclipse Directorate" }).ok, false);
+ assert.equal(validateV3VehicleOperation({ blueprintId: "eclipse-void-sloop", branch: "Eclipse Directorate", specialistUnlocked: true }).ok, true);
+});
+
+test("travel encounters are deterministic, route-specific and non-economic",()=>{
+ const first=getV3TravelEvent({routeId:"aether-verdant-road",requestId:"journey_00000001"});
+ const second=getV3TravelEvent({routeId:"aether-verdant-road",requestId:"journey_00000001"});
+ assert.deepEqual(first,second);
+ assert.equal(first.impact,"narrative-only");
+ assert.ok(first.title&&first.description);
+});
+
+function makeOperationsDb(){
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},
+   async first(){
+    if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};
+    if(sql.includes("v2_world_progress"))return {xp:0};
+    if(sql.includes("v3_specialist_offers"))return null;
+    if(sql.includes("v3_banner")||sql.includes("v3_vehicle_operation_requests"))return null;
+    if(sql.includes("FROM v3_vehicle_ownership WHERE user_id=? AND id=?"))return {id:"vehicle-1",blueprint_id:"dreadmarch-war-wagon",branch:"Dreadmarch Covenant",vehicle_state_json:'{"status":"stored","durability":45}'};
+    if(sql.includes("v2_character_roster"))return {slot:2};
+    if(sql.includes("v3_vehicle_crew_assignments"))return null;
+    return null;
+   },
+   async all(){return {results:[]};},
+   async run(){return {meta:{changes:1}};}
+  };return q;},
+  async batch(statements){return statements.map(()=>({meta:{changes:1}}));}
+ };
+ return DB;
+}
+test("vehicle repair restores durability with a replay-safe operation record",async()=>{
+ const request=new Request("https://game.test/api/v3/transport/repair",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({vehicleId:"vehicle-1",requestId:"repair_request_0001"})});
+ const response=await handleV3Transport(request,{DB:makeOperationsDb()},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.durability,100);
+ assert.deepEqual(data.cost,{wood:10,stone:5,essence:2});
+});
+test("vehicle crew assignment requires an owned vehicle and unlocked companion slot",async()=>{
+ const request=new Request("https://game.test/api/v3/transport/crew/assign",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({vehicleId:"vehicle-1",characterSlot:2,role:"navigator"})});
+ const response=await handleV3Transport(request,{DB:makeOperationsDb()},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.assignment.role,"navigator");
 });
