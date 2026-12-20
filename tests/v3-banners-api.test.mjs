@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validateV3BannerDefinition,chooseV3BannerReward} from "../worker/src/v3-banners-api.js";
+import {validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards} from "../worker/src/v3-banners-api.js";
+import {handleV3Guilds} from "../worker/src/v3-guilds-api.js";
 const base={tier:"Master",category:"Characters",campaign:"light",startsAt:2000000000000,endsAt:2000001000000,publishedOdds:{"5":7000,"6":2500,"7":500},rewardPool:[{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"},{id:"light-seven",stars:7,campaign:"light",releaseId:"launch-event"}]};
 test("banner odds use published basis points totaling exactly 10,000",()=>{assert.equal(validateV3BannerDefinition(base,1000).ok,true);assert.equal(validateV3BannerDefinition({...base,publishedOdds:{"5":70,"6":25,"7":5}},1000).ok,false);});
 test("seven-star rewards are faction exclusive and release gated",()=>{assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool.slice(0,2),{id:"shared-seven",stars:7,campaign:"shared",releaseId:"event"}]},1000).ok,false);assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool.slice(0,2),{id:"no-release",stars:7,campaign:"light"}]},1000).ok,false);});
@@ -8,3 +9,37 @@ test("Light and Dark pools cannot cross campaign ownership",()=>{const d={...bas
 test("Supreme 100-roll pity guarantees an eligible six-star reward",()=>{const d={...base,tier:"Supreme",publishedOdds:{"5":9000,"6":1000},rewardPool:[{id:"five",stars:5,campaign:"light"},{id:"six",stars:6,campaign:"light"}]};const r=chooseV3BannerReward({definition:d,playerCampaign:"light",pityCount:99,random:()=>0});assert.equal(r.reward.id,"six");assert.equal(r.pityTriggered,true);});
 test("faction banners reject mixed opposing reward pools",()=>{assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool,{id:"dark-five",stars:5,campaign:"dark"}]},1000).ok,false);});
 test("Supreme definitions may include a six-star reward reserved for pity",()=>{const d={...base,tier:"Supreme",publishedOdds:{"5":9000,"6":1000},rewardPool:[{id:"five-s",stars:5,campaign:"light"},{id:"six-s",stars:6,campaign:"light"}]};assert.equal(validateV3BannerDefinition(d,1000).ok,true);});
+
+test("Diamond banner exchanges unlock at Rank 5 and use a deterministic 1:1 rate",()=>{
+ assert.equal(validateV3BannerExchange({tier:"Classic",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,10);
+ assert.equal(validateV3BannerExchange({tier:"Master",amount:1,worldRank:4,requestId:"exchange_request_001"}).ok,false);
+ assert.equal(validateV3BannerExchange({tier:"Master",amount:101,worldRank:5,requestId:"exchange_request_001"}).ok,false);
+});
+test("duplicate banner rewards convert rarity into a fixed shard amount",()=>{
+ assert.equal(getV3BannerDuplicateShards(1),5);
+ assert.equal(getV3BannerDuplicateShards(7),35);
+ assert.equal(getV3BannerDuplicateShards(8),0);
+});
+function guildDb({recentMessages=0,member={guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:0,founder_user_id:"warden"}}={}){
+ return {prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+  if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return q.args[0]==="warden"?member:null;
+  if(sql.includes("COUNT(*) AS count FROM v3_guild_messages"))return {count:recentMessages};
+  if(sql.includes("SELECT id FROM users"))return {id:q.args[0]};
+  return null;
+ },async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;}};
+}
+test("guild chat accepts messages and enforces the hourly rate limit",async()=>{
+ const req=new Request("https://game.test/api/v3/guilds/messages/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:"The western gate needs more guards."})});
+ const response=await handleV3Guilds(req,{DB:guildDb()},new URL(req.url),{id:"warden",username:"Warden"},{});
+ assert.equal(response.status,201);
+ const limited=await handleV3Guilds(req,{DB:guildDb({recentMessages:20})},new URL(req.url),{id:"warden",username:"Warden"},{});
+ assert.equal(limited.status,429);
+});
+test("guild invitations require an officer",async()=>{
+ const req=new Request("https://game.test/api/v3/guilds/invite",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({userId:"new-player"})});
+ const response=await handleV3Guilds(req,{DB:guildDb()},new URL(req.url),{id:"warden",username:"Warden"},{});
+ assert.equal(response.status,201);
+ const enlisted=guildDb({member:{guild_id:"guild-1",enlisted_rank:"Entry Men",officer_rank:null,name:"Concord",level:1,founder_user_id:"warden"}});
+ const denied=await handleV3Guilds(req,{DB:enlisted},new URL(req.url),{id:"warden",username:"Warden"},{});
+ assert.equal(denied.status,403);
+});
