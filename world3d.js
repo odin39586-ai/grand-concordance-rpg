@@ -252,18 +252,35 @@
     }
   }
   function createPlayerAvatar(visual,position,colors){
-    const variant=(visual.variant||'Hybrid').toLowerCase(),kind=visual.kind||'Human',name=visual.name||'Wayfarer',banner=visual.banner||{};
-    let avatar;
-    if(kind!=='Human'&&(variant.includes('dragon')||variant.includes('wyvern')||variant.includes('drake')))avatar=createDragonAvatar(name,position,colors,banner);
-    else if(kind!=='Human'&&(variant.includes('phoenix')||variant.includes('griffin')||variant.includes('hippogriff')||variant.includes('roc')||variant.includes('pegasus')))avatar=createWingedAvatar(name,position,colors,banner);
-    else if(kind!=='Human'&&(variant.includes('serpent')||variant.includes('leviathan')||variant.includes('naga')||variant.includes('basilisk')))avatar=createSerpentAvatar(name,position,colors,banner);
-    else if(kind!=='Human'&&(variant.includes('fox')||variant.includes('wolf')||variant.includes('stag')||variant.includes('elk')||variant.includes('manticore')||variant.includes('unicorn')))avatar=createBeastAvatar(name,position,colors,banner);
-    else{avatar=createHumanoid(name,position,colors,variant.includes('giant')?1.25:1);avatar.metadata.avatarType=kind==='Human'?'humanoid':'mystic-humanoid';attachBanner(avatar,banner,1.55,-.42)}
-    avatar.metadata.characterName=name;avatar.metadata.variant=visual.variant||'Hybrid';
+    const variant=(visual.variant||'Hybrid'),key=variant.toLowerCase(),kind=visual.kind||'Human',name=visual.name||'Wayfarer',banner=visual.banner||{};
+    const dragon=new Set(['aetherwing dragon','ember dragon','frost dragon','verdant dragon','storm dragon','wyvern','drake']);
+    const winged=new Set(['celestial phoenix','moon phoenix','griffin','hippogriff','thunder roc','pegasus']);
+    const serpent=new Set(['basilisk','serpent wyrm','naga']);
+    const aquatic=new Set(['leviathan','siren']);
+    const beast=new Set(['kitsune','celestial fox','shadow wolf','dire wolf','moon stag','crystal elk','unicorn','manticore']);
+    const spirit=new Set(['faerie','dryad']);
+    const golem=new Set(['golem','stoneborn giant']);
+    let family='human',avatar;
+    if(kind!=='Human'&&dragon.has(key)){family='dragon';avatar=createDragonAvatar(name,position,colors,banner);}
+    else if(kind!=='Human'&&winged.has(key)){family='winged';avatar=createWingedAvatar(name,position,colors,banner);}
+    else if(kind!=='Human'&&serpent.has(key)){family='serpent';avatar=createSerpentAvatar(name,position,colors,banner);}
+    else if(kind!=='Human'&&aquatic.has(key)){family='aquatic';avatar=createAquaticAvatar(name,position,colors,banner);}
+    else if(kind!=='Human'&&beast.has(key)){family='beast';avatar=createBeastAvatar(name,position,colors,banner);}
+    else if(kind!=='Human'&&spirit.has(key)){family='spirit';avatar=createSpiritAvatar(name,position,colors,banner,variant);}
+    else if(kind!=='Human'&&golem.has(key)){family='golem';avatar=createGolemAvatar(name,position,colors,banner,key==='stoneborn giant');}
+    else{
+      avatar=createHumanoid(name,position,colors,1);
+      avatar.metadata.avatarType='humanoid';
+      if(kind==='Human')addHumanSignature(avatar,variant,colors);
+      else family='mystic-humanoid';
+      attachBanner(avatar,banner,1.55,-.42);
+    }
+    avatar.metadata.characterName=name;avatar.metadata.variant=variant;avatar.metadata.rigFamily=family;
+    attachEquipmentPreview(avatar,family,colors);
     return avatar;
   }
   function createCurrentPlayer(position){
-    const visual=typeof window.gcV2GetPlayerVisual==='function'?window.gcV2GetPlayerVisual():{name:'Wayfarer',kind:'Human',variant:'Hybrid',banner:{color:'Blue',insignia:'Star',pattern:'Chevron'}};
+    const visual=previewVisual||(typeof window.gcV2GetPlayerVisual==='function'?window.gcV2GetPlayerVisual():{name:'Wayfarer',kind:'Human',variant:'Hybrid',banner:{color:'Blue',insignia:'Star',pattern:'Chevron'}});
     const palettes=[['#b8c6d6','#435a73','#d8c58f'],['#b76b4e','#713f35','#e2b26d'],['#a8c4cf','#3d6475','#d4e5ec'],['#809a65','#425c45','#c7a66a'],['#aaa0cf','#5c4d7a','#dfc9e8'],['#b7a08b','#645449','#d5bf91']];
     const hash=Array.from(visual.variant||'Hybrid').reduce((n,ch)=>n+ch.charCodeAt(0),0),palette=palettes[hash%palettes.length];
     const bannerHex={Red:'#b53c42',Blue:'#3475bd',Green:'#39865d',Yellow:'#c39a36',Purple:'#7754a5',Gray:'#aeb9c7',Black:'#303641',White:'#e6dfc9',Pink:'#c36e8d',Teal:'#328f91'};
