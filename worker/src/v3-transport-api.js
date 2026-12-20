@@ -49,7 +49,7 @@ export async function handleV3Transport(request,env,url,user,headers){
   await currentRealm(env,user.id);
   await settleArrivedTravel(env,user.id,now);
   const realm=await currentRealm(env,user.id);
-  const blueprints=branch==="Concordant Vanguard Corps"?(specialistUnlocked?getV3VehicleBlueprints(branch):[]):getV3VehicleBlueprints(branch);
+  const blueprints=["Concordant Vanguard Corps","Eclipse Directorate"].includes(branch)?(specialistUnlocked?getV3VehicleBlueprints(branch):[]):getV3VehicleBlueprints(branch);
   const [owned,activeTravel,history,crewAssignments]=await Promise.all([
    env.DB.prepare("SELECT id,blueprint_id,branch,vehicle_state_json,created_at FROM v3_vehicle_ownership WHERE user_id=? ORDER BY created_at").bind(user.id).all(),
    env.DB.prepare("SELECT request_id,vehicle_id,from_realm,to_realm,departed_at,arrives_at,status FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling' ORDER BY departed_at DESC LIMIT 1").bind(user.id).first(),
