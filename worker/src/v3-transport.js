@@ -23,7 +23,7 @@ export function validateV3VehicleOperation({ blueprintId, branch, specialistUnlo
   if (!blueprint) return { ok: false, error: "Unknown vehicle blueprint." };
   const selectedBranch=String(branch||"");
   if(!blueprint.branches.includes(selectedBranch))return {ok:false,error:"Your military branch is not authorized to operate this vehicle."};
-  if(selectedBranch==="Concordant Vanguard Corps"&&!specialistUnlocked)return {ok:false,error:"Pass the Vanguard specialist examination before operating its vehicles."};
+  if(["Concordant Vanguard Corps","Eclipse Directorate"].includes(selectedBranch)&&!specialistUnlocked)return {ok:false,error:"Pass your specialist branch examination before operating its vehicles."};
   return {ok:true,blueprint:{...blueprint}};
 }
 
