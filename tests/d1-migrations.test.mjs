@@ -643,3 +643,28 @@ test("Phase 8 crafting station, refining and escrow market records are durable a
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_crafting_market_listings WHERE seller_user_id=?").get("artisan-a").count,0);
  }finally{db.close();}
 });
+
+
+const v3SettlementMigration=readFileSync(new URL("../worker/migrations/0047_v3_settlements_and_command_posts.sql",import.meta.url),"utf8");
+test("Phase 9 settlement modules, decorations, command posts and daily service claims persist safely",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_housing_plots(plot_id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,realm_id TEXT NOT NULL,house_id TEXT NOT NULL,claimed_at INTEGER NOT NULL); INSERT INTO users(id) VALUES('settler-a'),('settler-b'); INSERT INTO v3_housing_plots VALUES('plot-a:settler-a','settler-a','aether','house-a',100);");
+  db.exec(v3SettlementMigration);db.exec(v3SettlementMigration);
+  db.prepare("INSERT INTO v3_housing_modules(plot_id,module_id,level,updated_at) VALUES(?,?,?,?)").run("plot-a:settler-a","barracks",1,100);
+  db.prepare("INSERT INTO v3_housing_decorations(id,plot_id,decoration_id,x,y,rotation,placed_at) VALUES(?,?,?,?,?,?,?)").run("decor-a","plot-a:settler-a","branch-banner",50,40,90,100);
+  db.prepare("INSERT INTO v3_command_posts(user_id,plot_id,campaign,branch,blueprint_id,level,built_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").run("settler-a","plot-a:settler-a","light","Terrafort Legion","terrafort-citadel",1,100,100);
+  db.prepare("INSERT INTO v3_settlement_services(user_id,service_id,unlocked_at) VALUES(?,?,?)").run("settler-a","training-hall",100);
+  db.prepare("INSERT INTO v3_settlement_service_claims(user_id,service_id,claim_day,claimed_at,result_json) VALUES(?,?,?,?,?)").run("settler-a","training-hall","2026-12-20",100,'{"xpAwarded":15}');
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_housing_modules").get().count,1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_housing_decorations WHERE x BETWEEN 0 AND 100 AND y BETWEEN 0 AND 100 AND rotation BETWEEN 0 AND 359").get().count,1);
+  assert.throws(()=>db.prepare("INSERT INTO v3_housing_decorations(id,plot_id,decoration_id,x,y,rotation,placed_at) VALUES(?,?,?,?,?,?,?)").run("decor-invalid","plot-a:settler-a","branch-banner",101,40,90,101));
+  assert.throws(()=>db.prepare("INSERT INTO v3_command_posts(user_id,plot_id,campaign,branch,blueprint_id,level,built_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").run("settler-a","plot-b:settler-a","light","Terrafort Legion","terrafort-citadel",1,101,101));
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_settlement_service_claims WHERE user_id=? AND service_id=? AND claim_day=?").get("settler-a","training-hall","2026-12-20").count,1);
+  db.prepare("DELETE FROM users WHERE id=?").run("settler-a");
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_housing_modules").get().count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_housing_decorations").get().count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_command_posts").get().count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_settlement_service_claims").get().count,0);
+ }finally{db.close();}
+});
