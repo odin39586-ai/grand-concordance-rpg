@@ -42,7 +42,7 @@ async function requestReplay(env,userId,requestId){const row=await env.DB.prepar
 function costFor(module,level){const factor=Math.max(1,Number(level)||1);return {wood:module.wood*factor,stone:module.stone*factor,essence:module.essence*factor,requiredRank:module.rank+(factor-1)*10};}
 export async function handleV3Settlement(request,env,url,user,headers){
  const path=url.pathname;
- const routes=["/api/v3/housing/settlement/state","/api/v3/housing/module/build","/api/v3/housing/decorations/place","/api/v3/housing/decorations/remove","/api/v3/housing/command-post/build","/api/v3/housing/settlement/service/unlock","/api/v3/housing/settlement/service/claim"];
+ const routes=["/api/v3/housing/settlement/state","/api/v3/housing/module/build","/api/v3/housing/decorations/place","/api/v3/housing/decorations/remove","/api/v3/housing/command-post/build","/api/v3/housing/command-post/upgrade","/api/v3/housing/settlement/service/unlock","/api/v3/housing/settlement/service/claim"];
  if(!routes.includes(path))return null;
  if(request.method==="GET"&&path==="/api/v3/housing/settlement/state"){
   const [identity,currentRealm,worldRank,plots,modules,decorations,commandPost,services]=await Promise.all([
@@ -64,7 +64,7 @@ export async function handleV3Settlement(request,env,url,user,headers){
   if(await realm(env,user.id)!==plot.realm_id)return json({error:"Travel to this homestead's realm before building."},409,headers);
   const existing=await env.DB.prepare("SELECT level FROM v3_housing_modules WHERE plot_id=? AND module_id=?").bind(plot.plot_id,module.id).first(),level=Number(existing?.level)||0;
   if(level>=3)return json({error:"This settlement module is already at its maximum level."},409,headers);
-  const cost=costFor(module,level||1),worldRank=await rank(env,user.id);
+  const cost=costFor(module,level+1),worldRank=await rank(env,user.id);
   if(worldRank<cost.requiredRank)return json({error:"Your world rank is too low for this module upgrade.",requiredRank:cost.requiredRank},403,headers);
   const now=Date.now(),nextLevel=level+1,resultData={ok:true,plotId,moduleId:module.id,level:nextLevel,cost,builtAt:now},instanceId=plot.plot_id;
   await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
@@ -123,6 +123,26 @@ export async function handleV3Settlement(request,env,url,user,headers){
   ]);
   if(!batch[0]?.meta?.changes)return json({error:"You need the required resources and an unclaimed command-post charter."},409,headers);
   if(!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return json({error:"The command post changed in another session."},409,headers);
+  return json(resultData,201,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/housing/command-post/upgrade"){
+  const body=await request.json().catch(()=>({})),requestId=String(body.requestId||"");
+  if(!idPattern.test(requestId))return json({error:"A unique command-post project request ID is required."},400,headers);
+  const prior=await requestReplay(env,user.id,requestId);if(prior)return new Response(prior,{status:200,headers});
+  const post=await env.DB.prepare("SELECT c.plot_id,c.level,p.realm_id FROM v3_command_posts c JOIN v3_housing_plots p ON p.plot_id=c.plot_id WHERE c.user_id=?").bind(user.id).first();
+  if(!post)return json({error:"Establish your branch command post before upgrading it."},404,headers);
+  if(await realm(env,user.id)!==post.realm_id)return json({error:"Travel to your command post's realm before upgrading."},409,headers);
+  const currentLevel=Number(post.level)||1;if(currentLevel>=5)return json({error:"Your command post has reached its maximum level."},409,headers);
+  const cost={wood:50*currentLevel,stone:40*currentLevel,essence:20*currentLevel,requiredRank:10+currentLevel*10},worldRank=await rank(env,user.id);
+  if(worldRank<cost.requiredRank)return json({error:"Your world rank is too low for this command-post upgrade.",requiredRank:cost.requiredRank},403,headers);
+  const now=Date.now(),nextLevel=currentLevel+1,resultData={ok:true,level:nextLevel,cost,upgradedAt:now};
+  const batch=await env.DB.batch([
+   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_housing_project_requests WHERE user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v3_command_posts WHERE user_id=? AND level=?)").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence,user.id,requestId,user.id,currentLevel),
+   env.DB.prepare("UPDATE v3_command_posts SET level=level+1,updated_at=? WHERE user_id=? AND level=? AND changes()=1").bind(now,user.id,currentLevel),
+   env.DB.prepare("INSERT INTO v3_housing_project_requests(user_id,request_id,plot_id,operation,result_json,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,post.plot_id,"command-post-upgrade",JSON.stringify(resultData),now)
+  ]);
+  if(!batch[0]?.meta?.changes)return json({error:"You do not have the resources or the command post changed before the upgrade."},409,headers);
+  if(!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return json({error:"The command-post upgrade changed in another session."},409,headers);
   return json(resultData,201,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/housing/settlement/service/unlock"){
