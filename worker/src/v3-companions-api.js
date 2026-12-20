@@ -17,7 +17,7 @@ export async function handleV3Companions(request,env,url,user,headers){
   const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||""),slot=Number(body?.slot);
   if(!companionId||![2,3].includes(slot))return json({error:"Choose a collected companion and companion slot 2 or 3. Your main character in slot 1 cannot be replaced."},400,headers);
   const [companion,rosterSlot]=await Promise.all([
-   env.DB.prepare("SELECT companion_id,character_json,campaign,stars,xp,gear_json,active_slot FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first(),
+   env.DB.prepare("SELECT companion_id,character_json,campaign,stars,xp,gear_json,evolution_stage,awakened,active_slot FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first(),
    env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,slot).first()
   ]);
   if(!companion)return json({error:"That companion is not in your collection."},404,headers);
