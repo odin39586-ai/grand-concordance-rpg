@@ -582,6 +582,29 @@
   }
   window.gc3dRefreshPlayerAvatar=function(){if(scene&&player)rebuildPlayerAvatar();else if(typeof window.gcV2GetPlayerVisual==='function')window.gc3dPlayerVisual=window.gcV2GetPlayerVisual()};
   window.addEventListener('gc-v2-character-updated',()=>window.gc3dRefreshPlayerAvatar());
+  function setupPreviewControls(){
+    const select=$('gc3d-preview-select'),gear=$('gc3d-preview-gear'),stage=document.querySelector('.gc3d-stage');
+    if(select){
+      select.innerHTML='<option value="current">My character</option>'+GC3D_PREVIEW_ROSTER.map(([variant,kind])=>'<option value="'+variant.replaceAll('"','&quot;')+'">'+(kind==='Human'?'Human · ':'Creature · ')+variant+'</option>').join('');
+      select.addEventListener('change',()=>{
+        const item=GC3D_PREVIEW_ROSTER.find(row=>row[0]===select.value);
+        previewVisual=item?{name:item[0],kind:item[1],variant:item[0],banner:window.gcV2GetPlayerVisual?.().banner||{color:'Blue',insignia:'Star',pattern:'Chevron'}}:null;
+        if(initialized)rebuildPlayerAvatar();
+        say(previewVisual?'Previewing '+previewVisual.variant+'. Your saved main character is unchanged.':'Showing your saved main character.');
+      });
+    }
+    gear?.addEventListener('change',()=>{previewGear=gear.value;if(initialized)rebuildPlayerAvatar();say('Equipment preview changed. The selected model remains a visual preview.');});
+    $('gc3d-photo-mode')?.addEventListener('click',()=>{
+      photoMode=!photoMode;stage?.classList.toggle('gc3d-photo-active',photoMode);
+      $('gc3d-photo-mode').textContent=photoMode?'Exit photo mode':'Photo mode';
+      say(photoMode?'Photo mode enabled. HUD overlays are hidden.':'Photo mode closed.');
+    });
+    $('gc3d-capture')?.addEventListener('click',()=>{
+      const canvas=$('gc3d-canvas');if(!canvas)return;
+      try{const image=canvas.toDataURL('image/png'),tab=window.open('','_blank');if(!tab){say('Allow pop-ups to open the captured realm image.');return;}tab.document.title='Grand Concordance — Realm Capture';tab.document.body.style.cssText='margin:0;background:#101827;display:grid;place-items:center;min-height:100vh';const img=tab.document.createElement('img');img.src=image;img.alt='Captured Grand Concordance 3D realm preview';img.style.cssText='max-width:100%;max-height:100vh;object-fit:contain';tab.document.body.appendChild(img);say('Realm image captured in a new tab.');}
+      catch(error){say('Capture unavailable: '+error.message);}
+    });
+  }
   function watchNavigation(){
     document.getElementById('mainNav')?.addEventListener('click',event=>{
       const button=event.target.closest('[data-view="field3d"]');
@@ -593,5 +616,6 @@
   document.addEventListener('DOMContentLoaded',()=>{
     statusEl=$('gc3d-status');interactionEl=$('gc3d-interaction');dialogueEl=$('gc3d-dialogue');completionEl=$('gc3d-completion');loadingEl=$('gc3d-loading');errorEl=$('gc3d-error');
     watchNavigation();
+    setupPreviewControls();
   });
 })();
