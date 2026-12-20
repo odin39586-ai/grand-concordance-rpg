@@ -102,3 +102,22 @@ test("vehicle crew assignment requires an owned vehicle and unlocked companion s
  assert.equal(response.status,201);
  assert.equal(data.assignment.role,"navigator");
 });
+
+
+test("replayed vehicle repair requests return the stored result without a second resource debit",async()=>{
+ const stored={ok:true,vehicleId:"vehicle-1",durability:100,cost:{wood:10,stone:5,essence:2}};
+ let resourceDebitAttempted=false;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+  if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};
+  if(sql.includes("v2_world_progress"))return {xp:0};
+  if(sql.includes("v3_specialist_offers"))return null;
+  if(sql.includes("v3_vehicle_operation_requests"))return {result_json:JSON.stringify(stored)};
+  return null;
+ },async all(){return {results:[]};},async run(){if(sql.includes("UPDATE v2_world_resources"))resourceDebitAttempted=true;return {meta:{changes:1}};}};return q;},async batch(){resourceDebitAttempted=true;return [{meta:{changes:1}}];}};
+ const request=new Request("https://game.test/api/v3/transport/repair",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({vehicleId:"vehicle-1",requestId:"repair_replay_0001"})});
+ const response=await handleV3Transport(request,{DB},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.deepEqual(data,stored);
+ assert.equal(resourceDebitAttempted,false);
+});
