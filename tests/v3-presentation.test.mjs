@@ -7,6 +7,7 @@ const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const auth = readFileSync(new URL("../auth.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 const sprites = readFileSync(new URL("../assets/sprites/character-roster.svg", import.meta.url), "utf8");
+const world3d = readFileSync(new URL("../world3d.js", import.meta.url), "utf8");
 
 test("presentation controls live in the dedicated Settings screen", () => {
   assert.match(html, /data-view="settings"/);
@@ -173,4 +174,29 @@ test("optional PvP screen exposes explicit opt-in, territory selection and cosme
   assert.match(game, /function renderCompetition\(\)/);
   assert.match(game, /\/api\/v3\/competition\/queue/);
   assert.match(game, /\/api\/v3\/competition\/match\/action/);
+});
+
+test("3D field preview is wired into navigation and loads its renderer", () => {
+  assert.match(html, /data-view="field3d"/);
+  assert.match(html, /id="gc3d-canvas"/);
+  assert.match(html, /cdn\.babylonjs\.com\/babylon\.js/);
+  assert.match(html, /src="world3d\.js"/);
+  assert.match(world3d, /new BABYLON\.Engine/);
+});
+test("3D model catalogue contains five human variants and thirty creature lineages", () => {
+  const roster = world3d.match(/\["[^"]+","(?:Human|Creature)"\]/g) || [];
+  assert.equal(roster.length, 35);
+  assert.equal(roster.filter(row => row.endsWith('"Human"]')).length, 5);
+  assert.equal(roster.filter(row => row.endsWith('"Creature"]')).length, 30);
+  for (const family of ["createDragonAvatar", "createWingedAvatar", "createSerpentAvatar", "createAquaticAvatar", "createBeastAvatar", "createSpiritAvatar", "createGolemAvatar"]) {
+    assert.ok(world3d.includes(family), "missing procedural rig family " + family);
+  }
+});
+test("3D showcase includes anatomy-aware equipment, seasonal weather and photo capture", () => {
+  assert.match(html, /id="gc3d-preview-gear"/);
+  assert.match(html, /id="gc3d-photo-mode"/);
+  assert.match(html, /id="gc3d-capture"/);
+  assert.match(world3d, /function attachEquipmentPreview/);
+  assert.match(world3d, /function createWeatherEffects/);
+  assert.match(world3d, /gc3d-photo-active/);
 });
