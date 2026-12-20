@@ -30,6 +30,7 @@ import { handleV3Housing } from './v3-housing-api.js';
 import { handleV3CharacterProgression } from './v3-character-progression-api.js';
 import { handleV3CharacterCampaigns } from './v3-character-campaigns-api.js';
 import { handleV3Crafting } from './v3-crafting-api.js';
+import { handleV3CraftingEconomy } from './v3-crafting-economy-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
 import { handleV3Events } from './v3-events-api.js';
 import { handleV3Banners } from './v3-banners-api.js';
@@ -315,9 +316,11 @@ export default {
     const worldStateResponse = await handleV3WorldState(request,env,url,user,headers);
     if (worldStateResponse) return worldStateResponse;
    }
-   if (url.pathname === "/api/v3/crafting/state" || url.pathname === "/api/v3/crafting/craft" || url.pathname === "/api/v3/crafting/inventory") {
+   if (url.pathname === "/api/v3/crafting/state" || url.pathname === "/api/v3/crafting/craft" || url.pathname === "/api/v3/crafting/inventory" || url.pathname.startsWith("/api/v3/crafting/station/") || url.pathname === "/api/v3/crafting/stations" || url.pathname.startsWith("/api/v3/crafting/refine") || url.pathname.startsWith("/api/v3/crafting/market")) {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
+    const economyResponse = await handleV3CraftingEconomy(request,env,url,user,headers);
+    if (economyResponse) return economyResponse;
     const craftingResponse = await handleV3Crafting(request,env,url,user,headers);
     if (craftingResponse) return craftingResponse;
    }
