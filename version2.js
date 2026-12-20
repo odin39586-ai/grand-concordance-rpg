@@ -758,7 +758,7 @@
     bindTab();
   }
   function bindTab(){
-    if(tab==='banners'&&!bannerState)refreshBannerState();
+    if(tab==='banners'&&localStorage.getItem('gcSessionToken')&&!bannerState)refreshBannerState();
     const root=$('gc-v2-content');
     $('v3-refresh-exploration')?.addEventListener('click',()=>refreshExplorationState());
     $('v3-refresh-shared-world')?.addEventListener('click',()=>refreshSharedWorldState());
