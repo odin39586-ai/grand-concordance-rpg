@@ -174,8 +174,8 @@ export async function handleV3Competition(request,env,url,user,headers){
   if(body.optIn!==true)return json({error:"Tournament entry is optional. Explicitly opt in before registering."},409,headers);
   const now=Date.now(),cupId=await seedCup(env,now),cup=await env.DB.prepare("SELECT status,closes_at FROM v3_pvp_tournaments WHERE id=?").bind(cupId).first();
   if(!cup||cup.status!=="open"||Number(cup.closes_at)<=now)return json({error:"Tournament registration is closed."},409,headers);
-  const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_tournament_entries(tournament_id,user_id,campaign,rating_band,loadout_json,seed,status,joined_at) SELECT ?,?,?,?,?,COUNT(*)+1,'registered',? FROM v3_pvp_tournament_entries WHERE tournament_id=? HAVING COUNT(*)<8")
-   .bind(cupId,user.id,profile.campaign,profile.loadout.ratingBand,JSON.stringify(profile.loadout),now,cupId).run();
+  const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_tournament_entries(tournament_id,user_id,campaign,rating_band,loadout_json,seed,status,joined_at) SELECT ?,?,?,?,?,(SELECT COUNT(*)+1 FROM v3_pvp_tournament_entries WHERE tournament_id=?),'registered',? WHERE (SELECT COUNT(*) FROM v3_pvp_tournament_entries WHERE tournament_id=?)<8")
+   .bind(cupId,user.id,profile.campaign,profile.loadout.ratingBand,JSON.stringify(profile.loadout),cupId,now,cupId).run();
   if(!inserted.meta?.changes)return json({error:"The cup is full or you have already registered."},409,headers);
   const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_pvp_tournament_entries WHERE tournament_id=?").bind(cupId).first();
   const started=Number(count?.count)===8?await startCupIfFull(env,cupId,now):false;
