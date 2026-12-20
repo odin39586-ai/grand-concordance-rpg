@@ -1,7 +1,6 @@
 import { getV3RankProgress } from "./v3-ranks.js";
 
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
-const MODULES=V3_SETTLEMENT_MODULES,DECORATIONS=V3_SETTLEMENT_DECORATIONS,SERVICES=V3_SETTLEMENT_SERVICES,POSTS=V3_BRANCH_COMMAND_POSTS;
 const idPattern=/^[A-Za-z0-9_-]{12,80}$/;
 const integer=(v,min,max)=>Number.isSafeInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
 export const V3_SETTLEMENT_MODULES=Object.freeze([
@@ -35,6 +34,7 @@ export const V3_BRANCH_COMMAND_POSTS=Object.freeze({
  "Ebonwing Host":{id:"ebonwing-aerie",name:"Ebonwing Aerie",campaign:"dark",doctrine:"High-altitude reconnaissance and fast aerial operations."},
  "Eclipse Directorate":{id:"eclipse-observatory",name:"Eclipse Observatory",campaign:"dark",doctrine:"Intelligence coordination, strategic research and covert logistics."}
 });
+const MODULES=V3_SETTLEMENT_MODULES,DECORATIONS=V3_SETTLEMENT_DECORATIONS,SERVICES=V3_SETTLEMENT_SERVICES,POSTS=V3_BRANCH_COMMAND_POSTS;
 async function realm(env,userId){const row=await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(userId).first();return row?.realm_id||"aether";}
 async function rank(env,userId){const row=await env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(userId).first();return getV3RankProgress(row?.xp||0).rank;}
 async function ownedPlot(env,userId,plotId){return env.DB.prepare("SELECT plot_id,realm_id FROM v3_housing_plots WHERE user_id=? AND plot_id=?").bind(userId,String(plotId)+":"+userId).first();}
