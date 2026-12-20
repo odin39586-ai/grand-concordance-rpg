@@ -48,8 +48,12 @@ test("Version 3 gathering supports five starter tools, shared ecology, cooldowns
 
   const replay = await api("/api/v3/gathering/harvest",{method:"POST",body:{nodeId:"aether-crownwatch-pine",toolId:axe.id,requestId:"phase7gatherwood0001"}});
   assert.equal(replay.status,200,"The same request ID should return its saved result");
+  const beforeCooldown = await api("/api/v3/gathering/state");
+  const stockBeforeCooldown = beforeCooldown.data.nodes.find(node=>node.id==="aether-crownwatch-pine").ecology.stock;
   const cooldown = await api("/api/v3/gathering/harvest",{method:"POST",body:{nodeId:"aether-crownwatch-pine",toolId:axe.id,requestId:"phase7gatherwood0002"}});
   assert.equal(cooldown.status,409,"A different request must respect the per-player node cooldown");
+  const afterCooldown = await api("/api/v3/gathering/state");
+  assert.equal(afterCooldown.data.nodes.find(node=>node.id==="aether-crownwatch-pine").ecology.stock,stockBeforeCooldown,"A rejected cooldown attempt must not consume shared node stock");
 
   const upgraded = await api("/api/v3/gathering/tools/upgrade",{method:"POST",body:{toolId:pickaxe.id,requestId:"phase7upgrade0001"}});
   assert.equal(upgraded.status,201);
