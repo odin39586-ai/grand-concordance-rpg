@@ -1,4 +1,4 @@
-import { V3_GUILD_ENLISTED_RANKS, V3_GUILD_OFFICER_RANKS, getV3GuildPositionCaps, validateV3GuildDutyAssignment } from "./v3-guilds.js";
+import { V3_GUILD_ENLISTED_RANKS, V3_GUILD_OFFICER_RANKS, getV3GuildPositionCaps, validateV3GuildDutyAssignment, getV3GuildInactivitySuccessor, V3_GUILD_WARDEN_INACTIVITY_MS, V3_GUILD_SUCCESSOR_ACTIVITY_MS } from "./v3-guilds.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const namePattern=/^[A-Za-z0-9][A-Za-z0-9 '-]{1,22}[A-Za-z0-9]$/;
@@ -8,9 +8,24 @@ const DEFAULT_GUILD_CREATION_GOLD_COST=1000;
 async function membership(env,userId){
  return env.DB.prepare("SELECT m.guild_id,m.enlisted_rank,m.officer_rank,m.joined_at,g.name,g.level,g.experience,g.gold_balance,g.founder_user_id FROM v3_guild_members m JOIN v3_guilds g ON g.id=m.guild_id WHERE m.user_id=?").bind(userId).first();
 }
+async function applyGuildInactivitySuccession(env,guildId,now){
+ const warden=await env.DB.prepare("SELECT user_id,last_active_at FROM v3_guild_members WHERE guild_id=? AND officer_rank='Guild Warden'").bind(guildId).first();
+ if(!warden)return null;
+ const candidates=await env.DB.prepare("SELECT user_id,officer_rank,enlisted_rank,last_active_at FROM v3_guild_members WHERE guild_id=? AND officer_rank IN ('Guild High Commander','Guild Nobel','Guild Archon') AND last_active_at>=?").bind(guildId,now-V3_GUILD_SUCCESSOR_ACTIVITY_MS).all();
+ const decision=getV3GuildInactivitySuccessor({warden:{userId:warden.user_id,lastActiveAt:Number(warden.last_active_at)||0},candidates:(candidates.results||[]).map(row=>({userId:row.user_id,officerRank:row.officer_rank,enlistedRank:row.enlisted_rank,lastActiveAt:Number(row.last_active_at)||0})),now});
+ if(!decision)return null;
+ const batch=await env.DB.batch([
+  env.DB.prepare("UPDATE v3_guilds SET founder_user_id=? WHERE id=? AND founder_user_id=? AND EXISTS(SELECT 1 FROM v3_guild_members WHERE guild_id=? AND user_id=? AND officer_rank=? AND last_active_at>=?) AND EXISTS(SELECT 1 FROM v3_guild_members WHERE guild_id=? AND user_id=? AND officer_rank='Guild Warden' AND last_active_at<=?)").bind(decision.newWardenUserId,guildId,decision.previousWardenUserId,guildId,decision.newWardenUserId,decision.successorOfficerRank,now-V3_GUILD_SUCCESSOR_ACTIVITY_MS,guildId,decision.previousWardenUserId,now-V3_GUILD_WARDEN_INACTIVITY_MS),
+  env.DB.prepare("UPDATE v3_guild_members SET officer_rank=CASE WHEN user_id=? THEN 'Guild Warden' ELSE ? END,enlisted_rank=CASE WHEN user_id=? THEN 'Guild''s Chief Sentinel' ELSE ? END WHERE guild_id=? AND user_id IN (?,?) AND changes()=1").bind(decision.newWardenUserId,decision.successorOfficerRank,decision.newWardenUserId,decision.successorEnlistedRank,guildId,decision.newWardenUserId,decision.previousWardenUserId),
+  env.DB.prepare("INSERT INTO v3_guild_leadership_history(id,guild_id,previous_warden_user_id,new_warden_user_id,reason,created_at) SELECT ?,?,?,?,'inactivity',? WHERE changes()=2").bind("guild-succession-"+crypto.randomUUID(),guildId,decision.previousWardenUserId,decision.newWardenUserId,now)
+ ]);
+ return batch[0]?.meta?.changes&&batch[1]?.meta?.changes===2&&batch[2]?.meta?.changes?decision:null;
+}
 export async function handleV3Guilds(request,env,url,user,headers){
  const path=url.pathname;
  if(!["/api/v3/guilds","/api/v3/guilds/mine","/api/v3/guilds/create","/api/v3/guilds/join","/api/v3/guilds/leave","/api/v3/guilds/leadership/transfer","/api/v3/guilds/member/rank","/api/v3/guilds/duties","/api/v3/guilds/duties/complete","/api/v3/guilds/invitations","/api/v3/guilds/invite","/api/v3/guilds/invitations/respond","/api/v3/guilds/alliance","/api/v3/guilds/alliance/propose","/api/v3/guilds/alliance/respond","/api/v3/guilds/workshop","/api/v3/guilds/workshop/contribute","/api/v3/guilds/messages","/api/v3/guilds/messages/send"].includes(path))return null;
+ const activeMembership=await membership(env,user.id);
+ if(activeMembership){const now=Date.now(),activityUpdate=env.DB.prepare("UPDATE v3_guild_members SET last_active_at=? WHERE guild_id=? AND user_id=?").bind(now,activeMembership.guild_id,user.id);if(typeof activityUpdate.run==="function")await activityUpdate.run();await applyGuildInactivitySuccession(env,activeMembership.guild_id,now);}
  if(request.method==="GET"&&path==="/api/v3/guilds"){
   const rows=await env.DB.prepare("SELECT g.id,g.name,g.level,g.created_at,COUNT(m.user_id) AS member_count FROM v3_guilds g LEFT JOIN v3_guild_members m ON m.guild_id=g.id GROUP BY g.id ORDER BY g.level DESC,g.name LIMIT 100").all();
   const mine=await membership(env,user.id);
@@ -19,11 +34,12 @@ export async function handleV3Guilds(request,env,url,user,headers){
  if(request.method==="GET"&&path==="/api/v3/guilds/mine"){
   const mine=await membership(env,user.id);
   if(!mine)return json({ok:true,guild:null,members:[],duties:[]},200,headers);
-  const [members,duties]=await Promise.all([
-   env.DB.prepare("SELECT m.user_id,u.username,m.enlisted_rank,m.officer_rank,m.joined_at FROM v3_guild_members m JOIN users u ON u.id=m.user_id WHERE m.guild_id=? ORDER BY CASE WHEN m.officer_rank='Guild Warden' THEN 0 ELSE 1 END,m.joined_at").bind(mine.guild_id).all(),
-   env.DB.prepare("SELECT id,assigned_to,assigned_by,duty,status,due_at,created_at FROM v3_guild_duties WHERE guild_id=? ORDER BY created_at DESC LIMIT 100").bind(mine.guild_id).all()
+  const [members,duties,leadershipHistory]=await Promise.all([
+   env.DB.prepare("SELECT m.user_id,u.username,m.enlisted_rank,m.officer_rank,m.joined_at,m.last_active_at FROM v3_guild_members m JOIN users u ON u.id=m.user_id WHERE m.guild_id=? ORDER BY CASE WHEN m.officer_rank='Guild Warden' THEN 0 ELSE 1 END,m.joined_at").bind(mine.guild_id).all(),
+   env.DB.prepare("SELECT id,assigned_to,assigned_by,duty,status,due_at,created_at FROM v3_guild_duties WHERE guild_id=? ORDER BY created_at DESC LIMIT 100").bind(mine.guild_id).all(),
+   env.DB.prepare("SELECT previous_warden_user_id,new_warden_user_id,reason,created_at FROM v3_guild_leadership_history WHERE guild_id=? ORDER BY created_at DESC LIMIT 20").bind(mine.guild_id).all()
   ]);
-  return json({ok:true,guild:{id:mine.guild_id,name:mine.name,level:Number(mine.level)||1,experience:Number(mine.experience)||0,goldBalance:Number(mine.gold_balance)||0,memberCount:(members.results||[]).length,myRanks:{enlisted:mine.enlisted_rank,officer:mine.officer_rank}},members:members.results||[],duties:duties.results||[]},200,headers);
+  return json({ok:true,guild:{id:mine.guild_id,name:mine.name,level:Number(mine.level)||1,experience:Number(mine.experience)||0,goldBalance:Number(mine.gold_balance)||0,memberCount:(members.results||[]).length,myRanks:{enlisted:mine.enlisted_rank,officer:mine.officer_rank}},members:members.results||[],duties:duties.results||[],leadershipHistory:leadershipHistory.results||[]},200,headers);
  }
 
  if(request.method==="GET"&&path==="/api/v3/guilds/invitations"){
@@ -66,7 +82,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?) AND NOT EXISTS(SELECT 1 FROM v3_guilds WHERE lower(name)=lower(?))").bind(guildCreationGoldCost,now,user.id,guildCreationGoldCost,user.id,name),
    env.DB.prepare("INSERT OR IGNORE INTO v3_guilds(id,name,founder_user_id,level,gold_balance,created_at) SELECT ?,?,?,1,0,? WHERE changes()=1").bind(id,name,user.id,now),
-   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(id,user.id,"Guild's Chief Sentinel","Guild Warden",now)
+   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(id,user.id,"Guild's Chief Sentinel","Guild Warden",now,now)
   ]);
   if(!result[0]?.meta?.changes){
    const racedName=await env.DB.prepare("SELECT id FROM v3_guilds WHERE lower(name)=lower(?)").bind(name).first();
@@ -84,7 +100,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(guildId).first();
   const capacity=Math.max(20,(Number(guild.level)||1)*20);
   if((Number(count?.count)||0)>=capacity)return json({error:"This guild has reached its current member capacity."},409,headers);
-  const result=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) VALUES(?,?,'Entry Men',NULL,?)").bind(guildId,user.id,Date.now()).run();
+  const result=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) VALUES(?,?,'Entry Men',NULL,?,?)").bind(guildId,user.id,Date.now(),Date.now()).run();
   if(!result?.meta?.changes)return json({error:"You could not join this guild. Refresh and try again."},409,headers);
   return json({ok:true,guildId,name:guild.name,enlistedRank:"Entry Men"},201,headers);
  }
@@ -104,7 +120,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const now=Date.now();
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_guild_invitations SET status='accepted',responded_at=? WHERE id=? AND invitee_user_id=? AND status='pending' AND expires_at>?").bind(now,inviteId,user.id,now),
-   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) SELECT ?,?,'Entry Men',NULL,? WHERE changes()=1 AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?)").bind(invite.guild_id,user.id,now,user.id)
+   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) SELECT ?,?,'Entry Men',NULL,?,? WHERE changes()=1 AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?)").bind(invite.guild_id,user.id,now,now,user.id)
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The invitation could not be accepted. Refresh and try again."},409,headers);
   return json({ok:true,status:"accepted",guildId:invite.guild_id,guildName:invite.name,enlistedRank:"Entry Men"},200,headers);
@@ -199,15 +215,19 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(mine.founder_user_id!==user.id||mine.officer_rank!=="Guild Warden")return json({error:"Only the current Guild Warden can transfer leadership."},403,headers);
   const targetId=String(body?.userId||"");
   if(!targetId||targetId===user.id)return json({error:"Choose another active guild member to receive leadership."},400,headers);
-  const target=await env.DB.prepare("SELECT user_id FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
+  const target=await env.DB.prepare("SELECT user_id,officer_rank,enlisted_rank FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
   if(!target)return json({error:"The new Guild Warden must already be a member of your guild."},404,headers);
+  const occupied=await env.DB.prepare("SELECT officer_rank FROM v3_guild_members WHERE guild_id=? AND user_id<>? AND officer_rank IS NOT NULL").bind(mine.guild_id,user.id).all();
+  const usedRanks=new Set((occupied.results||[]).map(row=>row.officer_rank));
+  const formerWardenRank=target.officer_rank||["Guild Archon","Guild Nobel","Guild High Commander","Company Commander","Assistant Company Commander","Chief Commander","Commander Senior Grade","Commander","Commander Junior Grade"].find(rank=>!usedRanks.has(rank))||null;
   const now=Date.now();
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_guilds SET founder_user_id=? WHERE id=? AND founder_user_id=? AND EXISTS(SELECT 1 FROM v3_guild_members WHERE guild_id=? AND user_id=?)").bind(targetId,mine.guild_id,user.id,mine.guild_id,targetId),
-   env.DB.prepare("UPDATE v3_guild_members SET officer_rank='Guild Warden' WHERE guild_id=? AND user_id=? AND changes()=1").bind(mine.guild_id,targetId),
-   env.DB.prepare("UPDATE v3_guild_members SET officer_rank='Guild Archon' WHERE guild_id=? AND user_id=? AND changes()=1").bind(mine.guild_id,user.id)
+   env.DB.prepare("UPDATE v3_guild_members SET officer_rank='Guild Warden',enlisted_rank='Guild''s Chief Sentinel' WHERE guild_id=? AND user_id=? AND changes()=1").bind(mine.guild_id,targetId),
+   env.DB.prepare("UPDATE v3_guild_members SET officer_rank=?,enlisted_rank=? WHERE guild_id=? AND user_id=? AND changes()=1").bind(formerWardenRank,target.enlisted_rank||"Master Sentinel",mine.guild_id,user.id),
+   env.DB.prepare("INSERT INTO v3_guild_leadership_history(id,guild_id,previous_warden_user_id,new_warden_user_id,reason,created_at) SELECT ?,?,?,?,'manual',? WHERE changes()=1").bind("guild-succession-"+crypto.randomUUID(),mine.guild_id,user.id,targetId,now)
   ]);
-  if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes)return json({error:"Leadership transfer could not be completed. Refresh and try again."},409,headers);
+  if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes||!result[3]?.meta?.changes)return json({error:"Leadership transfer could not be completed. Refresh and try again."},409,headers);
   return json({ok:true,guildId:mine.guild_id,formerWardenUserId:user.id,newWardenUserId:targetId,transferredAt:now},200,headers);
  }
  if(path==="/api/v3/guilds/member/rank"){
