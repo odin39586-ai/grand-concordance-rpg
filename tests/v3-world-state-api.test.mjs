@@ -4,7 +4,7 @@ import { handleV3WorldState } from "../worker/src/v3-world-state-api.js";
 
 const REALMS=["aether","verdant","pyra","tide","sky","umbra","frost"];
 function fakeDb({realm="aether",claims=[]}={}){
-  const state={realm,claims:new Set(claims),actions:new Set(),logs:[],realms:new Map(REALMS.map(id=>[id,{realm_id:id,control:"neutral",metrics_json:JSON.stringify({stability:70,militaryReadiness:70,economy:70,supplies:70,morale:70,threat:20,environment:70}),updated_at:Date.now(),version:1}]))};
+  const state={realm,claims:new Set(claims),actions:new Set(),logs:[],influence:new Map(REALMS.map(id=>[id,{realm_id:id,light_influence:3,dark_influence:1,updated_at:Date.now()}])),settlements:new Map(REALMS.map(id=>[id,{settlement_id:id+"-capital",realm_id:id,name:id+" settlement",stability:70,supplies:70,defence:70,environment:70,updated_at:Date.now(),version:1}])),realms:new Map(REALMS.map(id=>[id,{realm_id:id,control:"neutral",metrics_json:JSON.stringify({stability:70,militaryReadiness:70,economy:70,supplies:70,morale:70,threat:20,environment:70}),updated_at:Date.now(),version:1}]))};
   const DB={
     prepare(sql){
       let args=[];
@@ -16,6 +16,8 @@ function fakeDb({realm="aether",claims=[]}={}){
         },
         async all(){
           if(sql.includes("FROM v3_realm_state"))return {results:[...state.realms.values()]};
+          if(sql.includes("FROM v3_realm_influence"))return {results:[...state.influence.values()]};
+          if(sql.includes("FROM v3_settlement_state"))return {results:[...state.settlements.values()]};
           return {results:[]};
         },
         async run(){
@@ -58,6 +60,8 @@ test("shared world state returns the seven persistent realms",async()=>{
   assert.equal(response.status,200);
   assert.equal(data.realms.length,7);
   assert.equal(data.currentRealm,"aether");
+  assert.deepEqual(data.realms[0].influence,{light:3,dark:1});
+  assert.equal(data.realms[0].settlement.name,"aether settlement");
 });
 
 test("realm contributions require a claimed mission and are one-time",async()=>{

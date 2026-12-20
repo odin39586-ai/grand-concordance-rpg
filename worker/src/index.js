@@ -309,7 +309,7 @@ export default {
     const transportResponse = await handleV3Transport(request,env,url,user,headers);
     if (transportResponse) return transportResponse;
    }
-   if (url.pathname === "/api/v3/world-state" || url.pathname === "/api/v3/world-state/contribute") {
+   if (url.pathname === "/api/v3/world-state" || url.pathname === "/api/v3/world-state/contribute" || url.pathname === "/api/v3/world-state/operation") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const worldStateResponse = await handleV3WorldState(request,env,url,user,headers);
