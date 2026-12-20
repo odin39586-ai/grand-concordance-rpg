@@ -63,11 +63,14 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const id="guild-"+crypto.randomUUID(),now=Date.now();
   await env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,0,?)").bind(user.id,now).run();
   const result=await env.DB.batch([
-   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?)").bind(GUILD_CREATION_GOLD_COST,now,user.id,GUILD_CREATION_GOLD_COST,user.id),
-   env.DB.prepare("INSERT INTO v3_guilds(id,name,founder_user_id,level,gold_balance,created_at) SELECT ?,?,?,1,0,? WHERE changes()=1").bind(id,name,user.id,now),
+   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?) AND NOT EXISTS(SELECT 1 FROM v3_guilds WHERE lower(name)=lower(?))").bind(GUILD_CREATION_GOLD_COST,now,user.id,GUILD_CREATION_GOLD_COST,user.id,name),
+   env.DB.prepare("INSERT OR IGNORE INTO v3_guilds(id,name,founder_user_id,level,gold_balance,created_at) SELECT ?,?,?,1,0,? WHERE changes()=1").bind(id,name,user.id,now),
    env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(id,user.id,"Guild's Chief Sentinel","Guild Warden",now)
   ]);
-  if(!result[0]?.meta?.changes)return json({error:"Founding a guild costs 1,000 Gold. Earn or save enough Gold before founding one."},409,headers);
+  if(!result[0]?.meta?.changes){
+   const racedName=await env.DB.prepare("SELECT id FROM v3_guilds WHERE lower(name)=lower(?)").bind(name).first();
+   return json({error:racedName?"A guild with that name already exists.":"Founding a guild costs 1,000 Gold. Earn or save enough Gold before founding one."},409,headers);
+  }
   if(!result[1]?.meta?.changes||!result[2]?.meta?.changes)return json({error:"Guild creation could not be completed. Refresh and check your guild and Gold balance."},409,headers);
   return json({ok:true,goldSpent:GUILD_CREATION_GOLD_COST,guild:{id,name,level:1,memberCount:1,myRanks:{enlisted:"Guild's Chief Sentinel",officer:"Guild Warden"}}},201,headers);
  }
