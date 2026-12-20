@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getV3GatheringNodes, getV3GatheringToolTypes, getV3MaterialGrade, validateV3Harvest, getV3ToolUpgradeCost, getV3ToolRepairCost } from "../worker/src/v3-gathering.js";
+import { getV3GatheringNodes, getV3GatheringToolTypes, getV3MaterialGrade, validateV3Harvest, getV3ToolUpgradeCost, getV3ToolRepairCost, getV3NodeEcologyState } from "../worker/src/v3-gathering.js";
 
 test("gathering exposes distinct tool categories", () => {
   assert.deepEqual(getV3GatheringToolTypes().map(tool => tool.id).sort(), ["axe", "pickaxe", "shovel", "sickle", "skinning-knife"]);
@@ -63,4 +63,22 @@ test("tool upgrades use the current rarity grade and repairs use the tool's own 
  assert.equal(getV3ToolUpgradeCost(7),null);
  assert.deepEqual(getV3ToolRepairCost("skinning-knife"),[{material:"hide",grade:"common",quantity:1}]);
  assert.deepEqual(getV3ToolRepairCost("pickaxe"),[{material:"ore",grade:"common",quantity:1}]);
+});
+
+test("expanded gathering routes cover all Seven Realms and rare-to-special material tiers", () => {
+  const realms = ["aether","verdant","pyra","tide","sky","umbra","frost"];
+  const all = realms.flatMap(realm => getV3GatheringNodes(realm));
+  assert.ok(all.length >= 40);
+  for (const realm of realms) assert.ok(all.some(node => node.realm === realm), "Missing gathering route in " + realm);
+  for (const rarity of [2,3,4,5,6,7]) assert.ok(all.some(node => node.minimumRarity === rarity), "Missing " + rarity + "-star route");
+  assert.ok(all.some(node => node.tool === "skinning-knife"));
+});
+
+test("shared node ecology regenerates gradually and never exceeds its capacity", () => {
+  const node = getV3GatheringNodes("aether")[0];
+  const row = { stock: 2, max_stock: 10, regen_interval_ms: 300000, updated_at: 1000000 };
+  assert.equal(getV3NodeEcologyState(node,row,1000000).stock,2);
+  assert.equal(getV3NodeEcologyState(node,row,1300000).stock,3);
+  assert.equal(getV3NodeEcologyState(node,row,1000000+20*300000).stock,10);
+  assert.equal(getV3NodeEcologyState(node,row,1300000).nextRegenAt,1600000);
 });

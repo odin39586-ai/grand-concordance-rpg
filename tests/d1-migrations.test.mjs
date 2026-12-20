@@ -356,20 +356,25 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0041_v3_mission_movement.sql",
       "0042_v3_mission_combat_actions.sql",
       "0043_v3_archaeology_and_field_camps.sql",
-      "0044_v3_shared_realm_simulation.sql"
+      "0044_v3_shared_realm_simulation.sql",
+      "0045_v3_gathering_ecology_and_tool_types.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
     }
     const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
     assert.ok(!tables.has("v3_email_verifications"), "Email verification storage should be removed");
+    const gatheringToolType = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='v3_gathering_tools'").get().sql;
+    assert.match(gatheringToolType, /skinning-knife/, "Gathering tools must permit the Skinning Knife");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_gathering_node_ecology").get().count >= 40, true, "All authored resource nodes must have shared ecology stock");
+
     for (const table of [
       "users", "sessions", "player_saves", "v2_world_progress", "v2_rank_rewards", "v2_world_resources",
       "v3_character_progression", "v3_character_materials", "v3_character_stories", "v3_character_relationships", "v3_character_relationship_claims",
       "v3_skill_wallets", "v3_skill_point_claims", "v3_character_skill_unlocks", "v3_world_skill_unlocks", "v3_battle_reports",
       "v3_branch_progress", "v3_specialist_offers", "v3_codex_discoveries", "v3_realm_state", "v3_realm_action_claims",
       "v3_world_simulation_log", "v3_realm_influence", "v3_realm_operation_claims", "v3_settlement_state", "v3_profession_progress", "v3_crafting_requests", "v3_player_crafted_inventory", "v3_housing_plots", "v3_farm_state",
-      "v3_gathering_tool_operations", "v3_vehicle_travel_requests", "v3_housing_project_requests", "v3_character_equipment_inventory", "v3_character_equipment_loadouts", "v3_character_material_claims", "v3_character_evolution_claims", "v3_character_awakening_claims",
+      "v3_gathering_tool_operations", "v3_gathering_node_ecology", "v3_vehicle_travel_requests", "v3_housing_project_requests", "v3_character_equipment_inventory", "v3_character_equipment_loadouts", "v3_character_material_claims", "v3_character_evolution_claims", "v3_character_awakening_claims",
       "v3_vehicle_ownership", "v3_banner_wallet", "v3_banner_pity", "v3_banner_rolls", "v3_collection_items", "v3_banner_definitions",
       "v3_guilds", "v3_guild_members", "v3_guild_duties", "v3_guild_treasury_log", "v3_player_wallets", "v3_guild_treasury_requests", "v3_guild_treasury_approvals", "v3_pvp_matches", "v3_pvp_participants", "v3_named_events", "v3_event_claims",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",

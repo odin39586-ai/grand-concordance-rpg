@@ -36,7 +36,21 @@ const NODES = Object.freeze([
   { id: "frost-ancient-ore", realm: "frost", name: "Ancient Frost-Iron", tool: "pickaxe", material: "ore", grade: "legendary", minimumRarity: 5, amount: 2, cooldownMs: 900000 },
   { id: "sky-celestial-crystal", realm: "sky", name: "Celestial Crystal", tool: "pickaxe", material: "crystal", grade: "supreme", minimumRarity: 6, amount: 2, cooldownMs: 1200000 },
   { id: "pyra-crownfire-ore", realm: "pyra", name: "Crownfire Ore", tool: "pickaxe", material: "ore", grade: "supreme", minimumRarity: 6, amount: 2, cooldownMs: 1800000 },
-  { id: "frost-worldroot-heartwood", realm: "frost", name: "Worldroot Heartwood", tool: "axe", material: "wood", grade: "special", minimumRarity: 7, amount: 1, cooldownMs: 3600000 }
+  { id: "frost-worldroot-heartwood", realm: "frost", name: "Worldroot Heartwood", tool: "axe", material: "wood", grade: "special", minimumRarity: 7, amount: 1, cooldownMs: 3600000 },
+  { id: "aether-sunsteel-ore", realm: "aether", name: "Sunsteel Vein", tool: "pickaxe", material: "ore", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
+  { id: "aether-heartwood-grove", realm: "aether", name: "Heartwood Grove", tool: "axe", material: "wood", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
+  { id: "verdant-elderheartwood", realm: "verdant", name: "Elderheart Canopy", tool: "axe", material: "wood", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
+  { id: "verdant-deepmoon-root", realm: "verdant", name: "Deepmoon Root Hollow", tool: "shovel", material: "root", grade: "rare", minimumRarity: 3, amount: 2, cooldownMs: 300000 },
+  { id: "pyra-obsidian-seam", realm: "pyra", name: "Obsidian Crown Seam", tool: "pickaxe", material: "ore", grade: "rare", minimumRarity: 3, amount: 2, cooldownMs: 300000 },
+  { id: "pyra-cinderbark-wood", realm: "pyra", name: "Cinderbark Thicket", tool: "axe", material: "wood", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
+  { id: "tide-abyssal-wyrdhides", realm: "tide", name: "Abyssal Wyrd Molting Grounds", tool: "skinning-knife", material: "hide", grade: "rare", minimumRarity: 3, amount: 2, cooldownMs: 300000 },
+  { id: "tide-pearlglass-bed", realm: "tide", name: "Pearlglass Bed", tool: "pickaxe", material: "crystal", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
+  { id: "sky-cloudiron-ridge", realm: "sky", name: "Cloudiron Ridge", tool: "pickaxe", material: "ore", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
+  { id: "sky-tempest-hide", realm: "sky", name: "Tempest Drake Molt", tool: "skinning-knife", material: "hide", grade: "legendary", minimumRarity: 5, amount: 1, cooldownMs: 900000 },
+  { id: "umbra-voidroot-hollow", realm: "umbra", name: "Voidroot Hollow", tool: "shovel", material: "root", grade: "legendary", minimumRarity: 5, amount: 1, cooldownMs: 900000 },
+  { id: "umbra-nightbloom-terrace", realm: "umbra", name: "Nightbloom Terrace", tool: "sickle", material: "herb", grade: "supreme", minimumRarity: 6, amount: 1, cooldownMs: 1200000 },
+  { id: "frost-glacierroot-cavern", realm: "frost", name: "Glacierroot Cavern", tool: "shovel", material: "root", grade: "supreme", minimumRarity: 6, amount: 1, cooldownMs: 1200000 },
+  { id: "frost-aurora-crystal-spire", realm: "frost", name: "Aurora Crystal Spire", tool: "pickaxe", material: "crystal", grade: "special", minimumRarity: 7, amount: 1, cooldownMs: 1800000 }
 ]);
 
 const GRADE_BY_RARITY = Object.freeze([
@@ -65,6 +79,17 @@ export function getV3GatheringNodes(realmId) {
     availableToolRarity: node.minimumRarity,
     requiredTool: TOOL_TYPES[node.tool].label
   }));
+}
+
+export function getV3NodeEcologyState(node, ecologyRow, now = Date.now()) {
+  const interval = Math.max(1, Number(ecologyRow?.regen_interval_ms) || 300000);
+  const maximum = Math.max(1, Number(ecologyRow?.max_stock) || 10);
+  const stored = Math.max(0, Number(ecologyRow?.stock) || 0);
+  const updatedAt = Math.max(0, Number(ecologyRow?.updated_at) || 0);
+  const elapsedIntervals = Math.max(0, Math.floor((now - updatedAt) / interval));
+  const stock = Math.min(maximum, stored + elapsedIntervals);
+  const nextRegenAt = stock >= maximum ? null : updatedAt + (elapsedIntervals + 1) * interval;
+  return { nodeId: node.id, stock, maxStock: maximum, regenIntervalMs: interval, nextRegenAt };
 }
 
 export function getV3MaterialGrade(toolRarity, nodeGrade) {
@@ -97,7 +122,13 @@ export async function handleV3Gathering(request, env, url, user, headers) {
     const tools = await env.DB.prepare("SELECT id,tool_type,rarity,durability,max_durability FROM v3_gathering_tools WHERE user_id=? ORDER BY tool_type,rarity DESC").bind(user.id).all();
     const realm = await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(user.id).first();
     const materials = await env.DB.prepare("SELECT material_id,grade,quantity FROM v3_gathering_materials WHERE user_id=? AND quantity>0 ORDER BY material_id,grade").bind(user.id).all();
-    return new Response(JSON.stringify({ ok: true, realmId: realm?.realm_id || "aether", tools: (tools.results || []).map(tool=>({...tool,upgradeCost:getV3ToolUpgradeCost(tool.rarity),repairCost:getV3ToolRepairCost(tool.tool_type)})), nodes: getV3GatheringNodes(realm?.realm_id || "aether"), materials: materials.results || [] }), { status: 200, headers });
+    const ecology = await env.DB.prepare("SELECT node_id,stock,max_stock,regen_interval_ms,updated_at FROM v3_gathering_node_ecology").all();
+    const ecologyByNode = new Map((ecology.results || []).map(row => [row.node_id, row]));
+    const nodes = getV3GatheringNodes(realm?.realm_id || "aether").map(node => ({
+      ...node,
+      ecology: getV3NodeEcologyState(node, ecologyByNode.get(node.id), now)
+    }));
+    return new Response(JSON.stringify({ ok: true, realmId: realm?.realm_id || "aether", tools: (tools.results || []).map(tool=>({...tool,upgradeCost:getV3ToolUpgradeCost(tool.rarity),repairCost:getV3ToolRepairCost(tool.tool_type)})), nodes, materials: materials.results || [] }), { status: 200, headers });
   }
 
   if ((url.pathname === "/api/v3/gathering/tools/upgrade" || url.pathname === "/api/v3/gathering/tools/repair") && request.method === "POST") {
@@ -167,14 +198,16 @@ export async function handleV3Gathering(request, env, url, user, headers) {
     };
     const resultJson = JSON.stringify(result);
     const batch = await env.DB.batch([
-      env.DB.prepare("INSERT INTO v3_gathering_node_claims(user_id,node_id,harvested_at) VALUES(?,?,?) ON CONFLICT(user_id,node_id) DO UPDATE SET harvested_at=excluded.harvested_at WHERE v3_gathering_node_claims.harvested_at<=? AND EXISTS (SELECT 1 FROM v3_gathering_tools WHERE user_id=? AND id=? AND durability>0 AND tool_type=? AND rarity>=?)")
-        .bind(user.id, node.id, now, now - node.cooldownMs, user.id, tool.id, node.tool, node.minimumRarity),
+      env.DB.prepare("UPDATE v3_gathering_node_ecology SET stock=MIN(max_stock,stock+MAX(0,CAST((?-updated_at)/regen_interval_ms AS INTEGER)))-?,updated_at=updated_at+MAX(0,CAST((?-updated_at)/regen_interval_ms AS INTEGER))*regen_interval_ms WHERE node_id=? AND MIN(max_stock,stock+MAX(0,CAST((?-updated_at)/regen_interval_ms AS INTEGER)))>=? AND NOT EXISTS(SELECT 1 FROM v3_gathering_node_claims WHERE user_id=? AND node_id=? AND harvested_at>?) AND EXISTS(SELECT 1 FROM v3_gathering_tools WHERE user_id=? AND id=? AND durability>0 AND tool_type=? AND rarity>=?)")
+        .bind(now, node.amount, now, node.id, now, node.amount, user.id, node.id, now - node.cooldownMs, user.id, tool.id, node.tool, node.minimumRarity),
+      env.DB.prepare("INSERT INTO v3_gathering_node_claims(user_id,node_id,harvested_at) SELECT ?,?,? WHERE changes()=1 ON CONFLICT(user_id,node_id) DO UPDATE SET harvested_at=excluded.harvested_at")
+        .bind(user.id, node.id, now),
       env.DB.prepare("UPDATE v3_gathering_tools SET durability=durability-1 WHERE user_id=? AND id=? AND durability>0 AND changes()=1").bind(user.id, tool.id),
       env.DB.prepare("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").bind(user.id, node.material, validation.grade, node.amount, now),
       env.DB.prepare("INSERT INTO v3_gathering_harvest_requests(user_id,request_id,node_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id, requestId, node.id, resultJson, now)
     ]);
-    if (!batch[0]?.meta?.changes || !batch[1]?.meta?.changes || !batch[2]?.meta?.changes || !batch[3]?.meta?.changes) {
-      return new Response(JSON.stringify({ error: "This resource is resting, your tool needs repair, or the harvest could not be recorded. Please refresh and try again." }), { status: 409, headers });
+    if (!batch[0]?.meta?.changes || !batch[1]?.meta?.changes || !batch[2]?.meta?.changes || !batch[3]?.meta?.changes || !batch[4]?.meta?.changes) {
+      return new Response(JSON.stringify({ error: "This resource is resting or depleted, your tool needs repair, or the harvest could not be recorded. Shared stock replenishes over time; please refresh and try again." }), { status: 409, headers });
     }
     return new Response(resultJson, { status: 200, headers });
   }

@@ -216,20 +216,26 @@ jobs:
           print("Version 3 rank reward migration schema validated.")
           PY
 
-      - name: Validate gathering migration SQL
+      - name: Validate gathering and Phase 7 ecology migrations
         run: |
           python - <<'PY'
           import sqlite3
           from pathlib import Path
           db = sqlite3.connect(":memory:")
-          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY);")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES ('phase7-test');")
           db.executescript(Path("worker/migrations/0014_v3_gathering.sql").read_text())
-          names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-          required = {"v3_gathering_tools", "v3_gathering_materials", "v3_gathering_node_claims", "v3_gathering_harvest_requests"}
-          missing = required - names
-          if missing:
-              raise SystemExit(f"Missing gathering tables: {sorted(missing)}")
-          print("Version 3 gathering migration schema validated.")
+          db.execute("INSERT INTO v3_gathering_tools VALUES (?,?,?,?,?,?,?)", ("old-axe","phase7-test","axe",1,75,100,1))
+          db.executescript(Path("worker/migrations/0045_v3_gathering_ecology_and_tool_types.sql").read_text())
+          tool_sql = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='v3_gathering_tools'").fetchone()[0]
+          if "skinning-knife" not in tool_sql:
+              raise SystemExit("Gathering tool constraint does not allow the Skinning Knife")
+          db.execute("INSERT INTO v3_gathering_tools VALUES (?,?,?,?,?,?,?)", ("starter-knife","phase7-test","skinning-knife",1,100,100,2))
+          if db.execute("SELECT durability FROM v3_gathering_tools WHERE id='old-axe'").fetchone()[0] != 75:
+              raise SystemExit("Existing gathering tool data was not preserved")
+          ecology_count = db.execute("SELECT COUNT(*) FROM v3_gathering_node_ecology").fetchone()[0]
+          if ecology_count < 40:
+              raise SystemExit(f"Expected at least 40 seeded resource nodes, found {ecology_count}")
+          print("Phase 7 tool migration, existing-tool preservation and shared ecology validated.")
           PY
 
   v3-browser-onboarding:

@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           for test_file in tests/v3-*.test.mjs; do
-            if [[ "$test_file" == "tests/v3-worker.integration.test.mjs" ]]; then
+            if [[ "$test_file" == *"worker.integration.test.mjs" ]]; then
               continue
             fi
             node --test "$test_file"
@@ -140,7 +140,7 @@ jobs:
       - name: Apply migrations to the development database only
         run: npx --yes wrangler@4 d1 migrations apply gc-rpg-dev-db --remote --config worker/wrangler.dev.toml
 
-      - name: Verify Phase 4 and Phase 5 tables in the development database
+      - name: Verify Phase 4 through Phase 7 tables in the development database
         shell: bash
         run: |
           set -euo pipefail
@@ -154,7 +154,7 @@ jobs:
             fi
             echo "Verified development table: $table"
           }
-          for table in users v3_player_identity v3_academy_progress v3_branch_exam_attempts v3_campaign_mission_claims v3_endgame_contract_claims v3_mission_movement v3_mission_combat_actions v3_archaeology_records v3_field_camps; do
+          for table in users v3_player_identity v3_academy_progress v3_branch_exam_attempts v3_campaign_mission_claims v3_endgame_contract_claims v3_mission_movement v3_mission_combat_actions v3_archaeology_records v3_field_camps v3_gathering_tools v3_gathering_materials v3_gathering_node_claims v3_gathering_harvest_requests v3_gathering_tool_operations v3_gathering_node_ecology; do
             verify_table "$table"
           done
 
