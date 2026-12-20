@@ -10,7 +10,15 @@ const RECIPES = Object.freeze([
   { id: "reinforced-hide", profession: "Leatherworker", station: "tannery", rank: 1, inputs: { "hide:common": 3, "fibre:common": 1 }, output: { id: "reinforced-hide", quantity: 2 } },
   { id: "restorative-salve", profession: "Herbalist", station: "herbal-table", rank: 1, inputs: { "herb:uncommon": 2, "root:common": 1 }, output: { id: "restorative-salve", quantity: 1 } },
   { id: "branch-supply-planks", profession: "Shipwright", station: "shipyard", rank: 2, inputs: { "wood:uncommon": 4, "fibre:uncommon": 2 }, output: { id: "ship-plank", quantity: 2 } },
-  { id: "realm-garden-kit", profession: "Architect", station: "stone-yard", rank: 1, inputs: { "stone:common": 3, "wood:common": 2 }, output: { id: "garden-kit", quantity: 1 } }
+  { id: "realm-garden-kit", profession: "Architect", station: "stone-yard", rank: 1, inputs: { "stone:common": 3, "wood:common": 2 }, output: { id: "garden-kit", quantity: 1 } },
+  { id: "starsteel-longsword", profession: "Blacksmith", station: "forge", rank: 3, inputs: { "ore:rare": 2, "wood:uncommon": 2 }, output: { id: "starsteel-longsword", quantity: 1 } },
+  { id: "realmward-sigil", profession: "Enchanter", station: "arcane-loom", rank: 3, inputs: { "crystal:rare": 2, "realm-essence:uncommon": 1 }, output: { id: "realmward-sigil", quantity: 1 } },
+  { id: "greater-vitality-elixir", profession: "Alchemist", station: "alembic", rank: 3, inputs: { "herb:rare": 2, "root:rare": 1 }, output: { id: "greater-vitality-elixir", quantity: 1 } },
+  { id: "astral-survey-compass", profession: "Artificer", station: "workbench", rank: 3, inputs: { "crystal:uncommon": 2, "ore:rare": 1 }, output: { id: "astral-survey-compass", quantity: 1 } },
+  { id: "wyrmhide-breastplate", profession: "Leatherworker", station: "tannery", rank: 3, inputs: { "hide:rare": 2, "fibre:rare": 2 }, output: { id: "wyrmhide-breastplate", quantity: 1 } },
+  { id: "verdant-restoration-tonic", profession: "Herbalist", station: "herbal-table", rank: 2, inputs: { "herb:rare": 2, "root:uncommon": 2 }, output: { id: "verdant-restoration-tonic", quantity: 2 } },
+  { id: "abyssal-keel-planks", profession: "Shipwright", station: "shipyard", rank: 3, inputs: { "wood:rare": 3, "fibre:rare": 2 }, output: { id: "abyssal-keel-plank", quantity: 3 } },
+  { id: "fortress-cut-stone", profession: "Architect", station: "stone-yard", rank: 3, inputs: { "stone:rare": 3, "ore:uncommon": 2 }, output: { id: "fortress-cut-stone", quantity: 2 } }
 ]);
 
 export function getV3CraftingProfessions() { return [...V3_PROFESSIONS]; }
