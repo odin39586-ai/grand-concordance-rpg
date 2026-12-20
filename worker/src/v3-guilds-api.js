@@ -82,7 +82,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?) AND NOT EXISTS(SELECT 1 FROM v3_guilds WHERE lower(name)=lower(?))").bind(guildCreationGoldCost,now,user.id,guildCreationGoldCost,user.id,name),
    env.DB.prepare("INSERT OR IGNORE INTO v3_guilds(id,name,founder_user_id,level,gold_balance,created_at) SELECT ?,?,?,1,0,? WHERE changes()=1").bind(id,name,user.id,now),
-   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(id,user.id,"Guild's Chief Sentinel","Guild Warden",now)
+   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(id,user.id,"Guild's Chief Sentinel","Guild Warden",now,now)
   ]);
   if(!result[0]?.meta?.changes){
    const racedName=await env.DB.prepare("SELECT id FROM v3_guilds WHERE lower(name)=lower(?)").bind(name).first();
@@ -100,7 +100,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(guildId).first();
   const capacity=Math.max(20,(Number(guild.level)||1)*20);
   if((Number(count?.count)||0)>=capacity)return json({error:"This guild has reached its current member capacity."},409,headers);
-  const result=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) VALUES(?,?,'Entry Men',NULL,?)").bind(guildId,user.id,Date.now()).run();
+  const result=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) VALUES(?,?,'Entry Men',NULL,?,?)").bind(guildId,user.id,Date.now(),Date.now()).run();
   if(!result?.meta?.changes)return json({error:"You could not join this guild. Refresh and try again."},409,headers);
   return json({ok:true,guildId,name:guild.name,enlistedRank:"Entry Men"},201,headers);
  }
@@ -120,7 +120,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const now=Date.now();
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_guild_invitations SET status='accepted',responded_at=? WHERE id=? AND invitee_user_id=? AND status='pending' AND expires_at>?").bind(now,inviteId,user.id,now),
-   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at) SELECT ?,?,'Entry Men',NULL,? WHERE changes()=1 AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?)").bind(invite.guild_id,user.id,now,user.id)
+   env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) SELECT ?,?,'Entry Men',NULL,?,? WHERE changes()=1 AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?)").bind(invite.guild_id,user.id,now,now,user.id)
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The invitation could not be accepted. Refresh and try again."},409,headers);
   return json({ok:true,status:"accepted",guildId:invite.guild_id,guildName:invite.name,enlistedRank:"Entry Men"},200,headers);
