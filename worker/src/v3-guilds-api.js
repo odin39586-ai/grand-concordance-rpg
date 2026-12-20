@@ -2,6 +2,7 @@ import { V3_GUILD_ENLISTED_RANKS, V3_GUILD_OFFICER_RANKS, getV3GuildPositionCaps
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const namePattern=/^[A-Za-z0-9][A-Za-z0-9 '-]{1,22}[A-Za-z0-9]$/;
+const officerRanks=new Set(V3_GUILD_OFFICER_RANKS);
 async function membership(env,userId){
  return env.DB.prepare("SELECT m.guild_id,m.enlisted_rank,m.officer_rank,m.joined_at,g.name,g.level,g.experience,g.gold_balance,g.founder_user_id FROM v3_guild_members m JOIN v3_guilds g ON g.id=m.guild_id WHERE m.user_id=?").bind(userId).first();
 }
