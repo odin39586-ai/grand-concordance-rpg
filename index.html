@@ -29,12 +29,14 @@
           <button class="nav-item" data-view="magic"><span>✺</span> Elemental Magic</button>
           <button class="nav-item" data-view="combat"><span>⚡</span> Combat Arena</button>
           <button class="nav-item" data-view="field2d"><span>✦</span> 2D Adventure</button>
+          <button class="nav-item" data-view="field3d"><span>◉</span> 3D Model & Field Preview</button>
           <button class="nav-item" data-view="inventory"><span>◇</span> Inventory</button>
           <button class="nav-item" data-view="crafting"><span>⚒</span> Crafting & Professions</button>
           <button class="nav-item" data-view="gathering"><span>⛏</span> Gathering & Tools</button>
           <button class="nav-item" data-view="skills"><span>✧</span> Skills & Disciplines</button>
           <button class="nav-item" data-view="character-growth"><span>♧</span> Character Growth</button>
           <button class="nav-item" data-view="events"><span>✺</span> Seasonal Events</button>
+          <button class="nav-item" data-view="competition"><span>⚔</span> Arena & Faction War</button>
           <button class="nav-item" data-view="battle-reports"><span>▤</span> Battle Reports</button>
           <button class="nav-item" data-view="housing"><span>⌂</span> Housing & Farms</button>
           <button class="nav-item" data-view="transport"><span>➤</span> Vehicle Hangar</button>
@@ -45,7 +47,17 @@
       </aside>
       <main class="main-content" id="main-content" tabindex="-1">
         <section class="view gc-character-standalone" id="view-character-creation" aria-label="Create your character"></section>
-        <section class="view gc2d-view" id="view-field2d">
+        <section class="view gc3d-view" id="view-field3d">
+          <div class="page-heading"><div class="eyebrow">VERSION 3 · CHARACTER AND EQUIPMENT ART SHOWCASE</div><h2>3D Character & Realm Preview</h2><p class="muted">Inspect 3D character and species-compatible equipment previews against a Seven Realms backdrop. The main game remains the top-down 2D action RPG; this showcase is not a separate playable 3D game. Preview geometry is procedural while final production assets remain a tracked art deliverable.</p></div>
+          <div class="gc3d-shell">
+           <div class="gc3d-toolbar"><div><span class="gc3d-live-dot"></span><strong>REALM SHOWCASE</strong><span class="gc3d-toolbar-note">Turntable camera · Character and equipment preview</span></div><div class="gc3d-toolbar-actions"><button class="button" id="gc3d-photo-mode" type="button">Photo mode</button><button class="button" id="gc3d-capture" type="button">Capture view</button><button class="button" id="gc3d-fullscreen" type="button">Fullscreen</button><button class="button button-quiet" id="gc3d-reset" type="button">Reset preview</button></div></div>
+           <div class="gc3d-preview-controls"><label>Character model<select id="gc3d-preview-select"><option value="current">My character</option></select></label><label>Equipment display<select id="gc3d-preview-gear"><option value="branch">Branch uniform</option><option value="light">Light campaign set</option><option value="dark">Dark campaign set</option><option value="explorer">Explorer gear</option><option value="weapon">Signature weapon display</option></select></label><label>Realm & weather<select id="gc3d-realm-select"><option value="aether">Aetherion Crown</option><option value="verdant">Verdant Reach</option><option value="pyra">Pyraxis Dominion</option><option value="tide">Tidemarch Expanse</option><option value="sky">Skyrend Heights</option><option value="umbra">Umbral Veil</option><option value="frost">Frostbound Marches</option></select></label><label>World scene<select id="gc3d-world-preview"><option value="realm">Seven Realms environment</option><option value="light-castle">Light campaign castle</option><option value="dark-castle">Dark campaign castle</option></select></label><label>Animation preview<select id="gc3d-animation-preview"><option value="idle">Idle / breathe</option><option value="walk">Walk cycle</option><option value="attack">Attack motion</option><option value="cast">Spell casting</option><option value="gather">Gathering motion</option><option value="flight">Flight motion</option><option value="swim">Swimming motion</option></select></label></div>
+           <div class="gc3d-stage"><canvas id="gc3d-canvas" aria-label="Interactive three-dimensional character and realm preview"></canvas><div class="gc3d-loading" id="gc3d-loading"><span class="gc3d-loader"></span><strong>Preparing the realm preview…</strong></div><div class="gc3d-error" id="gc3d-error" hidden><strong>3D preview unavailable</strong><p id="gc3d-error-text"></p><button class="button" id="gc3d-retry" type="button">Try again</button></div><div class="gc3d-hud"><div class="gc3d-hud-card"><span>VITALITY</span><div class="gc3d-health-track"><i id="gc3d-health-bar"></i></div><strong id="gc3d-health-value">100 / 100</strong></div><div class="gc3d-hud-card gc3d-objective"><span>PREVIEW OBJECTIVE</span><strong id="gc3d-objective">Inspect your character</strong></div></div><button class="gc3d-interaction" id="gc3d-interaction" type="button" hidden>Interact</button><div class="gc3d-dialogue" id="gc3d-dialogue" hidden><strong id="gc3d-dialogue-title"></strong><p id="gc3d-dialogue-text"></p><button class="button" id="gc3d-dialogue-close" type="button">Close</button></div><div class="gc3d-completion" id="gc3d-completion" hidden><strong id="gc3d-completion-title"></strong><p id="gc3d-completion-summary"></p><div class="gc3d-reward-list" id="gc3d-completion-rewards"></div><p id="gc3d-completion-progress"></p><button class="button" id="gc3d-completion-close" type="button">Close</button></div></div>
+           <div class="gc3d-controls"><div>Drag to rotate model · Scroll to zoom</div></div><p class="gc3d-status" id="gc3d-status" role="status" aria-live="polite">The realm showcase is preparing.</p>
+           <div class="gc3d-world-brief" id="gc3d-world-brief"></div>
+          </div>
+         </section>
+<section class="view gc2d-view" id="view-field2d">
           <div class="page-heading"><div class="eyebrow">VERSION 2.0 · 2D ACTION RPG FOUNDATION</div><h2>The Seven Realms: Frontier Expedition</h2><p class="muted">Explore a hand-crafted-feeling top-down fantasy field, gather realm sigils, speak with allies, and fight the corrupted sentinel.</p></div>
           <div class="gc2d-shell">
             <div class="gc2d-toolbar"><div><span class="gc2d-live-dot"></span><strong>ADVENTURE FIELD</strong><span class="gc2d-toolbar-note">2D top-down · Real-time exploration and combat</span></div><label class="gc2d-realm-picker" for="gc2d-realm-select">Realm <select id="gc2d-realm-select"><option value="aether">Aetherion Crown</option><option value="verdant" selected>Verdant Reach</option><option value="pyra">Pyraxis Dominion</option><option value="tide">Tidemarch Expanse</option><option value="sky">Skyrend Heights</option><option value="umbra">Umbral Veil</option><option value="frost">Frostbound Marches</option><option value="dungeon">Endgame Dungeons</option></select></label><label class="gc2d-realm-picker" for="gc2d-mission-select">Mission <select id="gc2d-mission-select"></select></label></div>
@@ -150,7 +162,18 @@
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">BRANCH BLUEPRINTS</div><h3>Available vehicles</h3></div></div><div id="transportVehicles"></div></div>
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">MOUNT POLICY</div><h3>Cosmetic companions</h3></div></div><p class="muted">Mounts are appearance-only: no travel speed, combat damage or progression bonuses are applied.</p></div>
         </section>
-        <section class="view" id="view-battle-reports">
+        <section class="view" id="view-competition">
+          <div class="page-heading"><div class="eyebrow">VOLUNTARY COMPETITIVE SERVICE</div><h2>Arena & Faction Warfare</h2><p class="muted">PvP is always optional. Story missions, academies, safe hubs and housing remain protected. Competitive rewards are prestige and cosmetics only.</p></div>
+          <div class="stat-grid" id="competitionSummary"></div>
+          <div class="two-column">
+           <article class="panel"><div class="eyebrow">OPT-IN MATCHMAKING</div><h3>Grand Concordance Arena</h3><p class="muted">Fair rating bands pair players with comparable server-derived combat loadouts. Arena opponents may come from either campaign.</p><label class="gc-competition-label"><input type="checkbox" id="competitionOptIn"> I choose to enter optional PvP.</label><label class="gc-competition-label">Mode<select id="competitionMode"><option value="arena">Arena duel</option><option value="territory-warfare">Marked territory warfare</option></select></label><label class="gc-competition-label">Marked territory<select id="competitionTerritory"></select></label><div class="gc-v2-actions"><button class="button button-gold" id="competitionQueue">Enter matchmaking</button><button class="button button-quiet" id="competitionCancel" disabled>Leave queue</button><button class="button" id="competitionRefresh">Refresh status</button></div><p class="muted" id="competitionStatus" aria-live="polite">Loading competitive record…</p></article>
+           <article class="panel"><div class="eyebrow">ACTIVE MATCH</div><h3 id="competitionMatchTitle">No active match</h3><div id="competitionMatchPanel"><p class="muted">When a match is found, its turn-based actions will appear here. Reconnects are supported for 90 seconds.</p></div></article>
+          </div>
+          <article class="panel" style="margin-top:16px"><div class="eyebrow">MARKED TERRITORIES</div><h3>Faction frontiers</h3><div id="competitionTerritories" class="inventory-list"></div></article>
+          <article class="panel" style="margin-top:16px"><div class="eyebrow">RECENT COMPETITIVE RECORD</div><div id="competitionHistory" class="activity-feed"></div></article>
+          <article class="panel" style="margin-top:16px"><div class="eyebrow">EIGHT-PLAYER SINGLE ELIMINATION</div><h3>Concordance Cup</h3><p class="muted">Enter the optional weekly tournament. Eight players form a seeded knockout bracket. The champion earns a title cosmetic and prestige, never Gold or paid currency.</p><label class="gc-competition-label"><input type="checkbox" id="competitionTournamentOptIn"> I choose to enter the tournament.</label><button class="button button-gold" id="competitionTournamentJoin">Register for the Concordance Cup</button><p class="muted" id="competitionTournamentStatus" aria-live="polite">Loading tournament registration…</p><div id="competitionTournaments"></div></article>
+         </section>
+<section class="view" id="view-battle-reports">
           <div class="page-heading"><div class="eyebrow">AFTER-ACTION ARCHIVE</div><h2>Battle Reports</h2><p class="muted">Review recorded missions, objectives, rewards, companions, discoveries and performance summaries.</p></div>
           <div id="battleReportsStatus" class="notice" role="status" aria-live="polite">Sign in to load your after-action archive.</div>
           <div id="battleReportsList"></div>
@@ -197,6 +220,7 @@
               <div class="gc-settings-control"><div><strong>Music and sound effects</strong><small>Optional evolving string-led branch music and interface sounds.</small></div><button type="button" class="button button-quiet" id="gc-audio-toggle" aria-pressed="false">Sound: Off</button></div>
               <div class="gc-settings-control"><div><strong>Visual effects</strong><small>Lighting, ambient effects, and decorative motion details.</small></div><button type="button" class="button button-quiet" id="gc-effects-toggle" aria-pressed="true">Effects: On</button></div>
               <div class="gc-settings-control"><div><strong>Reduced motion</strong><small>Limits animated transitions and decorative movement for comfort and accessibility.</small></div><button type="button" class="button button-quiet" id="gc-motion-toggle" aria-pressed="false">Reduced motion: Off</button></div>
+              <div class="gc-settings-control"><div><strong>High contrast</strong><small>Increases text and interface contrast for readability.</small></div><button type="button" class="button button-quiet" id="gc-contrast-toggle" aria-pressed="false">High contrast: Off</button></div>
             </div>
             <p class="gc-settings-note" id="gc-settings-audio-note">Sound is off until you turn it on. Your branch must be selected before music can play.</p>
           </div>
@@ -230,6 +254,7 @@
   <script src="world2d-gamepad.js"></script>
   <script src="world2d.js"></script>
   <script src="version2.js"></script>
+  <script src="world3d.js"></script>
   <script src="staff-room.js"></script>
 </body>
 </html>
