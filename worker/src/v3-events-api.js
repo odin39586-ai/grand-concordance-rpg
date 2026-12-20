@@ -30,6 +30,7 @@ export async function handleV3Events(request,env,url,user,headers){
  if(request.method==="GET"&&url.pathname==="/api/v3/events"){
   await seedSchedule(env,now);
   await env.DB.prepare("UPDATE v3_event_spectacles SET status='ended' WHERE status='active' AND event_id IN (SELECT event_id FROM v3_named_events WHERE ends_at<=?)").bind(now).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO v3_event_cosmetic_unlocks(user_id,cosmetic_id,event_id,unlocked_at) SELECT c.user_id,c.event_id||'-guardian-sigil',c.event_id,? FROM v3_event_spectacle_contributions c JOIN v3_event_spectacles s ON s.event_id=c.event_id JOIN v3_event_claims r ON r.user_id=c.user_id AND r.event_id=c.event_id WHERE c.user_id=? AND s.status='defeated'").bind(now,user.id).run();
   const [realm,rows,claims,spectacles,contributions,cosmetics]=await Promise.all([
    currentRealm(env,user.id),
    env.DB.prepare("SELECT event_id,title,starts_at,ends_at,config_json FROM v3_named_events WHERE ends_at>? AND starts_at<? ORDER BY starts_at").bind(now-30*86400000,now+400*86400000).all(),
