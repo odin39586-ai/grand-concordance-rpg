@@ -15,8 +15,9 @@ for (const id of ['field2d', 'gc2d-canvas', 'gc2d-health-bar', 'gc2d-objective',
   assert.ok(html.includes(id), `Missing Version 2 2D UI element: ${id}`);
 }
 assert.ok(html.includes('world2d.js'), '2D adventure script is not included');
-assert.equal(html.includes('https://cdn.babylonjs.com/babylon.js'), false, 'The 2D game entry must not load the 3D engine');
-assert.equal(html.includes('world3d.js'), false, 'The archived 3D prototype must not be loaded in the 2D game');
+assert.equal(html.includes('https://cdn.babylonjs.com/babylon.js'), true, 'The separate 3D preview must load its renderer');
+assert.equal(html.includes('world3d.js'), true, 'The separate 3D preview renderer must be connected');
+assert.ok(html.includes('id="view-field2d"') && html.includes('id="view-field3d"'), 'The existing 2D adventure and separate 3D preview must both remain available');
 assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes('getContext(\'2d\')'), '2D canvas game loop is missing');
 assert.ok(source2d.includes('function attack()') && source2d.includes('attackMove=move'), '2D real-time combat and authored guardian attack implementation is missing');
 assert.ok(source2d.includes('data-move') && source2d.includes('gc2d-touch-attack'), 'Touch controls are missing');
