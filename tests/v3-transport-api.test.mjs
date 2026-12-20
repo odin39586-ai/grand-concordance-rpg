@@ -66,3 +66,39 @@ test("travel encounters are deterministic, route-specific and non-economic",()=>
  assert.equal(first.impact,"narrative-only");
  assert.ok(first.title&&first.description);
 });
+
+function makeOperationsDb(){
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},
+   async first(){
+    if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};
+    if(sql.includes("v2_world_progress"))return {xp:0};
+    if(sql.includes("v3_specialist_offers"))return null;
+    if(sql.includes("v3_banner")||sql.includes("v3_vehicle_operation_requests"))return null;
+    if(sql.includes("SELECT id,blueprint_id,branch,vehicle_state_json FROM v3_vehicle_ownership"))return {id:"vehicle-1",blueprint_id:"dreadmarch-war-wagon",branch:"Dreadmarch Covenant",vehicle_state_json:'{"status":"stored","durability":45}'};
+    if(sql.includes("v2_character_roster"))return {slot:2};
+    if(sql.includes("v3_vehicle_crew_assignments"))return null;
+    return null;
+   },
+   async all(){return {results:[]};},
+   async run(){return {meta:{changes:1}};}
+  };return q;},
+  async batch(statements){return statements.map(()=>({meta:{changes:1}}));}
+ };
+ return DB;
+}
+test("vehicle repair restores durability with a replay-safe operation record",async()=>{
+ const request=new Request("https://game.test/api/v3/transport/repair",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({vehicleId:"vehicle-1",requestId:"repair_request_0001"})});
+ const response=await handleV3Transport(request,{DB:makeOperationsDb()},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.durability,100);
+ assert.deepEqual(data.cost,{wood:10,stone:5,essence:2});
+});
+test("vehicle crew assignment requires an owned vehicle and unlocked companion slot",async()=>{
+ const request=new Request("https://game.test/api/v3/transport/crew/assign",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({vehicleId:"vehicle-1",characterSlot:2,role:"navigator"})});
+ const response=await handleV3Transport(request,{DB:makeOperationsDb()},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.assignment.role,"navigator");
+});
