@@ -1,4 +1,4 @@
-import { getV3VehicleBlueprints, validateV3VehicleOperation, getV3TravelRoutes, validateV3TravelRoute } from "./v3-transport.js";
+import { getV3VehicleBlueprints, validateV3VehicleOperation, getV3TravelRoutes, validateV3TravelRoute, getV3TravelEvent } from "./v3-transport.js";
 import { getV3RankProgress } from "./v3-ranks.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
@@ -40,7 +40,7 @@ async function settleArrivedTravel(env,userId,now){
 }
 export async function handleV3Transport(request,env,url,user,headers){
  const path=url.pathname;
- if(!["/api/v3/transport/state","/api/v3/transport/claim","/api/v3/transport/travel"].includes(path))return null;
+ if(!["/api/v3/transport/state","/api/v3/transport/claim","/api/v3/transport/travel","/api/v3/transport/repair","/api/v3/transport/crew/assign","/api/v3/transport/crew/remove"].includes(path))return null;
  const [playerIdentity,rank,specialistUnlocked]=await Promise.all([identity(env,user.id),progression(env,user.id),specialist(env,user.id)]);
  if(!playerIdentity?.branch)return json({error:"Choose your military branch before acquiring transport."},409,headers);
  const branch=playerIdentity.branch;
@@ -53,7 +53,8 @@ export async function handleV3Transport(request,env,url,user,headers){
   const [owned,activeTravel,history]=await Promise.all([
    env.DB.prepare("SELECT id,blueprint_id,branch,vehicle_state_json,created_at FROM v3_vehicle_ownership WHERE user_id=? ORDER BY created_at").bind(user.id).all(),
    env.DB.prepare("SELECT request_id,vehicle_id,from_realm,to_realm,departed_at,arrives_at,status FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling' ORDER BY departed_at DESC LIMIT 1").bind(user.id).first(),
-   env.DB.prepare("SELECT request_id,from_realm,to_realm,departed_at,arrives_at,status FROM v3_vehicle_travel_requests WHERE user_id=? ORDER BY departed_at DESC LIMIT 10").bind(user.id).all()
+   env.DB.prepare("SELECT request_id,from_realm,to_realm,departed_at,arrives_at,status FROM v3_vehicle_travel_requests WHERE user_id=? ORDER BY departed_at DESC LIMIT 10").bind(user.id).all(),
+   env.DB.prepare("SELECT vehicle_id,character_slot,role,assigned_at FROM v3_vehicle_crew_assignments WHERE user_id=? ORDER BY assigned_at").bind(user.id).all()
   ]);
   const ownedRows=owned.results||[];
   const ownedIds=new Set(ownedRows.map(item=>item.blueprint_id));
@@ -66,7 +67,7 @@ export async function handleV3Transport(request,env,url,user,headers){
    });
    return {...route,available:Boolean(compatible),vehicleId:compatible?.id||null};
   });
-  return json({ok:true,branch,worldRank:rank,specialistUnlocked,currentRealm:realm,activeTravel:activeTravel||null,travelHistory:history.results||[],routes,vehicles:blueprints.map(item=>({...item,requiredRank:COSTS[item.type]?.rank||10,cost:COSTS[item.type],owned:ownedIds.has(item.id)})),owned:ownedRows,mounts:{appearanceOnly:true,travelSpeedBonus:0,combatBonus:0,progressionBonus:0}},200,headers);
+  return json({ok:true,branch,worldRank:rank,specialistUnlocked,currentRealm:realm,activeTravel:activeTravel||null,travelHistory:history.results||[],routes,vehicles:blueprints.map(item=>({...item,requiredRank:COSTS[item.type]?.rank||10,cost:COSTS[item.type],owned:ownedIds.has(item.id)})),owned:ownedRows,crew:crewAssignments.results||[],mounts:{appearanceOnly:true,travelSpeedBonus:0,combatBonus:0,progressionBonus:0}},200,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/transport/claim"){
   const body=await request.json().catch(()=>({}));
@@ -85,6 +86,56 @@ export async function handleV3Transport(request,env,url,user,headers){
   if(!batch[0]?.meta?.changes)return json({error:"You do not have enough resources, or this vehicle was already claimed."},409,headers);
   if(!batch[1]?.meta?.changes)return json({error:"Vehicle ownership could not be recorded. Refresh and check your inventory."},409,headers);
   return json({ok:true,vehicle:{id,blueprintId:blueprint.id,branch,type:blueprint.type,status:"stored",durability:100},cost},201,headers);
+ }
+
+ if(request.method==="POST"&&path==="/api/v3/transport/repair"){
+  const body=await request.json().catch(()=>({})),vehicleId=String(body?.vehicleId||""),requestId=String(body?.requestId||"");
+  if(!vehicleId||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return json({error:"Choose an owned vehicle and provide a unique repair request ID."},400,headers);
+  const prior=await env.DB.prepare("SELECT result_json FROM v3_vehicle_operation_requests WHERE user_id=? AND request_id=? AND operation='repair'").bind(user.id,requestId).first();
+  if(prior)return new Response(prior.result_json,{status:200,headers});
+  const vehicle=await env.DB.prepare("SELECT id,blueprint_id,branch,vehicle_state_json FROM v3_vehicle_ownership WHERE user_id=? AND id=?").bind(user.id,vehicleId).first();
+  if(!vehicle)return json({error:"That vehicle is not owned by your account."},404,headers);
+  if(vehicle.branch!==branch||!validateV3VehicleOperation({blueprintId:vehicle.blueprint_id,branch,specialistUnlocked}).ok)return json({error:"Your branch is not authorized to repair this vehicle."},403,headers);
+  const state=parseState(vehicle.vehicle_state_json),durability=Math.max(0,Math.min(100,Number(state.durability??100)));
+  if(state.status==="traveling")return json({error:"A vehicle cannot be repaired while it is traveling."},409,headers);
+  if(durability>=100)return json({error:"This vehicle is already fully repaired."},409,headers);
+  const cost={wood:10,stone:5,essence:2},now=Date.now(),nextState=JSON.stringify({...state,status:"stored",durability:100,lastRepairedAt:now});
+  const result={ok:true,requestId,vehicleId,operation:"repair",previousDurability:durability,durability:100,cost};
+  const resultJson=JSON.stringify(result);
+  const batch=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_vehicle_ownership SET vehicle_state_json=? WHERE user_id=? AND id=? AND vehicle_state_json=? AND COALESCE(json_extract(vehicle_state_json,'$.status'),'stored')<>'traveling' AND EXISTS(SELECT 1 FROM v2_world_resources WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?)").bind(nextState,user.id,vehicleId,vehicle.vehicle_state_json,user.id,cost.wood,cost.stone,cost.essence),
+   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS(SELECT 1 FROM v3_vehicle_ownership WHERE user_id=? AND id=? AND vehicle_state_json=?)").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence,user.id,vehicleId,nextState),
+   env.DB.prepare("INSERT INTO v3_vehicle_operation_requests(user_id,request_id,vehicle_id,operation,result_json,created_at) SELECT ?,?,?,'repair',?,? WHERE changes()=1").bind(user.id,requestId,vehicleId,resultJson,now)
+  ]);
+  if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return json({error:"Repair could not be completed. Check that you have 10 wood, 5 stone and 2 essence, then refresh."},409,headers);
+  return json(result,201,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/transport/crew/assign"){
+  const body=await request.json().catch(()=>({})),vehicleId=String(body?.vehicleId||""),slot=Number(body?.characterSlot),role=String(body?.role||"");
+  if(!vehicleId||![2,3].includes(slot)||!["navigator","engineer","scout"].includes(role))return json({error:"Choose an owned vehicle, a companion slot (2 or 3), and a valid crew role."},400,headers);
+  const vehicle=await env.DB.prepare("SELECT id,branch,vehicle_state_json FROM v3_vehicle_ownership WHERE user_id=? AND id=?").bind(user.id,vehicleId).first();
+  if(!vehicle)return json({error:"That vehicle is not owned by your account."},404,headers);
+  if(vehicle.branch!==branch)return json({error:"Your branch is not authorized to crew this vehicle."},403,headers);
+  if(parseState(vehicle.vehicle_state_json).status==="traveling")return json({error:"Crew cannot be reassigned while the vehicle is traveling."},409,headers);
+  const companion=await env.DB.prepare("SELECT slot FROM v2_character_roster WHERE user_id=? AND slot=?").bind(user.id,slot).first();
+  if(!companion)return json({error:"Unlock that companion slot before assigning crew."},409,headers);
+  const existing=await env.DB.prepare("SELECT vehicle_id FROM v3_vehicle_crew_assignments WHERE user_id=? AND character_slot=?").bind(user.id,slot).first();
+  if(existing&&existing.vehicle_id!==vehicleId)return json({error:"That companion is already assigned to another vehicle."},409,headers);
+  const now=Date.now();
+  try{
+   await env.DB.prepare("INSERT INTO v3_vehicle_crew_assignments(user_id,vehicle_id,character_slot,role,assigned_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,vehicle_id,character_slot) DO UPDATE SET role=excluded.role,assigned_at=excluded.assigned_at").bind(user.id,vehicleId,slot,role,now).run();
+  }catch{return json({error:"The vehicle already has its available crew assignments filled."},409,headers);}
+  return json({ok:true,assignment:{vehicleId,characterSlot:slot,role,assignedAt:now}},201,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/transport/crew/remove"){
+  const body=await request.json().catch(()=>({})),vehicleId=String(body?.vehicleId||""),slot=Number(body?.characterSlot);
+  if(!vehicleId||![2,3].includes(slot))return json({error:"Choose a vehicle and companion slot to remove."},400,headers);
+  const vehicle=await env.DB.prepare("SELECT id,branch,vehicle_state_json FROM v3_vehicle_ownership WHERE user_id=? AND id=?").bind(user.id,vehicleId).first();
+  if(!vehicle)return json({error:"That vehicle is not owned by your account."},404,headers);
+  if(vehicle.branch!==branch)return json({error:"Your branch is not authorized to manage this crew."},403,headers);
+  if(parseState(vehicle.vehicle_state_json).status==="traveling")return json({error:"Crew cannot be reassigned while the vehicle is traveling."},409,headers);
+  const removed=await env.DB.prepare("DELETE FROM v3_vehicle_crew_assignments WHERE user_id=? AND vehicle_id=? AND character_slot=?").bind(user.id,vehicleId,slot).run();
+  return json({ok:Boolean(removed?.meta?.changes),vehicleId,characterSlot:slot},200,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/transport/travel"){
   const body=await request.json().catch(()=>({}));
@@ -110,7 +161,9 @@ export async function handleV3Transport(request,env,url,user,headers){
   if(vehicleState.status==="traveling")return json({error:"This vehicle is already assigned to a journey."},409,headers);
   if(durability<1)return json({error:"This vehicle needs repairs before it can travel."},409,headers);
   const now=Date.now(),arrivesAt=now+route.durationMs;
-  const result={ok:true,requestId,routeId,fromRealm:route.from,toRealm:route.to,vehicleId,blueprintId:vehicle.blueprint_id,status:"traveling",departedAt:now,arrivesAt,durationMs:route.durationMs};
+  const event=getV3TravelEvent({routeId,requestId});
+   const crew=await env.DB.prepare("SELECT character_slot,role FROM v3_vehicle_crew_assignments WHERE user_id=? AND vehicle_id=? ORDER BY character_slot").bind(user.id,vehicleId).all();
+   const result={ok:true,requestId,routeId,fromRealm:route.from,toRealm:route.to,vehicleId,blueprintId:vehicle.blueprint_id,status:"traveling",departedAt:now,arrivesAt,durationMs:route.durationMs,event,crew:crew.results||[]};
   const resultJson=JSON.stringify(result),nextState=JSON.stringify({...vehicleState,status:"traveling",durability:durability-1,routeId,destination:route.to});
   const batch=await env.DB.batch([
    env.DB.prepare("UPDATE v3_vehicle_ownership SET vehicle_state_json=? WHERE user_id=? AND id=? AND vehicle_state_json=? AND NOT EXISTS(SELECT 1 FROM v3_vehicle_travel_requests WHERE user_id=? AND status='traveling')").bind(nextState,user.id,vehicleId,vehicle.vehicle_state_json,user.id),
