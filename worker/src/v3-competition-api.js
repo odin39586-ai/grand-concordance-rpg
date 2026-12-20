@@ -69,7 +69,7 @@ async function startCupIfFull(env,tournamentId,now){
  await env.DB.prepare("UPDATE v3_pvp_tournament_entries SET status='active' WHERE tournament_id=?").bind(tournamentId).run();
  return true;
 }
-async function advanceCupAfterMatch(env,matchId,winnerUser,now){
+export async function advanceCupAfterMatch(env,matchId,winnerUser,now){
  const cupMatch=await env.DB.prepare("SELECT tournament_id,round_number,slot FROM v3_pvp_tournament_matches WHERE match_id=? AND status='active'").bind(matchId).first();
  if(!cupMatch)return;
  await env.DB.prepare("UPDATE v3_pvp_tournament_matches SET status='completed',winner_user_id=? WHERE match_id=? AND status='active'").bind(winnerUser||null,matchId).run();
