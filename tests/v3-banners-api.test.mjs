@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards} from "../worker/src/v3-banners-api.js";
+import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards,publishV3StarterBannerRotations} from "../worker/src/v3-banners-api.js";
 import {handleV3Guilds} from "../worker/src/v3-guilds-api.js";
 import {handleV3Companions} from "../worker/src/v3-companions-api.js";
 const base={tier:"Master",category:"Characters",campaign:"light",startsAt:2000000000000,endsAt:2000001000000,publishedOdds:{"5":7000,"6":2500,"7":500},rewardPool:[{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"},{id:"light-seven",stars:7,campaign:"light",releaseId:"launch-event"}]};
@@ -89,4 +89,49 @@ test("banner roll request identifiers cannot be replayed by a different account"
  const request=new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tier:"Master",category:"Tools",bannerId:"master-tools",requestId:"banner_replay_0002"})});
  const response=await handleV3Banners(request,{DB},url,{id:"different-player"},{});
  assert.equal(response.status,409);
+});
+
+test("starter banner publisher creates limited Light and Dark category rotations with event-gated seven-stars",async()=>{
+ const now=Date.UTC(2026,11,20),existingRows=[],batches=[];
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},
+   async all(){return {results:sql.includes("FROM v3_banner_definitions")?existingRows:[]};},
+   async first(){return null;},
+   async run(){return {meta:{changes:1}};}
+  };return q;},
+  async batch(items){
+   batches.push(items);
+   for(const item of items)if(item.sql.includes("INSERT OR IGNORE INTO v3_banner_definitions"))existingRows.push({banner_id:item.args[0],tier:item.args[1],category:item.args[2],campaign:item.args[3],starts_at:item.args[5],ends_at:item.args[6],published_odds_json:item.args[7],reward_pool_json:item.args[8]});
+   return items.map(()=>({meta:{changes:1}}));
+  }
+ };
+ const user={id:"moderator-user",username:"Moderator"};
+ const result=await publishV3StarterBannerRotations({DB},user,now);
+ assert.equal(result.scheduledEvents,5);
+ assert.equal(result.createdBanners,270);
+ assert.ok(batches.some(batch=>batch.some(item=>item.sql.includes("INSERT OR IGNORE INTO v3_named_events"))));
+ assert.equal(new Set(existingRows.map(row=>row.banner_id)).size,270);
+ for(const campaign of ["light","dark"])for(const category of ["Characters","Weapons","Tools","Armour","Pets"])for(const tier of ["Classic","Supreme","Master"]){
+  assert.ok(existingRows.some(row=>row.campaign===campaign&&row.category===category&&row.tier===tier),campaign+" "+category+" "+tier+" rotation missing");
+ }
+ const master=existingRows.find(row=>row.tier==="Master");
+ const pool=JSON.parse(master.reward_pool_json);
+ const seven=pool.find(item=>item.stars===7);
+ assert.ok(seven?.releaseId);
+ assert.equal(seven.campaign,master.campaign);
+ assert.ok(JSON.parse(master.published_odds_json)["7"]>0);
+ const classic=existingRows.find(row=>row.tier==="Classic");
+ assert.deepEqual([...new Set(JSON.parse(classic.reward_pool_json).map(item=>item.stars))].sort(),[1,2,3]);
+ const supreme=existingRows.find(row=>row.tier==="Supreme");
+ assert.ok(JSON.parse(supreme.reward_pool_json).some(item=>item.stars===6));
+ const repeated=await publishV3StarterBannerRotations({DB},user,now);
+ assert.equal(repeated.createdBanners,0,"re-running the publisher must not create overlapping duplicate rotations");
+});
+test("starter banner publishing is restricted to moderators or the configured Founder",async()=>{
+ let batchCalled=false;
+ const DB={prepare(sql){const q={bind(){return q;},async first(){return null;},async all(){return {results:[]};}};return q;},async batch(){batchCalled=true;return [];}};
+ const request=new Request("https://game.test/api/v3/banners/publish-starter-rotations",{method:"POST"});
+ const response=await handleV3Banners(request,{DB},new URL(request.url),{id:"ordinary-player",username:"Player",email:"player@example.test"},{});
+ assert.equal(response.status,403);
+ assert.equal(batchCalled,false);
 });
