@@ -54,9 +54,9 @@ console.log('Version 2 prototype static audit passed.');
 
 const v2 = readFileSync('version2.js', 'utf8');
 assert.ok(v2.includes("['banners','Banners & Collection']") && v2.includes('function renderBanners') && v2.includes('/api/v3/banners/exchange'), 'Player-facing banner hall, collection and Diamond exchange are missing');
-const gameSource = readFileSync('game.js', 'utf8');
-assert.ok(gameSource.includes('/api/v3/transport/repair') && gameSource.includes('/api/v3/transport/crew/assign') && gameSource.includes('/api/v3/transport/crew/remove'), 'Vehicle maintenance and companion crew controls are missing');
-assert.ok(gameSource.includes('/api/v3/guilds/invitations/respond') && gameSource.includes('/api/v3/guilds/workshop/contribute') && gameSource.includes('/api/v3/guilds/messages/send') && gameSource.includes('/api/v3/guilds/alliance/propose'), 'Guild invitations, workshops, chat and alliances are not exposed in the player UI');
+const phaseUiSource = readFileSync('game.js', 'utf8');
+assert.ok(phaseUiSource.includes('/api/v3/transport/repair') && phaseUiSource.includes('/api/v3/transport/crew/assign') && phaseUiSource.includes('/api/v3/transport/crew/remove'), 'Vehicle maintenance and companion crew controls are missing');
+assert.ok(phaseUiSource.includes('/api/v3/guilds/invitations/respond') && phaseUiSource.includes('/api/v3/guilds/workshop/contribute') && phaseUiSource.includes('/api/v3/guilds/messages/send') && phaseUiSource.includes('/api/v3/guilds/alliance/propose'), 'Guild invitations, workshops, chat and alliances are not exposed in the player UI');
 assert.ok(v2.includes('totalMissions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must derive and expose the full authored campaign count');
 assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.includes('Realm Gate'), 'Military base facility progression is missing');
 assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
