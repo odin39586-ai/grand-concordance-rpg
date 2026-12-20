@@ -221,7 +221,7 @@ export function createGCCharacterModel(B, scene, spec={}) {
       part(B.MeshBuilder.CreateSphere("beast-head",{diameter:.7,segments:14},scene),skin,0,1.38,.82,.5,.48,.55);
       for(const side of [-1,1])for(const z of [-.55,.55])part(B.MeshBuilder.CreateCapsule("beast-leg",{height:.72,radius:.14},scene),armour,side*.42,.38,z);
       part(B.MeshBuilder.CreateCylinder("beast-tail",{height:.85,diameterTop:.02,diameterBottom:.16},scene),skin,0,1,-.9);
-      if(/stag|elk|unicorn/.test(lower))for(const side of [-1,1])part(B.MeshBuilder.CreateCylinder("beast-horn",{height:.65,diameterTop:0,diameterBottom:.1},scene),glow,side*.22,1.85,.72,[1,1,1]);
+      if(/stag|elk|unicorn/.test(lower))for(const side of [-1,1])part(B.MeshBuilder.CreateCylinder("beast-horn",{height:.65,diameterTop:0,diameterBottom:.1},scene),glow,side*.22,1.85,.72,1,1,1);
     } else {
       part(B.MeshBuilder.CreateSphere("creature-core",{diameter:1,segments:16},scene),skin,0,1.05,0,1,.9,1);
       for(let i=0;i<6;i++){const spike=part(B.MeshBuilder.CreateCylinder("creature-spike",{height:.5,diameterTop:0,diameterBottom:.18},scene),armour,Math.cos(i*Math.PI/3)*.65,1.35,Math.sin(i*Math.PI/3)*.65);spike.rotation.z=.4;}
