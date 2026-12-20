@@ -26,11 +26,12 @@ export async function handleV3Companions(request,env,url,user,headers){
   const raw=parse(companion.character_json),kind=raw.kind==="Magical Creature"?"Magical Creature":"Human";
   const variant=String(raw.variant||(kind==="Magical Creature"?"Aetherwing Dragon":"Hybrid"));
   if(!isV2CharacterAppearanceValid(kind,variant))return json({error:"This companion's appearance is not supported by the current character renderer."},409,headers);
-  const identity=normalizeV2CharacterIdentity({...raw,name:raw.name||raw.title||companion.companion_id,kind,variant,branch:raw.branch||companion.campaign,specialty:raw.specialty||"Tactician",job:raw.job||"support"},slot);
+  const identity={...normalizeV2CharacterIdentity({...raw,name:raw.name||raw.title||companion.companion_id,kind,variant,branch:raw.branch||companion.campaign,specialty:raw.specialty||"Tactician",job:raw.job||"support"},slot),rarity:Number(companion.stars)||1,campaign:companion.campaign,companionId:companion.companion_id};
   const now=Date.now();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS v2_companion_progress (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, slot INTEGER NOT NULL CHECK(slot BETWEEN 2 AND 3), xp INTEGER NOT NULL DEFAULT 0 CHECK(xp>=0), gear_json TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,slot))").run();
   await env.DB.batch([
    env.DB.prepare("UPDATE v2_character_roster SET character_json=?,equipment_json='{}',loadouts_json='[]',updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(identity),now,user.id,slot),
+   env.DB.prepare("INSERT INTO v3_character_progression(user_id,slot,character_role,rarity,evolution_stage,awakened,updated_at) VALUES(?,?,'companion',?,?,?,?) ON CONFLICT(user_id,slot) DO UPDATE SET character_role='companion',rarity=excluded.rarity,evolution_stage=excluded.evolution_stage,awakened=excluded.awakened,updated_at=excluded.updated_at").bind(user.id,slot,Number(companion.stars)||1,Number(companion.evolution_stage)||0,Number(companion.awakened)||0,now),
    env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,gear_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,slot) DO UPDATE SET xp=excluded.xp,gear_json=excluded.gear_json,updated_at=excluded.updated_at").bind(user.id,slot,Number(companion.xp)||0,String(companion.gear_json||'{}'),now),
    env.DB.prepare("UPDATE v3_companion_collection SET active_slot=NULL,updated_at=? WHERE user_id=? AND active_slot=?").bind(now,user.id,slot),
    env.DB.prepare("UPDATE v3_companion_collection SET active_slot=NULL,updated_at=? WHERE user_id=? AND companion_id=?").bind(now,user.id,companionId),
