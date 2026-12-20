@@ -6,7 +6,7 @@ const id=()=>crypto.randomUUID();
 const parse=value=>{try{return JSON.parse(value||"{}")}catch{return {}}};
 const validId=value=>/^[A-Za-z0-9_-]{12,80}$/.test(String(value||""));
 async function playerProfile(env,userId){
- const [identity,world,progress,rating]=await Promise.all([
+ const [identity,world,progress,ratingRow]=await Promise.all([
   env.DB.prepare("SELECT campaign,branch FROM v3_player_identity WHERE user_id=?").bind(userId).first(),
   env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(userId).first(),
   env.DB.prepare("SELECT rarity,evolution_stage,awakened FROM v3_character_progression WHERE user_id=? AND slot=1").bind(userId).first(),
@@ -18,8 +18,8 @@ async function playerProfile(env,userId){
  const power=Math.min(100,22+Math.floor((100-rank)*.55)+rarity*3+(Number(progress?.evolution_stage)||0)*4+(Number(progress?.awakened)?8:0));
  const defence=Math.min(100,20+Math.floor((100-rank)*.48)+rarity*3+(Number(progress?.evolution_stage)||0)*3);
  const speed=Math.min(100,24+Math.floor((100-rank)*.42)+rarity*2);
- const rating=Number(rating?.rating)||1000;
- return {userId, campaign,rank,loadout:normalizeV3CompetitiveLoadout({power,defence,speed,ratingBand:Math.max(0,Math.min(10,Math.floor((rating-700)/300)))}),rating,record:{wins:Number(rating?.wins)||0,losses:Number(rating?.losses)||0,draws:Number(rating?.draws)||0,prestige:Number(rating?.prestige)||0}};
+ const rating=Number(ratingRow?.rating)||1000;
+ return {userId, campaign,rank,loadout:normalizeV3CompetitiveLoadout({power,defence,speed,ratingBand:Math.max(0,Math.min(10,Math.floor((rating-700)/300)))}),rating,record:{wins:Number(ratingRow?.wins)||0,losses:Number(ratingRow?.losses)||0,draws:Number(ratingRow?.draws)||0,prestige:Number(ratingRow?.prestige)||0}};
 }
 async function matchState(env,matchId,userId){
  const participant=await env.DB.prepare("SELECT team,campaign,rating_band,loadout_json,disconnected_at FROM v3_pvp_participants WHERE match_id=? AND user_id=?").bind(matchId,userId).first();
