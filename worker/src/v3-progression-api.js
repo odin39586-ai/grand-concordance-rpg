@@ -1,4 +1,4 @@
-import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS, V3_DARK_SPECIALIST_BRANCH, V3_LIGHT_SPECIALIST_BRANCH, getV3BranchRankProgress, getV3BranchAchievements } from "./v3-ranks.js";
+import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS, V3_DARK_SPECIALIST_BRANCH, V3_LIGHT_SPECIALIST_BRANCH, V3_SPECIALIST_BRANCH_LORE, getV3BranchRankProgress, getV3BranchAchievements } from "./v3-ranks.js";
 import { gradeV3BranchExam, getV3BranchExamPublic, getV3BranchPromotionReward, gradeV3SpecialistExam, getV3SpecialistExamPublic } from "./v3-branch-exams.js";
 
 const json = (data, status, headers) => new Response(JSON.stringify(data), {
@@ -110,6 +110,7 @@ export async function handleV3Progression(request, env, url, user, headers) {
         locked: offer.status === "locked"
       }, now).status,
       examRequired: true,
+      lore: V3_SPECIALIST_BRANCH_LORE[offer.branch] || null,
       questions: offer.status === "offered" ? getV3SpecialistExamPublic(offer.branch) : []
     } : {
       status: "unavailable",
