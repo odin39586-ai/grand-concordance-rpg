@@ -27,6 +27,7 @@ import { handleV3Guilds } from './v3-guilds-api.js';
 import { handleV3Transport } from './v3-transport-api.js';
 import { handleV3GuildTreasury } from './v3-guild-treasury-api.js';
 import { handleV3Housing } from './v3-housing-api.js';
+import { handleV3Settlement } from './v3-settlement-api.js';
 import { handleV3CharacterProgression } from './v3-character-progression-api.js';
 import { handleV3CharacterCampaigns } from './v3-character-campaigns-api.js';
 import { handleV3Crafting } from './v3-crafting-api.js';
@@ -290,9 +291,11 @@ export default {
     const eventsResponse = await handleV3Events(request,env,url,user,headers);
     if (eventsResponse) return eventsResponse;
    }
-   if (url.pathname === "/api/v3/housing/state" || url.pathname === "/api/v3/housing/claim" || url.pathname === "/api/v3/housing/farm/collect" || url.pathname === "/api/v3/housing/upgrade" || url.pathname === "/api/v3/housing/farm/upgrade") {
+   if (url.pathname.startsWith("/api/v3/housing/")) {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
+    const settlementResponse = await handleV3Settlement(request,env,url,user,headers);
+    if (settlementResponse) return settlementResponse;
     const housingResponse = await handleV3Housing(request,env,url,user,headers);
     if (housingResponse) return housingResponse;
    }
