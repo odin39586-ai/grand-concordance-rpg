@@ -9,7 +9,7 @@ export function getV3GuildPositionCaps(level, memberCount) {
   const slots = Math.max(1, Math.floor(members / 5));
   return Object.freeze({
     enlisted: V3_GUILD_ENLISTED_RANKS.map((rank, index) => ({ rank, cap: index === 0 ? members : Math.max(1, Math.floor(slots * (guildLevel >= 10 ? 1.5 : 1))) })),
-    officers: V3_GUILD_OFFICER_RANKS.map((rank, index) => ({ rank, cap: index === V3_GUILD_OFFICER_RANKS.length - 1 ? 1 : Math.max(1, Math.floor(slots / (index + 1))) }))
+    officers: V3_GUILD_OFFICER_RANKS.map((rank, index) => ({ rank, cap: index >= V3_GUILD_OFFICER_RANKS.length - V3_GUILD_SENIOR_LEADERSHIP_SIZE ? 1 : Math.max(1, Math.floor(slots / (index + 1))) }))
   });
 }
 
@@ -18,7 +18,7 @@ export function validateV3GuildDutyAssignment({ duty, actorRank, targetRank, gui
   const actor = V3_GUILD_OFFICER_RANKS.indexOf(String(actorRank || ""));
   const target = V3_GUILD_OFFICER_RANKS.indexOf(String(targetRank || ""));
   const isWarden = actor === V3_GUILD_OFFICER_RANKS.length - 1;
-  if (!guildWarden && !isWarden && (actor < 0 || target < 0 || actor <= target)) return { ok: false, error: "Only an eligible senior officer may delegate duties to a lower-ranking member." };
+  if (!guildWarden && !isWarden && (actor < 0 || (target >= 0 && actor <= target))) return { ok: false, error: "Only an eligible senior officer may delegate duties to a lower-ranking member." };
   return { ok: true, duty: String(duty), delegatedBy: String(actorRank || "Guild Warden") };
 }
 
