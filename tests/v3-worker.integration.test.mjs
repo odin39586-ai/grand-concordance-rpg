@@ -95,6 +95,10 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(noPlotModule.status,404);
   const noPlotCommandPost=await api("/api/v3/housing/command-post/build",{method:"POST",body:{plotId:"aether-solspire-terrace",requestId:"settlementpost000001"}});
   assert.equal(noPlotCommandPost.status,404);
+  const noPlotDecoration=await api("/api/v3/housing/decorations/place",{method:"POST",body:{plotId:"aether-solspire-terrace",decorationId:"branch-banner",x:50,y:50,rotation:0,requestId:"settlementdecor0001"}});
+  assert.equal(noPlotDecoration.status,404);
+  const noCommandPostUpgrade=await api("/api/v3/housing/command-post/upgrade",{method:"POST",body:{requestId:"settlementupgrade001"}});
+  assert.equal(noCommandPostUpgrade.status,404);
   const lockedSettlementService=await api("/api/v3/housing/settlement/service/claim",{method:"POST",body:{serviceId:"quartermaster"}});
   assert.equal(lockedSettlementService.status,403);
   const transportStateSelected=await api("/api/v3/transport/state");
