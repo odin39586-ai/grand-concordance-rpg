@@ -186,6 +186,8 @@ test("3D field preview is wired into navigation and loads its renderer", () => {
   assert.match(html, /src="world3d\.js"/);
   assert.match(world3d, /new BABYLON\.Engine/);
   assert.match(world3d, /function ensureBabylon/);
+  assert.match(world3d, /const PREVIEW_ONLY=true/);
+  assert.match(html, /main game remains the top-down 2D action RPG/);
 });
 test("3D model catalogue contains five human variants and thirty creature lineages", () => {
   const roster = world3d.match(/\["[^"]+","(?:Human|Creature)"\]/g) || [];
