@@ -1,15 +1,18 @@
 import {V3_BANNER_TIERS,V3_BANNER_CATEGORIES,validateV3BannerRoll,validateV3BannerRewardEligibility} from "./v3-collection.js";
 import {getV3RankProgress} from "./v3-ranks.js";
+import {getV3NamedEventSchedule} from "./v3-events.js";
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const parse=v=>{try{return JSON.parse(v||"{}")}catch{return {}}};
 const side=v=>["light","dark","shared"].includes(String(v||"").toLowerCase())?String(v).toLowerCase():null;
 const requestIdOk=v=>/^[A-Za-z0-9_-]{12,80}$/.test(String(v||""));
+export const V3_BANNER_EXCHANGE_RATES=Object.freeze({Classic:10,Supreme:25,Master:50});
 export function validateV3BannerExchange({tier,amount,worldRank,requestId}={}){
  const config=V3_BANNER_TIERS[String(tier||"")],value=Number(amount);
  if(!config||!Number.isSafeInteger(value)||value<1||value>100)return {ok:false,error:"Choose a valid banner tier and 1–100 gems."};
  if(Math.floor(Number(worldRank)||0)<5)return {ok:false,error:"Diamond exchanges unlock at World Rank 5."};
  if(!requestIdOk(requestId))return {ok:false,error:"A valid unique exchange request ID is required."};
- return {ok:true,tier:String(tier),amount:value,diamondsSpent:value,gemColumn:tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems"};
+ const diamondsPerGem=V3_BANNER_EXCHANGE_RATES[tier];
+ return {ok:true,tier:String(tier),amount:value,diamondsPerGem,diamondsSpent:value*diamondsPerGem,gemColumn:tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems"};
 }
 export function getV3BannerDuplicateShards(stars){
  const value=Math.floor(Number(stars));
@@ -46,6 +49,75 @@ export function chooseV3BannerReward({definition,playerCampaign,pityCount=0,acti
  return {ok:true,reward:eligible[Math.floor(Math.max(0,Math.min(.999999999,Number(random())||0))*eligible.length)],pityTriggered:pityDue};
 }
 async function moderator(env,id){const row=await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(id).first();return row?.role==="moderator";}
+async function canPublishBanners(env,user){
+ if(await moderator(env,user.id))return true;
+ const adminEmail=String(env.ADMIN_EMAIL||"").trim().toLowerCase();
+ if(!adminEmail)return false;
+ const email=String(user?.email||"").trim().toLowerCase()||(await env.DB.prepare("SELECT email FROM users WHERE id=?").bind(user.id).first())?.email?.trim().toLowerCase();
+ return email===adminEmail;
+}
+const STARTER_CATEGORY_STEMS=Object.freeze({
+ Characters:["Vanguard","Spellwarden","Sky Sentinel"],
+ Weapons:["Longblade","Stormbow","Aether Spear"],
+ Tools:["Starforged Pickaxe","Heartwood Axe","Runescribed Shovel"],
+ Armour:["Argent Cuirass","Warden Mantle","Sentinel Greaves"],
+ Pets:["Dawnwing Wyrm","Moonlit Hound","Glimmer Sprite"]
+});
+const STARTER_RARITY_NAMES=Object.freeze({1:"Initiate",2:"Veteran",3:"Sentinel",4:"Vanguard",5:"Exemplar",6:"Ascendant",7:"Sovereign"});
+function starterReward(campaign,category,stars,index,releaseId=null,poolKey="standard"){
+ const faction=campaign==="light"?"Argent":"Obsidian",stem=STARTER_CATEGORY_STEMS[category][index],id=campaign+"-"+category.toLowerCase()+"-"+stars+"-"+(index+1)+"-"+poolKey;
+ const reward={id,name:faction+" "+STARTER_RARITY_NAMES[stars]+" "+stem,stars,campaign,category};
+ if(stars===7)reward.releaseId=releaseId;
+ if(category==="Characters")Object.assign(reward,{kind:index===2?"Magical Creature":"Human",variant:faction+" "+STARTER_RARITY_NAMES[stars],lineageId:campaign+"-banner-lineage-"+(index+1),specialty:index===0?"Vanguard":index===1?"Arcanist":"Sentinel"});
+ if(category==="Tools")reward.toolType=["pickaxe","axe","shovel"][index];
+ if(category==="Weapons")reward.weaponType=["blade","bow","spear"][index];
+ if(category==="Armour")reward.armourSlot=["chest","cloak","legs"][index];
+ if(category==="Pets")reward.creatureType=["wyrm","hound","sprite"][index];
+ return reward;
+}
+function starterPool(campaign,category,stars,releaseId=null,poolKey="standard"){
+ return stars.flatMap(rarity=>[0,1,2].map(index=>starterReward(campaign,category,rarity,index,rarity===7?releaseId:null,poolKey)));
+}
+function bannerOverlaps(existing,tier,category,campaign,startsAt,endsAt){
+ return existing.some(row=>row.tier===tier&&row.category===category&&row.campaign===campaign&&Number(row.starts_at)<endsAt&&Number(row.ends_at)>startsAt);
+}
+export async function publishV3StarterBannerRotations(env,user,now=Date.now()){
+ const current=new Date(now),year=current.getUTCFullYear(),events=[...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(event=>event.endsAt>now);
+ const existing=(await env.DB.prepare("SELECT tier,category,campaign,starts_at,ends_at FROM v3_banner_definitions WHERE ends_at>?").bind(now).all()).results||[];
+ const eventStatements=events.map(event=>env.DB.prepare("INSERT OR IGNORE INTO v3_named_events(event_id,title,starts_at,ends_at,config_json,created_at) VALUES(?,?,?,?,?,?)").bind(event.id,event.title,event.startsAt,event.endsAt,JSON.stringify({realm:event.realm,missionId:event.missionId,reward:event.reward,spectacle:event.spectacle}),now));
+ const bannerStatements=[],campaigns=["light","dark"],categories=V3_BANNER_CATEGORIES;
+ const add=(tier,category,campaign,title,startsAt,endsAt,odds,rewardPool,bannerId)=>{
+  if(endsAt<=now||bannerOverlaps(existing,tier,category,campaign,startsAt,endsAt))return false;
+  bannerStatements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_banner_definitions(banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(bannerId,tier,category,campaign,title,startsAt,endsAt,JSON.stringify(odds),JSON.stringify(rewardPool),user.id,now));
+  existing.push({tier,category,campaign,starts_at:startsAt,ends_at:endsAt});
+  return true;
+ };
+ const classicOdds={"1":6500,"2":2500,"3":1000},supremeOdds={"3":6000,"4":2500,"5":1000,"6":500};
+ for(let offset=0;offset<6;offset++){
+  const month=new Date(Date.UTC(year,current.getUTCMonth()+offset,1)),monthYear=month.getUTCFullYear(),monthIndex=month.getUTCMonth(),monthKey=monthYear+"-"+String(monthIndex+1).padStart(2,"0");
+  const windows=[[Date.UTC(monthYear,monthIndex,1),Date.UTC(monthYear,monthIndex,16),"01-15"],[Date.UTC(monthYear,monthIndex,16),Date.UTC(monthYear,monthIndex+1,1),"16-end"]];
+  for(const [rawStart,rawEnd,label] of windows){
+   if(rawEnd<=now)continue;
+   const startsAt=Math.max(now,rawStart),endsAt=rawEnd;
+   for(const campaign of campaigns)for(const category of categories){
+    const prefix=campaign==="light"?"Light":"Dark";
+    add("Classic",category,campaign,prefix+" Classic "+category+" · "+monthKey+" "+label,startsAt,endsAt,classicOdds,starterPool(campaign,category,[1,2,3],null,"classic-"+monthKey+"-"+label),"starter-classic-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
+    add("Supreme",category,campaign,prefix+" Supreme "+category+" · "+monthKey+" "+label,startsAt,endsAt,supremeOdds,starterPool(campaign,category,[3,4,5,6],null,"supreme-"+monthKey+"-"+label),"starter-supreme-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
+   }
+  }
+ }
+ const masterOdds={"3":4500,"4":2500,"5":1500,"6":1000,"7":500};
+ for(const event of events){
+  const startsAt=Math.max(now,event.startsAt),endsAt=event.endsAt;
+  for(const campaign of campaigns)for(const category of categories){
+   const prefix=campaign==="light"?"Light":"Dark";
+   add("Master",category,campaign,prefix+" Master "+category+" · "+event.title,startsAt,endsAt,masterOdds,starterPool(campaign,category,[3,4,5,6,7],event.id,event.id),"starter-master-"+campaign+"-"+category.toLowerCase()+"-"+event.id);
+  }
+ }
+ for(let i=0;i<eventStatements.length;i+=50)await env.DB.batch(eventStatements.slice(i,i+50));
+ for(let i=0;i<bannerStatements.length;i+=50)await env.DB.batch(bannerStatements.slice(i,i+50));
+ return {createdBanners:bannerStatements.length,scheduledEvents:events.length,scheduledThrough:new Date(Date.UTC(year,current.getUTCMonth()+5,1)).toISOString().slice(0,10)};
+}
 export async function handleV3Banners(request,env,url,user,headers){
  if(url.pathname==="/api/v3/banners"&&request.method==="GET"){
   const now=Date.now();await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,now).run();
@@ -54,10 +126,15 @@ export async function handleV3Banners(request,env,url,user,headers){
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT tier,category,pull_count FROM v3_banner_pity WHERE user_id=?").bind(user.id).all(),
-   env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_definitions WHERE ends_at>? ORDER BY starts_at").bind(now).all(),
+   env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_definitions WHERE ends_at>? AND starts_at<? ORDER BY starts_at LIMIT 80").bind(now,now+45*86400000).all(),
    env.DB.prepare("SELECT item_id,category,stars,quantity,obtained_at FROM v3_collection_items WHERE user_id=? ORDER BY obtained_at DESC LIMIT 500").bind(user.id).all()
   ]);
-  return json({ok:true,campaign:identity?.campaign||null,worldRank:getV3RankProgress(world?.xp||0).rank,wallet,pity:pity.results||[],banners:(banners.results||[]).map(b=>({...b,startsAt:Number(b.starts_at),endsAt:Number(b.ends_at),publishedOdds:parse(b.published_odds_json),rewardPool:parse(b.reward_pool_json),available:Number(b.starts_at)<=now&&Number(b.ends_at)>now})),collection:items.results||[]},200,headers);
+  return json({ok:true,campaign:identity?.campaign||null,canPublish:await canPublishBanners(env,user),exchangeRates:V3_BANNER_EXCHANGE_RATES,worldRank:getV3RankProgress(world?.xp||0).rank,wallet,pity:pity.results||[],banners:(banners.results||[]).map(b=>({...b,startsAt:Number(b.starts_at),endsAt:Number(b.ends_at),publishedOdds:parse(b.published_odds_json),rewardPool:parse(b.reward_pool_json),available:Number(b.starts_at)<=now&&Number(b.ends_at)>now})),collection:items.results||[]},200,headers);
+ }
+ if(url.pathname==="/api/v3/banners/publish-starter-rotations"&&request.method==="POST"){
+  if(!await canPublishBanners(env,user))return json({error:"Moderator or Founder permission is required to publish starter rotations."},403,headers);
+  const result=await publishV3StarterBannerRotations(env,user,Date.now());
+  return json({ok:true,...result,message:result.createdBanners+" limited banner rotations published. Classic and Supreme rotate twice monthly; Master seven-star releases align with named seasonal events."},201,headers);
  }
  if(url.pathname==="/api/v3/banners/publish"&&request.method==="POST"){
   if(!await moderator(env,user.id))return json({error:"Moderator permission is required."},403,headers);
@@ -85,13 +162,13 @@ export async function handleV3Banners(request,env,url,user,headers){
   await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,Date.now()).run();
   const gem=tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems",now=Date.now();
   const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v3_banner_wallet SET diamonds=diamonds-?,updated_at=? WHERE user_id=? AND diamonds>=?").bind(amount,now,user.id,amount),
+   env.DB.prepare("UPDATE v3_banner_wallet SET diamonds=diamonds-?,updated_at=? WHERE user_id=? AND diamonds>=?").bind(exchange.diamondsSpent,now,user.id,exchange.diamondsSpent),
    env.DB.prepare("INSERT INTO v3_banner_exchange_requests(request_id,user_id,tier,gem_amount,diamonds_spent,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(requestId,user.id,tier,amount,amount,now),
    env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?)").bind(amount,now,user.id,requestId,user.id)
   ]);
   if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return json({error:"You do not have enough Diamonds to complete this exchange."},409,headers);
   const wallet=await env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first();
-  return json({ok:true,tier,gemAmount:amount,diamondsSpent:amount,wallet},201,headers);
+  return json({ok:true,tier,gemAmount:amount,diamondsPerGem:exchange.diamondsPerGem,diamondsSpent:exchange.diamondsSpent,wallet},201,headers);
  }
  if(url.pathname==="/api/v3/banners/roll"&&request.method==="POST"){
   const body=await request.json().catch(()=>({})),tier=String(body.tier||""),category=String(body.category||""),bannerId=String(body.bannerId||""),requestId=String(body.requestId||"");
