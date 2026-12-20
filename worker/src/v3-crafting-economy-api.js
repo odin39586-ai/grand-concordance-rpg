@@ -67,7 +67,7 @@ export async function handleV3CraftingEconomy(request,env,url,user,headers){
   const batch=await env.DB.batch([
    env.DB.prepare(consume.sql).bind(...consume.args),
    env.DB.prepare("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").bind(user.id,recipe.output.id,recipe.output.grade,recipe.output.quantity,now),
-   env.DB.prepare("INSERT INTO v3_profession_progress(user_id,profession,xp,profession_rank,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,profession) DO UPDATE SET xp=xp+excluded.xp,profession_rank=MIN(100,1+CAST((xp+excluded.xp)/100 AS INTEGER)),updated_at=excluded.updated_at").bind(user.id,recipe.profession,recipe.xp,Math.min(100,1+Math.floor((rank-1)*100+recipe.xp)/100),now),
+   env.DB.prepare("INSERT INTO v3_profession_progress(user_id,profession,xp,profession_rank,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,profession) DO UPDATE SET xp=xp+excluded.xp,profession_rank=MIN(100,1+CAST((xp+excluded.xp)/100 AS INTEGER)),updated_at=excluded.updated_at").bind(user.id,recipe.profession,recipe.xp,Math.min(100,1+Math.floor(((rank-1)*100+recipe.xp)/100)),now),
    env.DB.prepare("INSERT INTO v3_refining_requests(user_id,request_id,recipe_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,recipe.id,JSON.stringify(resultData),now)
   ]);
   if(!batch[0]?.meta?.changes)return json({error:"You do not have enough matching materials to refine this recipe."},409,headers);
@@ -104,7 +104,7 @@ export async function handleV3CraftingEconomy(request,env,url,user,headers){
   await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
   await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(listing.seller_user_id,now).run();
   const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=?").bind(listing.price_wood,listing.price_stone,listing.price_essence,now,user.id,listing.price_wood,listing.price_stone,listing.price_essence),
+   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS(SELECT 1 FROM v3_crafting_market_listings WHERE id=? AND status='open')").bind(listing.price_wood,listing.price_stone,listing.price_essence,now,user.id,listing.price_wood,listing.price_stone,listing.price_essence,listingId),
    env.DB.prepare("UPDATE v3_crafting_market_listings SET status='completed',buyer_user_id=?,completed_at=? WHERE id=? AND status='open' AND changes()>0").bind(user.id,now,listingId),
    env.DB.prepare("UPDATE v2_world_resources SET wood=wood+?,stone=stone+?,essence=essence+?,updated_at=? WHERE user_id=? AND changes()>0").bind(listing.price_wood,listing.price_stone,listing.price_essence,now,listing.seller_user_id),
    env.DB.prepare("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").bind(user.id,listing.material_id,listing.grade,listing.quantity,now),
