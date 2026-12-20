@@ -271,7 +271,7 @@
       };
     }catch{return defaultV2()}
   }
-  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,explorationFieldState=null,sharedWorldState=null,seasonShopState=null,operationBoardState=null,holidayBoardState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
+  let data=load(),tab=data.academy.required&&!data.academy.graduated?'academy':'character',lastQuestions=[],serverWorldState=null,explorationFieldState=null,sharedWorldState=null,gatheringState=null,seasonShopState=null,operationBoardState=null,holidayBoardState=null,activeWorldRoomSocket=null,worldRoomPlayers=new Map(),activeWorldRoomId=null,worldRoomReconnectAttempts=0,worldRoomReconnectTimer=null,pendingRewardRecoveryChecked=false;
   let serverCharacterRoster=null;
   let characterSnapshotTimer=null;
   function queueCharacterSnapshotSave(){
@@ -387,7 +387,7 @@
       return serverWorldState;
     }catch(error){console.warn('Server world state could not be synchronized:',error.message);return null}
   }
-  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions'||next==='achievements')refreshServerWorldState();if(next==='exploration')refreshExplorationState();if(next==='shared')refreshSharedWorldState()}
+  function setTab(next){tab=next;render();if(next==='missions'||next==='world'||next==='equipment'||next==='events'||next==='companions'||next==='achievements')refreshServerWorldState();if(next==='exploration')refreshExplorationState();if(next==='shared')refreshSharedWorldState();if(next==='gathering')refreshGatheringState()}
   function realmTier(rank){return rank<=20?'Easy':rank<=40?'Medium':'Hard'}
   function serverSeasonKey(date=new Date()){
     const month=date.getUTCMonth(),year=date.getUTCFullYear(),season=month===11||month<=1?'winter':month<=4?'spring':month<=7?'summer':'autumn';
@@ -415,6 +415,33 @@
     if(!localStorage.getItem('gcSessionToken')){sharedWorldState={error:'Sign in to view the persistent shared realm simulation.'};if(tab==='shared')render();return null}
     try{sharedWorldState=await v2Request('/api/v3/world-state');if(tab==='shared')render();return sharedWorldState}
     catch(error){sharedWorldState={error:error.message};if(tab==='shared')render();return null}
+  }
+  async function refreshGatheringState(){
+    if(!localStorage.getItem('gcSessionToken')){gatheringState={error:'Sign in to use account-saved gathering tools and materials.'};if(tab==='gathering')render();return null}
+    try{gatheringState=await v2Request('/api/v3/gathering/state');if(tab==='gathering')render();return gatheringState}
+    catch(error){gatheringState={error:error.message};if(tab==='gathering')render();return null}
+  }
+  function gatheringRequestId(){
+    const raw=globalThis.crypto?.randomUUID?globalThis.crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    return 'gather-'+raw.replace(/[^A-Za-z0-9_-]/g,'').slice(0,64);
+  }
+  function renderGathering(){
+    const state=gatheringState;
+    if(!state||state.error)return '<article class="gc-v2-panel"><div class="eyebrow">GATHERING & TOOLS · SEVEN REALMS</div><h3>Resource expedition</h3><p class="muted">'+esc(state?.error||'Loading your tools, materials and current realm nodes…')+'</p><button class="button" type="button" id="v3-refresh-gathering">Refresh gathering state</button></article>';
+    const gradeNames={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',supreme:'Supreme',special:'Special'};
+    const costText=cost=>(cost||[]).map(item=>Number(item.quantity)+' '+esc(gradeNames[item.grade]||item.grade)+' '+esc(item.material)).join(' · ');
+    const tools=(state.tools||[]).map(tool=>'<article class="gc-v2-panel"><div class="eyebrow">'+esc(tool.tool_type.replace(/-/g,' '))+' · '+Number(tool.rarity)+'★</div><h4>'+esc(tool.tool_type==='skinning-knife'?'Skinning Knife':tool.tool_type.charAt(0).toUpperCase()+tool.tool_type.slice(1))+'</h4><div class="gc-v2-achievement"><span>Durability</span><strong>'+Number(tool.durability)+' / '+Number(tool.max_durability)+'</strong></div><p class="muted">Rarity determines the highest material grade this tool can recover. Each successful harvest uses one durability.</p><div class="gc-v2-actions"><button class="button button-gold" type="button" data-gather-operation="upgrade" data-gather-tool-id="'+esc(tool.id)+'" '+(!tool.upgradeCost||Number(tool.durability)<1?'disabled':'')+'>Upgrade · '+(tool.upgradeCost?costText(tool.upgradeCost):'Maximum rarity')+'</button><button class="button" type="button" data-gather-operation="repair" data-gather-tool-id="'+esc(tool.id)+'" '+(Number(tool.durability)>=Number(tool.max_durability)?'disabled':'')+'>Repair · '+costText(tool.repairCost)+'</button></div><p class="gc-v2-note" data-gather-tool-status="'+esc(tool.id)+'" aria-live="polite"></p></article>').join('');
+    const nodes=(state.nodes||[]).map(node=>{
+      const compatible=(state.tools||[]).filter(tool=>tool.tool_type===node.tool&&Number(tool.rarity)>=Number(node.minimumRarity)&&Number(tool.durability)>0);
+      const ecology=node.ecology||{stock:0,maxStock:10};
+      const options=compatible.map(tool=>'<option value="'+esc(tool.id)+'">'+esc(tool.tool_type.replace(/-/g,' '))+' · '+Number(tool.rarity)+'★ · '+Number(tool.durability)+' durability</option>').join('');
+      const available=compatible.length>0&&Number(ecology.stock)>=Number(node.amount);
+      const regen=ecology.nextRegenAt?' · next replenishment '+new Date(ecology.nextRegenAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
+      return '<article class="gc-v2-panel"><div class="eyebrow">'+esc(node.realm.toUpperCase())+' · '+esc(gradeNames[node.grade]||node.grade)+' resource</div><h4>'+esc(node.name)+'</h4><p class="muted">'+esc(node.requiredTool)+' · requires '+Number(node.minimumRarity)+'★ · yields '+Number(node.amount)+' '+esc(node.material)+'</p><div class="gc-v2-achievement"><span>Shared node stock</span><strong>'+Number(ecology.stock)+' / '+Number(ecology.maxStock)+'</strong></div><p class="muted">Shared stock regenerates over time; each account also has a personal node cooldown.'+regen+'</p><label>Choose tool<select data-gather-tool="'+esc(node.id)+'" '+(compatible.length?'':'disabled')+'>'+options+'</select></label><button class="button button-gold" type="button" data-gather-harvest="'+esc(node.id)+'" '+(available?'':'disabled')+'>Harvest resource</button><p class="gc-v2-note" data-gather-node-status="'+esc(node.id)+'" aria-live="polite">'+(compatible.length?'':'You need a repaired '+esc(node.requiredTool)+' of at least '+Number(node.minimumRarity)+'★.')+'</p></article>';
+    }).join('');
+    const materials=(state.materials||[]).map(item=>'<div class="gc-v2-achievement"><span>'+esc(gradeNames[item.grade]||item.grade)+' '+esc(item.material_id)+'</span><strong>'+Number(item.quantity)+'</strong></div>').join('')||'<p class="muted">No gathered materials yet. Visit a resource site to begin.</p>';
+    const realmNames={aether:'Aetherion Crown',verdant:'Verdant Reach',pyra:'Pyraxis Dominion',tide:'Tidemarch Expanse',sky:'Skyrend Heights',umbra:'Umbral Veil',frost:'Frostbound Marches'};
+    return '<div class="gc-v2-stats"><div><strong>'+esc(realmNames[state.realmId]||state.realmId)+'</strong><span>Current gathering realm</span></div><div><strong>'+(state.tools||[]).length+'</strong><span>Owned gathering tools</span></div><div><strong>'+(state.nodes||[]).length+'</strong><span>Local resource sites</span></div></div><article class="gc-v2-panel"><div class="eyebrow">MATERIAL STORES</div><h3>Gathered resources</h3><p class="muted">Materials are account-owned and feed into crafting, repairs, upgrades and other progression systems.</p><div class="gc-v2-grid">'+materials+'</div></article><h3>Tool inventory and progression</h3><p class="muted">Five tool families cover wood, ore and crystal, roots, herbs and fibre, and creature hides. Upgrade costs rise with the tool's current star tier; tools can reach seven stars.</p><div class="gc-v2-grid">'+tools+'</div><h3>Resource sites · '+esc(realmNames[state.realmId]||state.realmId)+'</h3><div class="gc-v2-grid">'+nodes+'</div><button class="button" type="button" id="v3-refresh-gathering">Refresh gathering state</button>';
   }
   function renderSharedWorld(){
     const world=sharedWorldState;
@@ -706,8 +733,8 @@
     if(sidebar){const color=BANNER_COLORS.find(x=>x[0]===data.character.banner.color)?.[1]||'#3475bd';sidebar.style.setProperty('--banner',color);sidebar.querySelector('strong').textContent=data.character.banner.insignia;sidebar.querySelector('small').textContent=data.character.name||'Create your standard';}
 
     if(data.corps.lockedOut&&tab==='corps')tab='character';
-    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['companions','Companions'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements'],['exploration','Field Journal'],['shared','Shared World']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
-    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,companions:renderCompanions,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements,exploration:renderExploration,shared:renderSharedWorld}[tab]());
+    const tabs=[['character','Character & Banner'],['corps','Vanguard Corps'],['academy','Academy'],['equipment','Equipment'],['gathering','Gathering & Tools'],['companions','Companions'],['missions','Missions'],['world','Map & Bases'],['events','Seasons & Events'],['achievements','Achievements'],['exploration','Field Journal'],['shared','Shared World']].filter(x=>!(x[0]==='corps'&&data.corps.lockedOut));
+    root.innerHTML='<div class="gc-v2-tabs">'+tabs.map(x=>'<button type="button" data-v2-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><div class="gc-v2-save-line"><span id="gc-v2-save-status">Version 2 data saved locally and included in your account save when signed in.</span><span>World rank '+data.progression.worldRank+' / 60</span></div>'+({character:renderCharacter,corps:renderCorps,academy:renderAcademy,equipment:renderEquipment,gathering:renderGathering,companions:renderCompanions,missions:renderMissions,world:renderWorld,events:renderEvents,achievements:renderAchievements,exploration:renderExploration,shared:renderSharedWorld}[tab]());
     root.querySelectorAll('[data-v2-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.v2Tab));
     bindTab();
   }
@@ -715,6 +742,21 @@
     const root=$('gc-v2-content');
     $('v3-refresh-exploration')?.addEventListener('click',()=>refreshExplorationState());
     $('v3-refresh-shared-world')?.addEventListener('click',()=>refreshSharedWorldState());
+    $('v3-refresh-gathering')?.addEventListener('click',()=>refreshGatheringState());
+    root.querySelectorAll('[data-gather-harvest]').forEach(button=>button.addEventListener('click',async()=>{
+      const nodeId=button.dataset.gatherHarvest,select=Array.from(root.querySelectorAll('[data-gather-tool]')).find(item=>item.dataset.gatherTool===nodeId),status=Array.from(root.querySelectorAll('[data-gather-node-status]')).find(item=>item.dataset.gatherNodeStatus===nodeId);
+      if(!select?.value)return;
+      button.disabled=true;if(status)status.textContent='Checking tool ownership, durability, node stock and cooldown…';
+      try{const result=await v2Request('/api/v3/gathering/harvest',{nodeId,toolId:select.value,requestId:gatheringRequestId()});if(status)status.textContent='Gathered '+result.quantity+' '+result.grade+' '+result.material+'.';await refreshGatheringState()}
+      catch(error){if(status)status.textContent=error.message;button.disabled=false}
+    }));
+    root.querySelectorAll('[data-gather-operation]').forEach(button=>button.addEventListener('click',async()=>{
+      const operation=button.dataset.gatherOperation,toolId=button.dataset.gatherToolId,status=Array.from(root.querySelectorAll('[data-gather-tool-status]')).find(item=>item.dataset.gatherToolStatus===toolId);
+      button.disabled=true;if(status)status.textContent=operation==='upgrade'?'Verifying materials and upgrading tool…':'Verifying repair materials…';
+      try{const result=await v2Request('/api/v3/gathering/tools/'+operation,{toolId,requestId:gatheringRequestId()});if(status)status.textContent=operation==='upgrade'?'Tool upgraded to '+result.rarity+'★.':'Tool repaired to full durability.';await refreshGatheringState()}
+      catch(error){if(status)status.textContent=error.message;button.disabled=false}
+    }));
+
     $('v3-realm-operation-form')?.addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=$('v3-realm-operation-status'),operationType=form.elements.operationType.value;if(button)button.disabled=true;if(status)status.textContent='Verifying mission proof and committing realm operation…';try{const result=await v2Request('/api/v3/world-state/operation',{missionId:sharedWorldState?.eligibleMissionId,operationType});if(status)status.textContent='Operation recorded. '+operationType+' changed the shared realm and added '+result.operation.influence+' campaign influence.';await refreshSharedWorldState()}catch(error){if(status)status.textContent=error.message;if(button)button.disabled=false}});
 
     root.querySelectorAll('[data-archaeology-form]').forEach(form=>form.addEventListener('submit',async event=>{event.preventDefault();const siteId=form.dataset.archaeologyForm,answer=form.querySelector('input[name="answer"]')?.value||'',button=form.querySelector('button[type="submit"]'),status=form.querySelector('[data-archaeology-status]');if(button)button.disabled=true;if(status)status.textContent='Checking the clue and verifying your field evidence…';try{const result=await v2Request('/api/v3/exploration/puzzle',{siteId,answer});if(status)status.textContent='Discovery recorded. World Skill Point: '+(result.worldSkillPointAwarded?'awarded':'already claimed')+'.';await refreshExplorationState()}catch(error){if(status)status.textContent=error.message;if(button)button.disabled=false}}));
