@@ -1,4 +1,5 @@
 import {V3_BANNER_TIERS,V3_BANNER_CATEGORIES,validateV3BannerRoll,validateV3BannerRewardEligibility} from "./v3-collection.js";
+import {getV3NamedEventSchedule} from "./v3-events.js";
 import {getV3RankProgress} from "./v3-ranks.js";
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const parse=v=>{try{return JSON.parse(v||"{}")}catch{return {}}};
@@ -45,16 +46,95 @@ export function chooseV3BannerReward({definition,playerCampaign,pityCount=0,acti
  if(!eligible.length)return {ok:false,error:"No eligible reward exists at the selected rarity for this campaign."};
  return {ok:true,reward:eligible[Math.floor(Math.max(0,Math.min(.999999999,Number(random())||0))*eligible.length)],pityTriggered:pityDue};
 }
+
+
+const SYSTEM_ROTATION_MS=30*86400000;
+const SYSTEM_CHARACTER_ROSTER=Object.freeze({
+ light:[
+  [1,"Argent Squire","Human","Knight","Concordant Vanguard Corps","defender"],
+  [1,"Dawnling","Magical Creature","Faerie","Concordant Vanguard Corps","support"],
+  [2,"Sunward Ranger","Human","Ranger","Terrafort Legion","damage"],
+  [2,"Verdant Dryad","Magical Creature","Dryad","Aerial Defence","support"],
+  [3,"Vanguard Scholar","Human","Scholar","Concordant Vanguard Corps","support"],
+  [3,"Aetherwing Dragon","Magical Creature","Aetherwing Dragon","Aerial Defence","damage"],
+  [4,"Argent Sentinel","Human","Knight","Terrafort Legion","defender"],
+  [4,"Celestial Phoenix","Magical Creature","Celestial Phoenix","Aerial Defence","support"],
+  [5,"Concordant Arcanist","Human","Mage","Concordant Vanguard Corps","damage"],
+  [5,"Radiant Pegasus","Magical Creature","Pegasus","Aerial Defence","support"],
+  [6,"Vanguard Paragon","Human","Hybrid","Concordant Vanguard Corps","damage"],
+  [6,"Suncrest Griffin","Magical Creature","Griffin","Aerial Defence","defender"],
+  [7,"First Luminary","Human","Scholar","Concordant Vanguard Corps","support"],
+  [7,"Aurora Sovereign","Magical Creature","Celestial Phoenix","Concordant Vanguard Corps","damage"]
+ ],
+ dark:[
+  [1,"Dusk Initiate","Human","Hybrid","Eclipse Directorate","damage"],
+  [1,"Gloam Hound","Magical Creature","Shadow Wolf","Eclipse Directorate","defender"],
+  [2,"Eclipse Scout","Human","Ranger","Abyssal Dominion","damage"],
+  [2,"Umbral Kitsune","Magical Creature","Kitsune","Eclipse Directorate","support"],
+  [3,"Obsidian Adept","Human","Mage","Eclipse Directorate","damage"],
+  [3,"Night Stag","Magical Creature","Moon Stag","Ebonwing Host","support"],
+  [4,"Cipher Warden","Human","Scholar","Eclipse Directorate","support"],
+  [4,"Void Wyvern","Magical Creature","Wyvern","Ebonwing Host","damage"],
+  [5,"Eclipse Commander","Human","Knight","Eclipse Directorate","defender"],
+  [5,"Abyssal Leviathan","Magical Creature","Leviathan","Abyssal Dominion","damage"],
+  [6,"Obsidian Archon","Human","Mage","Eclipse Directorate","damage"],
+  [6,"Dread Serpent","Magical Creature","Serpent Wyrm","Abyssal Dominion","defender"],
+  [7,"Eclipse Sovereign","Human","Hybrid","Eclipse Directorate","damage"],
+  [7,"Nightfall Leviathan","Magical Creature","Leviathan","Eclipse Directorate","defender"]
+ ]
+});
+const SYSTEM_ITEM_TYPES=Object.freeze({
+ Weapons:["Sword","Greatsword","Spear","Bow","Daggers","Staff","Mace","Crossbow"],
+ Tools:["Pickaxe","Axe","Shovel","Fishing Rod","Sickle","Mining Hammer"],
+ Armour:["Helmet","Chest Armour","Gloves","Leggings","Boots","Shield"],
+ Pets:["Aether Fox","Moon Hare","Ember Wisp","Crystal Turtle","Storm Owl","Moss Sprite"]
+});
+function systemOdds(tier,category){
+ if(tier==="Classic")return {"1":7000,"2":2500,"3":500};
+ if(tier==="Supreme")return {"3":5500,"4":3000,"5":1300,"6":200};
+ return category==="Characters"?{"3":6500,"4":2200,"5":1000,"6":299,"7":1}:{"3":7000,"4":2000,"5":800,"6":200};
+}
+export function getV3SystemBannerRotations(now=Date.now()){
+ const cycleStart=Math.floor(Number(now)/SYSTEM_ROTATION_MS)*SYSTEM_ROTATION_MS,cycleEnd=cycleStart+SYSTEM_ROTATION_MS;
+ const year=new Date(Number(now)).getUTCFullYear(),releaseEvents=[...getV3NamedEventSchedule(year-1),...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(item=>item.endsAt>Number(now)).sort((a,b)=>a.startsAt-b.startsAt),releaseIds=[releaseEvents[0]?.id||"next-seasonal-release",releaseEvents[1]?.id||releaseEvents[0]?.id||"next-seasonal-release"];
+ const definitions=[];
+ for(const tier of Object.keys(V3_BANNER_TIERS)){
+  for(const campaign of ["light","dark"]){
+   const pool=SYSTEM_CHARACTER_ROSTER[campaign].filter(item=>item[0]>=V3_BANNER_TIERS[tier].minStars&&(item[0]<=V3_BANNER_TIERS[tier].maxStars||(tier==="Supreme"&&item[0]===V3_BANNER_TIERS[tier].pityRewardStars)||(tier==="Master"&&item[0]===7))).map(([stars,name,kind,variant,branch,job],index)=>({
+    id:"system-"+campaign+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,stars,campaign,kind,variant,branch,job,specialty:job==="support"?"Warden":job==="defender"?"Sentinel":"Striker",
+    ...(stars===7?{releaseId:releaseIds[campaign==="light"?0:1]}:{})
+   }));
+   definitions.push({bannerId:"system-"+tier.toLowerCase()+"-characters-"+campaign+"-"+cycleStart,tier,category:"Characters",campaign,title:tier+" "+(campaign==="light"?"Light":"Dark")+" Character Convocation",startsAt:cycleStart,endsAt:cycleEnd,publishedOdds:systemOdds(tier,"Characters"),rewardPool:pool});
+  }
+  for(const category of ["Weapons","Tools","Armour","Pets"]){
+   const rarityKeys=Object.keys(systemOdds(tier,category)).map(Number),types=SYSTEM_ITEM_TYPES[category];
+   const pool=rarityKeys.flatMap(stars=>types.slice(0,2).map((type,index)=>({id:"system-"+category.toLowerCase()+"-"+stars+"-"+index,name:stars+"-Star "+type,stars,campaign:"shared",type,category})));
+   definitions.push({bannerId:"system-"+tier.toLowerCase()+"-"+category.toLowerCase()+"-shared-"+cycleStart,tier,category,campaign:"shared",title:tier+" "+category+" Reliquary",startsAt:cycleStart,endsAt:cycleEnd,publishedOdds:systemOdds(tier,category),rewardPool:pool});
+  }
+ }
+ return definitions;
+}
+async function ensureSystemBannerRotations(env,now){
+ const definitions=getV3SystemBannerRotations(now),cycleEnd=Math.floor(now/SYSTEM_ROTATION_MS)*SYSTEM_ROTATION_MS+SYSTEM_ROTATION_MS;
+ const [custom,system]=await Promise.all([
+  env.DB.prepare("SELECT tier,category,campaign FROM v3_banner_definitions WHERE ends_at>? AND starts_at<?").bind(now,cycleEnd).all(),
+  env.DB.prepare("SELECT tier,category,campaign FROM v3_banner_system_definitions WHERE ends_at>? AND starts_at<?").bind(now,cycleEnd).all()
+ ]);
+ const keys=new Set([...(custom.results||[]),...(system.results||[])].map(row=>row.tier+"|"+row.category+"|"+row.campaign));
+ const missing=definitions.filter(item=>!keys.has(item.tier+"|"+item.category+"|"+item.campaign));
+ if(missing.length)await env.DB.batch(missing.map(item=>env.DB.prepare("INSERT OR IGNORE INTO v3_banner_system_definitions(banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(item.bannerId,item.tier,item.category,item.campaign,item.title,item.startsAt,item.endsAt,JSON.stringify(item.publishedOdds),JSON.stringify(item.rewardPool),now)));
+}
+
 async function moderator(env,id){const row=await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(id).first();return row?.role==="moderator";}
 export async function handleV3Banners(request,env,url,user,headers){
  if(url.pathname==="/api/v3/banners"&&request.method==="GET"){
-  const now=Date.now();await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,now).run();
+  const now=Date.now();await ensureSystemBannerRotations(env,now);await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,now).run();
   const [identity,world,wallet,pity,banners,items]=await Promise.all([
    env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT tier,category,pull_count FROM v3_banner_pity WHERE user_id=?").bind(user.id).all(),
-   env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_definitions WHERE ends_at>? ORDER BY starts_at").bind(now).all(),
+   env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_definitions WHERE ends_at>? UNION ALL SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_system_definitions WHERE ends_at>? ORDER BY starts_at").bind(now,now).all(),
    env.DB.prepare("SELECT item_id,category,stars,quantity,obtained_at FROM v3_collection_items WHERE user_id=? ORDER BY obtained_at DESC LIMIT 500").bind(user.id).all()
   ]);
   return json({ok:true,campaign:identity?.campaign||null,worldRank:getV3RankProgress(world?.xp||0).rank,wallet,pity:pity.results||[],banners:(banners.results||[]).map(b=>({...b,startsAt:Number(b.starts_at),endsAt:Number(b.ends_at),publishedOdds:parse(b.published_odds_json),rewardPool:parse(b.reward_pool_json),available:Number(b.starts_at)<=now&&Number(b.ends_at)>now})),collection:items.results||[]},200,headers);
@@ -66,7 +146,9 @@ export async function handleV3Banners(request,env,url,user,headers){
   const d=v.definition,id=String(body.bannerId||crypto.randomUUID()).slice(0,100),title=String(body.title||"").trim().slice(0,120);
   if(!title)return json({error:"A public banner title is required."},400,headers);
   const overlap=await env.DB.prepare("SELECT banner_id FROM v3_banner_definitions WHERE tier=? AND category=? AND campaign=? AND starts_at<? AND ends_at>? AND banner_id<>?").bind(d.tier,d.category,d.campaign,d.endsAt,d.startsAt,id).first();
-  if(overlap)return json({error:"This rotation overlaps an existing banner."},409,headers);
+  if(overlap)return json({error:"This rotation overlaps an existing moderator-published banner."},409,headers);
+  const systemOverlap=await env.DB.prepare("SELECT banner_id,starts_at FROM v3_banner_system_definitions WHERE tier=? AND category=? AND campaign=? AND starts_at<? AND ends_at>?").bind(d.tier,d.category,d.campaign,d.endsAt,d.startsAt).first();
+  if(systemOverlap){if(d.startsAt<=Number(systemOverlap.starts_at))return json({error:"The system rotation cannot be replaced before its current cycle begins."},409,headers);await env.DB.prepare("UPDATE v3_banner_system_definitions SET ends_at=? WHERE banner_id=? AND ends_at>?").bind(d.startsAt,systemOverlap.banner_id,d.startsAt).run();}
   const now=Date.now();await env.DB.prepare("INSERT INTO v3_banner_definitions(banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(banner_id) DO UPDATE SET tier=excluded.tier,category=excluded.category,campaign=excluded.campaign,title=excluded.title,starts_at=excluded.starts_at,ends_at=excluded.ends_at,published_odds_json=excluded.published_odds_json,reward_pool_json=excluded.reward_pool_json,created_by=excluded.created_by,created_at=excluded.created_at").bind(id,d.tier,d.category,d.campaign,title,d.startsAt,d.endsAt,JSON.stringify(d.publishedOdds),JSON.stringify(d.rewardPool),user.id,now).run();
   return json({ok:true,bannerId:id,title,...d},201,headers);
  }
@@ -103,7 +185,7 @@ export async function handleV3Banners(request,env,url,user,headers){
   const [identity,world,banner]=await Promise.all([
    env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
-   env.DB.prepare("SELECT * FROM v3_banner_definitions WHERE banner_id=? AND tier=? AND category=?").bind(bannerId,tier,category).first()
+   env.DB.prepare("SELECT campaign,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_definitions WHERE banner_id=? AND tier=? AND category=? UNION ALL SELECT campaign,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_system_definitions WHERE banner_id=? AND tier=? AND category=? LIMIT 1").bind(bannerId,tier,category,bannerId,tier,category).first()
   ]);
   if(!identity||!["light","dark"].includes(identity.campaign))return json({error:"Complete campaign selection before summoning."},409,headers);
   const now=Date.now(),rank=getV3RankProgress(world?.xp||0).rank,odds=parse(banner?.published_odds_json),pool=parse(banner?.reward_pool_json);
