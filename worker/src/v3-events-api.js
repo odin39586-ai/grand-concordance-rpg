@@ -104,7 +104,8 @@ export async function handleV3Events(request,env,url,user,headers){
    env.DB.prepare("UPDATE v3_realm_invasions SET phase=?,phase_progress=?,status=?,updated_at=? WHERE event_id=? AND status='active' AND phase=? AND changes()=1").bind(next.phase,next.phaseProgress,next.status,created,eventId,Number(invasion.phase))
   ]);
   if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes)return json({error:"Your defence contribution could not be recorded. Refresh the invasion board."},409,headers);
-  return json({ok:true,eventId,contribution:validation.contribution,phaseCompleted:next.phaseComplete,status:next.status,phase:next.phase,phaseProgress:next.phaseProgress,phaseGoal:10000},201,headers);
+  if(next.status==="repelled")await env.DB.prepare("UPDATE v3_realm_state SET metrics_json=json_set(COALESCE(metrics_json,'{}'),'$.threat',MAX(0,COALESCE(json_extract(metrics_json,'$.threat'),20)-15),'$.morale',MIN(100,COALESCE(json_extract(metrics_json,'$.morale'),70)+15),'$.lastInvasionEvent',?,'$.seasonalInvasion','repelled'),updated_at=?,version=version+1 WHERE realm_id=?").bind(eventId,created,invasion.realm_id).run();
+  return json({ok:true,eventId,contribution:validation.contribution,phaseCompleted:next.phaseComplete,status:next.status,phase:next.phase,phaseProgress:next.phaseProgress,phaseGoal:10000,realmEffect:next.status==="repelled"?{threatReduced:15,moraleIncreased:15,seasonalInvasion:"repelled"}:null},201,headers);
  }
  if(request.method==="POST"&&url.pathname==="/api/v3/events/claim"){
   const body=await request.json().catch(()=>({}));
