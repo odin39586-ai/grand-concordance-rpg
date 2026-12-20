@@ -217,11 +217,14 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(!targetId||targetId===user.id)return json({error:"Choose another active guild member to receive leadership."},400,headers);
   const target=await env.DB.prepare("SELECT user_id,officer_rank,enlisted_rank FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
   if(!target)return json({error:"The new Guild Warden must already be a member of your guild."},404,headers);
+  const occupied=await env.DB.prepare("SELECT officer_rank FROM v3_guild_members WHERE guild_id=? AND user_id<>? AND officer_rank IS NOT NULL").bind(mine.guild_id,user.id).all();
+  const usedRanks=new Set((occupied.results||[]).map(row=>row.officer_rank));
+  const formerWardenRank=target.officer_rank||["Guild Archon","Guild Nobel","Guild High Commander","Company Commander","Assistant Company Commander","Chief Commander","Commander Senior Grade","Commander","Commander Junior Grade"].find(rank=>!usedRanks.has(rank))||null;
   const now=Date.now();
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_guilds SET founder_user_id=? WHERE id=? AND founder_user_id=? AND EXISTS(SELECT 1 FROM v3_guild_members WHERE guild_id=? AND user_id=?)").bind(targetId,mine.guild_id,user.id,mine.guild_id,targetId),
    env.DB.prepare("UPDATE v3_guild_members SET officer_rank='Guild Warden',enlisted_rank='Guild''s Chief Sentinel' WHERE guild_id=? AND user_id=? AND changes()=1").bind(mine.guild_id,targetId),
-   env.DB.prepare("UPDATE v3_guild_members SET officer_rank=?,enlisted_rank=? WHERE guild_id=? AND user_id=? AND changes()=1").bind(target.officer_rank||null,target.enlisted_rank||"Master Sentinel",mine.guild_id,user.id),
+   env.DB.prepare("UPDATE v3_guild_members SET officer_rank=?,enlisted_rank=? WHERE guild_id=? AND user_id=? AND changes()=1").bind(formerWardenRank,target.enlisted_rank||"Master Sentinel",mine.guild_id,user.id),
    env.DB.prepare("INSERT INTO v3_guild_leadership_history(id,guild_id,previous_warden_user_id,new_warden_user_id,reason,created_at) SELECT ?,?,?,?,'manual',? WHERE changes()=1").bind("guild-succession-"+crypto.randomUUID(),mine.guild_id,user.id,targetId,now)
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes||!result[3]?.meta?.changes)return json({error:"Leadership transfer could not be completed. Refresh and try again."},409,headers);
