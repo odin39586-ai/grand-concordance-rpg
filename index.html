@@ -35,6 +35,7 @@
           <button class="nav-item" data-view="skills"><span>✧</span> Skills & Disciplines</button>
           <button class="nav-item" data-view="character-growth"><span>♧</span> Character Growth</button>
           <button class="nav-item" data-view="events"><span>✺</span> Seasonal Events</button>
+          <button class="nav-item" data-view="competition"><span>⚔</span> Arena & Faction War</button>
           <button class="nav-item" data-view="battle-reports"><span>▤</span> Battle Reports</button>
           <button class="nav-item" data-view="housing"><span>⌂</span> Housing & Farms</button>
           <button class="nav-item" data-view="transport"><span>➤</span> Vehicle Hangar</button>
@@ -150,7 +151,17 @@
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">BRANCH BLUEPRINTS</div><h3>Available vehicles</h3></div></div><div id="transportVehicles"></div></div>
           <div class="panel"><div class="panel-heading"><div><div class="eyebrow">MOUNT POLICY</div><h3>Cosmetic companions</h3></div></div><p class="muted">Mounts are appearance-only: no travel speed, combat damage or progression bonuses are applied.</p></div>
         </section>
-        <section class="view" id="view-battle-reports">
+        <section class="view" id="view-competition">
+          <div class="page-heading"><div class="eyebrow">VOLUNTARY COMPETITIVE SERVICE</div><h2>Arena & Faction Warfare</h2><p class="muted">PvP is always optional. Story missions, academies, safe hubs and housing remain protected. Competitive rewards are prestige and cosmetics only.</p></div>
+          <div class="stat-grid" id="competitionSummary"></div>
+          <div class="two-column">
+           <article class="panel"><div class="eyebrow">OPT-IN MATCHMAKING</div><h3>Grand Concordance Arena</h3><p class="muted">Fair rating bands pair players with comparable server-derived combat loadouts. Arena opponents may come from either campaign.</p><label class="gc-competition-label"><input type="checkbox" id="competitionOptIn"> I choose to enter optional PvP.</label><label class="gc-competition-label">Mode<select id="competitionMode"><option value="arena">Arena duel</option><option value="territory-warfare">Marked territory warfare</option></select></label><label class="gc-competition-label">Marked territory<select id="competitionTerritory"></select></label><div class="gc-v2-actions"><button class="button button-gold" id="competitionQueue">Enter matchmaking</button><button class="button button-quiet" id="competitionCancel" disabled>Leave queue</button><button class="button" id="competitionRefresh">Refresh status</button></div><p class="muted" id="competitionStatus" aria-live="polite">Loading competitive record…</p></article>
+           <article class="panel"><div class="eyebrow">ACTIVE MATCH</div><h3 id="competitionMatchTitle">No active match</h3><div id="competitionMatchPanel"><p class="muted">When a match is found, its turn-based actions will appear here. Reconnects are supported for 90 seconds.</p></div></article>
+          </div>
+          <article class="panel" style="margin-top:16px"><div class="eyebrow">MARKED TERRITORIES</div><h3>Faction frontiers</h3><div id="competitionTerritories" class="inventory-list"></div></article>
+          <article class="panel" style="margin-top:16px"><div class="eyebrow">RECENT COMPETITIVE RECORD</div><div id="competitionHistory" class="activity-feed"></div></article>
+         </section>
+<section class="view" id="view-battle-reports">
           <div class="page-heading"><div class="eyebrow">AFTER-ACTION ARCHIVE</div><h2>Battle Reports</h2><p class="muted">Review recorded missions, objectives, rewards, companions, discoveries and performance summaries.</p></div>
           <div id="battleReportsStatus" class="notice" role="status" aria-live="polite">Sign in to load your after-action archive.</div>
           <div id="battleReportsList"></div>
