@@ -14,3 +14,18 @@ test("seasonal event board exposes shared guardian health and account contributi
  assert.equal(data.events[0].spectacle.phase,2);
  assert.equal(data.events[0].spectacle.contributedDamage,300);
 });
+
+
+test("spectacle contributions use one atomic batch and reject a contribution after the guardian falls",async()=>{
+ const now=Date.now(),event={event_id:"frostbound-convergence",starts_at:now-1000,ends_at:now+86400000,config_json:JSON.stringify({realm:"frost",missionId:"frost-03"})};
+ let batches=0,statements=[];
+ const db={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_named_events e JOIN v3_event_spectacles"))return {event_id:event.event_id,starts_at:event.starts_at,ends_at:event.ends_at,config_json:event.config_json,health:10000,max_health:10000,status:"active"};if(sql.includes("FROM v2_realm_exploration"))return {realm_id:"frost"};if(sql.includes("FROM v2_mission_claims"))return {mission_id:"frost-03"};return null;},async all(){if(sql.includes("FROM v3_battle_reports"))return {results:[{report_json:JSON.stringify({missionId:"frost-03",realm:"frost",enemies:["Realm guardian"],objectives:["Defeat patrols and guardian"]})}]};return {results:[]};},async run(){return {meta:{changes:0}};}};return q;},async batch(items){batches++;statements=items.map(x=>x.sql);return [{meta:{changes:1}},{meta:{changes:1}}];}};
+ const request=new Request("https://game.test/api/v3/events/spectacle/contribute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventId:event.event_id,requestId:"spectacle_contrib_12345"})});
+ const response=await handleV3Events(request,{DB:db},new URL(request.url),{id:"spectacle-player"},{}),data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(batches,1);
+ assert.equal(statements.length,2);
+ assert.match(statements[0],/NOT EXISTS/);
+ assert.match(statements[1],/changes\(\)=1/);
+ assert.equal(data.ok,true);
+});
