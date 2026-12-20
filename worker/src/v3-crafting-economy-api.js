@@ -19,7 +19,7 @@ const REFINE=Object.freeze([
   {id:"tan-common-hide",station:"tannery",realm:"verdant",profession:"Leatherworker",rank:1,inputs:{"hide:common":3},output:{id:"leather",grade:"common",quantity:2},xp:12},
   {id:"brew-herbal-concentrate",station:"alembic",realm:"verdant",profession:"Alchemist",rank:2,inputs:{"herb:uncommon":2,"root:common":1},output:{id:"herbal-concentrate",grade:"uncommon",quantity:1},xp:18},
   {id:"weave-sailcloth",station:"shipyard",realm:"tide",profession:"Shipwright",rank:2,inputs:{"fibre:uncommon":3,"wood:uncommon":2},output:{id:"sailcloth",grade:"uncommon",quantity:1},xp:20},
-  {id:"cut-architect-stone",station:"stone-yard",realm:"aether",profession:"Architect",rank:2,inputs:{"stone:uncommon":3},output:{id:"cut-stone",grade:"uncommon",quantity:2},xp:18}
+  {id:"cut-architect-stone",station:"stone-yard",realm:"aether",profession:"Architect",rank:2,inputs:{"stone:common":3},output:{id:"cut-stone",grade:"uncommon",quantity:2},xp:18}
 ]);
 const idPattern=/^[A-Za-z0-9_-]{12,80}$/;
 const integer=(v,min,max)=>Number.isSafeInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
