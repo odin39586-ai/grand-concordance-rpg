@@ -726,6 +726,10 @@
       });
     }
     gear?.addEventListener('change',()=>{previewGear=gear.value;if(initialized)rebuildPlayerAvatar();say('Equipment preview changed. The selected model remains a visual preview.');});
+    $('gc3d-world-preview')?.addEventListener('change',event=>{
+      previewWorld=event.target.value;
+      if(initialized){scene?.dispose();buildScene();say(previewWorld==='light-castle'?'Showing the Light campaign castle.':previewWorld==='dark-castle'?'Showing the Dark campaign castle.':'Showing the Seven Realms environment.');}
+    });
     $('gc3d-photo-mode')?.addEventListener('click',()=>{
       photoMode=!photoMode;stage?.classList.toggle('gc3d-photo-active',photoMode);
       $('gc3d-photo-mode').textContent=photoMode?'Exit photo mode':'Photo mode';
