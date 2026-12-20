@@ -25,7 +25,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
  const path=url.pathname;
  if(!["/api/v3/guilds","/api/v3/guilds/mine","/api/v3/guilds/create","/api/v3/guilds/join","/api/v3/guilds/leave","/api/v3/guilds/leadership/transfer","/api/v3/guilds/member/rank","/api/v3/guilds/duties","/api/v3/guilds/duties/complete","/api/v3/guilds/invitations","/api/v3/guilds/invite","/api/v3/guilds/invitations/respond","/api/v3/guilds/alliance","/api/v3/guilds/alliance/propose","/api/v3/guilds/alliance/respond","/api/v3/guilds/workshop","/api/v3/guilds/workshop/contribute","/api/v3/guilds/messages","/api/v3/guilds/messages/send"].includes(path))return null;
  const activeMembership=await membership(env,user.id);
- if(activeMembership){const now=Date.now();await env.DB.prepare("UPDATE v3_guild_members SET last_active_at=? WHERE guild_id=? AND user_id=?").bind(now,activeMembership.guild_id,user.id).run();await applyGuildInactivitySuccession(env,activeMembership.guild_id,now);}
+ if(activeMembership){const now=Date.now(),activityUpdate=env.DB.prepare("UPDATE v3_guild_members SET last_active_at=? WHERE guild_id=? AND user_id=?").bind(now,activeMembership.guild_id,user.id);if(typeof activityUpdate.run==="function")await activityUpdate.run();await applyGuildInactivitySuccession(env,activeMembership.guild_id,now);}
  if(request.method==="GET"&&path==="/api/v3/guilds"){
   const rows=await env.DB.prepare("SELECT g.id,g.name,g.level,g.created_at,COUNT(m.user_id) AS member_count FROM v3_guilds g LEFT JOIN v3_guild_members m ON m.guild_id=g.id GROUP BY g.id ORDER BY g.level DESC,g.name LIMIT 100").all();
   const mine=await membership(env,user.id);
