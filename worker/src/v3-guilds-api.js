@@ -14,7 +14,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
  if(request.method==="GET"&&path==="/api/v3/guilds"){
   const rows=await env.DB.prepare("SELECT g.id,g.name,g.level,g.created_at,COUNT(m.user_id) AS member_count FROM v3_guilds g LEFT JOIN v3_guild_members m ON m.guild_id=g.id GROUP BY g.id ORDER BY g.level DESC,g.name LIMIT 100").all();
   const mine=await membership(env,user.id);
-  return json({ok:true,mine:mine?{guildId:mine.guild_id,name:mine.name,enlistedRank:mine.enlisted_rank,officerRank:mine.officer_rank}:null,guilds:rows.results||[]},200,headers);
+  return json({ok:true,guildCreationCost:Math.min(1000000,Math.max(1000,Math.floor(Number(env.GUILD_CREATION_GOLD_COST)||DEFAULT_GUILD_CREATION_GOLD_COST))),mine:mine?{guildId:mine.guild_id,name:mine.name,enlistedRank:mine.enlisted_rank,officerRank:mine.officer_rank}:null,guilds:rows.results||[]},200,headers);
  }
  if(request.method==="GET"&&path==="/api/v3/guilds/mine"){
   const mine=await membership(env,user.id);
