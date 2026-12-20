@@ -264,7 +264,7 @@ async function renderHousing(){
   servicesRoot?.querySelectorAll('[data-claim-service]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;try{const serviceId=button.dataset.claimService,body={serviceId},profession=servicesRoot.querySelector('[data-service-profession="'+serviceId+'"]'),tool=servicesRoot.querySelector('[data-service-tool="'+serviceId+'"]');if(profession)body.profession=profession.value;if(tool)body.toolId=tool.value;const result=await cloudRequest('/api/v3/housing/settlement/service/claim',{method:'POST',body:JSON.stringify(body)});toast(result.xpAwarded?'Training service awarded '+result.xpAwarded+' profession XP.':result.repaired?'Gathering tool repaired.':'Daily settlement supplies collected.');await renderHousing()}catch(error){status.textContent=error.message;button.disabled=false}}));
  }catch(error){status.textContent=error.message||'Could not load housing records.';summary.innerHTML='';owned.innerHTML='';available.innerHTML='';}
 }
-function renderTransport(){
+async function renderTransport(){
  const status=document.getElementById('transportStatus'),summary=document.getElementById('transportSummary'),vehicles=document.getElementById('transportVehicles'),travel=document.getElementById('transportTravel');
  if(!status||!summary||!vehicles||!travel)return;
  status.textContent='Loading branch transport blueprints…';
