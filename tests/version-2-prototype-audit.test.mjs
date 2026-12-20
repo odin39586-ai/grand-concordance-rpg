@@ -57,7 +57,9 @@ assert.ok(v2.includes("['banners','Banners & Collection']") && v2.includes('func
 const phaseUiSource = readFileSync('game.js', 'utf8');
 assert.ok(phaseUiSource.includes('/api/v3/transport/repair') && phaseUiSource.includes('/api/v3/transport/crew/assign') && phaseUiSource.includes('/api/v3/transport/crew/remove'), 'Vehicle maintenance and companion crew controls are missing');
 assert.ok(phaseUiSource.includes('/api/v3/guilds/invitations/respond') && phaseUiSource.includes('/api/v3/guilds/workshop/contribute') && phaseUiSource.includes('/api/v3/guilds/messages/send') && phaseUiSource.includes('/api/v3/guilds/alliance/propose'), 'Guild invitations, workshops, chat and alliances are not exposed in the player UI');
-assert.ok(v2.includes('/api/v3/companions/assign') && v2.includes('MAIN CHARACTER PRESERVED') && v2.includes('mainCharacterPreserved'), 'Summoned characters must join companion slots without replacing the player-created main character');
+assert.ok(v2.includes('/api/v3/companions/assign') && v2.includes('MAIN CHARACTER PRESERVED'), 'Summoned characters must join companion slots without replacing the player-created main character');
+const companionApiSource = readFileSync('worker/src/v3-companions-api.js', 'utf8');
+assert.ok(companionApiSource.includes('mainCharacterPreserved:true') && companionApiSource.includes('slot===1') === false, 'Companion assignment must explicitly preserve the main-character slot');
 assert.ok(v2.includes('totalMissions') && v2.includes('realm.missions') && v2.includes('data-field-mission'), 'The mission board must derive and expose the full authored campaign count');
 assert.ok(v2.includes('BASE_FACILITIES') && v2.includes('Command Hall') && v2.includes('Realm Gate'), 'Military base facility progression is missing');
 assert.ok(v2.includes('window.gcV2GetBaseBonuses'), 'Military base passive gameplay bonuses are missing');
