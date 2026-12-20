@@ -4,7 +4,7 @@ import { handleV3Guilds } from "../worker/src/v3-guilds-api.js";
 
 function database({recentMessages=0,member={guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:0,founder_user_id:"warden"}}={}){
  return {prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
-  if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;
+  if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return q.args[0]==="warden"?member:null;
   if(sql.includes("COUNT(*) AS count FROM v3_guild_messages"))return {count:recentMessages};
   if(sql.includes("SELECT id FROM users"))return {id:q.args[0]};
   return null;
