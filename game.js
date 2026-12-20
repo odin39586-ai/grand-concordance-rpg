@@ -351,7 +351,7 @@ async function renderCompetition(){
  if(!status||!summary||!territoriesEl||!history)return;
  status.textContent='Loading competitive record…';
  try{
-  const [data,territoryData]=await Promise.all([cloudRequest('/api/v3/competition/state'),cloudRequest('/api/v3/competition/territories')]);
+  const [data,territoryData,tournamentData]=await Promise.all([cloudRequest('/api/v3/competition/state'),cloudRequest('/api/v3/competition/territories'),cloudRequest('/api/v3/competition/tournaments')]);
   const record=data.profile?.record||{};
   summary.innerHTML=[['Arena rating',data.profile?.rating||1000,'fair matchmaking band'],['Victories',record.wins||0,'completed duels'],['Defeats',record.losses||0,'completed duels'],['Prestige',record.prestige||0,'cosmetic progression only']].map(x=>'<div class="stat-card"><span>'+x[0]+'</span><strong>'+Number(x[1])+'</strong><small>'+x[2]+'</small></div>').join('');
   const territories=territoryData.territories||[];
@@ -376,6 +376,14 @@ async function renderCompetition(){
    matchPanel.innerHTML='<p class="muted">No active match. Enter the optional queue or refresh to check whether an opponent has arrived.</p>';
   }
   history.innerHTML=(data.matches||[]).map(m=>'<div class="activity-item"><i>⚔</i><span>'+escapeHtml(m.mode)+' · '+escapeHtml(m.status)+' · '+new Date(Number(m.created_at)||Date.now()).toLocaleString()+'</span></div>').join('')||'<p class="muted">No completed or active matches yet.</p>';
+  const currentCup=(tournamentData.tournaments||[]).find(x=>x.id===tournamentData.currentTournamentId),cupEntries=tournamentData.entries||[],cupBracket=tournamentData.bracket||[],registered=cupEntries.some(x=>x.user_id===data.profile?.userId);
+  const tournamentStatus=document.getElementById('competitionTournamentStatus'),tournamentPanel=document.getElementById('competitionTournaments'),tournamentJoin=document.getElementById('competitionTournamentJoin');
+  if(tournamentStatus&&tournamentPanel&&tournamentJoin){
+   tournamentStatus.textContent=currentCup?currentCup.title+' · '+Number(currentCup.entry_count)+'/8 entries · '+currentCup.status:'No tournament is currently open.';
+   tournamentJoin.disabled=!currentCup||currentCup.status!=='open'||Number(currentCup.entry_count)>=8;
+   tournamentPanel.innerHTML='<h4>Current entrants</h4>'+(cupEntries.map(x=>'<div class="activity-item"><i>✦</i><span>Seed '+Number(x.seed)+' · '+escapeHtml(x.username)+' · '+escapeHtml(x.status)+'</span></div>').join('')||'<p class="muted">No players have registered yet.</p>')+'<h4>Knockout bracket</h4>'+(cupBracket.map(x=>'<div class="activity-item"><i>⚔</i><span>Round '+Number(x.round_number)+' · '+escapeHtml(x.player_one)+' vs '+escapeHtml(x.player_two)+' · '+escapeHtml(x.status)+(x.winner_user_id?' · winner decided':'')+'</span></div>').join('')||'<p class="muted">The bracket appears when all eight places are filled.</p>');
+   tournamentJoin.onclick=async()=>{if(!document.getElementById('competitionTournamentOptIn').checked){tournamentStatus.textContent='Tick the tournament opt-in box before registering.';return;}tournamentJoin.disabled=true;try{const result=await cloudRequest('/api/v3/competition/tournaments/join',{method:'POST',body:JSON.stringify({optIn:true})});tournamentStatus.textContent=result.status==='active'?'Eight entrants reached. The knockout bracket has started.':'Registered: '+result.entryCount+'/8 places filled.';await renderCompetition();}catch(error){tournamentStatus.textContent=error.message||'Tournament registration failed.';tournamentJoin.disabled=false;}};
+  }
   queueButton.onclick=async()=>{if(!document.getElementById('competitionOptIn').checked){status.textContent='Tick the opt-in box before entering PvP.';return;}queueButton.disabled=true;try{const result=await cloudRequest('/api/v3/competition/queue',{method:'POST',body:JSON.stringify({mode:document.getElementById('competitionMode').value,zoneId:territorySelect.value||'arena-crown',optIn:true})});status.textContent=result.status==='matched'?'Opponent found. Your match is ready.':'You are queued. Refresh to check for a match.';await renderCompetition();}catch(error){status.textContent=error.message||'Could not enter matchmaking.';queueButton.disabled=false;}};
   cancelButton.onclick=async()=>{cancelButton.disabled=true;try{await cloudRequest('/api/v3/competition/cancel',{method:'POST',body:'{}'});await renderCompetition();}catch(error){status.textContent=error.message||'Could not leave queue.';cancelButton.disabled=false;}};
   document.getElementById('competitionRefresh').onclick=renderCompetition;
