@@ -66,8 +66,9 @@ export async function handleV3Settlement(request,env,url,user,headers){
   const cost=costFor(module,level||1),worldRank=await rank(env,user.id);
   if(worldRank<cost.requiredRank)return json({error:"Your world rank is too low for this module upgrade.",requiredRank:cost.requiredRank},403,headers);
   const now=Date.now(),nextLevel=level+1,resultData={ok:true,plotId,moduleId:module.id,level:nextLevel,cost,builtAt:now},instanceId=plot.plot_id;
+  await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
   const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_housing_project_requests WHERE user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v3_housing_plots WHERE plot_id=? AND user_id=?)").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence,user.id,requestId,instanceId,user.id),
+   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_housing_project_requests WHERE user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v3_housing_plots WHERE plot_id=? AND user_id=?) AND COALESCE((SELECT level FROM v3_housing_modules WHERE plot_id=? AND module_id=?),0)=?").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence,user.id,requestId,instanceId,user.id,instanceId,module.id,level),
    env.DB.prepare("INSERT INTO v3_housing_modules(plot_id,module_id,level,updated_at) SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(plot_id,module_id) DO UPDATE SET level=excluded.level,updated_at=excluded.updated_at").bind(instanceId,module.id,nextLevel,now),
    env.DB.prepare("INSERT INTO v3_housing_project_requests(user_id,request_id,plot_id,operation,result_json,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,instanceId,"module:"+module.id,JSON.stringify(resultData),now)
   ]);
@@ -86,8 +87,9 @@ export async function handleV3Settlement(request,env,url,user,headers){
   if(Number(count?.count)>=20)return json({error:"This homestead has reached its 20-decoration placement limit."},409,headers);
   const worldRank=await rank(env,user.id);if(worldRank<10)return json({error:"Reach world rank 10 to place settlement decorations.",requiredRank:10},403,headers);
   const now=Date.now(),id="decor-"+crypto.randomUUID(),resultData={ok:true,id,plotId,decorationId:decoration.id,x,y,rotation,placedAt:now},instanceId=plot.plot_id;
+  await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
   const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_housing_project_requests WHERE user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v3_housing_plots WHERE plot_id=? AND user_id=?)").bind(decoration.wood,decoration.stone,decoration.essence,now,user.id,decoration.wood,decoration.stone,decoration.essence,user.id,requestId,instanceId,user.id),
+   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_housing_project_requests WHERE user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v3_housing_plots WHERE plot_id=? AND user_id=?) AND (SELECT COUNT(*) FROM v3_housing_decorations WHERE plot_id=?)<20").bind(decoration.wood,decoration.stone,decoration.essence,now,user.id,decoration.wood,decoration.stone,decoration.essence,user.id,requestId,instanceId,user.id,instanceId),
    env.DB.prepare("INSERT INTO v3_housing_decorations(id,plot_id,decoration_id,x,y,rotation,placed_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1").bind(id,instanceId,decoration.id,x,y,rotation,now),
    env.DB.prepare("INSERT INTO v3_housing_project_requests(user_id,request_id,plot_id,operation,result_json,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,instanceId,"decoration:"+decoration.id,JSON.stringify(resultData),now)
   ]);
@@ -112,6 +114,7 @@ export async function handleV3Settlement(request,env,url,user,headers){
   const worldRank=await rank(env,user.id);if(worldRank<10)return json({error:"Reach world rank 10 to establish a command post.",requiredRank:10},403,headers);
   const existing=await env.DB.prepare("SELECT 1 AS ok FROM v3_command_posts WHERE user_id=?").bind(user.id).first();if(existing)return json({error:"Your branch command post has already been established."},409,headers);
   const now=Date.now(),cost={wood:100,stone:100,essence:40,requiredRank:10},resultData={ok:true,blueprintId:blueprint.id,name:blueprint.name,branch:identity.branch,campaign:identity.campaign,plotId,builtAt:now},instanceId=plot.plot_id;
+  await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
   const batch=await env.DB.batch([
    env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_command_posts WHERE user_id=?) AND NOT EXISTS(SELECT 1 FROM v3_housing_project_requests WHERE user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v3_housing_plots WHERE plot_id=? AND user_id=?)").bind(cost.wood,cost.stone,cost.essence,now,user.id,cost.wood,cost.stone,cost.essence,user.id,user.id,requestId,instanceId,user.id),
    env.DB.prepare("INSERT INTO v3_command_posts(user_id,plot_id,campaign,branch,blueprint_id,level,built_at,updated_at) SELECT ?,?,?,?,?,1,?,? WHERE changes()=1").bind(user.id,instanceId,identity.campaign,identity.branch,blueprint.id,now,now),
@@ -131,7 +134,9 @@ export async function handleV3Settlement(request,env,url,user,headers){
   const already=await env.DB.prepare("SELECT 1 AS ok FROM v3_settlement_services WHERE user_id=? AND service_id=?").bind(user.id,service.id).first();
   if(already)return json({error:"This settlement service is already unlocked."},409,headers);
   const worldRank=await rank(env,user.id);if(worldRank<service.rank)return json({error:"Your world rank is too low for this service.",requiredRank:service.rank},403,headers);
-  const now=Date.now(),batch=await env.DB.batch([
+  const now=Date.now();
+  await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
+  const batch=await env.DB.batch([
    env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND NOT EXISTS(SELECT 1 FROM v3_settlement_services WHERE user_id=? AND service_id=?)").bind(service.wood,service.stone,service.essence,now,user.id,service.wood,service.stone,service.essence,user.id,service.id),
    env.DB.prepare("INSERT OR IGNORE INTO v3_settlement_services(user_id,service_id,unlocked_at) SELECT ?,?,? WHERE changes()=1").bind(user.id,service.id,now)
   ]);
@@ -160,7 +165,7 @@ export async function handleV3Settlement(request,env,url,user,headers){
    operation="INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,'realm-essence','common',1,? WHERE changes()=1 ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+1,updated_at=excluded.updated_at";operationArgs=[user.id,now];resultData={ok:true,serviceId:service.id,materialId:"realm-essence",grade:"common",quantity:1,claimedAt:now};
   }
   const batch=await env.DB.batch([
-   env.DB.prepare("INSERT INTO v3_settlement_service_claims(user_id,service_id,claim_day,claimed_at,result_json) VALUES(?,?,?,?,?)").bind(user.id,service.id,day,now,JSON.stringify(resultData)),
+   env.DB.prepare("INSERT OR IGNORE INTO v3_settlement_service_claims(user_id,service_id,claim_day,claimed_at,result_json) VALUES(?,?,?,?,?)").bind(user.id,service.id,day,now,JSON.stringify(resultData)),
    env.DB.prepare(operation).bind(...operationArgs)
   ]);
   if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes)return json({error:"This service could not complete its daily operation."},409,headers);
