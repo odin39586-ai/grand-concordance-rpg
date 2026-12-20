@@ -682,3 +682,16 @@ test("Phase 9 settlement modules, decorations, command posts and daily service c
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_settlement_service_claims").get().count,0);
  }finally{db.close();}
 });
+
+test("mount collection enforces one cosmetic mount reward per player and seasonal spectacle",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_named_events(event_id TEXT PRIMARY KEY);");
+    db.exec(readFileSync(new URL("../worker/migrations/0055_v3_mount_collection.sql",import.meta.url),"utf8"));
+    db.exec("INSERT INTO users(id) VALUES('mount-player-a'),('mount-player-b'); INSERT INTO v3_named_events(event_id) VALUES('frostbound-convergence');");
+    db.prepare("INSERT INTO v3_mount_collection(user_id,mount_id,event_id,realm_id,boss_name,acquired_at) VALUES(?,?,?,?,?,?)").run("mount-player-a","frost-mount","frostbound-convergence","frost","Frostbound Titan",100);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_mount_collection WHERE user_id=?").get("mount-player-a").count,1);
+    assert.throws(()=>db.prepare("INSERT INTO v3_mount_collection(user_id,mount_id,event_id,realm_id,boss_name,acquired_at) VALUES(?,?,?,?,?,?)").run("mount-player-a","duplicate-mount","frostbound-convergence","frost","Frostbound Titan",101));
+    assert.throws(()=>db.prepare("INSERT INTO v3_mount_collection(user_id,mount_id,event_id,realm_id,boss_name,acquired_at) VALUES(?,?,?,?,?,?)").run("mount-player-b","bad-realm","frostbound-convergence","unknown","Frostbound Titan",102));
+  }finally{db.close();}
+});
