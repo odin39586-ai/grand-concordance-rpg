@@ -38,3 +38,19 @@ test("vehicle route graph connects all seven realms with compatible transport mo
  assert.equal(validateV3TravelRoute({routeId:"aether-verdant-road",currentRealm:"verdant",vehicleType:"ground"}).ok,false);
  assert.equal(getV3TravelRoutes("frost").length,3);
 });
+
+test("all eight military branches have branch-specific vehicle options", async () => {
+ const { getV3VehicleBlueprints, validateV3VehicleOperation } = await import("../worker/src/v3-transport.js");
+ const branches = [
+  "Terrafort Legion","Naval Defence","Aerial Defence","Concordant Vanguard Corps",
+  "Dreadmarch Covenant","Abyssal Dominion","Ebonwing Host","Eclipse Directorate"
+ ];
+ for (const branch of branches) {
+  const options = getV3VehicleBlueprints(branch);
+  assert.ok(options.length >= 1, `missing vehicle for ${branch}`);
+  for (const vehicle of options) {
+   assert.equal(validateV3VehicleOperation({ blueprintId: vehicle.id, branch, specialistUnlocked: true }).ok, true);
+  }
+ }
+ assert.equal(validateV3VehicleOperation({ blueprintId: "eclipse-void-sloop", branch: "Dreadmarch Covenant" }).ok, false);
+});
