@@ -149,7 +149,7 @@ async function joinQueue(env,user,profile,mode,zoneId,headers){
 }
 export async function handleV3Competition(request,env,url,user,headers){
  const path=url.pathname;
- const known=["/api/v3/competition/state","/api/v3/competition/queue","/api/v3/competition/cancel","/api/v3/competition/match/action","/api/v3/competition/match/state","/api/v3/competition/match/disconnect","/api/v3/competition/match/reconnect","/api/v3/competition/territories"];
+ const known=["/api/v3/competition/state","/api/v3/competition/queue","/api/v3/competition/cancel","/api/v3/competition/match/action","/api/v3/competition/match/state","/api/v3/competition/match/disconnect","/api/v3/competition/match/reconnect","/api/v3/competition/territories","/api/v3/competition/tournaments","/api/v3/competition/tournaments/join"];
  if(!known.includes(path))return null;
  const profile=await playerProfile(env,user.id);
  if(!["light","dark"].includes(profile.campaign))return json({error:"Choose a Light or Dark campaign before entering competition."},409,headers);
@@ -160,6 +160,26 @@ export async function handleV3Competition(request,env,url,user,headers){
    env.DB.prepare("SELECT m.id,m.mode,m.zone_id,m.status,m.created_at,m.completed_at FROM v3_pvp_matches m JOIN v3_pvp_participants p ON p.match_id=m.id WHERE p.user_id=? ORDER BY m.created_at DESC LIMIT 10").bind(user.id).all()
   ]);
   return json({ok:true,profile,queue,matches:matches.results||[],territoryMode:"opt-in only",protectedZones:["story","academy","safe-hub","housing"],cosmeticOnlyRewards:true},200,headers);
+ }
+ if(request.method==="GET"&&path==="/api/v3/competition/tournaments"){
+  const now=Date.now(),cupId=await seedCup(env,now);
+  await env.DB.prepare("UPDATE v3_pvp_tournaments SET status='cancelled' WHERE status='open' AND closes_at<=?").bind(now).run();
+  const rows=await env.DB.prepare("SELECT t.id,t.title,t.opens_at,t.closes_at,t.status,t.champion_user_id,COUNT(e.user_id) AS entry_count FROM v3_pvp_tournaments t LEFT JOIN v3_pvp_tournament_entries e ON e.tournament_id=t.id GROUP BY t.id ORDER BY t.opens_at DESC LIMIT 8").all();
+  const entries=await env.DB.prepare("SELECT e.tournament_id,e.user_id,u.username,e.seed,e.status FROM v3_pvp_tournament_entries e JOIN users u ON u.id=e.user_id WHERE e.tournament_id=? ORDER BY e.seed").bind(cupId).all();
+  const matches=await env.DB.prepare("SELECT tm.round_number,tm.slot,tm.match_id,tm.winner_user_id,tm.status,p1.username AS player_one,p2.username AS player_two FROM v3_pvp_tournament_matches tm JOIN v3_pvp_participants p1 ON p1.match_id=tm.match_id AND p1.team=1 JOIN v3_pvp_participants p2 ON p2.match_id=tm.match_id AND p2.team=2 WHERE tm.tournament_id=? ORDER BY tm.round_number,tm.slot").bind(cupId).all();
+  return json({ok:true,tournaments:rows.results||[],currentTournamentId:cupId,entries:entries.results||[],bracket:matches.results||[],format:"Eight-player single elimination",championReward:"Concordance Cup champion cosmetic and +5 prestige"},200,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/competition/tournaments/join"){
+  const body=await request.json().catch(()=>({}));
+  if(body.optIn!==true)return json({error:"Tournament entry is optional. Explicitly opt in before registering."},409,headers);
+  const now=Date.now(),cupId=await seedCup(env,now),cup=await env.DB.prepare("SELECT status,closes_at FROM v3_pvp_tournaments WHERE id=?").bind(cupId).first();
+  if(!cup||cup.status!=="open"||Number(cup.closes_at)<=now)return json({error:"Tournament registration is closed."},409,headers);
+  const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_tournament_entries(tournament_id,user_id,campaign,rating_band,loadout_json,seed,status,joined_at) SELECT ?,?,?,?,?,COUNT(*)+1,'registered',? FROM v3_pvp_tournament_entries WHERE tournament_id=? HAVING COUNT(*)<8")
+   .bind(cupId,user.id,profile.campaign,profile.loadout.ratingBand,JSON.stringify(profile.loadout),now,cupId).run();
+  if(!inserted.meta?.changes)return json({error:"The cup is full or you have already registered."},409,headers);
+  const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_pvp_tournament_entries WHERE tournament_id=?").bind(cupId).first();
+  const started=Number(count?.count)===8?await startCupIfFull(env,cupId,now):false;
+  return json({ok:true,tournamentId:cupId,registered:true,entryCount:Number(count?.count)||0,maxEntries:8,status:started?"active":"open",bracketCreated:started},201,headers);
  }
  if(request.method==="GET"&&path==="/api/v3/competition/territories"){
   const rows=await env.DB.prepare("SELECT zone_id,realm_id,title,marked,light_score,dark_score,updated_at FROM v3_pvp_territories ORDER BY realm_id").all();
