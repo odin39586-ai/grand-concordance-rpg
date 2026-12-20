@@ -32,6 +32,7 @@ export async function handleV3Companions(request,env,url,user,headers){
    env.DB.prepare("UPDATE v2_character_roster SET character_json=?,equipment_json='{}',loadouts_json='[]',updated_at=? WHERE user_id=? AND slot=?").bind(JSON.stringify(identity),now,user.id,slot),
    env.DB.prepare("INSERT INTO v2_companion_progress(user_id,slot,xp,gear_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,slot) DO UPDATE SET xp=excluded.xp,gear_json=excluded.gear_json,updated_at=excluded.updated_at").bind(user.id,slot,Number(companion.xp)||0,String(companion.gear_json||'{}'),now),
    env.DB.prepare("UPDATE v3_companion_collection SET active_slot=NULL,updated_at=? WHERE user_id=? AND active_slot=?").bind(now,user.id,slot),
+   env.DB.prepare("UPDATE v3_companion_collection SET active_slot=NULL,updated_at=? WHERE user_id=? AND companion_id=?").bind(now,user.id,companionId),
    env.DB.prepare("UPDATE v3_companion_collection SET active_slot=?,updated_at=? WHERE user_id=? AND companion_id=?").bind(slot,now,user.id,companionId)
   ]);
   return json({ok:true,slot,companionId,identity,mainCharacterPreserved:true},200,headers);
