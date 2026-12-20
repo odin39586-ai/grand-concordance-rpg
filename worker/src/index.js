@@ -36,6 +36,7 @@ import { handleV3WorldState } from './v3-world-state-api.js';
 import { handleV3Events } from './v3-events-api.js';
 import { handleV3Banners } from './v3-banners-api.js';
 import { handleV3Companions } from './v3-companions-api.js';
+import { handleV3Competition } from './v3-competition-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
 import { buildV3BattleSummary } from './v3-skills.js';
 import { getV3SpeciesFamily } from './v3-equipment.js';
@@ -297,6 +298,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const gatheringResponse = await handleV3Gathering(request,env,url,user,headers);
     if (gatheringResponse) return gatheringResponse;
+   }
+   if (url.pathname.startsWith("/api/v3/competition/")) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const competitionResponse = await handleV3Competition(request,env,url,user,headers);
+    if (competitionResponse) return competitionResponse;
    }
    if (url.pathname === "/api/v3/events" || url.pathname === "/api/v3/events/claim") {
     const user = await sessionUser(request,env);
