@@ -164,3 +164,13 @@ test("campaign selection prevents duplicate overlays during asynchronous account
   assert.match(game,/gcBranchSelectionOpen=true/);
   assert.match(game,/gcBranchSelectionOpen=false/);
 });
+
+test("optional PvP screen exposes explicit opt-in, territory selection and cosmetic-only rewards", () => {
+  assert.match(html, /data-view="competition"/);
+  assert.match(html, /id="competitionOptIn"/);
+  assert.match(html, /id="competitionTerritory"/);
+  assert.match(html, /prestige and cosmetics only/);
+  assert.match(game, /function renderCompetition\(\)/);
+  assert.match(game, /\/api\/v3\/competition\/queue/);
+  assert.match(game, /\/api\/v3\/competition\/match\/action/);
+});
