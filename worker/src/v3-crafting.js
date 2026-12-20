@@ -12,7 +12,7 @@ const RECIPES = Object.freeze([
   { id: "branch-supply-planks", profession: "Shipwright", station: "shipyard", rank: 2, inputs: { "wood:uncommon": 4, "fibre:uncommon": 2 }, output: { id: "ship-plank", quantity: 2 } },
   { id: "realm-garden-kit", profession: "Architect", station: "stone-yard", rank: 1, inputs: { "stone:common": 3, "wood:common": 2 }, output: { id: "garden-kit", quantity: 1 } },
   { id: "starsteel-longsword", profession: "Blacksmith", station: "forge", rank: 3, inputs: { "ore:rare": 2, "wood:uncommon": 2 }, output: { id: "starsteel-longsword", quantity: 1 } },
-  { id: "realmward-sigil", profession: "Enchanter", station: "arcane-loom", rank: 3, inputs: { "crystal:rare": 2, "realm-essence:uncommon": 1 }, output: { id: "realmward-sigil", quantity: 1 } },
+  { id: "realmward-sigil", profession: "Enchanter", station: "arcane-loom", rank: 3, inputs: { "crystal:rare": 2, "ore:uncommon": 1 }, output: { id: "realmward-sigil", quantity: 1 } },
   { id: "greater-vitality-elixir", profession: "Alchemist", station: "alembic", rank: 3, inputs: { "herb:rare": 2, "root:rare": 1 }, output: { id: "greater-vitality-elixir", quantity: 1 } },
   { id: "astral-survey-compass", profession: "Artificer", station: "workbench", rank: 3, inputs: { "crystal:uncommon": 2, "ore:rare": 1 }, output: { id: "astral-survey-compass", quantity: 1 } },
   { id: "wyrmhide-breastplate", profession: "Leatherworker", station: "tannery", rank: 3, inputs: { "hide:rare": 2, "fibre:rare": 2 }, output: { id: "wyrmhide-breastplate", quantity: 1 } },
