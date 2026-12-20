@@ -109,7 +109,7 @@ Conquer the Seven Realms. Create three genuinely new dark military branches with
 - Final exam is a practical playable assessment; server verifies objective evidence before unlocking the main world.
 
 ## Guilds, ranks and delegated responsibilities
-- Players may create or join guilds. Creating a guild requires a substantial, configurable payment of the game's standard **Gold** currency; the exact cost and any upkeep are balancing decisions to set before implementation. Show all costs clearly before confirmation.
+- Players may create or join guilds. Creating a guild requires a substantial, configurable payment of the game's standard **Gold** currency. The initial founding fee is **1,000 Gold** by default (configurable through the Worker variable `GUILD_CREATION_GOLD_COST`, bounded from 1,000 to 1,000,000); show the active cost before confirmation. New accounts receive a one-time 1,000 Gold starter grant, and account resets do not reissue it.
 - Guild hierarchy has two ordered divisions. Enlisted ranks, lowest to highest: **Entry Men, Guardsmen, Senior Guardsmen, Sentinel, Senior Sentinel, Master Sentinel, Guild's Chief Sentinel** (highest enlisted rank).
 - Officer ranks, lowest to highest: **Commander Junior Grade, Commander, Commander Senior Grade, Chief Commander, Assistant Company Commander, Company Commander, Guild High Commander, Guild Nobel, Guild Archon, Guild Warden** (highest guild rank).
 - Guilds have a limited number of positions at each rank. Position caps scale with guild size/level and are configurable; no guild may promote unlimited members into senior ranks. Publish the cap and promotion requirements.
