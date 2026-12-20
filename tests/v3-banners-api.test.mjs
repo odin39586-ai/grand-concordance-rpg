@@ -94,6 +94,7 @@ test("banner roll request identifiers cannot be replayed by a different account"
  assert.equal(response.status,409);
 });
 
+// Re-run the complete schedule contract against the current seasonal calendar.
 test("starter banner publisher creates limited Light and Dark category rotations with event-gated seven-stars",async()=>{
  const now=Date.UTC(2026,11,20),existingRows=[],batches=[];
  const DB={
