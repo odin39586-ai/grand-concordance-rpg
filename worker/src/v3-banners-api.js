@@ -96,7 +96,7 @@ function systemOdds(tier,category){
 }
 export function getV3SystemBannerRotations(now=Date.now()){
  const cycleStart=Math.floor(Number(now)/SYSTEM_ROTATION_MS)*SYSTEM_ROTATION_MS,cycleEnd=cycleStart+SYSTEM_ROTATION_MS;
- const year=new Date(Number(now)).getUTCFullYear(),releaseIds=[...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].map(item=>item.id);
+ const year=new Date(Number(now)).getUTCFullYear(),releaseEvents=[...getV3NamedEventSchedule(year-1),...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(item=>item.endsAt>Number(now)).sort((a,b)=>a.startsAt-b.startsAt),releaseIds=[releaseEvents[0]?.id||"next-seasonal-release",releaseEvents[1]?.id||releaseEvents[0]?.id||"next-seasonal-release"];
  const definitions=[];
  for(const tier of Object.keys(V3_BANNER_TIERS)){
   for(const campaign of ["light","dark"]){
