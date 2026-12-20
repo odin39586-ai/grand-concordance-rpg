@@ -42,3 +42,13 @@ test("specialist branch lore is complete, distinct and aligned with the Light/Da
  assert.ok(dark.doctrine.includes("counterintelligence"));
  assert.notEqual(light.symbol,dark.symbol);
 });
+
+test("Light and Dark specialist commissions unlock at the same World Rank 47", async () => {
+ const { createV3SpecialistOffer, V3_LIGHT_SPECIALIST_BRANCH, V3_DARK_SPECIALIST_BRANCH } = await import("../worker/src/v3-ranks.js");
+ for (const campaign of ["light", "dark"]) {
+  const offer=createV3SpecialistOffer({worldRank:47,campaign,offeredAt:1000});
+  assert.ok(offer, campaign+" specialist offer should unlock at World Rank 47");
+  assert.equal(offer.branch,campaign==="light"?V3_LIGHT_SPECIALIST_BRANCH:V3_DARK_SPECIALIST_BRANCH);
+  assert.equal(createV3SpecialistOffer({worldRank:46,campaign,offeredAt:1000}),null);
+ }
+});
