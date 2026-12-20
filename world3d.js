@@ -11,7 +11,7 @@
   };
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
   const PREVIEW_ONLY=true;
-  let previewVisual=null,previewGear="branch",photoMode=false,weatherMeshes=[],babylonLoading=null;
+  let previewVisual=null,previewGear="branch",previewWorld="realm",photoMode=false,weatherMeshes=[],babylonLoading=null;
   const GC3D_PREVIEW_ROSTER=[
    ["Hybrid","Human"],["Mage","Human"],["Knight","Human"],["Ranger","Human"],["Scholar","Human"],
    ["Aetherwing Dragon","Creature"],["Ember Dragon","Creature"],["Frost Dragon","Creature"],["Verdant Dragon","Creature"],["Storm Dragon","Creature"],
@@ -412,6 +412,34 @@
         if(mesh.position.y<.2){mesh.position.y=18+Math.random()*8;mesh.position.x=(Math.random()-.5)*90;mesh.position.z=(Math.random()-.5)*90;}
       }
     });
+  }
+  function createCastlePreview(kind){
+    const light=kind==='light-castle',stoneColor=light?'#d8d5c8':'#29283a',trimColor=light?'#c9a65c':'#8e68c9',bannerColor=light?'#4f86ad':'#8f345e';
+    const stone=material(kind+'CastleStone',stoneColor,.85,.12),trim=material(kind+'CastleTrim',trimColor,.4,.55),banner=material(kind+'CastleBanner',bannerColor,.7,.1),glass=material(kind+'CastleWindows',light?'#8fc9db':'#a66be0',.2,.4);
+    glass.emissiveColor=BABYLON.Color3.FromHexString(light?'#427b9a':'#623b8e');
+    const ground=BABYLON.MeshBuilder.CreateGround(kind+'Courtyard',{width:38,height:34,subdivisions:2},scene);ground.position.set(0,.04,15);ground.material=material(kind+'CourtyardStone',light?'#a9a99d':'#3b394b');
+    const part=(mesh,x,y,z,mat=stone)=>{mesh.position.set(x,y,z);mesh.material=mat;mesh.receiveShadows=true;shadows.addShadowCaster(mesh);return mesh;};
+    part(BABYLON.MeshBuilder.CreateBox(kind+'CentralKeep',{width:12,height:10,depth:8},scene),0,5,16);
+    part(BABYLON.MeshBuilder.CreateBox(kind+'UpperKeep',{width:8,height:4,depth:6},scene),0,12,16);
+    part(BABYLON.MeshBuilder.CreateBox(kind+'FrontWall',{width:32,height:4,depth:1.4},scene),0,2,1.5);
+    part(BABYLON.MeshBuilder.CreateBox(kind+'RearWall',{width:32,height:4,depth:1.4},scene),0,2,29);
+    for(const side of [-1,1]){
+      part(BABYLON.MeshBuilder.CreateBox(kind+'SideWall',{width:1.4,height:4,depth:28},scene),side*16,2,15);
+      const tower=part(BABYLON.MeshBuilder.CreateCylinder(kind+'RoundTower',{height:13,diameter:5,tessellation:16},scene),side*12,6.5,15);
+      const roof=part(BABYLON.MeshBuilder.CreateCylinder(kind+'TowerSpire',{height:5,diameterTop:0,diameterBottom:5,tessellation:16},scene),side*12,15.5,15,trim);
+      part(BABYLON.MeshBuilder.CreateBox(kind+'TowerBanner',{width:1.3,height:3.4,depth:.12},scene),side*12,12,12.25,banner);
+      for(let row=0;row<3;row++)part(BABYLON.MeshBuilder.CreateBox(kind+'TowerWindow',{width:.45,height:.75,depth:.12},scene),side*12,5+row*2,12.42,glass);
+    }
+    for(const side of [-1,1]){
+      part(BABYLON.MeshBuilder.CreateBox(kind+'GatePillar',{width:2.2,height:7,depth:2.2},scene),side*3.1,3.5,1.4,trim);
+      part(BABYLON.MeshBuilder.CreateBox(kind+'KeepWing',{width:4,height:7,depth:6},scene),side*8,3.5,16,stone);
+      part(BABYLON.MeshBuilder.CreateCylinder(kind+'KeepTurret',{height:5,diameter:2.8,tessellation:12},scene),side*8,9.5,16,trim);
+    }
+    part(BABYLON.MeshBuilder.CreateBox(kind+'GateLintel',{width:8.5,height:1.4,depth:2.2},scene),0,7,1.4,trim);
+    for(let i=-3;i<=3;i++)part(BABYLON.MeshBuilder.CreateBox(kind+'PortcullisBar',{width:.12,height:5.2,depth:.12},scene),i*.48,2.7,2.35,trim);
+    for(let i=0;i<5;i++)part(BABYLON.MeshBuilder.CreateBox(kind+'KeepWindow',{width:.6,height:1.2,depth:.12},scene),(i-2)*2,6,11.92,glass);
+    const crest=part(BABYLON.MeshBuilder.CreatePolyhedron(kind+'Crest',{type:1,size:1.2},scene),0,15,16,trim);crest.rotation.y=Math.PI/4;
+    return {kind,light};
   }
   function buildScene() {
     const realm=activeRealm(),palette=realm?.palette||{sky:'#9ab9a0',fog:'#9ab9a0',ground:'#536c4c',foliage:'#486b46',canopy:'#304f3c',rock:'#657066',water:'#496e70',path:'#8b795c',accent:'#83b77b'};
