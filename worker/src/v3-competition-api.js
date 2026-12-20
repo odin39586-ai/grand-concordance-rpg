@@ -153,9 +153,12 @@ export async function handleV3Competition(request,env,url,user,headers){
     const won=winner!==0&&String(p.user_id)===winnerUser,lost=winner!==0&&!won;
     statements.push(env.DB.prepare("INSERT INTO v3_pvp_ratings(user_id,rating,wins,losses,draws,prestige,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET rating=MAX(0,MIN(5000,v3_pvp_ratings.rating+excluded.rating-1000)),wins=v3_pvp_ratings.wins+excluded.wins,losses=v3_pvp_ratings.losses+excluded.losses,draws=v3_pvp_ratings.draws+excluded.draws,prestige=v3_pvp_ratings.prestige+1,updated_at=excluded.updated_at").bind(p.user_id,1000+(won?15:lost?-8:3),won?1:0,lost?1:0,winner===0?1:0,1,now));
     if(won&&p.campaign)statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_cosmetics(user_id,cosmetic_id,unlocked_at) SELECT ?, 'arena-veteran-title',? WHERE (SELECT wins FROM v3_pvp_ratings WHERE user_id=?)>=10").bind(p.user_id,now,p.user_id));
-    if(String(state.match.mode)==="territory-warfare")statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_territory_contributions(id,zone_id,user_id,campaign,match_id,points,created_at) SELECT ?,?,?,?, ?,1,? WHERE ?=1").bind(id(),state.match.zone_id,p.user_id,p.campaign,matchId,now,won?1:0));
+    if(String(state.match.mode)==="territory-warfare"&&won)statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_territory_contributions(id,zone_id,user_id,campaign,match_id,points,created_at) VALUES(?,?,?,?,?,1,?)").bind(id(),state.match.zone_id,p.user_id,p.campaign,matchId,now));
    }
-   if(String(state.match.mode)==="territory-warfare")statements.push(env.DB.prepare("UPDATE v3_pvp_territories SET light_score=light_score+(SELECT COALESCE(SUM(points),0) FROM v3_pvp_territory_contributions WHERE zone_id=? AND campaign='light'),dark_score=dark_score+(SELECT COALESCE(SUM(points),0) FROM v3_pvp_territory_contributions WHERE zone_id=? AND campaign='dark'),updated_at=? WHERE zone_id=?").bind(state.match.zone_id,state.match.zone_id,now,state.match.zone_id));
+   if(String(state.match.mode)==="territory-warfare"&&winner!==0){
+    const winningCampaign=String((participants.results||[]).find(p=>String(p.user_id)===winnerUser)?.campaign||"");
+    statements.push(env.DB.prepare("UPDATE v3_pvp_territories SET light_score=light_score+CASE WHEN ?='light' THEN 1 ELSE 0 END,dark_score=dark_score+CASE WHEN ?='dark' THEN 1 ELSE 0 END,updated_at=? WHERE zone_id=?").bind(winningCampaign,winningCampaign,now,state.match.zone_id));
+   }
   }
   await env.DB.batch(statements);
   return json({ok:true,waiting:false,round,completed:final,winnerTeam:winner,match:await matchState(env,matchId,user.id)},200,headers);
