@@ -35,6 +35,7 @@ import { handleV3CraftingEconomy } from './v3-crafting-economy-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
 import { handleV3Events } from './v3-events-api.js';
 import { handleV3Banners } from './v3-banners-api.js';
+import { handleV3Companions } from './v3-companions-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
 import { buildV3BattleSummary } from './v3-skills.js';
 import { getV3SpeciesFamily } from './v3-equipment.js';
@@ -278,6 +279,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const bannerResponse = await handleV3Banners(request,env,url,user,headers);
     if (bannerResponse) return bannerResponse;
+   }
+   if (url.pathname.startsWith("/api/v3/companions")) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const companionResponse = await handleV3Companions(request,env,url,user,headers);
+    if (companionResponse) return companionResponse;
    }
    if (url.pathname.startsWith("/api/v3/progression")) {
     const user = await sessionUser(request,env);
