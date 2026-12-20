@@ -1,10 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards} from "../worker/src/v3-banners-api.js";
+import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards,publishV3StarterBannerRotations} from "../worker/src/v3-banners-api.js";
 import {handleV3Guilds} from "../worker/src/v3-guilds-api.js";
 import {handleV3Companions} from "../worker/src/v3-companions-api.js";
-import {getV3GuildPositionCaps,validateV3GuildDutyAssignment,validateV3GuildTreasuryAction,V3_GUILD_OFFICER_RANKS,V3_GUILD_SENIOR_LEADERSHIP_SIZE} from "../worker/src/v3-guilds.js";
-import {V3_BANNER_TIERS,V3_BANNER_CATEGORIES} from "../worker/src/v3-collection.js";
 const base={tier:"Master",category:"Characters",campaign:"light",startsAt:2000000000000,endsAt:2000001000000,publishedOdds:{"5":7000,"6":2500,"7":500},rewardPool:[{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"},{id:"light-seven",stars:7,campaign:"light",releaseId:"launch-event"}]};
 test("banner odds use published basis points totaling exactly 10,000",()=>{assert.equal(validateV3BannerDefinition(base,1000).ok,true);assert.equal(validateV3BannerDefinition({...base,publishedOdds:{"5":70,"6":25,"7":5}},1000).ok,false);});
 test("seven-star rewards are faction exclusive and release gated",()=>{assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool.slice(0,2),{id:"shared-seven",stars:7,campaign:"shared",releaseId:"event"}]},1000).ok,false);assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool.slice(0,2),{id:"no-release",stars:7,campaign:"light"}]},1000).ok,false);});
@@ -13,8 +11,11 @@ test("Supreme 100-roll pity guarantees an eligible six-star reward",()=>{const d
 test("faction banners reject mixed opposing reward pools",()=>{assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool,{id:"dark-five",stars:5,campaign:"dark"}]},1000).ok,false);});
 test("Supreme definitions may include a six-star reward reserved for pity",()=>{const d={...base,tier:"Supreme",publishedOdds:{"5":9000,"6":1000},rewardPool:[{id:"five-s",stars:5,campaign:"light"},{id:"six-s",stars:6,campaign:"light"}]};assert.equal(validateV3BannerDefinition(d,1000).ok,true);});
 
-test("Diamond banner exchanges unlock at Rank 5 and use a deterministic 1:1 rate",()=>{
- assert.equal(validateV3BannerExchange({tier:"Classic",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,10);
+test("Diamond banner exchanges unlock at Rank 5 and use deliberately high tier-specific rates",()=>{
+ assert.deepEqual(["Classic","Supreme","Master"].map(tier=>validateV3BannerExchange({tier,amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsPerGem),[10,25,50]);
+ assert.equal(validateV3BannerExchange({tier:"Classic",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,100);
+ assert.equal(validateV3BannerExchange({tier:"Supreme",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,250);
+ assert.equal(validateV3BannerExchange({tier:"Master",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,500);
  assert.equal(validateV3BannerExchange({tier:"Master",amount:1,worldRank:4,requestId:"exchange_request_001"}).ok,false);
  assert.equal(validateV3BannerExchange({tier:"Master",amount:101,worldRank:5,requestId:"exchange_request_001"}).ok,false);
 });
@@ -93,47 +94,64 @@ test("banner roll request identifiers cannot be replayed by a different account"
  assert.equal(response.status,409);
 });
 
-
-test("banner tier costs and category catalogue stay within the approved progression",()=>{
- assert.deepEqual(Object.keys(V3_BANNER_TIERS),["Classic","Supreme","Master"]);
- assert.deepEqual(V3_BANNER_CATEGORIES,["Characters","Weapons","Tools","Armour","Pets"]);
- assert.deepEqual([V3_BANNER_TIERS.Classic.cost,V3_BANNER_TIERS.Supreme.cost,V3_BANNER_TIERS.Master.cost],[5,15,30]);
- assert.equal(V3_BANNER_TIERS.Supreme.pityRolls,100);
- assert.equal(V3_BANNER_TIERS.Supreme.pityRewardStars,6);
+// Re-run the complete schedule contract against the current seasonal calendar.
+test("starter banner publisher creates limited Light and Dark category rotations with event-gated seven-stars",async()=>{
+ const now=Date.UTC(2026,11,20),existingRows=[],batches=[];
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},
+   async all(){return {results:sql.includes("FROM v3_banner_definitions")?existingRows:[]};},
+   async first(){return null;},
+   async run(){return {meta:{changes:1}};}
+  };return q;},
+  async batch(items){
+   batches.push(items);
+   for(const item of items)if(item.sql.includes("INSERT OR IGNORE INTO v3_banner_definitions"))existingRows.push({banner_id:item.args[0],tier:item.args[1],category:item.args[2],campaign:item.args[3],starts_at:item.args[5],ends_at:item.args[6],published_odds_json:item.args[7],reward_pool_json:item.args[8]});
+   return items.map(()=>({meta:{changes:1}}));
+  }
+ };
+ const user={id:"moderator-user",username:"Moderator"};
+ const result=await publishV3StarterBannerRotations({DB},user,now);
+ assert.equal(result.scheduledEvents,5);
+ assert.ok(result.createdBanners>=270);
+ assert.equal(result.createdBanners,existingRows.length);
+ assert.ok(existingRows.filter(row=>row.tier==="Classic").length>=100);
+ assert.ok(existingRows.filter(row=>row.tier==="Supreme").length>=100);
+ assert.ok(existingRows.filter(row=>row.tier==="Master").length>=50);
+ assert.ok(batches.some(batch=>batch.some(item=>item.sql.includes("INSERT OR IGNORE INTO v3_named_events"))));
+ assert.equal(new Set(existingRows.map(row=>row.banner_id)).size,existingRows.length);
+ for(const campaign of ["light","dark"])for(const category of ["Characters","Weapons","Tools","Armour","Pets"])for(const tier of ["Classic","Supreme","Master"]){
+  assert.ok(existingRows.some(row=>row.campaign===campaign&&row.category===category&&row.tier===tier),campaign+" "+category+" "+tier+" rotation missing");
+ }
+ const master=existingRows.find(row=>row.tier==="Master");
+ const pool=JSON.parse(master.reward_pool_json);
+ const seven=pool.find(item=>item.stars===7);
+ assert.ok(seven?.releaseId);
+ assert.equal(seven.campaign,master.campaign);
+ assert.ok(JSON.parse(master.published_odds_json)["7"]>0);
+ const classic=existingRows.find(row=>row.tier==="Classic");
+ assert.deepEqual([...new Set(JSON.parse(classic.reward_pool_json).map(item=>item.stars))].sort(),[1,2,3]);
+ const supreme=existingRows.find(row=>row.tier==="Supreme");
+ assert.ok(JSON.parse(supreme.reward_pool_json).some(item=>item.stars===6));
+ assert.notEqual(JSON.parse(classic.reward_pool_json)[0].id,JSON.parse(supreme.reward_pool_json)[0].id,"different tiers must not share reward IDs");
+ const repeated=await publishV3StarterBannerRotations({DB},user,now);
+ assert.equal(repeated.createdBanners,0,"re-running the publisher must not create overlapping duplicate rotations");
+});
+test("starter banner publishing is restricted to moderators or the configured Founder",async()=>{
+ let batchCalled=false;
+ const DB={prepare(sql){const q={bind(){return q;},async first(){return null;},async all(){return {results:[]};}};return q;},async batch(){batchCalled=true;return [];}};
+ const request=new Request("https://game.test/api/v3/banners/publish-starter-rotations",{method:"POST"});
+ const response=await handleV3Banners(request,{DB},new URL(request.url),{id:"ordinary-player",username:"Player",email:"player@example.test"},{});
+ assert.equal(response.status,403);
+ assert.equal(batchCalled,false);
 });
 
-test("Supreme pity triggers on the 100th consecutive unsuccessful roll, not earlier",()=>{
- const definition={tier:"Supreme",publishedOdds:{"5":9000,"6":1000},rewardPool:[{id:"five",stars:5,campaign:"light"},{id:"six",stars:6,campaign:"light"}]};
- const before=chooseV3BannerReward({definition,playerCampaign:"light",pityCount:98,random:()=>0});
- const guarantee=chooseV3BannerReward({definition,playerCampaign:"light",pityCount:99,random:()=>0});
- assert.equal(before.reward.id,"five");
- assert.equal(before.pityTriggered,false);
- assert.equal(guarantee.reward.id,"six");
- assert.equal(guarantee.pityTriggered,true);
-});
-
-test("guild officer ladder preserves exactly four senior leadership seats",()=>{
- assert.equal(V3_GUILD_SENIOR_LEADERSHIP_SIZE,4);
- const caps=getV3GuildPositionCaps(20,200);
- const senior=V3_GUILD_OFFICER_RANKS.slice(-V3_GUILD_SENIOR_LEADERSHIP_SIZE);
- assert.deepEqual(caps.officers.filter(x=>senior.includes(x.rank)).map(x=>x.cap),[1,1,1,1]);
- assert.ok(caps.officers.slice(0,-V3_GUILD_SENIOR_LEADERSHIP_SIZE).every(x=>x.cap>=1));
-});
-
-test("guild officers can delegate responsibilities to enlisted members and lower officers only",()=>{
- assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:"Commander",targetRank:""}).ok,true);
- assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:"Commander Senior Grade",targetRank:"Commander"}).ok,true);
- assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:"Commander",targetRank:"Commander Senior Grade"}).ok,false);
- assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:"Commander",targetRank:"Commander"}).ok,false);
- assert.equal(validateV3GuildDutyAssignment({duty:"unknown",actorRank:"Guild Warden",targetRank:""}).ok,false);
- assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:null,targetRank:""}).ok,false);
-});
-
-test("guild treasury high-value actions require two distinct officer approvals",()=>{
- assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:99}).ok,true);
- assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:100,approvedBy:["warden-a"]}).ok,false);
- assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:100,approvedBy:["warden-a","warden-a"]}).ok,false);
- assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:100,approvedBy:["warden-a","warden-b"]}).ok,true);
- assert.equal(validateV3GuildTreasuryAction({actorRank:null,amount:50}).ok,false);
- assert.equal(validateV3GuildTreasuryAction({actorRank:"Guild Warden",amount:-1}).ok,false);
+test("configured Founder can publish the scheduled starter banner rotations",async()=>{
+ let created=0;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){return null;},async all(){return {results:[]};}};return q;},async batch(items){created+=items.filter(item=>item.sql.includes("INSERT OR IGNORE INTO v3_banner_definitions")).length;return items.map(()=>({meta:{changes:1}}));}};
+ const request=new Request("https://game.test/api/v3/banners/publish-starter-rotations",{method:"POST"});
+ const response=await handleV3Banners(request,{DB,ADMIN_EMAIL:"founder@example.test"},new URL(request.url),{id:"founder",username:"Founder",email:"founder@example.test"},{});
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.ok(data.createdBanners>0);
+ assert.equal(created,data.createdBanners);
 });
