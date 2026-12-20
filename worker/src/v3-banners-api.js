@@ -60,8 +60,8 @@ const STARTER_CATEGORY_STEMS=Object.freeze({
  Pets:["Dawnwing Wyrm","Moonlit Hound","Glimmer Sprite"]
 });
 const STARTER_RARITY_NAMES=Object.freeze({1:"Initiate",2:"Veteran",3:"Sentinel",4:"Vanguard",5:"Exemplar",6:"Ascendant",7:"Sovereign"});
-function starterReward(campaign,category,stars,index,releaseId=null){
- const faction=campaign==="light"?"Argent":"Obsidian",stem=STARTER_CATEGORY_STEMS[category][index],id=campaign+"-"+category.toLowerCase()+"-"+stars+"-"+(index+1)+(releaseId?"-"+releaseId:"-standard");
+function starterReward(campaign,category,stars,index,releaseId=null,poolKey="standard"){
+ const faction=campaign==="light"?"Argent":"Obsidian",stem=STARTER_CATEGORY_STEMS[category][index],id=campaign+"-"+category.toLowerCase()+"-"+stars+"-"+(index+1)+"-"+poolKey;
  const reward={id,name:faction+" "+STARTER_RARITY_NAMES[stars]+" "+stem,stars,campaign,category};
  if(stars===7)reward.releaseId=releaseId;
  if(category==="Characters")Object.assign(reward,{kind:index===2?"Magical Creature":"Human",variant:faction+" "+STARTER_RARITY_NAMES[stars],lineageId:campaign+"-banner-lineage-"+(index+1),specialty:index===0?"Vanguard":index===1?"Arcanist":"Sentinel"});
@@ -71,8 +71,8 @@ function starterReward(campaign,category,stars,index,releaseId=null){
  if(category==="Pets")reward.creatureType=["wyrm","hound","sprite"][index];
  return reward;
 }
-function starterPool(campaign,category,stars,releaseId=null){
- return stars.flatMap(rarity=>[0,1,2].map(index=>starterReward(campaign,category,rarity,index,rarity===7?releaseId:null)));
+function starterPool(campaign,category,stars,releaseId=null,poolKey="standard"){
+ return stars.flatMap(rarity=>[0,1,2].map(index=>starterReward(campaign,category,rarity,index,rarity===7?releaseId:null,poolKey)));
 }
 function bannerOverlaps(existing,tier,category,campaign,startsAt,endsAt){
  return existing.some(row=>row.tier===tier&&row.category===category&&row.campaign===campaign&&Number(row.starts_at)<endsAt&&Number(row.ends_at)>startsAt);
@@ -97,8 +97,8 @@ async function publishStarterRotations(env,user,now=Date.now()){
    const startsAt=Math.max(now,rawStart),endsAt=rawEnd;
    for(const campaign of campaigns)for(const category of categories){
     const prefix=campaign==="light"?"Light":"Dark";
-    add("Classic",category,campaign,prefix+" Classic "+category+" · "+monthKey+" "+label,startsAt,endsAt,classicOdds,starterPool(campaign,category,[1,2,3]),"starter-classic-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
-    add("Supreme",category,campaign,prefix+" Supreme "+category+" · "+monthKey+" "+label,startsAt,endsAt,supremeOdds,starterPool(campaign,category,[3,4,5,6]),"starter-supreme-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
+    add("Classic",category,campaign,prefix+" Classic "+category+" · "+monthKey+" "+label,startsAt,endsAt,classicOdds,starterPool(campaign,category,[1,2,3],null,monthKey+"-"+label),"starter-classic-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
+    add("Supreme",category,campaign,prefix+" Supreme "+category+" · "+monthKey+" "+label,startsAt,endsAt,supremeOdds,starterPool(campaign,category,[3,4,5,6],null,monthKey+"-"+label),"starter-supreme-"+campaign+"-"+category.toLowerCase()+"-"+monthKey+"-"+label);
    }
   }
  }
@@ -107,7 +107,7 @@ async function publishStarterRotations(env,user,now=Date.now()){
   const startsAt=Math.max(now,event.startsAt),endsAt=event.endsAt;
   for(const campaign of campaigns)for(const category of categories){
    const prefix=campaign==="light"?"Light":"Dark";
-   add("Master",category,campaign,prefix+" Master "+category+" · "+event.title,startsAt,endsAt,masterOdds,starterPool(campaign,category,[3,4,5,6,7],event.id),"starter-master-"+campaign+"-"+category.toLowerCase()+"-"+event.id);
+   add("Master",category,campaign,prefix+" Master "+category+" · "+event.title,startsAt,endsAt,masterOdds,starterPool(campaign,category,[3,4,5,6,7],event.id,event.id),"starter-master-"+campaign+"-"+category.toLowerCase()+"-"+event.id);
   }
  }
  for(let i=0;i<eventStatements.length;i+=50)await env.DB.batch(eventStatements.slice(i,i+50));
