@@ -100,7 +100,7 @@ export function getV3SystemBannerRotations(now=Date.now()){
  const definitions=[];
  for(const tier of Object.keys(V3_BANNER_TIERS)){
   for(const campaign of ["light","dark"]){
-   const pool=SYSTEM_CHARACTER_ROSTER[campaign].filter(item=>item[0]>=V3_BANNER_TIERS[tier].minStars&&(item[0]<=V3_BANNER_TIERS[tier].maxStars||(tier==="Master"&&item[0]===7))).map(([stars,name,kind,variant,branch,job],index)=>({
+   const pool=SYSTEM_CHARACTER_ROSTER[campaign].filter(item=>item[0]>=V3_BANNER_TIERS[tier].minStars&&(item[0]<=V3_BANNER_TIERS[tier].maxStars||(tier==="Supreme"&&item[0]===V3_BANNER_TIERS[tier].pityRewardStars)||(tier==="Master"&&item[0]===7))).map(([stars,name,kind,variant,branch,job],index)=>({
     id:"system-"+campaign+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,stars,campaign,kind,variant,branch,job,specialty:job==="support"?"Warden":job==="defender"?"Sentinel":"Striker",
     ...(stars===7?{releaseId:releaseIds[campaign==="light"?0:1]}:{})
    }));
