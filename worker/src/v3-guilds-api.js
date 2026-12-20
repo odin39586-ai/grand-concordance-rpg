@@ -48,7 +48,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
  if(request.method==="GET"&&path==="/api/v3/guilds/alliance"){
   const mine=await membership(env,user.id);
   if(!mine)return json({error:"Join a guild to view alliances."},403,headers);
-  const rows=await env.DB.prepare("SELECT a.id,a.status,a.created_at,a.responded_at,CASE WHEN a.guild_a_id=? THEN b.id ELSE g.id END AS other_guild_id,CASE WHEN a.guild_a_id=? THEN b.name ELSE g.name END AS other_guild_name FROM v3_guild_alliances a JOIN v3_guilds g ON g.id=a.guild_a_id JOIN v3_guilds b ON b.id=a.guild_b_id WHERE (a.guild_a_id=? OR a.guild_b_id=?) AND a.status IN ('pending','active') ORDER BY a.created_at DESC").bind(mine.guild_id,mine.guild_id,mine.guild_id,mine.guild_id).all();
+  const rows=await env.DB.prepare("SELECT a.id,a.status,a.created_at,a.responded_at,a.proposed_by,CASE WHEN a.guild_a_id=? THEN b.id ELSE g.id END AS other_guild_id,CASE WHEN a.guild_a_id=? THEN b.name ELSE g.name END AS other_guild_name FROM v3_guild_alliances a JOIN v3_guilds g ON g.id=a.guild_a_id JOIN v3_guilds b ON b.id=a.guild_b_id WHERE (a.guild_a_id=? OR a.guild_b_id=?) AND a.status IN ('pending','active') ORDER BY a.created_at DESC").bind(mine.guild_id,mine.guild_id,mine.guild_id,mine.guild_id).all();
   return json({ok:true,alliances:rows.results||[]},200,headers);
  }
  if(request.method!=="POST")return json({error:"Method not allowed."},405,headers);
