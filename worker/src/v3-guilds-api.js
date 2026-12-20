@@ -55,7 +55,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
  if(request.method!=="POST")return json({error:"Method not allowed."},405,headers);
  const body=await request.json().catch(()=>({}));
  if(path==="/api/v3/guilds/create"){
-  const guildCreationGoldCost=Math.min(1000000,Math.max(1000,Math.floor(Number(env.guildCreationGoldCost)||DEFAULT_guildCreationGoldCost)));
+  const guildCreationGoldCost=Math.min(1000000,Math.max(1000,Math.floor(Number(env.GUILD_CREATION_GOLD_COST)||DEFAULT_GUILD_CREATION_GOLD_COST)));
   const name=String(body?.name||"").trim().replace(/\s+/g," ");
   if(!namePattern.test(name))return json({error:"Guild names must be 3–24 characters and use letters, numbers, spaces, apostrophes or hyphens."},400,headers);
   if(await membership(env,user.id))return json({error:"Leave your current guild before founding another."},409,headers);
@@ -70,7 +70,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   ]);
   if(!result[0]?.meta?.changes){
    const racedName=await env.DB.prepare("SELECT id FROM v3_guilds WHERE lower(name)=lower(?)").bind(name).first();
-   return json({error:racedName?"A guild with that name already exists.":"Founding a guild costs ${guildCreationGoldCost.toLocaleString()} Gold. Earn or save enough Gold before founding one."},409,headers);
+   return json({error:racedName?"A guild with that name already exists.":`Founding a guild costs ${guildCreationGoldCost.toLocaleString()} Gold. Earn or save enough Gold before founding one.`},409,headers);
   }
   if(!result[1]?.meta?.changes||!result[2]?.meta?.changes)return json({error:"Guild creation could not be completed. Refresh and check your guild and Gold balance."},409,headers);
   return json({ok:true,goldSpent:guildCreationGoldCost,guild:{id,name,level:1,memberCount:1,myRanks:{enlisted:"Guild's Chief Sentinel",officer:"Guild Warden"}}},201,headers);
