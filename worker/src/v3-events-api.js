@@ -29,21 +29,23 @@ export async function handleV3Events(request,env,url,user,headers){
  const now=Date.now();
  if(request.method==="GET"&&url.pathname==="/api/v3/events"){
   await seedSchedule(env,now);
-  const [realm,rows,claims,spectacles,contributions]=await Promise.all([
+  const [realm,rows,claims,spectacles,contributions,cosmetics]=await Promise.all([
    currentRealm(env,user.id),
    env.DB.prepare("SELECT event_id,title,starts_at,ends_at,config_json FROM v3_named_events WHERE ends_at>? AND starts_at<? ORDER BY starts_at").bind(now-30*86400000,now+400*86400000).all(),
    env.DB.prepare("SELECT event_id,reward_id,claimed_at FROM v3_event_claims WHERE user_id=?").bind(user.id).all(),
    env.DB.prepare("SELECT event_id,boss_id,boss_name,realm_id,max_health,health,phase,status,started_at,completed_at FROM v3_event_spectacles").all(),
-   env.DB.prepare("SELECT event_id,damage FROM v3_event_spectacle_contributions WHERE user_id=?").bind(user.id).all()
+   env.DB.prepare("SELECT event_id,damage FROM v3_event_spectacle_contributions WHERE user_id=?").bind(user.id).all(),
+   env.DB.prepare("SELECT event_id,cosmetic_id FROM v3_event_cosmetic_unlocks WHERE user_id=?").bind(user.id).all()
   ]);
   const claimed=new Set((claims.results||[]).map(item=>item.event_id+":"+item.reward_id));
   const spectacleMap=new Map((spectacles.results||[]).map(item=>[item.event_id,item]));
   const contributed=new Map((contributions.results||[]).map(item=>[item.event_id,Number(item.damage)||0]));
+  const cosmeticUnlocked=new Set((cosmetics.results||[]).map(item=>item.event_id));
   const events=(rows.results||[]).map(row=>{
    const config=parse(row.config_json),event={id:row.event_id,title:row.title,startsAt:Number(row.starts_at),endsAt:Number(row.ends_at)};
    const window=validateV3NamedEventWindow(event,now),spectacle=spectacleMap.get(row.event_id);
    return {...event,...window,realm:config.realm,missionId:config.missionId,reward:config.reward,claimed:claimed.has(row.event_id+":"+String(config.reward?.id||"seasonal-token")),eligibleRealm:realm===config.realm,
-    spectacle:spectacle?{bossId:spectacle.boss_id,bossName:spectacle.boss_name,health:Number(spectacle.health),maxHealth:Number(spectacle.max_health),phase:Number(spectacle.phase),status:spectacle.status,contributedDamage:contributed.get(row.event_id)||0}:null};
+    spectacle:spectacle?{bossId:spectacle.boss_id,bossName:spectacle.boss_name,health:Number(spectacle.health),maxHealth:Number(spectacle.max_health),phase:Number(spectacle.phase),status:spectacle.status,contributedDamage:contributed.get(row.event_id)||0,cosmeticUnlocked:cosmeticUnlocked.has(row.event_id)}:null};
   });
   return json({ok:true,season:getV3SeasonUtc(new Date(now)),currentRealm:realm,events},200,headers);
  }
@@ -93,7 +95,8 @@ export async function handleV3Events(request,env,url,user,headers){
    const contribution=await env.DB.prepare("SELECT id FROM v3_event_spectacle_contributions WHERE event_id=? AND user_id=?").bind(eventId,user.id).first();
    if(contribution)await env.DB.prepare("INSERT OR IGNORE INTO v3_event_cosmetic_unlocks(user_id,cosmetic_id,event_id,unlocked_at) VALUES(?,?,?,?)").bind(user.id,eventId+"-guardian-sigil",eventId,claimedAt).run();
   }
-  return json({ok:true,eventId,reward:{materialId:"seasonal-token",quantity,gold},spectacleCosmeticUnlocked:spectacle?.status==="defeated",claimedAt},201,headers);
+  const cosmetic=await env.DB.prepare("SELECT cosmetic_id FROM v3_event_cosmetic_unlocks WHERE event_id=? AND user_id=?").bind(eventId,user.id).first();
+  return json({ok:true,eventId,reward:{materialId:"seasonal-token",quantity,gold},spectacleCosmeticUnlocked:!!cosmetic,cosmeticId:cosmetic?.cosmetic_id||null,claimedAt},201,headers);
  }
  return json({error:"Method not allowed."},405,headers);
 }
