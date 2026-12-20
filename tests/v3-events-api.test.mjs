@@ -29,3 +29,35 @@ test("spectacle contributions use one atomic batch and reject a contribution aft
  assert.match(statements[1],/changes\(\)=1/);
  assert.equal(data.ok,true);
 });
+
+
+test("invasion defence requires verified realm victory and commits contribution plus phase progress atomically",async()=>{
+ const now=Date.now(),event={event_id:"frostbound-convergence",realm_id:"frost",phase:1,phase_progress:9000,status:"scheduled",starts_at:now-1000,ends_at:now+86400000,config_json:JSON.stringify({realm:"frost",missionId:"frost-03"})};
+ let batches=0,statements=[];
+ const db={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+  if(sql.includes("FROM v2_realm_exploration"))return {realm_id:"frost"};
+  if(sql.includes("FROM v3_realm_invasion_contributions"))return null;
+  if(sql.includes("FROM v3_realm_invasions i JOIN v3_named_events"))return event;
+  if(sql.includes("FROM v2_mission_claims"))return {mission_id:"frost-03"};
+  return null;
+ },async all(){if(sql.includes("FROM v3_battle_reports"))return {results:[{report_json:JSON.stringify({missionId:"frost-03",realm:"frost",enemies:["Realm guardian"],objectives:["Defeat patrols and guardian"]})}]};return {results:[]};},async run(){return {meta:{changes:0}};}};return q;},async batch(items){batches++;statements=items.map(x=>x.sql);return [{meta:{changes:1}},{meta:{changes:1}}];}};
+ const request=new Request("https://game.test/api/v3/events/invasions/contribute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventId:event.event_id,requestId:"invasion_contrib_12345"})});
+ const response=await handleV3Events(request,{DB:db},new URL(request.url),{id:"defender-player"},{});
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.phase,2);
+ assert.equal(data.phaseProgress,0);
+ assert.equal(data.phaseCompleted,true);
+ assert.equal(batches,1);
+ assert.match(statements[0],/INSERT OR IGNORE/);
+ assert.match(statements[1],/changes\(\)=1/);
+});
+
+test("invasion defence rejects players without a verified guardian victory",async()=>{
+ const now=Date.now(),event={event_id:"frostbound-convergence",realm_id:"frost",phase:1,phase_progress:0,status:"active",starts_at:now-1000,ends_at:now+86400000,config_json:JSON.stringify({realm:"frost",missionId:"frost-03"})};
+ const db={prepare(sql){const q={sql,bind(){return q;},async first(){if(sql.includes("FROM v2_realm_exploration"))return {realm_id:"frost"};if(sql.includes("FROM v3_realm_invasions i JOIN v3_named_events"))return event;return null;},async all(){return {results:[]};},async run(){return {meta:{changes:0}};}};return q;},async batch(){throw new Error("Batch must not run without verified mission proof");}};
+ const request=new Request("https://game.test/api/v3/events/invasions/contribute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventId:event.event_id,requestId:"invasion_unverified_123"})});
+ const response=await handleV3Events(request,{DB:db},new URL(request.url),{id:"unverified-player"},{});
+ assert.equal(response.status,409);
+ assert.match((await response.json()).error,/Complete the realm guardian mission/);
+});
