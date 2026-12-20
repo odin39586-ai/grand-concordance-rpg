@@ -608,7 +608,8 @@ async function renderGuilds(){
    leave?.addEventListener('click',async()=>{leave.disabled=true;try{await cloudRequest('/api/v3/guilds/leave',{method:'POST',body:'{}'});await renderGuilds();}catch(error){status.textContent=error.message||'Could not leave guild.';leave.disabled=false;}});
   }else{
    treasuryEl.innerHTML='';
-   membership.innerHTML='<div class="panel"><div class="eyebrow">START YOUR COMMUNITY</div><h3>Found a new guild</h3><p class="muted">Founding a guild costs 1,000 personal Gold. You become its first Guild Warden and Chief Sentinel.</p><form id="guildCreateForm" class="guild-create-form"><label class="gc-field">Guild name<input name="name" minlength="3" maxlength="24" required placeholder="Enter a guild name"></label><button class="button button-gold" type="submit">Create guild · 1,000 Gold</button></form></div>';
+   const guildCost=Number(list.guildCreationCost)||1000;
+   membership.innerHTML='<div class="panel"><div class="eyebrow">START YOUR COMMUNITY</div><h3>Found a new guild</h3><p class="muted">Founding a guild costs '+guildCost.toLocaleString()+' personal Gold. You become its first Guild Warden and Chief Sentinel.</p><form id="guildCreateForm" class="guild-create-form"><label class="gc-field">Guild name<input name="name" minlength="3" maxlength="24" required placeholder="Enter a guild name"></label><button class="button button-gold" type="submit">Create guild · '+guildCost.toLocaleString()+' Gold</button></form></div>';
    membership.querySelector('#guildCreateForm')?.addEventListener('submit',async event=>{
     event.preventDefault();const button=event.currentTarget.querySelector('button');button.disabled=true;button.textContent='Creating…';
     try{await cloudRequest('/api/v3/guilds/create',{method:'POST',body:JSON.stringify({name:new FormData(event.currentTarget).get('name')})});toast('Guild founded.');await renderGuilds();}
