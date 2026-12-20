@@ -189,7 +189,7 @@ export async function handleV3Competition(request,env,url,user,headers){
   const body=await request.json().catch(()=>({})),mode=String(body.mode||"arena"),zoneId=String(body.zoneId||"arena-crown");
   if(!["arena","territory-warfare"].includes(mode))return json({error:"Choose arena or territory warfare."},400,headers);
   if(body.optIn!==true)return json({error:"PvP is optional. Explicitly opt in before queueing."},409,headers);
-  return joinQueue(env,user,profile,mode,zoneId,headers);
+  return joinQueue(env,user,profile,mode,mode==="arena"?"arena-crown":zoneId,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/competition/cancel"){
   const result=await env.DB.prepare("UPDATE v3_pvp_queue SET status='cancelled' WHERE user_id=? AND status='queued'").bind(user.id).run();
