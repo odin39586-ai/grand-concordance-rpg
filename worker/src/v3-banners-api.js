@@ -72,8 +72,7 @@ export async function handleV3Banners(request,env,url,user,headers){
  }
  if(url.pathname==="/api/v3/banners/exchange"&&request.method==="POST"){
   const body=await request.json().catch(()=>({})),tier=String(body.tier||""),amount=Number(body.amount),requestId=String(body.requestId||"");
-  const exchange=validateV3BannerExchange({tier,amount,worldRank:5,requestId});
-  if(!exchange.ok)return json({error:exchange.error},400,headers);
+  if(!V3_BANNER_TIERS[tier]||!Number.isSafeInteger(amount)||amount<1||amount>100||!requestIdOk(requestId))return json({error:"Choose a valid banner tier, 1–100 gems, and a unique exchange request ID."},400,headers);
   const prior=await env.DB.prepare("SELECT tier,gem_amount,diamonds_spent FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?").bind(requestId,user.id).first();
   if(prior)return json({ok:true,alreadyExchanged:true,tier:prior.tier,gemAmount:Number(prior.gem_amount),diamondsSpent:Number(prior.diamonds_spent)},200,headers);
   const [world,identity]=await Promise.all([
@@ -81,7 +80,8 @@ export async function handleV3Banners(request,env,url,user,headers){
    env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first()
   ]);
   if(!identity||!["light","dark"].includes(identity.campaign))return json({error:"Choose a Light or Dark campaign before exchanging banner gems."},409,headers);
-  if(getV3RankProgress(world?.xp||0).rank<5)return json({error:"Diamond exchanges unlock at World Rank 5."},403,headers);
+  const exchange=validateV3BannerExchange({tier,amount,worldRank:getV3RankProgress(world?.xp||0).rank,requestId});
+  if(!exchange.ok)return json({error:exchange.error},403,headers);
   await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,Date.now()).run();
   const gem=tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems",now=Date.now();
   const batch=await env.DB.batch([
