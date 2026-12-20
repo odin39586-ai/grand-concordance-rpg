@@ -367,7 +367,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0052_v3_optional_pvp_and_territory_warfare.sql",
       "0053_v3_seasonal_spectacles.sql",
       "0054_v3_pvp_tournaments.sql",
-      "0055_v3_mount_collection.sql"
+      "0055_v3_mount_collection.sql",
+      "0056_v3_realm_invasions.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -694,4 +695,24 @@ test("mount collection enforces one cosmetic mount reward per player and seasona
     assert.throws(()=>db.prepare("INSERT INTO v3_mount_collection(user_id,mount_id,event_id,realm_id,boss_name,acquired_at) VALUES(?,?,?,?,?,?)").run("mount-player-a","duplicate-mount","frostbound-convergence","frost","Frostbound Titan",101));
     assert.throws(()=>db.prepare("INSERT INTO v3_mount_collection(user_id,mount_id,event_id,realm_id,boss_name,acquired_at) VALUES(?,?,?,?,?,?)").run("mount-player-b","bad-realm","frostbound-convergence","unknown","Frostbound Titan",102));
   }finally{db.close();}
+});
+
+
+test("realm invasion migration enforces three phases, valid realms and one contribution per player per phase",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_named_events(event_id TEXT PRIMARY KEY);");
+  db.exec(readFileSync(new URL("../worker/migrations/0056_v3_realm_invasions.sql",import.meta.url),"utf8"));
+  db.exec("INSERT INTO users(id) VALUES('defender-a'),('defender-b'); INSERT INTO v3_named_events(event_id) VALUES('frostbound-convergence');");
+  db.prepare("INSERT INTO v3_realm_invasions(event_id,realm_id,title,phase,phase_progress,status,starts_at,ends_at,updated_at) VALUES(?,?,?,1,0,'active',?,?,?)").run("frostbound-convergence","frost","Frostbound Realm Invasion",100,200,100);
+  const insert=db.prepare("INSERT INTO v3_realm_invasion_contributions(event_id,user_id,phase,request_id,contribution,created_at) VALUES(?,?,?,?,?,?)");
+  insert.run("frostbound-convergence","defender-a",1,"invasion_request_0001",1000,101);
+  assert.throws(()=>insert.run("frostbound-convergence","defender-a",1,"invasion_request_0002",1000,102));
+  insert.run("frostbound-convergence","defender-a",2,"invasion_request_0003",1000,103);
+  assert.throws(()=>insert.run("frostbound-convergence","defender-b",2,"invasion_request_0003",1000,104));
+  assert.throws(()=>db.prepare("UPDATE v3_realm_invasions SET phase=4 WHERE event_id='frostbound-convergence'").run());
+  assert.throws(()=>db.prepare("UPDATE v3_realm_invasions SET phase_progress=10000 WHERE event_id='frostbound-convergence'").run());
+  db.prepare("DELETE FROM users WHERE id='defender-a'").run();
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_realm_invasion_contributions WHERE user_id='defender-a'").get().count,0);
+ }finally{db.close();}
 });
