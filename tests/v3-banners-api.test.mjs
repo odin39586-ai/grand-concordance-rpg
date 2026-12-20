@@ -11,8 +11,11 @@ test("Supreme 100-roll pity guarantees an eligible six-star reward",()=>{const d
 test("faction banners reject mixed opposing reward pools",()=>{assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool,{id:"dark-five",stars:5,campaign:"dark"}]},1000).ok,false);});
 test("Supreme definitions may include a six-star reward reserved for pity",()=>{const d={...base,tier:"Supreme",publishedOdds:{"5":9000,"6":1000},rewardPool:[{id:"five-s",stars:5,campaign:"light"},{id:"six-s",stars:6,campaign:"light"}]};assert.equal(validateV3BannerDefinition(d,1000).ok,true);});
 
-test("Diamond banner exchanges unlock at Rank 5 and use a deterministic 1:1 rate",()=>{
- assert.equal(validateV3BannerExchange({tier:"Classic",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,10);
+test("Diamond banner exchanges unlock at Rank 5 and use deliberately high tier-specific rates",()=>{
+ assert.deepEqual(["Classic","Supreme","Master"].map(tier=>validateV3BannerExchange({tier,amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsPerGem),[10,25,50]);
+ assert.equal(validateV3BannerExchange({tier:"Classic",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,100);
+ assert.equal(validateV3BannerExchange({tier:"Supreme",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,250);
+ assert.equal(validateV3BannerExchange({tier:"Master",amount:10,worldRank:5,requestId:"exchange_request_001"}).diamondsSpent,500);
  assert.equal(validateV3BannerExchange({tier:"Master",amount:1,worldRank:4,requestId:"exchange_request_001"}).ok,false);
  assert.equal(validateV3BannerExchange({tier:"Master",amount:101,worldRank:5,requestId:"exchange_request_001"}).ok,false);
 });
