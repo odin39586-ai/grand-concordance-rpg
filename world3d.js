@@ -311,12 +311,35 @@
     r.position.set(x,.25*s,z); r.scaling.set(1.4*s,.65*s,1*s); r.rotation.y=Math.random()*Math.PI;
     r.material=rockMat; r.receiveShadows=true;
   }
+  function createWeatherEffects(realm){
+    const month=new Date().getUTCMonth(),day=new Date().getUTCDate(),season=day>=16?(month<3?'spring':month<6?'summer':month<9?'autumn':'winter'):'neutral';
+    const kind=realm?.id==='frost'||season==='winter'?'snow':realm?.id==='pyra'||season==='summer'?'ember':realm?.id==='tide'?'rain':realm?.id==='sky'?'wind':season==='autumn'?'leaf':season==='spring'?'petal':'aether';
+    const colors={snow:'#d9ecf5',ember:'#f18a48',rain:'#8cb8d4',wind:'#c7d4e0',leaf:'#c58b4b',petal:'#e5a9b9',aether:'#a6b7ed'};
+    const particleMat=material('realm-weather-'+kind,colors[kind],.35,.1);particleMat.emissiveColor=BABYLON.Color3.FromHexString(colors[kind]);particleMat.alpha=.76;
+    weatherMeshes=[];
+    for(let i=0;i<44;i++){
+      const mesh=kind==='rain'?BABYLON.MeshBuilder.CreateCylinder('weather-drop',{height:.55,diameter:.025,tessellation:5},scene):BABYLON.MeshBuilder.CreateSphere('weather-mote',{diameter:kind==='ember'?.09:.13,segments:6},scene);
+      mesh.position.set((Math.random()-.5)*90,2+Math.random()*18,(Math.random()-.5)*90);mesh.material=particleMat;
+      mesh.metadata={phase:Math.random()*Math.PI*2,kind};weatherMeshes.push(mesh);
+    }
+    scene.onBeforeRenderObservable.add(()=>{
+      const dt=Math.min(engine?.getDeltaTime?.()/1000||.016,.05);
+      for(const mesh of weatherMeshes){
+        mesh.metadata.phase+=dt;
+        const falling=kind==='snow'||kind==='rain'||kind==='leaf'||kind==='petal'||kind==='ember';
+        mesh.position.y+=falling?-dt*(kind==='rain'?12:kind==='ember'?1.5:2.2):Math.sin(mesh.metadata.phase)*dt*.4;
+        mesh.position.x+=Math.sin(mesh.metadata.phase)*dt*(kind==='wind'?2:.7);
+        if(mesh.position.y<.2){mesh.position.y=18+Math.random()*8;mesh.position.x=(Math.random()-.5)*90;mesh.position.z=(Math.random()-.5)*90;}
+      }
+    });
+  }
   function buildScene() {
     const realm=activeRealm(),palette=realm?.palette||{sky:'#9ab9a0',fog:'#9ab9a0',ground:'#536c4c',foliage:'#486b46',canopy:'#304f3c',rock:'#657066',water:'#496e70',path:'#8b795c',accent:'#83b77b'};
     scene=new BABYLON.Scene(engine);
     const skyColor=BABYLON.Color3.FromHexString(palette.sky),fogColor=BABYLON.Color3.FromHexString(palette.fog);
     scene.clearColor=new BABYLON.Color4(skyColor.r,skyColor.g,skyColor.b,1);
     scene.fogMode=BABYLON.Scene.FOGMODE_EXP2; scene.fogDensity=.008;
+    createWeatherEffects(realm);
     scene.fogColor=fogColor;
     const hemi=new BABYLON.HemisphericLight('softSky',new BABYLON.Vector3(0,1,0),scene); hemi.intensity=.78;
     const sun=new BABYLON.DirectionalLight('lateAfternoonSun',new BABYLON.Vector3(-.45,-1,.35),scene);
