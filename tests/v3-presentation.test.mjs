@@ -108,7 +108,7 @@ test("account reset stops music and clears the saved sound preference", () => {
   const resetFlow = game.slice(resetStart, resetEnd);
   assert.ok(resetStart >= 0 && resetEnd > resetStart);
   assert.match(resetFlow, /gcStopAmbientAudio\(\)/);
-  assert.match(resetFlow, /state\.presentation=\{sound:false,effects:true,reducedMotion:false\}/);
+  assert.match(resetFlow, /state\.presentation=\{sound:false,effects:true,reducedMotion:false,highContrast:false\}/);
 });
 
 test("seasonal visuals and music refresh at UTC midnight after a tab resumes", () => {
