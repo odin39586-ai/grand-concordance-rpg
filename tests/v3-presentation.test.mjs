@@ -200,3 +200,15 @@ test("3D showcase includes anatomy-aware equipment, seasonal weather and photo c
   assert.match(world3d, /function createWeatherEffects/);
   assert.match(world3d, /gc3d-photo-active/);
 });
+
+test("competitive presentation includes an opt-in eight-player tournament", () => {
+  assert.match(html, /id="competitionTournamentOptIn"/);
+  assert.match(html, /id="competitionTournamentJoin"/);
+  assert.match(game, /\/api\/v3\/competition\/tournaments\/join/);
+  assert.match(game, /Knockout bracket/);
+});
+test("seasonal events show shared guardian health and contribution controls", () => {
+  assert.match(game, /\/api\/v3\/events\/spectacle\/contribute/);
+  assert.match(game, /SHARED REALM SPECTACLE/);
+  assert.match(html, /Seasonal Events/);
+});
