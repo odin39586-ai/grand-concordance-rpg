@@ -91,6 +91,7 @@ jobs:
           node --check worker/src/v3-world-state-api.js
           node --check worker/src/v3-world-simulation.js
           node --check worker/src/v3-housing-api.js
+          node --check worker/src/v3-settlement-api.js
           node --check worker/src/v3-guild-treasury-api.js
           node --check worker/src/v3-skills.js
           node --check worker/src/v3-affinities.js
@@ -104,7 +105,7 @@ jobs:
           npm run test:v3:gathering
           npm run test:v3:exploration
           node --test tests/v3-crafting.test.mjs
-          node --test tests/v3-world-state-api.test.mjs tests/v3-world-simulation.test.mjs tests/v3-housing-api.test.mjs
+          node --test tests/v3-world-state-api.test.mjs tests/v3-world-simulation.test.mjs tests/v3-housing-api.test.mjs tests/v3-settlement.test.mjs
           npm run test:v3:identity
           npm run test:v3:presentation
           node --test tests/v3-parallel-systems.test.mjs
@@ -215,6 +216,33 @@ jobs:
           if "v3_rank_reward_claims" not in names:
               raise SystemExit("Missing v3_rank_reward_claims table")
           print("Version 3 rank reward migration schema validated.")
+          PY
+
+      - name: Validate Phase 9 settlement migration SQL
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.execute("PRAGMA foreign_keys=ON")
+          db.executescript("CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES ('phase9-test'); CREATE TABLE v3_housing_plots (plot_id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, realm_id TEXT NOT NULL, house_id TEXT NOT NULL, claimed_at INTEGER NOT NULL); INSERT INTO v3_housing_plots VALUES ('plot:phase9-test','phase9-test','aether','house',1);")
+          migration = Path("worker/migrations/0047_v3_settlements_and_command_posts.sql").read_text()
+          db.executescript(migration)
+          db.executescript(migration)
+          required = {"v3_housing_modules", "v3_housing_decorations", "v3_command_posts", "v3_settlement_services", "v3_settlement_service_claims"}
+          names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          if required - names:
+              raise SystemExit(f"Missing Phase 9 tables: {sorted(required - names)}")
+          db.execute("INSERT INTO v3_housing_decorations VALUES (?,?,?,?,?,?,?)", ("decor","plot:phase9-test","branch-banner",50,50,0,1))
+          try:
+              db.execute("INSERT INTO v3_housing_decorations VALUES (?,?,?,?,?,?,?)", ("bad","plot:phase9-test","branch-banner",101,50,0,1))
+              raise SystemExit("Decoration position constraint was not enforced")
+          except sqlite3.IntegrityError:
+              pass
+          db.execute("DELETE FROM users WHERE id='phase9-test'")
+          if db.execute("SELECT COUNT(*) FROM v3_housing_modules").fetchone()[0] != 0 or db.execute("SELECT COUNT(*) FROM v3_housing_decorations").fetchone()[0] != 0:
+              raise SystemExit("Settlement records did not cascade on account deletion")
+          print("Phase 9 settlement, command-post and decoration schema validated.")
           PY
 
       - name: Validate gathering and Phase 7 ecology migrations
