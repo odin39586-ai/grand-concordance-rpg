@@ -362,7 +362,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0047_v3_settlements_and_command_posts.sql",
       "0048_v3_banner_exchange_and_duplicates.sql",
       "0049_v3_guild_social_systems.sql",
-      "0050_v3_vehicle_operations.sql"
+      "0050_v3_vehicle_operations.sql",
+      "0051_v3_companion_collection.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -386,7 +387,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v3_housing_modules", "v3_housing_decorations", "v3_command_posts", "v3_settlement_services", "v3_settlement_service_claims",
       "v3_banner_exchange_requests", "v3_banner_duplicate_compensation",
       "v3_guild_invitations", "v3_guild_alliances", "v3_guild_workshops", "v3_guild_workshop_contributions", "v3_guild_messages",
-      "v3_vehicle_operation_requests", "v3_vehicle_crew_assignments",
+      "v3_vehicle_operation_requests", "v3_vehicle_crew_assignments", "v3_companion_collection",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
       "v2_season_shop_purchases", "v2_base_decorations", "v2_operation_claims", "v3_archaeology_records", "v3_field_camps",
       "staff_positions", "staff_personnel_cases", "staff_case_evidence",
