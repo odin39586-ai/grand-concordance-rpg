@@ -29,10 +29,10 @@ function guildDb({recentMessages=0,member={guild_id:"guild-1",enlisted_rank:"Gui
  },async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;}};
 }
 test("guild chat accepts messages and enforces the hourly rate limit",async()=>{
- const req=new Request("https://game.test/api/v3/guilds/messages/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:"The western gate needs more guards."})});
- const response=await handleV3Guilds(req,{DB:guildDb()},new URL(req.url),{id:"warden",username:"Warden"},{});
+ const makeRequest=()=>new Request("https://game.test/api/v3/guilds/messages/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:"The western gate needs more guards."})});
+ const req=makeRequest(),response=await handleV3Guilds(req,{DB:guildDb()},new URL(req.url),{id:"warden",username:"Warden"},{});
  assert.equal(response.status,201);
- const limited=await handleV3Guilds(req,{DB:guildDb({recentMessages:20})},new URL(req.url),{id:"warden",username:"Warden"},{});
+ const limitedRequest=makeRequest(),limited=await handleV3Guilds(limitedRequest,{DB:guildDb({recentMessages:20})},new URL(limitedRequest.url),{id:"warden",username:"Warden"},{});
  assert.equal(limited.status,429);
 });
 test("guild invitations require an officer",async()=>{
