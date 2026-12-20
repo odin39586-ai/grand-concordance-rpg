@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleV3Competition } from "../worker/src/v3-competition-api.js";
+import { handleV3Competition, advanceCupAfterMatch } from "../worker/src/v3-competition-api.js";
 
 function database(){
  return {prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
@@ -69,4 +69,33 @@ test("the eighth tournament entrant starts the seeded knockout bracket",async()=
  assert.equal(data.status,"active");
  assert.equal(data.bracketCreated,true);
  assert.equal(data.entryCount,8);
+});
+
+function bracketDb(round,rows,entries){
+ const batches=[];
+ return {batches,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_pvp_tournament_matches WHERE match_id"))return {tournament_id:"cup-test",round_number:round,slot:1};return null;},async all(){if(sql.includes("SELECT match_id,winner_user_id,status FROM v3_pvp_tournament_matches"))return {results:rows};if(sql.includes("SELECT user_id,campaign,rating_band,loadout_json FROM v3_pvp_tournament_entries"))return {results:entries};return {results:[]};},async run(){return {meta:{changes:1}};}};return q;},async batch(statements){batches.push(statements);return statements.map(()=>({meta:{changes:1}}));}};
+}
+const cupEntries=Array.from({length:4},(_,i)=>({user_id:"cup-winner-"+i,campaign:i%2?"dark":"light",rating_band:3,loadout_json:'{"power":30,"defence":25,"speed":28}'}));
+test("Concordance Cup advances four quarter-final winners into two semi-finals",async()=>{
+ const rows=Array.from({length:4},(_,i)=>({match_id:"qf-"+i,winner_user_id:"cup-winner-"+i,status:"completed"}));
+ const db=bracketDb(1,rows,cupEntries);
+ await advanceCupAfterMatch({DB:db},"qf-1","cup-winner-1",Date.now());
+ assert.equal(db.batches.length,2);
+ assert.equal(db.batches[0].length,5);
+ assert.equal(db.batches[1].length,5);
+});
+test("Concordance Cup advances semi-final winners into a final",async()=>{
+ const rows=[{match_id:"sf-1",winner_user_id:"cup-winner-0",status:"completed"},{match_id:"sf-2",winner_user_id:"cup-winner-2",status:"completed"}];
+ const db=bracketDb(2,rows,cupEntries);
+ await advanceCupAfterMatch({DB:db},"sf-2","cup-winner-2",Date.now());
+ assert.equal(db.batches.length,1);
+ assert.equal(db.batches[0].length,5);
+});
+test("Concordance Cup awards only a champion cosmetic and prestige after the final",async()=>{
+ const rows=[{match_id:"final-1",winner_user_id:"cup-winner-0",status:"completed"}];
+ const db=bracketDb(3,rows,cupEntries);
+ await advanceCupAfterMatch({DB:db},"final-1","cup-winner-0",Date.now());
+ assert.equal(db.batches.length,1);
+ assert.equal(db.batches[0].length,4);
+ assert.ok(db.batches[0].some(statement=>statement.sql.includes("concordance-cup-champion")));
 });
