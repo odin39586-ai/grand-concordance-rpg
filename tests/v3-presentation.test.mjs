@@ -212,3 +212,11 @@ test("seasonal events show shared guardian health and contribution controls", ()
   assert.match(game, /SHARED REALM SPECTACLE/);
   assert.match(html, /Seasonal Events/);
 });
+
+test("presentation accessibility includes a persistent high-contrast preference", () => {
+  assert.match(html, /id="gc-contrast-toggle"/);
+  assert.match(game, /function gcToggleHighContrast\(\)/);
+  assert.match(game, /gc-high-contrast/);
+  assert.match(css, /body\.gc-high-contrast/);
+  assert.match(world3d, /gc-reduced-motion/);
+});
