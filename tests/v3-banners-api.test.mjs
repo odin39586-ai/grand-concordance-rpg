@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards} from "../worker/src/v3-banners-api.js";
 import {handleV3Guilds} from "../worker/src/v3-guilds-api.js";
 import {handleV3Companions} from "../worker/src/v3-companions-api.js";
+import {getV3GuildPositionCaps,validateV3GuildDutyAssignment,validateV3GuildTreasuryAction,V3_GUILD_OFFICER_RANKS,V3_GUILD_SENIOR_LEADERSHIP_SIZE} from "../worker/src/v3-guilds.js";
+import {V3_BANNER_TIERS,V3_BANNER_CATEGORIES} from "../worker/src/v3-collection.js";
 const base={tier:"Master",category:"Characters",campaign:"light",startsAt:2000000000000,endsAt:2000001000000,publishedOdds:{"5":7000,"6":2500,"7":500},rewardPool:[{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"},{id:"light-seven",stars:7,campaign:"light",releaseId:"launch-event"}]};
 test("banner odds use published basis points totaling exactly 10,000",()=>{assert.equal(validateV3BannerDefinition(base,1000).ok,true);assert.equal(validateV3BannerDefinition({...base,publishedOdds:{"5":70,"6":25,"7":5}},1000).ok,false);});
 test("seven-star rewards are faction exclusive and release gated",()=>{assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool.slice(0,2),{id:"shared-seven",stars:7,campaign:"shared",releaseId:"event"}]},1000).ok,false);assert.equal(validateV3BannerDefinition({...base,rewardPool:[...base.rewardPool.slice(0,2),{id:"no-release",stars:7,campaign:"light"}]},1000).ok,false);});
@@ -89,4 +91,49 @@ test("banner roll request identifiers cannot be replayed by a different account"
  const request=new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tier:"Master",category:"Tools",bannerId:"master-tools",requestId:"banner_replay_0002"})});
  const response=await handleV3Banners(request,{DB},url,{id:"different-player"},{});
  assert.equal(response.status,409);
+});
+
+
+test("banner tier costs and category catalogue stay within the approved progression",()=>{
+ assert.deepEqual(Object.keys(V3_BANNER_TIERS),["Classic","Supreme","Master"]);
+ assert.deepEqual(V3_BANNER_CATEGORIES,["Characters","Weapons","Tools","Armour","Pets"]);
+ assert.deepEqual([V3_BANNER_TIERS.Classic.cost,V3_BANNER_TIERS.Supreme.cost,V3_BANNER_TIERS.Master.cost],[5,15,30]);
+ assert.equal(V3_BANNER_TIERS.Supreme.pityRolls,100);
+ assert.equal(V3_BANNER_TIERS.Supreme.pityRewardStars,6);
+});
+
+test("Supreme pity triggers on the 100th consecutive unsuccessful roll, not earlier",()=>{
+ const definition={tier:"Supreme",publishedOdds:{"5":9000,"6":1000},rewardPool:[{id:"five",stars:5,campaign:"light"},{id:"six",stars:6,campaign:"light"}]};
+ const before=chooseV3BannerReward({definition,playerCampaign:"light",pityCount:98,random:()=>0});
+ const guarantee=chooseV3BannerReward({definition,playerCampaign:"light",pityCount:99,random:()=>0});
+ assert.equal(before.reward.id,"five");
+ assert.equal(before.pityTriggered,false);
+ assert.equal(guarantee.reward.id,"six");
+ assert.equal(guarantee.pityTriggered,true);
+});
+
+test("guild officer ladder preserves exactly four senior leadership seats",()=>{
+ assert.equal(V3_GUILD_SENIOR_LEADERSHIP_SIZE,4);
+ const caps=getV3GuildPositionCaps(20,200);
+ const senior=V3_GUILD_OFFICER_RANKS.slice(-V3_GUILD_SENIOR_LEADERSHIP_SIZE);
+ assert.deepEqual(caps.officers.filter(x=>senior.includes(x.rank)).map(x=>x.cap),[1,1,1,1]);
+ assert.ok(caps.officers.slice(0,-V3_GUILD_SENIOR_LEADERSHIP_SIZE).every(x=>x.cap>=1));
+});
+
+test("guild officers can delegate responsibilities to enlisted members and lower officers only",()=>{
+ assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:"Commander",targetRank:""}).ok,true);
+ assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:"Commander Senior Grade",targetRank:"Commander"}).ok,true);
+ assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:"Commander",targetRank:"Commander Senior Grade"}).ok,false);
+ assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:"Commander",targetRank:"Commander"}).ok,false);
+ assert.equal(validateV3GuildDutyAssignment({duty:"unknown",actorRank:"Guild Warden",targetRank:""}).ok,false);
+ assert.equal(validateV3GuildDutyAssignment({duty:"training",actorRank:null,targetRank:""}).ok,false);
+});
+
+test("guild treasury high-value actions require two distinct officer approvals",()=>{
+ assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:99}).ok,true);
+ assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:100,approvedBy:["warden-a"]}).ok,false);
+ assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:100,approvedBy:["warden-a","warden-a"]}).ok,false);
+ assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:100,approvedBy:["warden-a","warden-b"]}).ok,true);
+ assert.equal(validateV3GuildTreasuryAction({actorRank:null,amount:50}).ok,false);
+ assert.equal(validateV3GuildTreasuryAction({actorRank:"Guild Warden",amount:-1}).ok,false);
 });
