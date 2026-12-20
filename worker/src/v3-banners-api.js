@@ -50,7 +50,7 @@ async function moderator(env,id){const row=await env.DB.prepare("SELECT role FRO
 async function canPublishBanners(env,user){
  if(await moderator(env,user.id))return true;
  const adminEmail=String(env.ADMIN_EMAIL||"").trim().toLowerCase();
- return Boolean(adminEmail&&String(user?.username||"")==="OJ_Founder"&&String(user?.email||"").trim().toLowerCase()===adminEmail);
+ return Boolean(adminEmail&&String(user?.email||"").trim().toLowerCase()===adminEmail);
 }
 const STARTER_CATEGORY_STEMS=Object.freeze({
  Characters:["Vanguard","Spellwarden","Sky Sentinel"],
