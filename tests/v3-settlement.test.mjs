@@ -8,6 +8,8 @@ test("all eight Light and Dark branches receive a distinct command-post blueprin
   assert.equal(new Set(entries.map(([,post])=>post.id)).size,8);
   assert.equal(entries.filter(([,post])=>post.campaign==="light").length,4);
   assert.equal(entries.filter(([,post])=>post.campaign==="dark").length,4);
+  assert.equal(new Set(entries.map(([,post])=>post.theme)).size,8);
+  assert.equal(new Set(entries.map(([,post])=>post.emblem)).size,8);
   for(const [branch,post] of entries){
     assert.ok(post.name.length>5,branch);
     assert.ok(post.doctrine.length>20,branch);
