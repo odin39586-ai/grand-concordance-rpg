@@ -140,7 +140,7 @@ jobs:
       - name: Apply migrations to the development database only
         run: npx --yes wrangler@4 d1 migrations apply gc-rpg-dev-db --remote --config worker/wrangler.dev.toml
 
-      - name: Verify Phase 4 through Phase 8 tables in the development database
+      - name: Verify Phase 4 through Phase 9 tables in the development database
         shell: bash
         run: |
           set -euo pipefail
