@@ -647,7 +647,7 @@
       script.onload=()=>window.BABYLON?resolve():reject(new Error('Babylon.js loaded without exposing its engine.'));
       script.onerror=()=>reject(new Error('The 3D engine could not be downloaded. Check your connection and retry.'));
       document.head.appendChild(script);
-    });
+    }).catch(error=>{babylonLoading=null;throw error;});
     return babylonLoading;
   }
   async function start(){
