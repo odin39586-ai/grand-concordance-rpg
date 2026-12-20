@@ -37,13 +37,13 @@ function damage(attacker,defender,defenceAction){
 }
 function nextCupWindow(now){
  const date=new Date(now),day=date.getUTCDay(),days=(7-day)%7;
- let opens=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+days,18,0,0);
- if(opens<=now)opens+=7*86400000;
- return {opens,closes:opens+48*3600000,id:"concordance-cup-"+opens};
+ let starts=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+days,18,0,0);
+ if(starts<=now)starts+=7*86400000;
+ return {opens:now,starts,closes:starts,id:"concordance-cup-"+starts};
 }
 async function seedCup(env,now){
  const window=nextCupWindow(now);
- await env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_tournaments(id,title,opens_at,closes_at,status,max_entries,created_at) VALUES(?,?,?,?,'open',8,?)").bind(window.id,"Concordance Cup · "+new Date(window.opens).toISOString().slice(0,10),window.opens,window.closes,now).run();
+ await env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_tournaments(id,title,opens_at,closes_at,status,max_entries,created_at) VALUES(?,?,?,?,'open',8,?)").bind(window.id,"Concordance Cup · "+new Date(window.starts).toISOString().slice(0,10),window.opens,window.closes,now).run();
  return window.id;
 }
 async function createCupMatch(env,tournamentId,round,slot,one,two,now){
@@ -78,19 +78,22 @@ async function advanceCupAfterMatch(env,matchId,winnerUser,now){
  if(rows.length!==(round===1?4:round===2?2:1)||rows.some(row=>row.status!=="completed"))return;
  if(round===3){
   const champion=rows[0].winner_user_id;
-  await env.DB.batch([
+  const statements=[
    env.DB.prepare("UPDATE v3_pvp_tournaments SET status=?,champion_user_id=? WHERE id=? AND status='active'").bind(champion?"completed":"cancelled",champion||null,cupMatch.tournament_id),
-   env.DB.prepare("UPDATE v3_pvp_tournament_entries SET status=CASE WHEN user_id=? THEN 'champion' ELSE 'eliminated' END WHERE tournament_id=?").bind(champion||"",cupMatch.tournament_id),
-   env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_cosmetics(user_id,cosmetic_id,unlocked_at) SELECT ?, 'concordance-cup-champion',? WHERE ?<>''").bind(champion||"",now,champion||""),
-   env.DB.prepare("INSERT INTO v3_pvp_ratings(user_id,rating,wins,losses,draws,prestige,updated_at) VALUES(?,1000,0,0,0,5,?) ON CONFLICT(user_id) DO UPDATE SET prestige=v3_pvp_ratings.prestige+5,updated_at=excluded.updated_at").bind(champion||"__no_champion__",now)
-  ]);
+   env.DB.prepare("UPDATE v3_pvp_tournament_entries SET status=CASE WHEN user_id=? THEN 'champion' ELSE 'eliminated' END WHERE tournament_id=?").bind(champion||"",cupMatch.tournament_id)
+  ];
+  if(champion)statements.push(
+   env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_cosmetics(user_id,cosmetic_id,unlocked_at) VALUES(?,'concordance-cup-champion',?)").bind(champion,now),
+   env.DB.prepare("INSERT INTO v3_pvp_ratings(user_id,rating,wins,losses,draws,prestige,updated_at) VALUES(?,1000,0,0,0,5,?) ON CONFLICT(user_id) DO UPDATE SET prestige=v3_pvp_ratings.prestige+5,updated_at=excluded.updated_at").bind(champion,now)
+  );
+  await env.DB.batch(statements);
   return;
  }
  const winners=rows.map(row=>row.winner_user_id).filter(Boolean);
  if(winners.length!==rows.length){
   await env.DB.prepare("UPDATE v3_pvp_tournaments SET status='cancelled' WHERE id=?").bind(cupMatch.tournament_id).run();return;
  }
- const entries=await env.DB.prepare("SELECT user_id,campaign,rating_band,loadout_json FROM v3_pvp_tournament_entries WHERE tournament_id=? AND user_id IN (?,?)").bind(cupMatch.tournament_id,winners[0],winners[1]||winners[0]).all();
+ const entries=await env.DB.prepare("SELECT user_id,campaign,rating_band,loadout_json FROM v3_pvp_tournament_entries WHERE tournament_id=? AND user_id IN (SELECT winner_user_id FROM v3_pvp_tournament_matches WHERE tournament_id=? AND round_number=? AND winner_user_id IS NOT NULL)").bind(cupMatch.tournament_id,cupMatch.tournament_id,round).all();
  const byUser=new Map((entries.results||[]).map(row=>[row.user_id,row]));
  const nextRound=round+1,slots=round===1?[[winners[0],winners[1]],[winners[2],winners[3]]]:[[winners[0],winners[1]]];
  for(let i=0;i<slots.length;i++){
@@ -236,6 +239,7 @@ export async function handleV3Competition(request,env,url,user,headers){
    }
   }
   await env.DB.batch(statements);
+  if(final)await advanceCupAfterMatch(env,matchId,winnerUser,now);
   return json({ok:true,waiting:false,round,completed:final,winnerTeam:winner,match:await matchState(env,matchId,user.id)},200,headers);
  }
  return json({error:"Method not allowed."},405,headers);
