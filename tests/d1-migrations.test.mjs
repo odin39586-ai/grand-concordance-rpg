@@ -623,3 +623,23 @@ test("solo combat action ledger is replay-safe, indexed and account-scoped",()=>
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_mission_combat_actions WHERE user_id=?").get("combat-b").count,1);
  }finally{db.close();}
 });
+
+
+const v3CraftingEconomyMigration=readFileSync(new URL("../worker/migrations/0046_v3_crafting_economy.sql",import.meta.url),"utf8");
+test("Phase 8 crafting station, refining and escrow market records are durable and account-scoped",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES('artisan-a'),('artisan-b');");
+  db.exec(v3CraftingEconomyMigration);db.exec(v3CraftingEconomyMigration);
+  db.prepare("INSERT INTO v3_crafting_station_visits(user_id,station_id,realm_id,visited_at) VALUES(?,?,?,?)").run("artisan-a","forge","aether",100);
+  db.prepare("INSERT INTO v3_refining_requests(user_id,request_id,recipe_id,result_json,created_at) VALUES(?,?,?,?,?)").run("artisan-a","refine_request_001","smelt-common-ore",'{"ok":true}',100);
+  db.prepare("INSERT INTO v3_crafting_market_listings(id,seller_user_id,material_id,grade,quantity,price_wood,price_stone,price_essence,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)").run("listing-a","artisan-a","ore","common",2,1,0,0,"open",100);
+  db.prepare("INSERT INTO v3_market_purchase_requests(buyer_user_id,request_id,listing_id,result_json,created_at) VALUES(?,?,?,?,?)").run("artisan-b","purchase_request_001","listing-a",'{"ok":true}',101);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_crafting_market_listings WHERE status='open'").get().count,1);
+  assert.throws(()=>db.prepare("INSERT INTO v3_market_purchase_requests(buyer_user_id,request_id,listing_id,result_json,created_at) VALUES(?,?,?,?,?)").run("artisan-b","purchase_request_002","listing-a",'{"ok":true}',102));
+  db.prepare("DELETE FROM users WHERE id=?").run("artisan-a");
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_crafting_station_visits WHERE user_id=?").get("artisan-a").count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_refining_requests WHERE user_id=?").get("artisan-a").count,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_crafting_market_listings WHERE seller_user_id=?").get("artisan-a").count,0);
+ }finally{db.close();}
+});
