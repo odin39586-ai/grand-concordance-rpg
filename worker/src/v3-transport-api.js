@@ -40,7 +40,7 @@ async function settleArrivedTravel(env,userId,now){
 }
 export async function handleV3Transport(request,env,url,user,headers){
  const path=url.pathname;
- if(!["/api/v3/transport/state","/api/v3/transport/claim","/api/v3/transport/travel","/api/v3/transport/repair","/api/v3/transport/crew/assign","/api/v3/transport/crew/remove"].includes(path))return null;
+ if(!["/api/v3/transport/state","/api/v3/transport/claim","/api/v3/transport/travel","/api/v3/transport/repair","/api/v3/transport/crew/assign","/api/v3/transport/crew/remove","/api/v3/transport/mounts/claim"].includes(path))return null;
  const [playerIdentity,rank,specialistUnlocked]=await Promise.all([identity(env,user.id),progression(env,user.id),specialist(env,user.id)]);
  if(!playerIdentity?.branch)return json({error:"Choose your military branch before acquiring transport."},409,headers);
  const branch=playerIdentity.branch;
@@ -67,7 +67,22 @@ export async function handleV3Transport(request,env,url,user,headers){
    });
    return {...route,available:Boolean(compatible),vehicleId:compatible?.id||null};
   });
-  return json({ok:true,branch,worldRank:rank,specialistUnlocked,currentRealm:realm,activeTravel:activeTravel||null,travelHistory:history.results||[],routes,vehicles:blueprints.map(item=>({...item,requiredRank:COSTS[item.type]?.rank||10,cost:COSTS[item.type],owned:ownedIds.has(item.id)})),owned:ownedRows,crew:crewAssignments.results||[],mounts:{appearanceOnly:true,travelSpeedBonus:0,combatBonus:0,progressionBonus:0}},200,headers);
+  return json({ok:true,branch,worldRank:rank,specialistUnlocked,currentRealm:realm,activeTravel:activeTravel||null,travelHistory:history.results||[],routes,vehicles:blueprints.map(item=>({...item,requiredRank:COSTS[item.type]?.rank||10,cost:COSTS[item.type],owned:ownedIds.has(item.id)})),owned:ownedRows,crew:crewAssignments.results||[],mounts:{appearanceOnly:true,travelSpeedBonus:0,combatBonus:0,progressionBonus:0,collection:(await env.DB.prepare("SELECT mount_id,event_id,realm_id,boss_name,acquired_at FROM v3_mount_collection WHERE user_id=? ORDER BY acquired_at DESC").bind(user.id).all()).results||[]}},200,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/transport/mounts/claim"){
+  const body=await request.json().catch(()=>({})),eventId=String(body?.eventId||"");
+  if(!/^[a-z0-9-]{3,100}$/.test(eventId))return json({error:"Choose a valid completed seasonal spectacle."},400,headers);
+  const [event,prior]=await Promise.all([
+   env.DB.prepare("SELECT s.event_id,s.realm_id,s.boss_name,s.status,c.damage FROM v3_event_spectacles s JOIN v3_event_spectacle_contributions c ON c.event_id=s.event_id AND c.user_id=? JOIN v3_event_claims r ON r.event_id=s.event_id AND r.user_id=? WHERE s.event_id=?").bind(user.id,user.id,eventId).first(),
+   env.DB.prepare("SELECT mount_id,event_id,realm_id,boss_name,acquired_at FROM v3_mount_collection WHERE user_id=? AND event_id=?").bind(user.id,eventId).first()
+  ]);
+  if(prior)return json({ok:true,alreadyOwned:true,mount:prior,appearanceOnly:true},200,headers);
+  if(!event||event.status!=="defeated"||Number(event.damage)<100)return json({error:"Earn the seasonal event reward and contribute to defeating its guardian before claiming this mount."},403,headers);
+  const mount={mountId:event.event_id+"-guardian-mount",eventId:event.event_id,realmId:event.realm_id,bossName:event.boss_name,acquiredAt:Date.now()};
+  const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_mount_collection(user_id,mount_id,event_id,realm_id,boss_name,acquired_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM v3_event_spectacles WHERE event_id=? AND status='defeated') AND EXISTS(SELECT 1 FROM v3_event_claims WHERE user_id=? AND event_id=?) AND EXISTS(SELECT 1 FROM v3_event_spectacle_contributions WHERE user_id=? AND event_id=? AND damage>=100)").bind(user.id,mount.mountId,event.realm_id,event.boss_name,mount.acquiredAt,eventId,user.id,eventId,user.id,eventId).run();
+  const saved=await env.DB.prepare("SELECT mount_id,event_id,realm_id,boss_name,acquired_at FROM v3_mount_collection WHERE user_id=? AND event_id=?").bind(user.id,eventId).first();
+  if(!saved)return json({error:"The mount reward could not be recorded. Refresh and try again."},503,headers);
+  return json({ok:true,alreadyOwned:!inserted.meta?.changes,mount:saved,appearanceOnly:true,bonuses:{travelSpeed:0,combat:0,progression:0}},inserted.meta?.changes?201:200,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/transport/claim"){
   const body=await request.json().catch(()=>({}));
