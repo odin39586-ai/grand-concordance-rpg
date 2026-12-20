@@ -509,9 +509,10 @@
     if(PREVIEW_ONLY)chest.setEnabled(false);
     const box=BABYLON.MeshBuilder.CreateBox('cache-body',{width:1.8,height:1.1,depth:1.2},scene);box.parent=chest;box.position.y=.55;box.material=chestMat;
     const lid=BABYLON.MeshBuilder.CreateBox('cache-lid',{width:1.9,height:.35,depth:1.3},scene);lid.parent=chest;lid.position.y=1.25;lid.material=goldMat;chest.metadata={lid};
-    const cameraTarget=new BABYLON.Vector3(0,2,0);
-    camera=new BABYLON.ArcRotateCamera('thirdPersonCamera',-Math.PI/2,1.12,10,cameraTarget,scene);
-    camera.lowerRadiusLimit=6;camera.upperRadiusLimit=15;camera.lowerBetaLimit=.65;camera.upperBetaLimit=1.42;
+    if(previewWorld!=='realm')createCastlePreview(previewWorld);
+    const cameraTarget=previewWorld==='realm'?new BABYLON.Vector3(0,2,0):new BABYLON.Vector3(0,6,14);
+    camera=new BABYLON.ArcRotateCamera('assetTurntableCamera',-Math.PI/2,1.12,previewWorld==='realm'?10:30,cameraTarget,scene);
+    camera.lowerRadiusLimit=previewWorld==='realm'?6:18;camera.upperRadiusLimit=previewWorld==='realm'?15:48;camera.lowerBetaLimit=.65;camera.upperBetaLimit=1.42;
     camera.panningSensibility=0;camera.wheelPrecision=55;camera.inertia=.82;camera.attachControl($('gc3d-canvas'),true);
     camera.inputs.attached.pointers.buttons=[0,1,2];camera.angularSensibilityX=2400;camera.angularSensibilityY=2400;
     camera.keysUp=[];camera.keysDown=[];camera.keysLeft=[];camera.keysRight=[];
