@@ -41,3 +41,38 @@ test("guild invitation creation rejects enlisted members",async()=>{
  const response=await handleV3Guilds(request,{DB:database({member})},new URL(request.url),user,headers);
  assert.equal(response.status,403);
 });
+
+
+test("only a Guild Warden may propose an alliance",async()=>{
+ const member={guild_id:"guild-1",enlisted_rank:"Senior Sentinel",officer_rank:"Guild High Commander",name:"Concord",level:3,experience:0,gold_balance:0,founder_user_id:"warden"};
+ const DB=database({member});
+ const request=new Request("https://game.test/api/v3/guilds/alliance/propose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({guildId:"guild-2"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),{id:"warden",username:"Warden"},headers);
+ assert.equal(response.status,403);
+ assert.match((await response.json()).error,/Guild Warden/);
+});
+
+test("guild workshop contribution validates amount and request id before spending",async()=>{
+ const request=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:0,requestId:"short"})});
+ const response=await handleV3Guilds(request,{DB:database()},new URL(request.url),user,headers);
+ assert.equal(response.status,400);
+});
+
+test("guild workshop contribution replays return the original result without a second debit",async()=>{
+ const member={guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:0,founder_user_id:"warden"};
+ const statements=[];
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){statements.push({sql,args:q.args});if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=? AND user_id=?"))return {gold_amount:250};return null;},async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;}};
+ const request=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:250,requestId:"workshop_replay_001"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.alreadyContributed,true);
+ assert.equal(data.goldAmount,250);
+ assert.equal(statements.some(item=>item.sql.startsWith("UPDATE v3_player_wallets")),false);
+});
+
+test("guild invitations can only be accepted by the addressed account",async()=>{
+ const request=new Request("https://game.test/api/v3/guilds/invitations/respond",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({invitationId:"invite-private",decision:"accept"})});
+ const response=await handleV3Guilds(request,{DB:database({member:null})},new URL(request.url),{id:"different-player",username:"Guest"},headers);
+ assert.equal(response.status,404);
+});
