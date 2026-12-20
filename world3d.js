@@ -288,12 +288,48 @@
       const chest=part(BABYLON.MeshBuilder.CreateSphere('BeastAnatomyChestGuard',{diameter:.8},scene),0,1.08,.35,plate);chest.scaling.set(1,.55,.4);
     }
   }
+  function createHybridAquaticAvatar(name,position,colors,banner,variant){
+    const root=createAquaticAvatar(name,position,colors,banner),skin=material(name+'UpperBody',colors.skin);
+    const torso=BABYLON.MeshBuilder.CreateBox(name+'AquaticTorso',{width:.7,height:.95,depth:.38},scene);torso.parent=root;torso.position.set(0,1.75,.05);torso.material=skin;
+    for(const side of [-1,1]){const arm=BABYLON.MeshBuilder.CreateCapsule(name+'AquaticArm',{height:.78,radius:.12},scene);arm.parent=root;arm.position.set(side*.48,1.75,.08);arm.material=skin;}
+    root.metadata.avatarType=variant.toLowerCase()==='naga'?'naga':'siren';return root;
+  }
+  function addLineageSignature(root,variant,colors){
+    const key=variant.toLowerCase(),accent=material(variant+'LineageAccent',colors.trim,.4,.35),skin=material(variant+'LineageHide',colors.skin);
+    const part=(mesh,x,y,z,mat=accent)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.material=mat;return mesh;};
+    if(['aetherwing dragon','ember dragon','frost dragon','verdant dragon','storm dragon','wyvern','drake'].includes(key)){
+      for(let i=0;i<5;i++){
+        const spike=part(BABYLON.MeshBuilder.CreateCylinder(variant+'DorsalSpine',{height:.35+(i%2)*.12,diameterTop:0,diameterBottom:.16,tessellation:7},scene),0,1.65,-.7+i*.34,accent);spike.rotation.x=Math.PI/2;
+      }
+      if(key==='frost dragon'||key==='storm dragon')for(const side of [-1,1]){const crystal=part(BABYLON.MeshBuilder.CreatePolyhedron(variant+'CrystalHorn',{type:1,size:.38},scene),side*.42,2.05,1.02,accent);crystal.scaling.set(.65,1.5,.65);}
+      if(key==='verdant dragon')for(let i=0;i<3;i++){const leaf=part(BABYLON.MeshBuilder.CreatePlane('VerdantDragonLeafFrill',{width:.55,height:.8,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),(i-1)*.38,1.7,-.5+i*.4,accent);leaf.rotation.z=(i-1)*.25;}
+    }else if(key==='kitsune'||key==='celestial fox'){
+      for(let i=0;i<5;i++){const tail=part(BABYLON.MeshBuilder.CreateCylinder(variant+'SpiritTail',{height:1.55,diameterTop:.04,diameterBottom:.18,tessellation:9},scene),(i-2)*.22,1.12,-1.15,skin);tail.rotation.x=Math.PI/2;tail.rotation.z=(i-2)*.2;}
+    }else if(key==='moon stag'||key==='crystal elk'||key==='unicorn'){
+      const count=key==='unicorn'?1:3;
+      for(let i=0;i<count;i++){const horn=part(BABYLON.MeshBuilder.CreateCylinder(variant+'AntlerOrHorn',{height:key==='unicorn'?.95:1.15,diameterTop:0,diameterBottom:.12,tessellation:8},scene),(i-(count-1)/2)*.24,2.05,.55,accent);horn.rotation.z=(i-(count-1)/2)*.32;}
+    }else if(key==='manticore'){
+      const tail=part(BABYLON.MeshBuilder.CreateCylinder('ManticoreScorpionTail',{height:1.45,diameterTop:.04,diameterBottom:.2,tessellation:10},scene),.15,1.25,-1.1,skin);tail.rotation.x=Math.PI/2;tail.rotation.z=.25;
+      const barb=part(BABYLON.MeshBuilder.CreateCylinder('ManticoreTailBarb',{height:.55,diameterTop:0,diameterBottom:.16,tessellation:8},scene),.15,1.25,-1.85,accent);barb.rotation.x=Math.PI/2;
+    }else if(key==='shadow wolf'||key==='dire wolf'){
+      for(let i=0;i<5;i++){const mane=part(BABYLON.MeshBuilder.CreateCylinder('WolfShoulderManeSpine',{height:.55,diameterTop:0,diameterBottom:.16,tessellation:7},scene),(i-2)*.22,1.62,-.15,accent);mane.rotation.z=(i-2)*.18;}
+    }else if(key==='celestial phoenix'||key==='moon phoenix'){
+      for(let i=0;i<5;i++){const plume=part(BABYLON.MeshBuilder.CreatePlane('PhoenixTailPlume',{width:.35,height:1.2,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),(i-2)*.22,.95,-1.05,accent);plume.rotation.z=(i-2)*.18;}
+    }else if(key==='basilisk'){
+      for(let i=0;i<4;i++){const crest=part(BABYLON.MeshBuilder.CreateCylinder('BasiliskCrestSpine',{height:.42,diameterTop:0,diameterBottom:.13,tessellation:7},scene),0,1.55,.4-i*.25,accent);crest.rotation.x=Math.PI/2;}
+    }else if(key==='leviathan'){
+      for(const side of [-1,1]){const fin=part(BABYLON.MeshBuilder.CreatePlane('LeviathanGreatFin',{width:1.4,height:.8,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),side*.65,1.15,-.3,accent);fin.rotation.z=side*.5;}
+    }else if(key==='griffin'||key==='hippogriff'){
+      const hind=BABYLON.MeshBuilder.CreateSphere(variant+'EquineHindquarters',{diameter:1},scene);hind.parent=root;hind.position.set(0,1.05,-.6);hind.scaling.set(.7,.55,.8);hind.material=skin;
+      for(const side of [-1,1]){const talon=part(BABYLON.MeshBuilder.CreateCylinder(variant+'RaptorTalon',{height:.5,diameterTop:0,diameterBottom:.13,tessellation:8},scene),side*.28,.42,.55,accent);talon.rotation.z=side*.18;}
+    }
+  }
   function createPlayerAvatar(visual,position,colors){
     const variant=(visual.variant||'Hybrid'),key=variant.toLowerCase(),kind=visual.kind||'Human',name=visual.name||'Wayfarer',banner=visual.banner||{};
     const dragon=new Set(['aetherwing dragon','ember dragon','frost dragon','verdant dragon','storm dragon','wyvern','drake']);
     const winged=new Set(['celestial phoenix','moon phoenix','griffin','hippogriff','thunder roc','pegasus']);
-    const serpent=new Set(['basilisk','serpent wyrm','naga']);
-    const aquatic=new Set(['leviathan','siren']);
+    const serpent=new Set(['basilisk','serpent wyrm']);
+    const aquatic=new Set(['leviathan']);
     const beast=new Set(['kitsune','celestial fox','shadow wolf','dire wolf','moon stag','crystal elk','unicorn','manticore']);
     const spirit=new Set(['faerie','dryad']);
     const golem=new Set(['golem','stoneborn giant']);
@@ -302,6 +338,7 @@
     else if(kind!=='Human'&&winged.has(key)){family='winged';avatar=createWingedAvatar(name,position,colors,banner);}
     else if(kind!=='Human'&&serpent.has(key)){family='serpent';avatar=createSerpentAvatar(name,position,colors,banner);}
     else if(kind!=='Human'&&aquatic.has(key)){family='aquatic';avatar=createAquaticAvatar(name,position,colors,banner);}
+    else if(kind!=='Human'&&(key==='siren'||key==='naga')){family='aquatic';avatar=createHybridAquaticAvatar(name,position,colors,banner,variant);}
     else if(kind!=='Human'&&beast.has(key)){family='beast';avatar=createBeastAvatar(name,position,colors,banner);}
     else if(kind!=='Human'&&spirit.has(key)){family='spirit';avatar=createSpiritAvatar(name,position,colors,banner,variant);}
     else if(kind!=='Human'&&golem.has(key)){family='golem';avatar=createGolemAvatar(name,position,colors,banner,key==='stoneborn giant');}
@@ -313,6 +350,7 @@
       attachBanner(avatar,banner,1.55,-.42);
     }
     avatar.metadata.characterName=name;avatar.metadata.variant=variant;avatar.metadata.rigFamily=family;
+    if(kind!=='Human')addLineageSignature(avatar,variant,colors);
     attachEquipmentPreview(avatar,family,colors);
     return avatar;
   }
