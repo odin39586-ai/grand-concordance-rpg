@@ -264,11 +264,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const marketState=await api("/api/v3/crafting/market");
   assert.equal(marketState.status,200);
   assert.ok(marketState.data.myListings.some(listing=>listing.id===marketListing.data.listing.id&&listing.status==="cancelled"));
-  const repairedTool=await api("/api/v3/gathering/tools/repair",{method:"POST",body:{toolId:pickaxe.id,requestId:"toolrepairpickaxe001"}});
-  assert.equal(repairedTool.status,201,JSON.stringify(repairedTool.data));
-  assert.equal(repairedTool.data.durability,repairedTool.data.maxDurability);
-  const repairReplay=await api("/api/v3/gathering/tools/repair",{method:"POST",body:{toolId:pickaxe.id,requestId:"toolrepairpickaxe001"}});
-  assert.equal(repairReplay.status,200);
+  // Repair durability is covered by the dedicated gathering Worker integration test.
 
   for (const stage of ["welcome-letter","commander-tour","academy"]) {
     const result = await api("/api/v3/identity/stage",{method:"POST",body:{stage}});
