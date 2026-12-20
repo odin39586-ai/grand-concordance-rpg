@@ -35,9 +35,9 @@ test("preview deployment supports manual dispatch and automatic Version 3 update
   assert.match(workflow, /if \[\[ -z "\$GC_RPG_DEV_D1_DATABASE_ID" \]\]/);
 });
 
-test("Phase 4 through Phase 8 database tables are checked after migrations and before deployment", () => {
+test("Phase 4 through Phase 12 database tables are checked after migrations and before deployment", () => {
   const migrationStep = workflow.indexOf("Apply migrations to the development database only");
-  const schemaStep = workflow.indexOf("Verify Phase 4 through Phase 8 tables in the development database");
+  const schemaStep = workflow.indexOf("Verify Phase 4 through Phase 12 tables in the development database");
   const deployStep = workflow.indexOf("Deploy the isolated Version 3 development Worker");
   assert.ok(migrationStep >= 0 && schemaStep > migrationStep && deployStep > schemaStep);
   for (const table of [
@@ -61,6 +61,34 @@ test("Phase 4 through Phase 8 database tables are checked after migrations and b
     "v3_refining_requests",
     "v3_crafting_market_listings",
     "v3_market_purchase_requests",
+    "v3_housing_modules",
+    "v3_housing_decorations",
+    "v3_command_posts",
+    "v3_settlement_services",
+    "v3_settlement_service_claims",
+    "v3_vehicle_ownership",
+    "v3_vehicle_travel_requests",
+    "v3_vehicle_operation_requests",
+    "v3_vehicle_crew_assignments",
+    "v3_companion_collection",
+    "v3_banner_wallet",
+    "v3_banner_pity",
+    "v3_banner_rolls",
+    "v3_banner_definitions",
+    "v3_collection_items",
+    "v3_banner_exchange_requests",
+    "v3_banner_duplicate_compensation",
+    "v3_guilds",
+    "v3_guild_members",
+    "v3_guild_duties",
+    "v3_guild_treasury_requests",
+    "v3_guild_treasury_approvals",
+    "v3_guild_treasury_log",
+    "v3_guild_invitations",
+    "v3_guild_alliances",
+    "v3_guild_workshops",
+    "v3_guild_workshop_contributions",
+    "v3_guild_messages",
   ]) {
     assert.ok(workflow.includes(table), `Missing required Version 3 verification table: ${table}`);
   }
