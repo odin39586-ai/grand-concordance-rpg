@@ -99,7 +99,7 @@ test("starter banner publisher creates limited Light and Dark category rotations
  const now=Date.UTC(2026,11,20),existingRows=[],batches=[];
  const DB={
   prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},
-   async all(){return {results:sql.includes("FROM v3_banner_definitions")?existingRows:[]};},
+   async all(){return {results:sql.includes("FROM v3_banner_definitions")?existingRows.slice():[]};},
    async first(){return null;},
    async run(){return {meta:{changes:1}};}
   };return q;},
