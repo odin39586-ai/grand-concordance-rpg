@@ -19,7 +19,7 @@ async function playerProfile(env,userId){
  const defence=Math.min(100,20+Math.floor((100-rank)*.48)+rarity*3+(Number(progress?.evolution_stage)||0)*3);
  const speed=Math.min(100,24+Math.floor((100-rank)*.42)+rarity*2);
  const rating=Number(rating?.rating)||1000;
- return {campaign,rank,loadout:normalizeV3CompetitiveLoadout({power,defence,speed,ratingBand:Math.max(0,Math.min(10,Math.floor((rating-700)/300)))}),rating,record:{wins:Number(rating?.wins)||0,losses:Number(rating?.losses)||0,draws:Number(rating?.draws)||0,prestige:Number(rating?.prestige)||0}};
+ return {userId, campaign,rank,loadout:normalizeV3CompetitiveLoadout({power,defence,speed,ratingBand:Math.max(0,Math.min(10,Math.floor((rating-700)/300)))}),rating,record:{wins:Number(rating?.wins)||0,losses:Number(rating?.losses)||0,draws:Number(rating?.draws)||0,prestige:Number(rating?.prestige)||0}};
 }
 async function matchState(env,matchId,userId){
  const participant=await env.DB.prepare("SELECT team,campaign,rating_band,loadout_json,disconnected_at FROM v3_pvp_participants WHERE match_id=? AND user_id=?").bind(matchId,userId).first();
