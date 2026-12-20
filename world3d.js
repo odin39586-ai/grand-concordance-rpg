@@ -1,5 +1,6 @@
-/* Grand Concordance RPG — Version 2.0 third-person field prototype.
-   Procedural placeholder geometry is used until production character/environment assets are commissioned. */
+/* Grand Concordance RPG — Version 3 character/equipment 3D asset showcase.
+   This is a non-gameplay turntable preview; the main playable world remains the top-down 2D RPG.
+   Procedural preview geometry is used until final production character/environment assets are approved. */
 (() => {
   const $ = id => document.getElementById(id);
   const progressKey = 'gc3dPrototypeProgress';
