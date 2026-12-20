@@ -113,6 +113,9 @@ test("starter banner publisher creates limited Light and Dark category rotations
  assert.equal(result.scheduledEvents,5);
  assert.ok(result.createdBanners>=270);
  assert.equal(result.createdBanners,existingRows.length);
+ assert.ok(existingRows.filter(row=>row.tier==="Classic").length>=100);
+ assert.ok(existingRows.filter(row=>row.tier==="Supreme").length>=100);
+ assert.ok(existingRows.filter(row=>row.tier==="Master").length>=50);
  assert.ok(batches.some(batch=>batch.some(item=>item.sql.includes("INSERT OR IGNORE INTO v3_named_events"))));
  assert.equal(new Set(existingRows.map(row=>row.banner_id)).size,existingRows.length);
  for(const campaign of ["light","dark"])for(const category of ["Characters","Weapons","Tools","Armour","Pets"])for(const tier of ["Classic","Supreme","Master"]){
