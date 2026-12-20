@@ -845,3 +845,7 @@ body.gc-high-contrast .panel,body.gc-high-contrast .stat-card,body.gc-high-contr
 body.gc-high-contrast .muted,body.gc-high-contrast small,body.gc-high-contrast .notice{color:#f0f4fa}
 body.gc-high-contrast .button{border-color:#d5e1ed}
 body.gc-high-contrast a,body.gc-high-contrast .nav-item{color:#fff}
+
+.gc3d-preview-only .gc3d-hud,.gc3d-preview-only .gc3d-interaction,.gc3d-preview-only .gc3d-dialogue,.gc3d-preview-only .gc3d-completion{display:none!important}
+.gc3d-preview-only{cursor:grab}
+.gc3d-preview-only:active{cursor:grabbing}
