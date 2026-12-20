@@ -3,6 +3,7 @@ import { V3_GUILD_ENLISTED_RANKS, V3_GUILD_OFFICER_RANKS, getV3GuildPositionCaps
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const namePattern=/^[A-Za-z0-9][A-Za-z0-9 '-]{1,22}[A-Za-z0-9]$/;
 const officerRanks=new Set(V3_GUILD_OFFICER_RANKS);
+const leadershipRanks=new Set(["Guild High Commander","Guild Nobel","Guild Archon","Guild Warden"]);
 async function membership(env,userId){
  return env.DB.prepare("SELECT m.guild_id,m.enlisted_rank,m.officer_rank,m.joined_at,g.name,g.level,g.experience,g.gold_balance,g.founder_user_id FROM v3_guild_members m JOIN v3_guilds g ON g.id=m.guild_id WHERE m.user_id=?").bind(userId).first();
 }
@@ -128,8 +129,10 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(mine.officer_rank!=="Guild Warden")return json({error:"Only the Guild Warden may respond to alliance proposals."},403,headers);
   const id=String(body?.allianceId||""),decision=String(body?.decision||"");
   if(!id||!["accept","decline"].includes(decision))return json({error:"Choose an alliance proposal and accept or decline it."},400,headers);
-  const row=await env.DB.prepare("SELECT id,guild_a_id,guild_b_id,status FROM v3_guild_alliances WHERE id=? AND (guild_a_id=? OR guild_b_id=?)").bind(id,mine.guild_id,mine.guild_id).first();
+  const row=await env.DB.prepare("SELECT id,guild_a_id,guild_b_id,proposed_by,status FROM v3_guild_alliances WHERE id=? AND (guild_a_id=? OR guild_b_id=?)").bind(id,mine.guild_id,mine.guild_id).first();
   if(!row||row.status!=="pending")return json({error:"Pending alliance proposal not found."},404,headers);
+  const proposer=await membership(env,row.proposed_by);
+  if(!proposer||proposer.guild_id===mine.guild_id)return json({error:"Only the other guild may respond to this alliance proposal."},403,headers);
   const next=decision==="accept"?"active":"declined";
   const updated=await env.DB.prepare("UPDATE v3_guild_alliances SET status=?,responded_at=? WHERE id=? AND status='pending' AND proposed_by<>?").bind(next,Date.now(),id,user.id).run();
   if(!updated?.meta?.changes)return json({error:"The alliance proposal could not be changed."},409,headers);
@@ -197,12 +200,13 @@ export async function handleV3Guilds(request,env,url,user,headers){
   return json({ok:true,guildId:mine.guild_id,formerWardenUserId:user.id,newWardenUserId:targetId,transferredAt:now},200,headers);
  }
  if(path==="/api/v3/guilds/member/rank"){
-  if(mine.officer_rank!=="Guild Warden")return json({error:"Only the Guild Warden can appoint guild ranks."},403,headers);
+  if(!leadershipRanks.has(mine.officer_rank))return json({error:"Only the four highest guild leaders may appoint ranks."},403,headers);
   const targetId=String(body?.userId||""),enlistedRank=String(body?.enlistedRank||"Entry Men"),officerRank=body?.officerRank?String(body.officerRank):null;
   if(!targetId||!V3_GUILD_ENLISTED_RANKS.includes(enlistedRank)||(officerRank&&!V3_GUILD_OFFICER_RANKS.includes(officerRank)))return json({error:"Choose valid guild ranks and a guild member."},400,headers);
   const target=await env.DB.prepare("SELECT user_id FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
   if(!target)return json({error:"That player is not in your guild."},404,headers);
   if(targetId===mine.founder_user_id&&officerRank!=="Guild Warden")return json({error:"The founder must retain the Guild Warden position."},409,headers);
+  if(officerRank&&mine.officer_rank!=="Guild Warden"&&V3_GUILD_OFFICER_RANKS.indexOf(officerRank)>=V3_GUILD_OFFICER_RANKS.indexOf(mine.officer_rank))return json({error:"You may only appoint an officer below your own leadership rank."},403,headers);
   const members=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(mine.guild_id).first();
   const caps=getV3GuildPositionCaps(mine.level,members?.count||1);
   const enlistedCount=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=? AND enlisted_rank=? AND user_id<>?").bind(mine.guild_id,enlistedRank,targetId).first();
