@@ -102,6 +102,7 @@ jobs:
           node --check worker/src/v3-transport.js
           node --check worker/src/v3-transport-api.js
           node --check worker/src/v3-guilds-api.js
+          node --check worker/src/v3-companions-api.js
       - name: Run Version 3 gathering tests
         run: |
           node --test tests/world2d-gamepad.test.mjs tests/v3-turn-battle.test.mjs
