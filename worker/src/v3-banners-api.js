@@ -5,12 +5,14 @@ const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,head
 const parse=v=>{try{return JSON.parse(v||"{}")}catch{return {}}};
 const side=v=>["light","dark","shared"].includes(String(v||"").toLowerCase())?String(v).toLowerCase():null;
 const requestIdOk=v=>/^[A-Za-z0-9_-]{12,80}$/.test(String(v||""));
+export const V3_BANNER_EXCHANGE_RATES=Object.freeze({Classic:10,Supreme:25,Master:50});
 export function validateV3BannerExchange({tier,amount,worldRank,requestId}={}){
  const config=V3_BANNER_TIERS[String(tier||"")],value=Number(amount);
  if(!config||!Number.isSafeInteger(value)||value<1||value>100)return {ok:false,error:"Choose a valid banner tier and 1–100 gems."};
  if(Math.floor(Number(worldRank)||0)<5)return {ok:false,error:"Diamond exchanges unlock at World Rank 5."};
  if(!requestIdOk(requestId))return {ok:false,error:"A valid unique exchange request ID is required."};
- return {ok:true,tier:String(tier),amount:value,diamondsSpent:value,gemColumn:tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems"};
+ const diamondsPerGem=V3_BANNER_EXCHANGE_RATES[tier];
+ return {ok:true,tier:String(tier),amount:value,diamondsPerGem,diamondsSpent:value*diamondsPerGem,gemColumn:tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems"};
 }
 export function getV3BannerDuplicateShards(stars){
  const value=Math.floor(Number(stars));
@@ -125,7 +127,7 @@ export async function handleV3Banners(request,env,url,user,headers){
    env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_definitions WHERE ends_at>? ORDER BY starts_at").bind(now).all(),
    env.DB.prepare("SELECT item_id,category,stars,quantity,obtained_at FROM v3_collection_items WHERE user_id=? ORDER BY obtained_at DESC LIMIT 500").bind(user.id).all()
   ]);
-  return json({ok:true,campaign:identity?.campaign||null,canPublish:await canPublishBanners(env,user),worldRank:getV3RankProgress(world?.xp||0).rank,wallet,pity:pity.results||[],banners:(banners.results||[]).map(b=>({...b,startsAt:Number(b.starts_at),endsAt:Number(b.ends_at),publishedOdds:parse(b.published_odds_json),rewardPool:parse(b.reward_pool_json),available:Number(b.starts_at)<=now&&Number(b.ends_at)>now})),collection:items.results||[]},200,headers);
+  return json({ok:true,campaign:identity?.campaign||null,canPublish:await canPublishBanners(env,user),exchangeRates:V3_BANNER_EXCHANGE_RATES,worldRank:getV3RankProgress(world?.xp||0).rank,wallet,pity:pity.results||[],banners:(banners.results||[]).map(b=>({...b,startsAt:Number(b.starts_at),endsAt:Number(b.ends_at),publishedOdds:parse(b.published_odds_json),rewardPool:parse(b.reward_pool_json),available:Number(b.starts_at)<=now&&Number(b.ends_at)>now})),collection:items.results||[]},200,headers);
  }
  if(url.pathname==="/api/v3/banners/publish-starter-rotations"&&request.method==="POST"){
   if(!await canPublishBanners(env,user))return json({error:"Moderator or Founder permission is required to publish starter rotations."},403,headers);
@@ -158,13 +160,13 @@ export async function handleV3Banners(request,env,url,user,headers){
   await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,Date.now()).run();
   const gem=tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems",now=Date.now();
   const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v3_banner_wallet SET diamonds=diamonds-?,updated_at=? WHERE user_id=? AND diamonds>=?").bind(amount,now,user.id,amount),
+   env.DB.prepare("UPDATE v3_banner_wallet SET diamonds=diamonds-?,updated_at=? WHERE user_id=? AND diamonds>=?").bind(exchange.diamondsSpent,now,user.id,exchange.diamondsSpent),
    env.DB.prepare("INSERT INTO v3_banner_exchange_requests(request_id,user_id,tier,gem_amount,diamonds_spent,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(requestId,user.id,tier,amount,amount,now),
    env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?)").bind(amount,now,user.id,requestId,user.id)
   ]);
   if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return json({error:"You do not have enough Diamonds to complete this exchange."},409,headers);
   const wallet=await env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first();
-  return json({ok:true,tier,gemAmount:amount,diamondsSpent:amount,wallet},201,headers);
+  return json({ok:true,tier,gemAmount:amount,diamondsPerGem:exchange.diamondsPerGem,diamondsSpent:exchange.diamondsSpent,wallet},201,headers);
  }
  if(url.pathname==="/api/v3/banners/roll"&&request.method==="POST"){
   const body=await request.json().catch(()=>({})),tier=String(body.tier||""),category=String(body.category||""),bannerId=String(body.bannerId||""),requestId=String(body.requestId||"");
