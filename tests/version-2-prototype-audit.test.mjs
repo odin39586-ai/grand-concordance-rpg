@@ -15,7 +15,7 @@ for (const id of ['field2d', 'gc2d-canvas', 'gc2d-health-bar', 'gc2d-objective',
   assert.ok(html.includes(id), `Missing Version 2 2D UI element: ${id}`);
 }
 assert.ok(html.includes('world2d.js'), '2D adventure script is not included');
-assert.equal(html.includes('https://cdn.babylonjs.com/babylon.js'), true, 'The separate 3D preview must load its renderer');
+assert.ok(source.includes('https://cdn.babylonjs.com/babylon.js'), 'The separate 3D preview must lazy-load its renderer');
 assert.equal(html.includes('world3d.js'), true, 'The separate 3D preview renderer must be connected');
 assert.ok(html.includes('id="view-field2d"') && html.includes('id="view-field3d"'), 'The existing 2D adventure and separate 3D preview must both remain available');
 assert.ok(source2d.includes('requestAnimationFrame(frame)') && source2d.includes('getContext(\'2d\')'), '2D canvas game loop is missing');
