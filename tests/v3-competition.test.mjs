@@ -4,7 +4,8 @@ import {
   getV3MatchmakingBand,
   canMatchV3Competitors,
   assessV3MatchIntegrity,
-  resolveV3DisconnectRecovery
+  resolveV3DisconnectRecovery,
+  canEnterV3Pvp
 } from "../worker/src/v3-competition.js";
 
 test("matchmaking clamps ratings and only pairs within the configured band", () => {
@@ -43,4 +44,14 @@ test("disconnect recovery resumes only the same match inside the grace period", 
   assert.equal(resolveV3DisconnectRecovery({
     matchId: "m1", activeMatchId: "m1", disconnectedAt: 1000, now: 1000000
   }).resumable, false);
+});
+
+test("PvP is opt-in and protected story, academy, safe-hub and housing zones reject entry", () => {
+  assert.equal(canEnterV3Pvp({mode:"arena",zoneType:"open-field",optedIn:false}).allowed,false);
+  for (const zoneType of ["story","academy","safe-hub","housing"]) {
+    assert.equal(canEnterV3Pvp({mode:"arena",zoneType,optedIn:true}).allowed,false,zoneType);
+  }
+  assert.equal(canEnterV3Pvp({mode:"arena",zoneType:"open-field",optedIn:true}).allowed,true);
+  assert.equal(canEnterV3Pvp({mode:"territory-warfare",zoneType:"open-field",territoryMarked:false}).allowed,false);
+  assert.equal(canEnterV3Pvp({mode:"territory-warfare",zoneType:"open-field",territoryMarked:true}).allowed,true);
 });
