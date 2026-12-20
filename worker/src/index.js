@@ -34,6 +34,7 @@ import { handleV3Crafting } from './v3-crafting-api.js';
 import { handleV3CraftingEconomy } from './v3-crafting-economy-api.js';
 import { handleV3WorldState } from './v3-world-state-api.js';
 import { handleV3Events } from './v3-events-api.js';
+import { handleV3Competition } from './v3-competition-api.js';
 import { handleV3Banners } from './v3-banners-api.js';
 import { handleV3Companions } from './v3-companions-api.js';
 import { buildV3AcademyAwardStatements, buildV3FirstQuestAwardStatements } from './v3-skill-awards.js';
