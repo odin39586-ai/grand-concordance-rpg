@@ -323,6 +323,9 @@
       mesh.metadata={phase:Math.random()*Math.PI*2,kind};weatherMeshes.push(mesh);
     }
     scene.onBeforeRenderObservable.add(()=>{
+      const reduced=document.body.classList.contains('gc-reduced-motion')||document.body.classList.contains('gc-effects-off');
+      for(const mesh of weatherMeshes)mesh.isVisible=!reduced;
+      if(reduced)return;
       const dt=Math.min(engine?.getDeltaTime?.()/1000||.016,.05);
       for(const mesh of weatherMeshes){
         mesh.metadata.phase+=dt;
