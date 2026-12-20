@@ -23,16 +23,17 @@ export function validateV3EventRewardClaim({ event, now = Date.now(), alreadyCla
 
 export function getV3NamedEventSchedule(year){
  const y=Math.floor(Number(year)||new Date().getUTCFullYear());
- const event=(id,title,realm,missionId,startMonth,startDay,endMonth,endDay,tokenReward,goldReward)=>({
+ const event=(id,title,realm,missionId,bossName,startMonth,startDay,endMonth,endDay,tokenReward,goldReward)=>({
   id:id+"-"+y,title,realm,missionId,
   startsAt:Date.UTC(y,startMonth-1,startDay),
   endsAt:endMonth===1?Date.UTC(y+1,endMonth-1,endDay):Date.UTC(y,endMonth-1,endDay),
-  reward:{id:"seasonal-token",quantity:tokenReward,gold:goldReward}
+  reward:{id:"seasonal-token",quantity:tokenReward,gold:goldReward},
+  spectacle:{bossId:id+"-guardian",bossName,startingHealth:10000}
  });
  return [
-  event("verdant-bloom","Verdant Bloom Festival","verdant","verdant-03",3,20,4,20,5,100),
-  event("cinderwake-solstice","Cinderwake Solstice","pyra","pyra-03",6,20,7,20,6,125),
-  event("sevenfold-harvest","Sevenfold Harvest","umbra","umbra-03",9,20,10,20,7,150),
-  event("frostbound-convergence","Frostbound Convergence","frost","frost-03",12,15,1,15,10,200)
+  event("verdant-bloom","Verdant Bloom Festival","verdant","verdant-03","Heartwood Warden",3,20,4,20,5,100),
+  event("cinderwake-solstice","Cinderwake Solstice","pyra","pyra-03","Cinderwake Colossus",6,20,7,20,6,125),
+  event("sevenfold-harvest","Sevenfold Harvest","umbra","umbra-03","Sevenfold Devourer",9,20,10,20,7,150),
+  event("frostbound-convergence","Frostbound Convergence","frost","frost-03","Frostbound Titan",12,15,1,15,10,200)
  ];
 }
