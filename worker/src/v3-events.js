@@ -37,3 +37,27 @@ export function getV3NamedEventSchedule(year){
   event("frostbound-convergence","Frostbound Convergence","frost","frost-03","Frostbound Titan",12,15,1,15,10,200)
  ];
 }
+
+
+export const V3_INVASION_PHASES = 3;
+export const V3_INVASION_PHASE_GOAL = 10000;
+export const V3_INVASION_PLAYER_CONTRIBUTION = 1000;
+
+export function validateV3InvasionContribution({status,phase,currentRealm,requiredRealm,eligibilityVerified=false,alreadyContributed=false,requestId}={}) {
+  if(status!=="active")return {ok:false,error:"This realm invasion is not active."};
+  if(!Number.isInteger(Number(phase))||Number(phase)<1||Number(phase)>V3_INVASION_PHASES)return {ok:false,error:"The invasion phase is invalid."};
+  if(currentRealm!==requiredRealm)return {ok:false,error:"Travel to the invaded realm before contributing."};
+  if(!eligibilityVerified)return {ok:false,error:"Complete the realm guardian mission before joining the defence."};
+  if(alreadyContributed)return {ok:false,error:"Your contribution for this invasion phase is already recorded."};
+  if(!/^[A-Za-z0-9_-]{12,80}$/.test(String(requestId||"")))return {ok:false,error:"A valid unique invasion request ID is required."};
+  return {ok:true,phase:Number(phase),contribution:V3_INVASION_PLAYER_CONTRIBUTION,requestId:String(requestId)};
+}
+
+export function advanceV3Invasion({phase,phaseProgress,contribution=V3_INVASION_PLAYER_CONTRIBUTION}={}) {
+  const currentPhase=Math.floor(Number(phase)),progress=Math.max(0,Math.min(V3_INVASION_PHASE_GOAL-1,Math.floor(Number(phaseProgress)||0)));
+  const amount=Math.max(0,Math.min(V3_INVASION_PHASE_GOAL,Math.floor(Number(contribution)||0)));
+  if(!Number.isInteger(currentPhase)||currentPhase<1||currentPhase>V3_INVASION_PHASES||amount<1)return {ok:false,error:"Invalid invasion progress."};
+  const total=progress+amount,phaseComplete=total>=V3_INVASION_PHASE_GOAL;
+  if(phaseComplete&&currentPhase===V3_INVASION_PHASES)return {ok:true,phase:currentPhase,phaseProgress:0,status:"repelled",phaseComplete:true};
+  return {ok:true,phase:phaseComplete?currentPhase+1:currentPhase,phaseProgress:phaseComplete?0:total,status:"active",phaseComplete};
+}
