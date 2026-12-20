@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards} from "../worker/src/v3-banners-api.js";
+import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards} from "../worker/src/v3-banners-api.js";
 import {handleV3Guilds} from "../worker/src/v3-guilds-api.js";
 import {handleV3Companions} from "../worker/src/v3-companions-api.js";
 const base={tier:"Master",category:"Characters",campaign:"light",startsAt:2000000000000,endsAt:2000001000000,publishedOdds:{"5":7000,"6":2500,"7":500},rewardPool:[{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"},{id:"light-seven",stars:7,campaign:"light",releaseId:"launch-event"}]};
@@ -65,4 +65,28 @@ test("gacha companions cannot replace the player-created main character",async()
  const request=new Request("https://game.test/api/v3/companions/assign",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox",slot:1})});
  const response=await handleV3Companions(request,{DB:companionDb()},new URL(request.url),{id:"warden"},{});
  assert.equal(response.status,400);
+});
+
+
+test("banner roll replay returns the original reward without a second wallet debit",async()=>{
+ const stored={user_id:"banner-player",tier:"Supreme",category:"Characters",reward_id:"light-six",stars:6,created_at:12345};
+ let walletCreated=false,batchCalled=false;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_banner_rolls WHERE request_id=?"))return stored;return null;},async all(){return {results:[]};},async run(){walletCreated=true;return {meta:{changes:1}};}};return q;},async batch(){batchCalled=true;return [];}};
+ const url=new URL("https://game.test/api/v3/banners/roll");
+ const request=new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tier:"Supreme",category:"Characters",bannerId:"supreme-light",requestId:"banner_replay_0001"})});
+ const response=await handleV3Banners(request,{DB},url,{id:"banner-player"},{});
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.alreadyRolled,true);
+ assert.deepEqual(data.reward,{id:"light-six",stars:6});
+ assert.equal(walletCreated,false);
+ assert.equal(batchCalled,false);
+});
+
+test("banner roll request identifiers cannot be replayed by a different account",async()=>{
+ const DB={prepare(sql){const q={sql,bind(){return q;},async first(){if(sql.includes("FROM v3_banner_rolls WHERE request_id=?"))return {user_id:"original-player",tier:"Master",category:"Tools",reward_id:"tool-six",stars:6,created_at:12345};return null;}};return q;}};
+ const url=new URL("https://game.test/api/v3/banners/roll");
+ const request=new Request(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tier:"Master",category:"Tools",bannerId:"master-tools",requestId:"banner_replay_0002"})});
+ const response=await handleV3Banners(request,{DB},url,{id:"different-player"},{});
+ assert.equal(response.status,409);
 });
