@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards} from "../worker/src/v3-banners-api.js";
+import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards,getV3SystemBannerRotations} from "../worker/src/v3-banners-api.js";
 import {handleV3Guilds} from "../worker/src/v3-guilds-api.js";
 import {handleV3Companions} from "../worker/src/v3-companions-api.js";
 import {getV3GuildPositionCaps,validateV3GuildDutyAssignment,validateV3GuildTreasuryAction,V3_GUILD_OFFICER_RANKS,V3_GUILD_SENIOR_LEADERSHIP_SIZE} from "../worker/src/v3-guilds.js";
@@ -136,4 +136,35 @@ test("guild treasury high-value actions require two distinct officer approvals",
  assert.equal(validateV3GuildTreasuryAction({actorRank:"Commander",amount:100,approvedBy:["warden-a","warden-b"]}).ok,true);
  assert.equal(validateV3GuildTreasuryAction({actorRank:null,amount:50}).ok,false);
  assert.equal(validateV3GuildTreasuryAction({actorRank:"Guild Warden",amount:-1}).ok,false);
+});
+
+
+test("default banner rotations cover all tiers and all five categories",()=>{
+ const banners=getV3SystemBannerRotations(Date.UTC(2026,11,20));
+ assert.equal(banners.length,18);
+ assert.equal(new Set(banners.map(item=>item.bannerId)).size,18);
+ for(const tier of ["Classic","Supreme","Master"])for(const category of ["Characters","Weapons","Tools","Armour","Pets"]){
+  assert.equal(banners.filter(item=>item.tier===tier&&item.category===category).length,category==="Characters"?2:1);
+ }
+});
+
+test("default banner odds and reward pools are complete and faction-safe",()=>{
+ for(const banner of getV3SystemBannerRotations(Date.UTC(2026,11,20))){
+  assert.equal(Object.values(banner.publishedOdds).reduce((sum,value)=>sum+value,0),10000);
+  assert.equal(validateV3BannerDefinition(banner,banner.startsAt).ok,true,banner.bannerId);
+  const rarities=new Set(banner.rewardPool.map(item=>Number(item.stars)));
+  assert.deepEqual([...rarities].sort((a,b)=>a-b),Object.keys(banner.publishedOdds).map(Number).sort((a,b)=>a-b));
+  if(banner.category==="Characters")assert.ok(banner.rewardPool.every(item=>item.campaign===banner.campaign));
+  else assert.ok(banner.rewardPool.every(item=>item.campaign==="shared"));
+ }
+});
+
+test("Light and Dark Master character pools keep distinct seven-star seasonal releases",()=>{
+ const now=Date.UTC(2026,11,20),banners=getV3SystemBannerRotations(now).filter(item=>item.tier==="Master"&&item.category==="Characters");
+ const light=banners.find(item=>item.campaign==="light"),dark=banners.find(item=>item.campaign==="dark");
+ const lightSeven=light.rewardPool.filter(item=>item.stars===7),darkSeven=dark.rewardPool.filter(item=>item.stars===7);
+ assert.equal(lightSeven.length,2);assert.equal(darkSeven.length,2);
+ assert.ok(lightSeven.every(item=>item.campaign==="light"&&item.releaseId));
+ assert.ok(darkSeven.every(item=>item.campaign==="dark"&&item.releaseId));
+ assert.notEqual(lightSeven[0].id,darkSeven[0].id);
 });
