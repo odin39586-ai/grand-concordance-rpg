@@ -248,4 +248,6 @@ test("3D showcase exposes explicit animation previews while keeping the playable
   assert.match(world3d,/mode==='swim'/);
   assert.match(world3d,/illustrative animation preview, not a production rig/);
   assert.match(world3d,/updatePreviewAnimation\(engine\.getDeltaTime\(\)\/1000\)/);
+  assert.match(world3d,/gc-reduced-motion/);
+  assert.match(world3d,/preserveDrawingBuffer:true/);
 });
