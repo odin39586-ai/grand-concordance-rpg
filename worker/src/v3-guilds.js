@@ -30,3 +30,15 @@ export function validateV3GuildTreasuryAction({ actorRank, amount, approvedBy = 
   if (value >= approvalThreshold && new Set(approvedBy).size < 2) return { ok: false, error: "High-value treasury actions require two distinct approvals." };
   return { ok: true, amount: value };
 }
+
+export const V3_GUILD_WARDEN_INACTIVITY_MS = 90 * 86400000;
+export const V3_GUILD_SUCCESSOR_ACTIVITY_MS = 30 * 86400000;
+
+export function getV3GuildInactivitySuccessor({warden,candidates=[],now=Date.now(),inactiveAfterMs=V3_GUILD_WARDEN_INACTIVITY_MS,activeWithinMs=V3_GUILD_SUCCESSOR_ACTIVITY_MS}={}) {
+ if(!warden?.userId||!Number.isFinite(Number(warden.lastActiveAt))||Number(now)-Number(warden.lastActiveAt)<inactiveAfterMs)return null;
+ const seniorRanks=V3_GUILD_OFFICER_RANKS.slice(-V3_GUILD_SENIOR_LEADERSHIP_SIZE,-1);
+ const eligible=candidates.filter(item=>item?.userId&&item.userId!==warden.userId&&seniorRanks.includes(item.officerRank)&&Number(item.lastActiveAt)>=Number(now)-activeWithinMs);
+ eligible.sort((a,b)=>V3_GUILD_OFFICER_RANKS.indexOf(b.officerRank)-V3_GUILD_OFFICER_RANKS.indexOf(a.officerRank)||Number(b.lastActiveAt)-Number(a.lastActiveAt));
+ const successor=eligible[0];
+ return successor?{previousWardenUserId:warden.userId,newWardenUserId:successor.userId,successorOfficerRank:successor.officerRank,successorEnlistedRank:successor.enlistedRank||"Master Sentinel"}:null;
+}
