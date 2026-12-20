@@ -1043,6 +1043,8 @@ export default {
       if(!results[1]?.meta?.changes)return json({error:"Training could not be recorded. Refresh your account state."},409,headers);
     }
     const updated=await env.DB.prepare("SELECT slot,xp,gear_json,updated_at FROM v2_companion_progress WHERE user_id=? AND slot=?").bind(user.id,slot).first();
+    const assignedCompanion=await env.DB.prepare("SELECT companion_id FROM v3_companion_collection WHERE user_id=? AND active_slot=?").bind(user.id,slot).first();
+    if(assignedCompanion)await env.DB.prepare("UPDATE v3_companion_collection SET xp=?,level=MIN(100,1+CAST(?/100 AS INTEGER)),gear_json=?,updated_at=? WHERE user_id=? AND companion_id=?").bind(Number(updated?.xp)||0,Number(updated?.xp)||0,String(updated?.gear_json||"{}"),Date.now(),user.id,assignedCompanion.companion_id).run();
     const gear=normalizeCompanionGear(JSON.parse(String(updated?.gear_json||"{}")));
     return json({ok:true,companion:normalizeV2CompanionProgress(updated),gear,training:{...V2_COMPANION_TRAINING,...facility.training},facility},200,headers);
    }
