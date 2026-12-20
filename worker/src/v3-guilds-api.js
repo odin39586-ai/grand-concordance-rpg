@@ -78,21 +78,6 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(!result?.meta?.changes)return json({error:"You could not join this guild. Refresh and try again."},409,headers);
   return json({ok:true,guildId,name:guild.name,enlistedRank:"Entry Men"},201,headers);
  }
- const mine=await membership(env,user.id);
- if(!mine)return json({error:"You must belong to a guild first."},403,headers);
-
- if(path==="/api/v3/guilds/invite"){
-  if(!officerRanks.has(mine.officer_rank))return json({error:"Only guild officers may invite members."},403,headers);
-  const targetInput=String(body?.userId||body?.username||"").trim();
-  if(!targetInput||targetInput===user.id||targetInput.toLowerCase()===String(user.username||"").toLowerCase())return json({error:"Choose another player to invite."},400,headers);
-  const target=await env.DB.prepare("SELECT id FROM users WHERE id=? OR username=? COLLATE NOCASE").bind(targetInput,targetInput).first();
-  if(!target)return json({error:"Player not found."},404,headers);
-  if(await membership(env,target.id))return json({error:"That player already belongs to a guild."},409,headers);
-  const now=Date.now(),id="invite-"+crypto.randomUUID();
-  const result=await env.DB.prepare("INSERT INTO v3_guild_invitations(id,guild_id,inviter_user_id,invitee_user_id,status,created_at,expires_at) VALUES(?,?,?,?,'pending',?,?)").bind(id,mine.guild_id,user.id,target.id,now,now+7*86400000).run();
-  if(!result?.meta?.changes)return json({error:"An active invitation already exists for this player."},409,headers);
-  return json({ok:true,invitation:{id,guildId:mine.guild_id,userId:target.id,expiresAt:now+7*86400000}},201,headers);
- }
  if(path==="/api/v3/guilds/invitations/respond"){
   const inviteId=String(body?.invitationId||""),decision=String(body?.decision||"");
   if(!inviteId||!["accept","decline"].includes(decision))return json({error:"Choose an invitation and accept or decline it."},400,headers);
@@ -114,6 +99,22 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The invitation could not be accepted. Refresh and try again."},409,headers);
   return json({ok:true,status:"accepted",guildId:invite.guild_id,guildName:invite.name,enlistedRank:"Entry Men"},200,headers);
  }
+ const mine=await membership(env,user.id);
+ if(!mine)return json({error:"You must belong to a guild first."},403,headers);
+
+ if(path==="/api/v3/guilds/invite"){
+  if(!officerRanks.has(mine.officer_rank))return json({error:"Only guild officers may invite members."},403,headers);
+  const targetInput=String(body?.userId||body?.username||"").trim();
+  if(!targetInput||targetInput===user.id||targetInput.toLowerCase()===String(user.username||"").toLowerCase())return json({error:"Choose another player to invite."},400,headers);
+  const target=await env.DB.prepare("SELECT id FROM users WHERE id=? OR username=? COLLATE NOCASE").bind(targetInput,targetInput).first();
+  if(!target)return json({error:"Player not found."},404,headers);
+  if(await membership(env,target.id))return json({error:"That player already belongs to a guild."},409,headers);
+  const now=Date.now(),id="invite-"+crypto.randomUUID();
+  const result=await env.DB.prepare("INSERT INTO v3_guild_invitations(id,guild_id,inviter_user_id,invitee_user_id,status,created_at,expires_at) VALUES(?,?,?,?,'pending',?,?)").bind(id,mine.guild_id,user.id,target.id,now,now+7*86400000).run();
+  if(!result?.meta?.changes)return json({error:"An active invitation already exists for this player."},409,headers);
+  return json({ok:true,invitation:{id,guildId:mine.guild_id,userId:target.id,expiresAt:now+7*86400000}},201,headers);
+ }
+
  if(path==="/api/v3/guilds/alliance/propose"){
   if(mine.officer_rank!=="Guild Warden")return json({error:"Only the Guild Warden may propose an alliance."},403,headers);
   const targetId=String(body?.guildId||"");
