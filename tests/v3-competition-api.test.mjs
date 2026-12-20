@@ -28,3 +28,13 @@ test("unknown competition routes are left for the Worker router",async()=>{
  const request=new Request("https://game.test/api/v3/competition/not-a-route");
  assert.equal(await handleV3Competition(request,{DB:database()},new URL(request.url),user,headers),null);
 });
+
+test("Concordance Cup exposes an eight-player knockout bracket without paid rewards",async()=>{
+ const request=new Request("https://game.test/api/v3/competition/tournaments");
+ const response=await handleV3Competition(request,{DB:database()},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.format,"Eight-player single elimination");
+ assert.equal(data.championReward,"Concordance Cup champion cosmetic and +5 prestige");
+ assert.ok(Array.isArray(data.bracket));
+});
