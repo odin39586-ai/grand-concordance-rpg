@@ -228,27 +228,64 @@
   function attachEquipmentPreview(root,family,colors){
     const color=previewGear==='dark'?'#66577f':previewGear==='light'?'#d6c18a':previewGear==='explorer'?'#66866a':colors.trim;
     const plate=material('PreviewArmor_'+previewGear,color,.55,.35),handle=material('PreviewToolHandle','#755339'),metal=material('PreviewToolMetal','#b6a36f',.4,.65);
-    if(previewGear!=='explorer'){
-      if(family==='dragon'){
-        for(let i=0;i<4;i++){const scale=BABYLON.MeshBuilder.CreateSphere('DragonAnatomyScalePlate',{diameter:.5},scene);scale.parent=root;scale.position.set((i-1.5)*.34,1.72,-.35);scale.scaling.set(1,.45,.7);scale.material=plate;}
-        for(const side of [-1,1]){const cuff=BABYLON.MeshBuilder.CreateTorus('DragonWingCuff',{diameter:.48,thickness:.09},scene);cuff.parent=root;cuff.position.set(side*.9,1.4,-.12);cuff.material=plate;}
+    const part=(mesh,x,y,z,mat=metal)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.material=mat;return mesh;};
+    if(previewGear==='weapon'){
+      if(family==='human'||family==='mystic-humanoid'){
+        const grip=part(BABYLON.MeshBuilder.CreateCylinder('HumanWeaponGrip',{height:1.05,diameter:.07,tessellation:8},scene),.92,1.05,.2,handle);grip.rotation.z=-.12;
+        const blade=part(BABYLON.MeshBuilder.CreateBox('HumanWeaponBlade',{width:.13,height:1.25,depth:.07},scene),.92,2.05,.2,metal);blade.rotation.z=-.12;
+      }else if(family==='dragon'){
+        for(const side of [-1,1]){const talon=part(BABYLON.MeshBuilder.CreateCylinder('DragonClawWeapon',{height:.75,diameterTop:.02,diameterBottom:.16,tessellation:8},scene),side*.55,.48,.48,plate);talon.rotation.z=side*.35;}
       }else if(family==='winged'){
-        const chest=BABYLON.MeshBuilder.CreateSphere('WingedChestHarness',{diameter:.8},scene);chest.parent=root;chest.position.set(0,1.2,.3);chest.scaling.set(1,.7,.4);chest.material=plate;
-        for(const side of [-1,1]){const guard=BABYLON.MeshBuilder.CreateCapsule('WingedTalonsGuard',{height:.55,radius:.13},scene);guard.parent=root;guard.position.set(side*.36,.5,.2);guard.material=plate;}
+        for(const side of [-1,1]){const talon=part(BABYLON.MeshBuilder.CreateCylinder('WingedTalonBlade',{height:.65,diameterTop:0,diameterBottom:.12,tessellation:8},scene),side*.38,.42,.35,metal);talon.rotation.z=side*.3;}
       }else if(family==='serpent'||family==='aquatic'){
-        for(let i=0;i<4;i++){const ring=BABYLON.MeshBuilder.CreateTorus('CoilArmorRing',{diameter:.8-i*.07,thickness:.1},scene);ring.parent=root;ring.position.set(0,.8,-.35-i*.34);ring.rotation.x=Math.PI/2;ring.material=plate;}
-      }else if(family==='golem'){
-        for(const side of [-1,1]){const slab=BABYLON.MeshBuilder.CreateBox('GolemRuneShoulderPlate',{width:.7,height:.6,depth:.75},scene);slab.parent=root;slab.position.set(side*.9,1.9,0);slab.material=plate;}
+        const fin=part(BABYLON.MeshBuilder.CreatePlane('SerpentineFinBlade',{width:.9,height:.55,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),.55,1.2,.3,plate);fin.rotation.z=-.35;
       }else if(family==='spirit'){
-        for(const side of [-1,1]){const vine=BABYLON.MeshBuilder.CreateTorus('SpiritVineMantle',{diameter:1.2,thickness:.08},scene);vine.parent=root;vine.position.set(0,1.25,0);vine.rotation.y=side*.4;vine.material=plate;}
+        for(const side of [-1,1]){const shard=part(BABYLON.MeshBuilder.CreatePolyhedron('SpiritFloatingRuneBlade',{type:1,size:.45},scene),side*.75,1.45,.2,plate);shard.rotation.z=side*.3;}
+      }else if(family==='golem'){
+        const hammer=part(BABYLON.MeshBuilder.CreateBox('GolemStoneHammer',{width:.75,height:.9,depth:.55},scene),1,1.2,.15,plate);hammer.rotation.z=-.2;
       }else{
-        const chest=BABYLON.MeshBuilder.CreateSphere('BeastAnatomyChestGuard',{diameter:.8},scene);chest.parent=root;chest.position.set(0,1.08,.35);chest.scaling.set(1,.55,.4);chest.material=plate;
+        for(const side of [-1,1]){const claw=part(BABYLON.MeshBuilder.CreateCylinder('BeastPawClaw',{height:.55,diameterTop:0,diameterBottom:.12,tessellation:8},scene),side*.38,.45,.48,metal);claw.rotation.z=side*.25;}
       }
+      return;
     }
     if(previewGear==='explorer'){
-      const shaft=BABYLON.MeshBuilder.CreateCylinder('GatheringToolWoodenHandle',{height:1.5,diameter:.07,tessellation:8},scene);shaft.parent=root;shaft.position.set(.95,1,.2);shaft.rotation.z=-.18;shaft.material=handle;
-      const head=BABYLON.MeshBuilder.CreateBox('GatheringToolMetalHead',{width:.72,height:.2,depth:.16},scene);head.parent=root;head.position.set(.95,1.72,.2);head.material=metal;
-      const point=BABYLON.MeshBuilder.CreateCylinder('GatheringToolPickPoint',{height:.5,diameterTop:0,diameterBottom:.17,tessellation:8},scene);point.parent=root;point.position.set(1.32,1.72,.2);point.rotation.z=Math.PI/2;point.material=metal;
+      if(family==='human'||family==='mystic-humanoid'){
+        const shaft=part(BABYLON.MeshBuilder.CreateCylinder('GatheringToolWoodenHandle',{height:1.5,diameter:.07,tessellation:8},scene),.95,1,.2,handle);shaft.rotation.z=-.18;
+        const head=part(BABYLON.MeshBuilder.CreateBox('GatheringToolMetalHead',{width:.72,height:.2,depth:.16},scene),.95,1.72,.2,metal);
+        const point=part(BABYLON.MeshBuilder.CreateCylinder('GatheringToolPickPoint',{height:.5,diameterTop:0,diameterBottom:.17,tessellation:8},scene),1.32,1.72,.2,metal);point.rotation.z=Math.PI/2;
+      }else if(family==='dragon'){
+        for(const side of [-1,1]){const claw=part(BABYLON.MeshBuilder.CreateTorus('DragonForeclawGatheringHarness',{diameter:.38,thickness:.09},scene),side*.48,.52,.42,plate);claw.rotation.x=Math.PI/2;const cutter=part(BABYLON.MeshBuilder.CreateCylinder('DragonCrystalGatheringCutter',{height:.55,diameterTop:0,diameterBottom:.18,tessellation:8},scene),side*.48,.35,.68,metal);cutter.rotation.x=Math.PI/2;}
+      }else if(family==='winged'){
+        for(const side of [-1,1]){const guard=part(BABYLON.MeshBuilder.CreateTorus('WingedTalonToolMount',{diameter:.32,thickness:.08},scene),side*.35,.48,.25,plate);guard.rotation.x=Math.PI/2;part(BABYLON.MeshBuilder.CreateCylinder('WingedBeakHarvestHook',{height:.5,diameterTop:0,diameterBottom:.1,tessellation:8},scene),side*.35,.2,.48,metal);}
+      }else if(family==='serpent'||family==='aquatic'){
+        const harness=part(BABYLON.MeshBuilder.CreateTorus('CoilMountedGatheringHarness',{diameter:1.05,thickness:.1},scene),0,.92,-.12,plate);harness.rotation.x=Math.PI/2;
+        const blade=part(BABYLON.MeshBuilder.CreatePlane('FinMountedGatheringBlade',{width:.7,height:.45,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene),.55,1.2,.35,metal);blade.rotation.z=-.4;
+      }else if(family==='spirit'){
+        const focus=part(BABYLON.MeshBuilder.CreatePolyhedron('SpiritFloatingGatheringFocus',{type:1,size:.35},scene),.72,1.4,.2,plate);focus.material.emissiveColor=BABYLON.Color3.FromHexString(color);
+        for(const side of [-1,1])part(BABYLON.MeshBuilder.CreateTorus('SpiritRuneOrbit',{diameter:.48,thickness:.035},scene),side*.72,1.4,.2,metal);
+      }else if(family==='golem'){
+        const chisel=part(BABYLON.MeshBuilder.CreateBox('GolemIntegratedStoneChisel',{width:.32,height:1.05,depth:.34},scene),.92,1.05,.25,plate);
+        part(BABYLON.MeshBuilder.CreatePolyhedron('GolemChiselPoint',{type:1,size:.32},scene),.92,.45,.25,metal);
+      }else{
+        const pawMount=part(BABYLON.MeshBuilder.CreateTorus('BeastPawGatheringMount',{diameter:.36,thickness:.08},scene),.38,.5,.35,plate);pawMount.rotation.x=Math.PI/2;
+        part(BABYLON.MeshBuilder.CreateCylinder('BeastClawGatheringHook',{height:.48,diameterTop:0,diameterBottom:.12,tessellation:8},scene),.38,.22,.55,metal);
+      }
+      return;
+    }
+    if(family==='dragon'){
+      for(let i=0;i<4;i++){const scale=part(BABYLON.MeshBuilder.CreateSphere('DragonAnatomyScalePlate',{diameter:.5},scene),(i-1.5)*.34,1.72,-.35,plate);scale.scaling.set(1,.45,.7);}
+      for(const side of [-1,1])part(BABYLON.MeshBuilder.CreateTorus('DragonWingCuff',{diameter:.48,thickness:.09},scene),side*.9,1.4,-.12,plate);
+    }else if(family==='winged'){
+      const chest=part(BABYLON.MeshBuilder.CreateSphere('WingedChestHarness',{diameter:.8},scene),0,1.2,.3,plate);chest.scaling.set(1,.7,.4);
+      for(const side of [-1,1])part(BABYLON.MeshBuilder.CreateCapsule('WingedTalonsGuard',{height:.55,radius:.13},scene),side*.36,.5,.2,plate);
+    }else if(family==='serpent'||family==='aquatic'){
+      for(let i=0;i<4;i++){const ring=part(BABYLON.MeshBuilder.CreateTorus('CoilArmorRing',{diameter:.8-i*.07,thickness:.1},scene),0,.8,-.35-i*.34,plate);ring.rotation.x=Math.PI/2;}
+    }else if(family==='golem'){
+      for(const side of [-1,1])part(BABYLON.MeshBuilder.CreateBox('GolemRuneShoulderPlate',{width:.7,height:.6,depth:.75},scene),side*.9,1.9,0,plate);
+    }else if(family==='spirit'){
+      for(const side of [-1,1]){const vine=part(BABYLON.MeshBuilder.CreateTorus('SpiritVineMantle',{diameter:1.2,thickness:.08},scene),0,1.25,0,plate);vine.rotation.y=side*.4;}
+    }else{
+      const chest=part(BABYLON.MeshBuilder.CreateSphere('BeastAnatomyChestGuard',{diameter:.8},scene),0,1.08,.35,plate);chest.scaling.set(1,.55,.4);
     }
   }
   function createPlayerAvatar(visual,position,colors){
