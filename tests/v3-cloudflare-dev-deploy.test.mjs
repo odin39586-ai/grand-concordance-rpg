@@ -22,7 +22,7 @@ test("preview deployment is isolated from the production Worker and database", (
   assert.match(workflow, /https:\/\/gc-rpg-dev\.grandconcordance\.workers\.dev\/api\/health/);
 });
 
-test("preview deployment supports manual dispatch and automatic Phase 5 updates", () => {
+test("preview deployment supports manual dispatch and automatic Version 3 updates", () => {
   assert.match(workflow, /^on:\n  workflow_dispatch:\n  push:/m);
   assert.match(workflow, /branches: \[version-3-development\]/);
   assert.match(workflow, /"worker\/migrations\/\*\*"/);
@@ -35,9 +35,9 @@ test("preview deployment supports manual dispatch and automatic Phase 5 updates"
   assert.match(workflow, /if \[\[ -z "\$GC_RPG_DEV_D1_DATABASE_ID" \]\]/);
 });
 
-test("Phase 4 and Phase 5 database tables are checked after migrations and before deployment", () => {
+test("Phase 4 through Phase 7 database tables are checked after migrations and before deployment", () => {
   const migrationStep = workflow.indexOf("Apply migrations to the development database only");
-  const schemaStep = workflow.indexOf("Verify Phase 4 and Phase 5 tables in the development database");
+  const schemaStep = workflow.indexOf("Verify Phase 4 through Phase 7 tables in the development database");
   const deployStep = workflow.indexOf("Deploy the isolated Version 3 development Worker");
   assert.ok(migrationStep >= 0 && schemaStep > migrationStep && deployStep > schemaStep);
   for (const table of [
@@ -51,6 +51,12 @@ test("Phase 4 and Phase 5 database tables are checked after migrations and befor
     "v3_mission_combat_actions",
     "v3_archaeology_records",
     "v3_field_camps",
+    "v3_gathering_tools",
+    "v3_gathering_materials",
+    "v3_gathering_node_claims",
+    "v3_gathering_harvest_requests",
+    "v3_gathering_tool_operations",
+    "v3_gathering_node_ecology",
   ]) {
     assert.ok(workflow.includes(table), `Missing required Version 3 verification table: ${table}`);
   }
