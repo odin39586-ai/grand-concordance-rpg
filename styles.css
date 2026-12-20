@@ -832,3 +832,10 @@ body[data-gc-backdrop="unselected"] #gc-ambient-backdrop .gc-ambient-particles{o
 .gc-spectacle h3{margin:6px 0 10px}
 .gc-spectacle-health{height:10px;overflow:hidden;border-radius:10px;background:#0b1421;border:1px solid #596276;margin:10px 0}
 .gc-spectacle-health i{display:block;height:100%;background:linear-gradient(90deg,#a54f4b,#d4a65e);transition:width .35s ease}
+
+.gc3d-preview-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:4px 2px 12px}
+.gc3d-preview-controls label{display:block;color:#c7d0c8;font-size:10px;letter-spacing:.06em}
+.gc3d-preview-controls select{display:block;width:100%;margin-top:6px;padding:9px 10px;border:1px solid rgba(193,169,112,.35);border-radius:7px;background:#0d1922;color:#eee6d4;font:inherit;letter-spacing:normal}
+.gc3d-stage.gc3d-photo-active .gc3d-hud,.gc3d-stage.gc3d-photo-active .gc3d-interaction,.gc3d-stage.gc3d-photo-active .gc3d-dialogue,.gc3d-stage.gc3d-photo-active .gc3d-completion{opacity:0;pointer-events:none}
+.gc3d-stage.gc3d-photo-active{cursor:crosshair}
+@media(max-width:760px){.gc3d-preview-controls{grid-template-columns:1fr}.gc3d-preview-controls select{min-height:42px}}
