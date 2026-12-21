@@ -80,15 +80,22 @@ export async function handleV3CraftingEconomy(request,env,url,user,headers){
   return json({ok:true,resources:resources||{wood:0,stone:0,essence:0},listings:listings.results||[],myListings:mine.results||[]},200,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/crafting/market/list"){
-  const body=await request.json().catch(()=>({})),materialId=String(body.materialId||""),grade=String(body.grade||""),quantity=integer(body.quantity,1,100);
+  const body=await request.json().catch(()=>({})),materialId=String(body.materialId||""),grade=String(body.grade||""),quantity=integer(body.quantity,1,100),requestId=String(body.requestId||"");
   const price={wood:integer(body.price?.wood??0,0,10000),stone:integer(body.price?.stone??0,0,10000),essence:integer(body.price?.essence??0,0,10000)};
+  if(!idPattern.test(requestId))return json({error:"A unique listing request ID is required so retries cannot escrow materials twice."},400,headers);
   if(!/^[a-z0-9-]{2,40}$/.test(materialId)||!["common","uncommon","rare","epic","legendary","supreme","special"].includes(grade)||!quantity||Object.values(price).some(v=>v===null)||price.wood+price.stone+price.essence<1)return json({error:"Choose a valid material, grade, quantity and non-zero resource price."},400,headers);
+  const prior=await env.DB.prepare("SELECT id,material_id,grade,quantity,price_wood,price_stone,price_essence,status FROM v3_crafting_market_listings WHERE seller_user_id=? AND request_key=?").bind(user.id,requestId).first();
+  if(prior)return json({ok:true,alreadyListed:true,listing:{id:prior.id,materialId:prior.material_id,grade:prior.grade,quantity:Number(prior.quantity),price:{wood:Number(prior.price_wood),stone:Number(prior.price_stone),essence:Number(prior.price_essence)},status:prior.status}},200,headers);
   const id="market-"+crypto.randomUUID(),now=Date.now();
   const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v3_gathering_materials SET quantity=quantity-?,updated_at=? WHERE user_id=? AND material_id=? AND grade=? AND quantity>=?").bind(quantity,now,user.id,materialId,grade,quantity),
-   env.DB.prepare("INSERT INTO v3_crafting_market_listings(id,seller_user_id,material_id,grade,quantity,price_wood,price_stone,price_essence,status,created_at) SELECT ?,?,?,?,?,?,?,?,'open',? WHERE changes()=1").bind(id,user.id,materialId,grade,quantity,price.wood,price.stone,price.essence,now)
+   env.DB.prepare("UPDATE v3_gathering_materials SET quantity=quantity-?,updated_at=? WHERE user_id=? AND material_id=? AND grade=? AND quantity>=? AND NOT EXISTS(SELECT 1 FROM v3_crafting_market_listings WHERE seller_user_id=? AND request_key=?)").bind(quantity,now,user.id,materialId,grade,quantity,user.id,requestId),
+   env.DB.prepare("INSERT OR IGNORE INTO v3_crafting_market_listings(id,seller_user_id,material_id,grade,quantity,price_wood,price_stone,price_essence,status,created_at,request_key) SELECT ?,?,?,?,?,?,?,?,'open',?,? WHERE changes()=1").bind(id,user.id,materialId,grade,quantity,price.wood,price.stone,price.essence,now,requestId)
   ]);
-  if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes)return json({error:"You do not have enough of that material to list."},409,headers);
+  if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes){
+   const replay=await env.DB.prepare("SELECT id,material_id,grade,quantity,price_wood,price_stone,price_essence,status FROM v3_crafting_market_listings WHERE seller_user_id=? AND request_key=?").bind(user.id,requestId).first();
+   if(replay)return json({ok:true,alreadyListed:true,listing:{id:replay.id,materialId:replay.material_id,grade:replay.grade,quantity:Number(replay.quantity),price:{wood:Number(replay.price_wood),stone:Number(replay.price_stone),essence:Number(replay.price_essence)},status:replay.status}},200,headers);
+   return json({error:"You do not have enough of that material to list."},409,headers);
+  }
   return json({ok:true,listing:{id,materialId,grade,quantity,price,status:"open"}},201,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/crafting/market/buy"){
