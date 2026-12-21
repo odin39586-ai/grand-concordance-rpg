@@ -4,9 +4,9 @@ import { handleV3CraftingEconomy } from "../worker/src/v3-crafting-economy-api.j
 
 const headers={},user={id:"seller-1",username:"Seller"};
 function request(body){return new Request("https://game.test/api/v3/crafting/market/list",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});}
-function makeDb({prior=null,batchChanges=[1,1]}={}){
- const calls=[];
- return {calls,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){calls.push({sql,args:q.args});if(sql.includes("FROM v3_crafting_market_listings WHERE seller_user_id=? AND request_key=?"))return prior;return null;},async run(){calls.push({sql,args:q.args});return {meta:{changes:1}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));return batchChanges.map(changes=>({meta:{changes}}));}};
+function makeDb({prior=null,afterBatchPrior=null,batchChanges=[1,1]}={}){
+ const calls=[];let listingLookups=0;
+ return {calls,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){calls.push({sql,args:q.args});if(sql.includes("FROM v3_crafting_market_listings WHERE seller_user_id=? AND request_key=?"))return listingLookups++===0?prior:afterBatchPrior;return null;},async run(){calls.push({sql,args:q.args});return {meta:{changes:1}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));return batchChanges.map(changes=>({meta:{changes}}));}};
 }
 const valid={materialId:"ore",grade:"rare",quantity:2,requestId:"marketlist_retry_001",price:{wood:5,stone:0,essence:2}};
 
@@ -45,7 +45,7 @@ test("a retried market listing returns the original listing without a second mat
 
 test("a duplicate request key discovered after the atomic batch returns the original listing",async()=>{
  const prior={id:"market-race",material_id:"ore",grade:"rare",quantity:2,price_wood:5,price_stone:0,price_essence:2,status:"open"};
- const DB=makeDb({batchChanges:[0,0],prior});
+ const DB=makeDb({batchChanges:[0,0],afterBatchPrior:prior});
  const response=await handleV3CraftingEconomy(request(valid),{DB},new URL("https://game.test/api/v3/crafting/market/list"),user,headers);
  const data=await response.json();
  assert.equal(response.status,200);
