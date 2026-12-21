@@ -151,6 +151,7 @@ def add_eye_pair(name, center, material, bone, objects, spacing=.16, y_offset=-.
         add_part(name+"-eye-"+("L" if side<0 else "R"),(center[0]+side*spacing,center[1]+y_offset,center[2]+z_offset),(size,size*.55,size),material,bone,objects)
 
 def add_quality_details(name,family,base,accent,objects):
+    dark=accent_material(name+"-shadow","#18202a")
     if family=="humanoid":
         # Separate limbs, hands, boots, helmet details and a proper weapon silhouette.
         for side in (-1,1):
@@ -162,10 +163,13 @@ def add_quality_details(name,family,base,accent,objects):
             add_segment(name+"-greave-"+suffix,(side*.23,-.02,.38),(side*.24,-.08,.1),.105,accent,"leg."+suffix,objects)
             add_part(name+"-boot-"+suffix,(side*.24,-.16,.09),(.18,.3,.12),accent,"leg."+suffix,objects,"cube")
             add_part(name+"-pauldron-"+suffix,(side*.42,-.02,1.56),(.22,.24,.18),accent,"arm."+suffix,objects)
-        add_part(name+"-helmet",(0,-.02,2.16),(.34,.34,.28),accent,"head",objects,"cube")
-        add_part(name+"-visor",(0,-.31,2.13),(.24,.045,.09),base,"head",objects,"cube")
-        add_part(name+"-helmet-crest",(0,-.02,2.48),(.1,.12,.25),accent,"head",objects,"cone")
-        add_eye_pair(name+"-helm",(0,-.02,2.12),base,"head",objects,spacing=.13,y_offset=-.32,z_offset=.015,size=.035)
+        add_part(name+"-chest-armor",(0,-.25,1.35),(.4,.09,.42),accent,"spine",objects,"cube")
+        add_part(name+"-helmet-dome",(0,-.01,2.29),(.29,.27,.2),accent,"head",objects)
+        add_part(name+"-helmet-brow",(0,-.27,2.23),(.27,.045,.055),base,"head",objects,"cube")
+        add_part(name+"-helmet-crest",(0,-.01,2.48),(.08,.1,.22),accent,"head",objects,"cone")
+        add_eye_pair(name+"-helm",(0,-.01,2.13),dark,"head",objects,spacing=.105,y_offset=-.265,z_offset=.015,size=.032)
+        add_part(name+"-nose",(0,-.29,2.07),(.035,.035,.05),accent,"head",objects)
+        add_segment(name+"-mouth",( -.055,-.29,2.01),(.055,-.29,2.01),.012,dark,"head",objects)
         add_part(name+"-belt",(0,-.01,.98),(.48,.3,.12),accent,"spine",objects,"cube")
         if name.lower() in ("mage","scholar"):
             add_segment(name+"-arcane-staff",(.78,-.12,.92),(.78,-.12,2.12),.045,accent,"arm.R",objects)
@@ -197,7 +201,7 @@ def add_quality_details(name,family,base,accent,objects):
         add_segment(name+"-neck",(0,-.05,1.15),(0,-.62,1.42),.22,base,"spine",objects)
         add_part(name+"-skull",(0,-.68,1.48),(.34,.38,.32),base,"head",objects)
         add_part(name+"-muzzle",(0,-.98,1.36),(.24,.32,.16),accent,"head",objects)
-        add_eye_pair(name+"-face",(0,-.7,1.5),accent,"head",objects,spacing=.2,y_offset=-.3,z_offset=.04,size=.05)
+        add_eye_pair(name+"-face",(0,-.7,1.5),dark,"head",objects,spacing=.2,y_offset=-.3,z_offset=.04,size=.045)
         if family=="dragon":
             for side in (-1,1):
                 add_part(name+"-horn-"+str(side),(side*.23,-.55,1.76),(.1,.12,.28),accent,"head",objects,"cone",(0,side*.22,0))
@@ -223,7 +227,7 @@ def add_quality_details(name,family,base,accent,objects):
         add_segment(name+"-neck",(0,-.22,1.02),(0,-.62,1.3),.22,base,"spine",objects)
         add_part(name+"-skull",(0,-.68,1.36),(.3,.32,.28),base,"head",objects)
         add_part(name+"-muzzle",(0,-.93,1.25),(.2,.27,.16),accent,"head",objects)
-        add_eye_pair(name+"-face",(0,-.7,1.38),accent,"head",objects,spacing=.19,y_offset=-.25,z_offset=.03,size=.045)
+        add_eye_pair(name+"-face",(0,-.7,1.38),dark,"head",objects,spacing=.19,y_offset=-.25,z_offset=.03,size=.04)
         for side in (-1,1):
             suffix="L" if side<0 else "R"
             add_part(name+"-ear-"+suffix,(side*.22,-.55,1.58),(.09,.11,.2),accent,"head",objects,"cone")
@@ -237,7 +241,7 @@ def add_quality_details(name,family,base,accent,objects):
         add_segment(name+"-raised-neck",(0,-.2,.8),(0,-.78,1.25),.2,base,"spine",objects)
         add_part(name+"-serpent-skull",(0,-.82,1.3),(.32,.34,.27),base,"head",objects)
         add_part(name+"-serpent-snout",(0,-1.08,1.2),(.18,.25,.13),accent,"head",objects)
-        add_eye_pair(name+"-face",(0,-.84,1.32),accent,"head",objects,spacing=.2,y_offset=-.26,z_offset=.035,size=.05)
+        add_eye_pair(name+"-face",(0,-.84,1.32),dark,"head",objects,spacing=.2,y_offset=-.26,z_offset=.035,size=.04)
         for side in (-1,1):
             add_part(name+"-crown-horn-"+str(side),(side*.22,-.7,1.55),(.09,.12,.24),accent,"head",objects,"cone")
             add_part(name+"-fin-"+str(side),(side*.42,-.35,1.02),(.28,.08,.24),accent,"spine",objects,"cube")
@@ -245,13 +249,13 @@ def add_quality_details(name,family,base,accent,objects):
             add_part(name+"-scale-plate-"+str(i),(0,.0+i*.22,.88-i*.03),(.42,.24,.1),accent,"spine",objects,"cube")
     elif family=="spirit":
         add_part(name+"-hood",(0,-.03,1.98),(.35,.3,.34),accent,"head",objects)
-        add_eye_pair(name+"-face",(0,-.04,2.0),accent,"head",objects,spacing=.13,y_offset=-.28,z_offset=.0,size=.05)
+        add_eye_pair(name+"-face",(0,-.04,2.0),dark,"head",objects,spacing=.13,y_offset=-.28,z_offset=.0,size=.04)
         add_mesh_part(name+"-flowing-mantle",[(-.32,.1,1.72),(.32,.1,1.72),(.62,.25,.08),(-.62,.25,.08)],[(0,1,2,3)],base,"spine",objects)
         for side in (-1,1):
             add_part(name+"-floating-crystal-"+str(side),(side*.78,-.05,1.15),(.12,.12,.24),accent,"arm."+("L" if side<0 else "R"),objects,"cone")
     else:
         add_part(name+"-stone-face",(0,-.32,2.08),(.3,.08,.16),accent,"head",objects,"cube")
-        add_eye_pair(name+"-rune-eyes",(0,-.05,2.08),accent,"head",objects,spacing=.15,y_offset=-.4,z_offset=.02,size=.06)
+        add_eye_pair(name+"-rune-eyes",(0,-.05,2.08),dark,"head",objects,spacing=.15,y_offset=-.4,z_offset=.02,size=.05)
         add_part(name+"-jaw-plate",(0,-.3,1.92),(.3,.08,.12),base,"head",objects,"cube")
         for side in (-1,1):
             suffix="L" if side<0 else "R"
