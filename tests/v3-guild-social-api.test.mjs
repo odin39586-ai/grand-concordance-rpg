@@ -133,7 +133,7 @@ test("guild workshop contribution records the capped bonus-adjusted XP actually 
  const statements=[];
  const DB={
   prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
-   if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;
+   if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};
    if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=? AND user_id=?"))return null;
    if(sql.includes("FROM v3_guild_duty_effects"))return {bonus_percent:90};
    if(sql.includes("SELECT level,experience FROM v3_guild_workshops"))return {level:2,experience:1500};
