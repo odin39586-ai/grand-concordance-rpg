@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 for (const path of ["../worker/wrangler.toml","../worker/wrangler.dev.toml"]) {
   test(path+" enables redacted logs, sampled traces and Issues",()=>{
     const config=readFileSync(new URL(path,import.meta.url),"utf8");
+    assert.match(config,/compatibility_date\s*=\s*"2026-12-21"/);
     assert.match(config,/\[observability\]\s*\nenabled\s*=\s*true/);
     assert.match(config,/redact_query_string\s*=\s*true/);
     assert.match(config,/\[observability\.logs\][\s\S]*?enabled\s*=\s*true/);
