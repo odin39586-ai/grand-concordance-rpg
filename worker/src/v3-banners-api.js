@@ -124,9 +124,18 @@ function starterPool(campaign,category,stars,releaseId=null,poolKey="standard"){
 function bannerOverlaps(existing,tier,category,campaign,startsAt,endsAt){
  return existing.some(row=>row.tier===tier&&row.category===category&&row.campaign===campaign&&Number(row.starts_at)<endsAt&&Number(row.ends_at)>startsAt);
 }
+async function ensureSystemBannerRotations(env,now=Date.now()){
+ const year=new Date(now).getUTCFullYear(),events=[...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(event=>event.endsAt>now);
+ const eventStatements=events.map(event=>env.DB.prepare("INSERT OR IGNORE INTO v3_named_events(event_id,title,starts_at,ends_at,config_json,created_at) VALUES(?,?,?,?,?,?)").bind(event.id,event.title,event.startsAt,event.endsAt,JSON.stringify({realm:event.realm,missionId:event.missionId,reward:event.reward,spectacle:event.spectacle}),now));
+ const banners=getV3SystemBannerRotations(now);
+ const bannerStatements=banners.map(banner=>env.DB.prepare("INSERT OR IGNORE INTO v3_banner_system_definitions(banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(banner.bannerId,banner.tier,banner.category,banner.campaign,banner.title,banner.startsAt,banner.endsAt,JSON.stringify(banner.publishedOdds),JSON.stringify(banner.rewardPool),now));
+ for(let i=0;i<eventStatements.length;i+=50)await env.DB.batch(eventStatements.slice(i,i+50));
+ for(let i=0;i<bannerStatements.length;i+=50)await env.DB.batch(bannerStatements.slice(i,i+50));
+ return banners.length;
+}
 export async function publishV3StarterBannerRotations(env,user,now=Date.now()){
  const current=new Date(now),year=current.getUTCFullYear(),events=[...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(event=>event.endsAt>now);
- const existing=(await env.DB.prepare("SELECT tier,category,campaign,starts_at,ends_at FROM v3_banner_definitions WHERE ends_at>?").bind(now).all()).results||[];
+ const existing=(await env.DB.prepare("SELECT tier,category,campaign,starts_at,ends_at FROM v3_banner_definitions WHERE ends_at>? UNION ALL SELECT tier,category,campaign,starts_at,ends_at FROM v3_banner_system_definitions WHERE ends_at>?").bind(now,now).all()).results||[];
  const eventStatements=events.map(event=>env.DB.prepare("INSERT OR IGNORE INTO v3_named_events(event_id,title,starts_at,ends_at,config_json,created_at) VALUES(?,?,?,?,?,?)").bind(event.id,event.title,event.startsAt,event.endsAt,JSON.stringify({realm:event.realm,missionId:event.missionId,reward:event.reward,spectacle:event.spectacle}),now));
  const bannerStatements=[],campaigns=["light","dark"],categories=V3_BANNER_CATEGORIES;
  const add=(tier,category,campaign,title,startsAt,endsAt,odds,rewardPool,bannerId)=>{
@@ -164,15 +173,17 @@ export async function publishV3StarterBannerRotations(env,user,now=Date.now()){
 export async function handleV3Banners(request,env,url,user,headers){
  if(url.pathname==="/api/v3/banners"&&request.method==="GET"){
   const now=Date.now();await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,now).run();
-  const [identity,world,wallet,pity,banners,items]=await Promise.all([
+  if(typeof env.DB.batch==="function")await ensureSystemBannerRotations(env,now);
+  const [identity,world,wallet,pity,banners,systemBanners,items]=await Promise.all([
    env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT tier,category,pull_count FROM v3_banner_pity WHERE user_id=?").bind(user.id).all(),
    env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_definitions WHERE ends_at>? AND starts_at<? ORDER BY starts_at LIMIT 80").bind(now,now+45*86400000).all(),
+   env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json FROM v3_banner_system_definitions WHERE ends_at>? AND starts_at<? ORDER BY starts_at LIMIT 80").bind(now,now+45*86400000).all(),
    env.DB.prepare("SELECT item_id,category,stars,quantity,obtained_at FROM v3_collection_items WHERE user_id=? ORDER BY obtained_at DESC LIMIT 500").bind(user.id).all()
   ]);
-  return json({ok:true,campaign:identity?.campaign||null,canPublish:await canPublishBanners(env,user),exchangeRates:V3_BANNER_EXCHANGE_RATES,worldRank:getV3RankProgress(world?.xp||0).rank,wallet,pity:pity.results||[],banners:(banners.results||[]).map(b=>({...b,startsAt:Number(b.starts_at),endsAt:Number(b.ends_at),publishedOdds:parse(b.published_odds_json),rewardPool:parse(b.reward_pool_json),available:Number(b.starts_at)<=now&&Number(b.ends_at)>now})),collection:items.results||[]},200,headers);
+  return json({ok:true,campaign:identity?.campaign||null,canPublish:await canPublishBanners(env,user),exchangeRates:V3_BANNER_EXCHANGE_RATES,worldRank:getV3RankProgress(world?.xp||0).rank,wallet,pity:pity.results||[],banners:[...(systemBanners.results||[]).map(b=>({...b,source:"system",startsAt:Number(b.starts_at),endsAt:Number(b.ends_at),publishedOdds:parse(b.published_odds_json),rewardPool:parse(b.reward_pool_json),available:Number(b.starts_at)<=now&&Number(b.ends_at)>now})),...(banners.results||[]).map(b=>({...b,source:"custom",startsAt:Number(b.starts_at),endsAt:Number(b.ends_at),publishedOdds:parse(b.published_odds_json),rewardPool:parse(b.reward_pool_json),available:Number(b.starts_at)<=now&&Number(b.ends_at)>now}))].sort((a,b)=>a.startsAt-b.startsAt).slice(0,100),collection:items.results||[]},200,headers);
  }
  if(url.pathname==="/api/v3/banners/publish-starter-rotations"&&request.method==="POST"){
   if(!await canPublishBanners(env,user))return json({error:"Moderator or Founder permission is required to publish starter rotations."},403,headers);
