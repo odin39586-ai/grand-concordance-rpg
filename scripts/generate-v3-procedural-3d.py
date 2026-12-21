@@ -98,6 +98,11 @@ def add_part(name, location, scale, material, bone, objects, shape="sphere", rot
     obj=bpy.context.object;obj.name=name;obj.scale=scale
     if rotation: obj.rotation_euler=rotation
     obj.data.materials.append(material)
+    if shape!="cube":
+        for poly in obj.data.polygons: poly.use_smooth=True
+    else:
+        bevel=obj.modifiers.new("Soft armor edges","BEVEL");bevel.width=.06;bevel.segments=2
+        obj.modifiers.new("Weighted corner normals","WEIGHTED_NORMAL")
     objects.append((obj,bone))
     return obj
 
@@ -291,64 +296,26 @@ def build_lineage(name, kind, index, root):
     objects=[]
     family=family_for(name,kind)
     if family=="humanoid":
-        add_part(name+"-torso",(0,0,1.25),(.72,.38,.92),base,"spine",objects)
-        add_part(name+"-head",(0,0,2.12),(.34,.32,.42),base,"head",objects)
-        for side in (-1,1):
-            s="L" if side<0 else "R"
-            add_part(name+"-arm-"+s,(side*.58,0,1.3),(.2,.22,.66),base,"arm."+s,objects)
-            add_part(name+"-leg-"+s,(side*.23,0,.48),(.22,.28,.65),accent,"leg."+s,objects)
-        add_part(name+"-chest-plate",(0,-.22,1.35),(.78,.13,.58),accent,"spine",objects,"cube")
-        add_part(name+"-weapon",( .92,0,1.12),(.09,.1,.82),accent,"arm.R",objects,"cube",(0,0,-.18))
-        add_part(name+"-gathering-tool",(-.8,.08,1.15),(.1,.1,.7),base,"arm.L",objects,"cylinder")
+        add_part(name+"-torso",(0,0,1.28),(.43,.28,.64),base,"spine",objects)
+        add_part(name+"-pelvis",(0,.01,.82),(.32,.25,.24),accent,"root",objects)
+        add_part(name+"-neck",(0,0,1.78),(.16,.16,.18),base,"spine",objects)
     elif family in ("dragon","winged"):
-        add_part(name+"-body",(0,0,1.05),(.75,.45,1.15),base,"spine",objects)
-        add_part(name+"-head",(0,.72,1.55),(.42,.4,.48),base,"head",objects)
-        for side in (-1,1):
-            s="L" if side<0 else "R"
-            add_part(name+"-limb-"+s,(side*.42,.18,.42),(.2,.24,.55),accent,"leg."+s,objects)
-            add_part(name+"-wing-"+s,(side*.9,-.15,1.48),(.75,.09,.56),accent,"wing."+s,objects,"cube",(0,side*-.18,side*-.28))
-        add_part(name+"-tail",(0,-1.0,.9),(.18,.72,.18),base,"tail",objects)
-        add_part(name+"-anatomical-weapon",(0,.94,1.46),(.16,.35,.16),accent,"head",objects,"cone")
-        add_part(name+"-scale-armor",(0,-.05,1.16),(.8,.5,.32),accent,"spine",objects)
-        add_part(name+"-claw-tool",(0,.2,.22),(.16,.16,.3),base,"leg.R",objects,"cone")
+        add_part(name+"-body",(0,.12,1.05),(.56,.78,.42),base,"spine",objects)
+        add_part(name+"-underbelly",(0,-.02,.78),(.42,.62,.18),accent,"spine",objects)
     elif family=="quadruped":
-        add_part(name+"-torso",(0,0,1.0),(.72,.42,.65),base,"spine",objects)
-        add_part(name+"-head",(0,.58,1.42),(.36,.34,.38),base,"head",objects)
-        for side in (-1,1):
-            s="L" if side<0 else "R"
-            for y in (-.38,.38):
-                add_part(name+"-leg-"+s+str(y),(side*.42,y,.45),(.16,.18,.55),accent,"leg."+s,objects)
-        add_part(name+"-tail",(0,-.82,1.02),(.14,.55,.14),base,"tail",objects)
-        add_part(name+"-collar-armor",(0,.25,1.32),(.48,.28,.18),accent,"spine",objects,"torus")
-        add_part(name+"-horn-weapon",(0,.92,1.48),(.14,.45,.14),accent,"head",objects,"cone")
-        add_part(name+"-paw-tool",(.42,.45,.22),(.18,.2,.22),base,"leg.R",objects,"cube")
+        add_part(name+"-torso",(0,.08,1.0),(.55,.72,.4),base,"spine",objects)
+        add_part(name+"-belly-armor",(0,-.02,.8),(.46,.58,.14),accent,"spine",objects,"cube")
     elif family=="serpentine":
-        for i in range(5):
-            add_part(name+"-coil-"+str(i),(0,-.5+i*.28,.62),(.48,.42,.35),base,"spine" if i<3 else "tail",objects)
-        add_part(name+"-head",(0,.9,1.15),(.4,.4,.35),base,"head",objects)
-        add_part(name+"-crest",(0,1.12,1.45),(.12,.25,.35),accent,"head",objects,"cone")
-        add_part(name+"-coil-armor",(0,-.2,.65),(.52,.9,.12),accent,"spine",objects,"torus")
-        add_part(name+"-jaw-weapon",(0,1.15,1.05),(.12,.24,.12),accent,"head",objects,"cone")
-        add_part(name+"-coil-tool",(.38,-.5,.58),(.12,.36,.12),base,"tail",objects,"cylinder")
+        for i in range(4):
+            add_part(name+"-coil-"+str(i),(0,.05+i*.22,.58-i*.025),(.42,.34,.24),base,"spine" if i<2 else "tail",objects,"torus")
     elif family=="spirit":
-        add_part(name+"-core",(0,0,1.2),(.48,.34,.72),base,"spine",objects)
-        add_part(name+"-head",(0,.05,2.0),(.3,.3,.36),base,"head",objects)
+        add_part(name+"-core",(0,0,1.15),(.34,.25,.58),base,"spine",objects)
         for side in (-1,1):
             s="L" if side<0 else "R"
-            add_part(name+"-ethereal-wing-"+s,(side*.65,-.2,1.65),(.55,.08,.72),accent,"wing."+s,objects,"cube")
-            add_part(name+"-floating-relic-"+s,(side*.75,0,1.0),(.14,.14,.14),accent,"arm."+s,objects)
-        add_part(name+"-aura-armor",(0,0,1.15),(.7,.08,.82),accent,"spine",objects,"torus")
-        add_part(name+"-bound-tool",(0,-.35,.9),(.12,.12,.6),base,"tail",objects,"cylinder")
+            add_part(name+"-floating-relic-"+s,(side*.72,0,1.05),(.12,.12,.16),accent,"arm."+s,objects)
     else:
-        add_part(name+"-stone-core",(0,0,1.2),(.7,.5,.75),base,"spine",objects,"cube")
-        add_part(name+"-stone-head",(0,.05,2.05),(.42,.42,.4),base,"head",objects,"cube")
-        for side in (-1,1):
-            s="L" if side<0 else "R"
-            add_part(name+"-stone-arm-"+s,(side*.72,0,1.25),(.28,.3,.72),base,"arm."+s,objects,"cube")
-            add_part(name+"-stone-leg-"+s,(side*.3,0,.45),(.3,.32,.65),accent,"leg."+s,objects,"cube")
-        add_part(name+"-rune-armor",(0,-.28,1.2),(.78,.15,.58),accent,"spine",objects,"cube")
-        add_part(name+"-integrated-weapon",(0,.42,1.42),(.2,.2,.7),accent,"arm.R",objects,"cube")
-        add_part(name+"-construct-tool",(0,-.42,.6),(.18,.18,.55),base,"arm.L",objects,"cylinder")
+        add_part(name+"-stone-core",(0,0,1.18),(.46,.36,.58),base,"spine",objects,"cube")
+        add_part(name+"-rune-armor",(0,-.22,1.2),(.58,.12,.38),accent,"spine",objects,"cube")
     add_quality_details(name,family,base,accent,objects)
     arm,bone_names=create_armature(name,family)
     for obj,bone in objects:
