@@ -8,3 +8,20 @@ tests/
 *.mjs
 package.json
 playwright.config.js
+
+# Never publish repository metadata, local tool state, or secrets.
+.git/
+.git/**
+.wrangler/
+.wrangler/**
+node_modules/
+node_modules/**
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.log
+.assetsignore
+.gitignore

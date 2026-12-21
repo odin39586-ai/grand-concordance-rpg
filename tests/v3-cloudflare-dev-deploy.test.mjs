@@ -72,3 +72,24 @@ test("the isolated development deployment runs the shared Phase 4 through Phase 
   assert.match(verifier, /validateV3D1SchemaRows/);
   assert.match(verifier, /guild_id/);
 });
+
+
+test("static asset exclusions block repository metadata, local tool state and secret files", () => {
+  const ignore = readFileSync(new URL("../.assetsignore", import.meta.url), "utf8");
+  for (const pattern of [
+    ".git/",
+    ".git/**",
+    ".wrangler/",
+    ".wrangler/**",
+    "node_modules/",
+    ".env",
+    ".env.*",
+    ".dev.vars",
+    ".dev.vars.*",
+    "*.pem",
+    "*.key",
+    "*.log",
+  ]) {
+    assert.ok(ignore.split("\n").some(line => line.trim() === pattern), `Missing static asset exclusion: ${pattern}`);
+  }
+});
