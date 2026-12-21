@@ -235,7 +235,7 @@ test("a companion cannot receive training twice from the same mission",async()=>
 });
 test("companion evolution consumes Essence only after rank, rarity and stage checks",async()=>{
  const DB=companionProgressDb();
- const request=new Request("https://game.test/api/v3/companions/evolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox"})});
+ const request=new Request("https://game.test/api/v3/companions/evolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox",expectedStage:0})});
  const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
  const data=await response.json();
  assert.equal(response.status,200);
@@ -246,8 +246,25 @@ test("companion evolution consumes Essence only after rank, rarity and stage che
 });
 test("low-rarity companions cannot evolve",async()=>{
  const DB=companionProgressDb({companion:{companion_id:"small-ally",campaign:"light",stars:2,level:1,xp:0,evolution_stage:0}});
- const request=new Request("https://game.test/api/v3/companions/evolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"small-ally"})});
+ const request=new Request("https://game.test/api/v3/companions/evolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"small-ally",expectedStage:0})});
  const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
  assert.equal(response.status,403);
+ assert.equal(DB.calls.length,0);
+});
+
+test("companion evolution rejects a stale stage so a retried click cannot spend Essence twice",async()=>{
+ const DB=companionProgressDb({companion:{companion_id:"ember-fox",campaign:"dark",stars:5,level:10,xp:900,evolution_stage:1}});
+ const request=new Request("https://game.test/api/v3/companions/evolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox",expectedStage:0})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ const data=await response.json();
+ assert.equal(response.status,409);
+ assert.equal(data.currentStage,1);
+ assert.equal(DB.calls.length,0);
+});
+test("companion evolution requires an expected stage from the current player screen",async()=>{
+ const DB=companionProgressDb();
+ const request=new Request("https://game.test/api/v3/companions/evolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox"})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ assert.equal(response.status,400);
  assert.equal(DB.calls.length,0);
 });
