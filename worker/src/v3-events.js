@@ -1,5 +1,11 @@
 export const V3_SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"]);
 
+export const V3_EVENT_ACTIVITIES = Object.freeze([
+  Object.freeze({id:"scouting",title:"Scout the realm",description:"Survey the event region and report a safe approach.",tokens:1,gold:20}),
+  Object.freeze({id:"warding",title:"Reinforce the realm wards",description:"Stabilize protective wards around the event site.",tokens:2,gold:35}),
+  Object.freeze({id:"supplies",title:"Deliver relief supplies",description:"Bring supplies to the defenders preparing for the guardian.",tokens:1,gold:50})
+]);
+
 export function getV3SeasonUtc(date = new Date()) {
   const month = date.getUTCMonth();
   return month <= 2 ? "spring" : month <= 5 ? "summer" : month <= 8 ? "autumn" : "winter";
