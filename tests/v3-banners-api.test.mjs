@@ -186,9 +186,10 @@ test("first-party system banner catalogue returns 18 valid tier/category/campaig
  for(const banner of banners)assert.equal(validateV3BannerDefinition(banner,banner.startsAt).ok,true,banner.bannerId);
 });
 test("Light and Dark Master seven-star pools reject the opposite campaign",()=>{
- const now=Date.UTC(2026,11,20),banners=getV3SystemBannerRotations(now),activeReleaseIds=["frostbound-convergence-2026"];
+ const now=Date.UTC(2026,11,20),banners=getV3SystemBannerRotations(now);
  const light=banners.find(x=>x.tier==="Master"&&x.category==="Characters"&&x.campaign==="light");
  const dark=banners.find(x=>x.tier==="Master"&&x.category==="Characters"&&x.campaign==="dark");
+ const activeReleaseIds=[light.rewardPool.find(item=>item.stars===7).releaseId];
  assert.equal(chooseV3BannerReward({definition:light,playerCampaign:"light",activeReleaseIds,random:()=>.99999}).ok,true);
  assert.equal(chooseV3BannerReward({definition:dark,playerCampaign:"light",activeReleaseIds,random:()=>.99999}).ok,false);
 });
