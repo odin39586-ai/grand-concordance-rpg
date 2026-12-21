@@ -371,7 +371,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0056_v3_realm_invasions.sql",
       "0057_v3_system_banner_rotations.sql",
       "0058_v3_guild_succession.sql",
-      "0059_v3_guild_duty_effects.sql"
+      "0059_v3_guild_duty_effects.sql",
+      "0060_v3_event_activity_claims.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -382,6 +383,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     assert.ok(guildMemberColumns.has("last_active_at"),"Guild membership must track recent activity for inactivity safeguards");
     assert.ok(tables.has("v3_guild_leadership_history"),"Guild leadership transfers must be auditable");
     assert.ok(tables.has("v3_guild_duty_effects"),"Guild duty effects must be persisted for their active duration");
+    assert.ok(tables.has("v3_event_activity_claims"),"Seasonal event activities must be account-bound and replay-safe");
     const gatheringToolType = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='v3_gathering_tools'").get().sql;
     assert.match(gatheringToolType, /skinning-knife/, "Gathering tools must permit the Skinning Knife");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_gathering_node_ecology").get().count >= 40, true, "All authored resource nodes must have shared ecology stock");
