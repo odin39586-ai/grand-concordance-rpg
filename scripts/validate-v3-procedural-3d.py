@@ -18,7 +18,16 @@ for item in manifest["lineages"]:
     assert glb.is_file() and glb.stat().st_size>64, f"Missing/empty GLB: {glb}"
     with glb.open("rb") as stream:
         magic,version,length=struct.unpack("<4sII",stream.read(12))
+        chunk_length,chunk_type=struct.unpack("<II",stream.read(8))
+        gltf=json.loads(stream.read(chunk_length))
     assert magic==b"glTF" and version==2 and length==glb.stat().st_size, f"Invalid GLB header: {glb}"
+    assert chunk_type==0x4E4F534A, f"Missing GLB JSON chunk: {glb}"
+    assert gltf.get("meshes"), f"GLB has no mesh geometry: {glb}"
+    assert gltf.get("skins") and gltf["skins"][0].get("joints"), f"GLB has no weighted armature: {glb}"
+    glb_animations={entry.get("name") for entry in gltf.get("animations",[])}
+    assert required_animations.issubset(glb_animations), f"GLB is missing animation tracks: {glb}"
+    mapped_materials=[material for material in gltf.get("materials",[]) if material.get("normalTexture") and material.get("pbrMetallicRoughness",{}).get("baseColorTexture") and material.get("pbrMetallicRoughness",{}).get("metallicRoughnessTexture")]
+    assert mapped_materials and len(gltf.get("images",[]))>=3, f"GLB is missing embedded PBR textures: {glb}"
     rig=json.loads((root/item["rig"]).read_text())
     assert rig["rigFamily"]==item["rigFamily"]
     assert required_animations.issubset(set(rig["animations"]))
