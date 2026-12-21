@@ -90,6 +90,6 @@ test("static asset exclusions block repository metadata, local tool state and se
     "*.key",
     "*.log",
   ]) {
-    assert.ok(ignore.split(/\\r?\\n/).some(line => line.trim() === pattern), `Missing static asset exclusion: ${pattern}`);
+    assert.ok(ignore.split("\n").some(line => line.trim() === pattern), `Missing static asset exclusion: ${pattern}`);
   }
 });
