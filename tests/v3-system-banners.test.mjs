@@ -122,3 +122,14 @@ test("Supreme banners publish only three-to-five-star odds and guarantee a rando
   assert.equal(guaranteed.pityTriggered,true);
  }
 });
+
+
+test("custom Supreme banner validation requires a six-star pity reward without publishing six-star odds",()=>{
+ const base={tier:"Supreme",category:"Weapons",campaign:"shared",startsAt:100,endsAt:200,publishedOdds:{"3":6000,"4":2500,"5":1500},rewardPool:[{id:"supreme-3",stars:3,campaign:"shared"},{id:"supreme-4",stars:4,campaign:"shared"},{id:"supreme-5",stars:5,campaign:"shared"}]};
+ assert.equal(validateV3BannerDefinition(base,100).ok,false);
+ const complete={...base,rewardPool:[...base.rewardPool,{id:"supreme-6",stars:6,campaign:"shared"}]};
+ const result=validateV3BannerDefinition(complete,100);
+ assert.equal(result.ok,true);
+ assert.equal(result.definition.pityRewardStars,6);
+ assert.deepEqual(Object.keys(result.definition.publishedOdds),["3","4","5"]);
+});
