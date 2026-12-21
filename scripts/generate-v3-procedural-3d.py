@@ -101,6 +101,122 @@ def add_part(name, location, scale, material, bone, objects, shape="sphere", rot
     objects.append((obj,bone))
     return obj
 
+def add_segment(name, start, end, radius, material, bone, objects):
+    a,b=Vector(start),Vector(end)
+    direction=b-a
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=radius,depth=max(.05,direction.length),location=(a+b)*.5)
+    obj=bpy.context.object;obj.name=name
+    obj.rotation_euler=direction.to_track_quat("Z","Y").to_euler()
+    obj.data.materials.append(material)
+    for poly in obj.data.polygons: poly.use_smooth=True
+    objects.append((obj,bone))
+    return obj
+
+def add_mesh_part(name, vertices, faces, material, bone, objects):
+    mesh=bpy.data.meshes.new(name+"-mesh")
+    mesh.from_pydata(vertices,[],faces);mesh.update()
+    uv=mesh.uv_layers.new(name="UVMap")
+    for polygon in mesh.polygons:
+        for loop_index in polygon.loop_indices:
+            vertex=mesh.vertices[mesh.loops[loop_index].vertex_index].co
+            uv.data[loop_index].uv=((vertex.x+2.5)/5.0,(vertex.z+2.5)/5.0)
+    obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(material);objects.append((obj,bone))
+    return obj
+
+def add_eye_pair(name, center, material, bone, objects, spacing=.16, y_offset=-.28, z_offset=.05, size=.055):
+    for side in (-1,1):
+        add_part(name+"-eye-"+("L" if side<0 else "R"),(center[0]+side*spacing,center[1]+y_offset,center[2]+z_offset),(size,size*.55,size),material,bone,objects)
+
+def add_quality_details(name,family,base,accent,objects):
+    if family=="humanoid":
+        # Separate limbs, hands, boots, helmet details and a proper weapon silhouette.
+        for side in (-1,1):
+            suffix="L" if side<0 else "R"
+            add_segment(name+"-upper-arm-"+suffix,(side*.34,0,1.55),(side*.62,-.02,1.22),.14,base,"arm."+suffix,objects)
+            add_segment(name+"-forearm-"+suffix,(side*.62,-.02,1.22),(side*.73,-.1,.98),.115,accent,"arm."+suffix,objects)
+            add_part(name+"-hand-"+suffix,(side*.75,-.12,.93),(.13,.12,.14),base,"arm."+suffix,objects)
+            add_segment(name+"-thigh-"+suffix,(side*.2,0,.72),(side*.23,-.02,.38),.15,base,"leg."+suffix,objects)
+            add_segment(name+"-greave-"+suffix,(side*.23,-.02,.38),(side*.24,-.08,.1),.105,accent,"leg."+suffix,objects)
+            add_part(name+"-boot-"+suffix,(side*.24,-.16,.09),(.18,.3,.12),accent,"leg."+suffix,objects,"cube")
+            add_part(name+"-pauldron-"+suffix,(side*.42,-.02,1.56),(.22,.24,.18),accent,"arm."+suffix,objects)
+        add_part(name+"-helmet",(0,-.02,2.16),(.34,.34,.28),accent,"head",objects,"cube")
+        add_part(name+"-visor",(0,-.31,2.13),(.24,.045,.09),base,"head",objects,"cube")
+        add_part(name+"-helmet-crest",(0,-.02,2.48),(.1,.12,.25),accent,"head",objects,"cone")
+        add_eye_pair(name+"-helm",(0,-.02,2.12),base,"head",objects,spacing=.13,y_offset=-.32,z_offset=.015,size=.035)
+        add_part(name+"-belt",(0,-.01,.98),(.48,.3,.12),accent,"spine",objects,"cube")
+        add_segment(name+"-sword-blade",(.78,-.16,.95),(1.02,-.16,1.8),.055,accent,"arm.R",objects)
+        add_part(name+"-sword-guard",(.79,-.16,1.04),(.22,.06,.06),base,"arm.R",objects,"cube")
+        add_part(name+"-shield",(-.83,-.08,1.22),(.28,.09,.42),accent,"arm.L",objects,"cube")
+        add_mesh_part(name+"-cape",[( -.32,.2,1.65),(.32,.2,1.65),(.48,.28,.35),(-.48,.28,.35)],[(0,1,2,3)],base,"spine",objects)
+    elif family in ("dragon","winged"):
+        # A forward-facing head, muzzle, horns/beak, membrane wings, articulated limbs and tail.
+        add_segment(name+"-neck",(0,-.05,1.15),(0,-.62,1.42),.22,base,"spine",objects)
+        add_part(name+"-skull",(0,-.68,1.48),(.34,.38,.32),base,"head",objects)
+        add_part(name+"-muzzle",(0,-.98,1.36),(.24,.32,.16),accent,"head",objects)
+        add_eye_pair(name+"-face",(0,-.7,1.5),accent,"head",objects,spacing=.2,y_offset=-.3,z_offset=.04,size=.05)
+        if family=="dragon":
+            for side in (-1,1):
+                add_part(name+"-horn-"+str(side),(side*.23,-.55,1.76),(.1,.12,.28),accent,"head",objects,"cone",(0,side*.22,0))
+                add_segment(name+"-wing-strut-"+str(side),(side*.22,.0,1.42),(side*1.42,.08,1.92),.045,accent,"wing."+("L" if side<0 else "R"),objects)
+                add_segment(name+"-wing-claw-"+str(side),(side*1.42,.08,1.92),(side*1.18,.1,.92),.035,accent,"wing."+("L" if side<0 else "R"),objects)
+                add_mesh_part(name+"-wing-membrane-"+str(side),[(side*.22,.08,1.42),(side*1.42,.08,1.92),(side*1.18,.1,.92),(side*.58,.1,1.05)],[(0,1,2,3)],base,"wing."+("L" if side<0 else "R"),objects)
+                add_part(name+"-back-spine-"+str(side),(side*.16,.18,1.62),(.08,.22,.17),accent,"spine",objects,"cone")
+        else:
+            add_part(name+"-beak",(0,-1.0,1.32),(.15,.25,.22),accent,"head",objects,"cone")
+            for side in (-1,1):
+                add_mesh_part(name+"-feathered-wing-"+str(side),[(side*.25,.05,1.5),(side*1.5,.08,1.92),(side*1.1,.12,1.05)],[(0,1,2)],accent,"wing."+("L" if side<0 else "R"),objects)
+                for feather in range(3):
+                    x=side*(.65+feather*.2)
+                    add_part(name+"-flight-feather-"+str(side)+"-"+str(feather),(x,.12,1.35-feather*.1),(.12,.08,.38),base,"wing."+("L" if side<0 else "R"),objects,"cube",(0,side*.2,side*.1))
+        for side in (-1,1):
+            suffix="L" if side<0 else "R"
+            for y in (-.38,.42):
+                add_segment(name+"-leg-"+suffix+str(y),(side*.38,y,.7),(side*.45,y-.08,.2),.13,base,"leg."+suffix,objects)
+                add_part(name+"-talon-"+suffix+str(y),(side*.45,y-.15,.12),(.13,.2,.1),accent,"leg."+suffix,objects,"cone")
+        for i in range(3):
+            add_segment(name+"-tail-link-"+str(i),(0,.62+i*.2,.9-i*.08),(0,.82+i*.2,.88-i*.1),.14-i*.025,base,"tail",objects)
+    elif family=="quadruped":
+        add_segment(name+"-neck",(0,-.22,1.02),(0,-.62,1.3),.22,base,"spine",objects)
+        add_part(name+"-skull",(0,-.68,1.36),(.3,.32,.28),base,"head",objects)
+        add_part(name+"-muzzle",(0,-.93,1.25),(.2,.27,.16),accent,"head",objects)
+        add_eye_pair(name+"-face",(0,-.7,1.38),accent,"head",objects,spacing=.19,y_offset=-.25,z_offset=.03,size=.045)
+        for side in (-1,1):
+            suffix="L" if side<0 else "R"
+            add_part(name+"-ear-"+suffix,(side*.22,-.55,1.58),(.09,.11,.2),accent,"head",objects,"cone")
+            for y in (-.38,.4):
+                add_segment(name+"-leg-"+suffix+str(y),(side*.4,y,.82),(side*.43,y-.03,.12),.12,base,"leg."+suffix,objects)
+                add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,"leg."+suffix,objects)
+        add_segment(name+"-tail-base",(0,.62,1.02),(0,1.1,.85),.12,base,"tail",objects)
+        add_part(name+"-tail-tip",(0,1.15,.82),(.12,.18,.12),accent,"tail",objects,"cone")
+        add_part(name+"-saddle-armor",(0,.12,1.32),(.52,.38,.16),accent,"spine",objects,"cube")
+    elif family=="serpentine":
+        add_segment(name+"-raised-neck",(0,-.2,.8),(0,-.78,1.25),.2,base,"spine",objects)
+        add_part(name+"-serpent-skull",(0,-.82,1.3),(.32,.34,.27),base,"head",objects)
+        add_part(name+"-serpent-snout",(0,-1.08,1.2),(.18,.25,.13),accent,"head",objects)
+        add_eye_pair(name+"-face",(0,-.84,1.32),accent,"head",objects,spacing=.2,y_offset=-.26,z_offset=.035,size=.05)
+        for side in (-1,1):
+            add_part(name+"-crown-horn-"+str(side),(side*.22,-.7,1.55),(.09,.12,.24),accent,"head",objects,"cone")
+            add_part(name+"-fin-"+str(side),(side*.42,-.35,1.02),(.28,.08,.24),accent,"spine",objects,"cube")
+        for i in range(4):
+            add_part(name+"-scale-plate-"+str(i),(0,.0+i*.22,.88-i*.03),(.42,.24,.1),accent,"spine",objects,"cube")
+    elif family=="spirit":
+        add_part(name+"-hood",(0,-.03,1.98),(.35,.3,.34),accent,"head",objects)
+        add_eye_pair(name+"-face",(0,-.04,2.0),accent,"head",objects,spacing=.13,y_offset=-.28,z_offset=.0,size=.05)
+        add_mesh_part(name+"-flowing-mantle",[(-.32,.1,1.72),(.32,.1,1.72),(.62,.25,.08),(-.62,.25,.08)],[(0,1,2,3)],base,"spine",objects)
+        for side in (-1,1):
+            add_part(name+"-floating-crystal-"+str(side),(side*.78,-.05,1.15),(.12,.12,.24),accent,"arm."+("L" if side<0 else "R"),objects,"cone")
+    else:
+        add_part(name+"-stone-face",(0,-.32,2.08),(.3,.08,.16),accent,"head",objects,"cube")
+        add_eye_pair(name+"-rune-eyes",(0,-.05,2.08),accent,"head",objects,spacing=.15,y_offset=-.4,z_offset=.02,size=.06)
+        add_part(name+"-jaw-plate",(0,-.3,1.92),(.3,.08,.12),base,"head",objects,"cube")
+        for side in (-1,1):
+            suffix="L" if side<0 else "R"
+            add_segment(name+"-arm-core-"+suffix,(side*.45,0,1.5),(side*.8,-.05,.95),.2,base,"arm."+suffix,objects)
+            add_part(name+"-fist-"+suffix,(side*.82,-.08,.88),(.24,.22,.24),accent,"arm."+suffix,objects,"cube")
+            add_segment(name+"-leg-core-"+suffix,(side*.28,0,.75),(side*.3,-.05,.12),.2,base,"leg."+suffix,objects)
+            add_part(name+"-knee-rune-"+suffix,(side*.3,-.22,.48),(.18,.07,.18),accent,"leg."+suffix,objects,"cube")
+
 def family_for(name, kind):
     n=name.lower()
     if kind=="Human": return "humanoid"
@@ -233,6 +349,7 @@ def build_lineage(name, kind, index, root):
         add_part(name+"-rune-armor",(0,-.28,1.2),(.78,.15,.58),accent,"spine",objects,"cube")
         add_part(name+"-integrated-weapon",(0,.42,1.42),(.2,.2,.7),accent,"arm.R",objects,"cube")
         add_part(name+"-construct-tool",(0,-.42,.6),(.18,.18,.55),base,"arm.L",objects,"cylinder")
+    add_quality_details(name,family,base,accent,objects)
     arm,bone_names=create_armature(name,family)
     for obj,bone in objects:
         group=obj.vertex_groups.new(name=bone)
