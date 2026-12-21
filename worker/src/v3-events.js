@@ -31,8 +31,11 @@ export function getV3NamedEventSchedule(year){
   spectacle:{bossId:id+"-guardian",bossName,startingHealth:10000}
  });
  return [
+  event("aetherian-accord","Aetherian Accord","aether","aether-03","Aetherial Arbiter",2,10,2,17,4,90),
   event("verdant-bloom","Verdant Bloom Festival","verdant","verdant-03","Heartwood Warden",3,20,4,20,5,100),
+  event("tideglass-regatta","Tideglass Regatta","tide","tide-03","Tidebound Leviathan",5,10,5,17,5,110),
   event("cinderwake-solstice","Cinderwake Solstice","pyra","pyra-03","Cinderwake Colossus",6,20,7,20,6,125),
+  event("skyward-ascension","Skyward Ascension","sky","sky-03","Skyspire Tempest",8,10,8,17,5,120),
   event("sevenfold-harvest","Sevenfold Harvest","umbra","umbra-03","Sevenfold Devourer",9,20,10,20,7,150),
   event("frostbound-convergence","Frostbound Convergence","frost","frost-03","Frostbound Titan",12,15,1,15,10,200)
  ];
