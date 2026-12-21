@@ -35,14 +35,16 @@ export async function handleV3Companions(request,env,url,user,headers){
   return json({ok:true,companionId,missionId,xpAwarded:award,totalXp:xp,level,leveledUp:level>Number(companion.level||1)},200,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/companions/evolve"){
-  const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||"");
+  const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||""),expectedStage=Number(body?.expectedStage);
   if(!/^[A-Za-z0-9_-]{2,100}$/.test(companionId))return json({error:"Choose a valid collected companion."},400,headers);
+  if(!Number.isSafeInteger(expectedStage)||expectedStage<0||expectedStage>2)return json({error:"Refresh your companion and submit its current evolution stage."},400,headers);
   const [companion,world]=await Promise.all([
    env.DB.prepare("SELECT stars,evolution_stage FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first(),
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first()
   ]);
   if(!companion)return json({error:"That companion is not in your collection."},404,headers);
   const stage=Number(companion.evolution_stage)||0,next=stage+1;
+  if(stage!==expectedStage)return json({error:"This companion's evolution stage changed. Refresh before trying again.",currentStage:stage},409,headers);
   if(Number(companion.stars)<3)return json({error:"Only companions of 3 stars or higher can evolve."},403,headers);
   if(stage>=3)return json({error:"This companion has reached its final evolution."},409,headers);
   const rank=getV3RankProgress(world?.xp||0).rank,requiredRank=[10,20,35][stage],cost=[50,125,250][stage];
