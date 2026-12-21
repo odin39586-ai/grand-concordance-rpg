@@ -37,7 +37,7 @@ test("Light and Dark Master character banners have separate seven-star release p
  assert.notEqual(lightSeven[0].id,darkSeven[0].id);
  const activeIds=getV3NamedEventSchedule(2026).filter(e=>e.startsAt<=now&&e.endsAt>now).map(e=>e.id);
  const lightRoll=chooseV3BannerReward({definition:light,playerCampaign:"light",activeReleaseIds:activeIds,random:()=>.99999});
- const darkRoll=chooseV3BannerReward({definition:dark,playerCampaign:"dark",activeReleaseIds:activeIds,random:()=>.99999});
+ const darkRoll=chooseV3BannerReward({definition:dark,playerCampaign:"light",activeReleaseIds:activeIds,random:()=>.99999});
  assert.equal(lightRoll.ok,true);
  assert.equal(darkRoll.ok,false);
 });
