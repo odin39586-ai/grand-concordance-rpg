@@ -101,8 +101,9 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(guildId).first();
   const capacity=Math.max(20,(Number(guild.level)||1)*20);
   if((Number(count?.count)||0)>=capacity)return json({error:"This guild has reached its current member capacity."},409,headers);
-  const result=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) VALUES(?,?,'Entry Men',NULL,?,?)").bind(guildId,user.id,Date.now(),Date.now()).run();
-  if(!result?.meta?.changes)return json({error:"You could not join this guild. Refresh and try again."},409,headers);
+  const now=Date.now();
+  const result=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) SELECT ?,?,'Entry Men',NULL,?,? WHERE NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?) AND EXISTS(SELECT 1 FROM v3_guilds g WHERE g.id=? AND (SELECT COUNT(*) FROM v3_guild_members m WHERE m.guild_id=g.id)<MAX(20,COALESCE(g.level,1)*20))").bind(guildId,user.id,now,now,user.id,guildId).run();
+  if(!result?.meta?.changes)return json({error:"You could not join this guild. Its capacity may have filled or your membership may have changed. Refresh and try again."},409,headers);
   return json({ok:true,guildId,name:guild.name,enlistedRank:"Entry Men"},201,headers);
  }
  if(path==="/api/v3/guilds/invitations/respond"){
@@ -120,7 +121,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if((Number(count?.count)||0)>=Math.max(20,(Number(invite.level)||1)*20))return json({error:"That guild has reached its member capacity."},409,headers);
   const now=Date.now();
   const result=await env.DB.batch([
-   env.DB.prepare("UPDATE v3_guild_invitations SET status='accepted',responded_at=? WHERE id=? AND invitee_user_id=? AND status='pending' AND expires_at>?").bind(now,inviteId,user.id,now),
+   env.DB.prepare("UPDATE v3_guild_invitations SET status='accepted',responded_at=? WHERE id=? AND invitee_user_id=? AND status='pending' AND expires_at>? AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?) AND EXISTS(SELECT 1 FROM v3_guilds g WHERE g.id=v3_guild_invitations.guild_id AND (SELECT COUNT(*) FROM v3_guild_members m WHERE m.guild_id=g.id)<MAX(20,COALESCE(g.level,1)*20))").bind(now,inviteId,user.id,now,user.id),
    env.DB.prepare("INSERT INTO v3_guild_members(guild_id,user_id,enlisted_rank,officer_rank,joined_at,last_active_at) SELECT ?,?,'Entry Men',NULL,?,? WHERE changes()=1 AND NOT EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=?)").bind(invite.guild_id,user.id,now,now,user.id)
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The invitation could not be accepted. Refresh and try again."},409,headers);
