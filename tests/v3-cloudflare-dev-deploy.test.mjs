@@ -74,6 +74,14 @@ test("the isolated development deployment runs the shared Phase 4 through Phase 
 });
 
 
+test("post-deployment verification probes private repository and Wrangler paths", () => {
+  assert.match(workflow, /Verify private repository and Wrangler paths are not publicly served/);
+  assert.match(workflow, /"\\/\\.git\\/config"/);
+  assert.match(workflow, /"\\/\\.git\\/HEAD"/);
+  assert.match(workflow, /"\\/\\.wrangler\\/cache\\/cf\\.json"/);
+  assert.match(workflow, /status.*404.*403|status.*403.*404/);
+});
+
 test("static asset exclusions block repository metadata, local tool state and secret files", () => {
   const ignore = readFileSync(new URL("../.assetsignore", import.meta.url), "utf8");
   for (const pattern of [
