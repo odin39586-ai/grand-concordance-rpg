@@ -127,3 +127,27 @@ test("guild invitation acceptance atomically rechecks capacity and current membe
  assert.match(statements[0],/COUNT\(\*\).*MAX\(20,COALESCE\(g\.level,1\)\*20\)/);
  assert.match(statements[0],/NOT EXISTS\(SELECT 1 FROM v3_guild_members WHERE user_id=\?/);
 });
+
+
+test("guild workshop contribution records the capped bonus-adjusted XP actually awarded",async()=>{
+ const statements=[];
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+   if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;
+   if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=? AND user_id=?"))return null;
+   if(sql.includes("FROM v3_guild_duty_effects"))return {bonus_percent:90};
+   if(sql.includes("SELECT level,experience FROM v3_guild_workshops"))return {level:2,experience:1500};
+   return null;
+  },async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;},
+  async batch(items){statements.push(...items.map(item=>({sql:item.sql,args:item.args})));return [{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}}];}
+ };
+ const req=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:1000,requestId:"workshop_bonus_001"})});
+ const response=await handleV3Guilds(req,{DB},new URL(req.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.workshopBonusPercent,50);
+ assert.equal(data.workshopXpAwarded,1500);
+ const contribution=statements.find(item=>item.sql.includes("INSERT INTO v3_guild_workshop_contributions"));
+ assert.equal(contribution.args[3],1000);
+ assert.equal(contribution.args[4],1500);
+});
