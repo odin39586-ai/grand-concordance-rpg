@@ -276,8 +276,12 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(refined.data.output.id,"ingot");
   const refinedReplay=await api("/api/v3/crafting/refine",{method:"POST",body:{recipeId:"smelt-common-ore",requestId:"refinecommonore0001"}});
   assert.equal(refinedReplay.status,200);
-  const marketListing=await api("/api/v3/crafting/market/list",{method:"POST",body:{materialId:"realm-essence",grade:"common",quantity:1,price:{wood:1,stone:0,essence:0}}});
+  const marketListing=await api("/api/v3/crafting/market/list",{method:"POST",body:{materialId:"realm-essence",grade:"common",quantity:1,requestId:"marketlisting001",price:{wood:1,stone:0,essence:0}}});
   assert.equal(marketListing.status,201,JSON.stringify(marketListing.data));
+  const marketListingReplay=await api("/api/v3/crafting/market/list",{method:"POST",body:{materialId:"realm-essence",grade:"common",quantity:1,requestId:"marketlisting001",price:{wood:1,stone:0,essence:0}}});
+  assert.equal(marketListingReplay.status,200);
+  assert.equal(marketListingReplay.data.alreadyListed,true);
+  assert.equal(marketListingReplay.data.listing.id,marketListing.data.listing.id);
   const ownPurchase=await api("/api/v3/crafting/market/buy",{method:"POST",body:{listingId:marketListing.data.listing.id,requestId:"buyownlisting0001"}});
   assert.equal(ownPurchase.status,403);
   const marketCancel=await api("/api/v3/crafting/market/cancel",{method:"POST",body:{listingId:marketListing.data.listing.id}});
