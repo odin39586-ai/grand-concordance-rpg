@@ -2,14 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getV3NamedEventSchedule, validateV3NamedEventWindow, validateV3EventRewardClaim, validateV3InvasionContribution, advanceV3Invasion, V3_INVASION_PHASES, V3_INVASION_PHASE_GOAL } from "../worker/src/v3-events.js";
 
-test("annual event schedule includes four realm-specific spectacle guardians",()=>{
+test("annual event schedule includes seven realm-specific spectacle guardians",()=>{
  const events=getV3NamedEventSchedule(2026);
- assert.equal(events.length,4);
- assert.deepEqual(events.map(x=>x.spectacle.bossName),["Heartwood Warden","Cinderwake Colossus","Sevenfold Devourer","Frostbound Titan"]);
+ assert.equal(events.length,7);
+ assert.deepEqual(new Set(events.map(x=>x.realm)),new Set(["aether","verdant","tide","pyra","sky","umbra","frost"]));
+ assert.deepEqual(events.map(x=>x.spectacle.bossName),["Aetherial Arbiter","Heartwood Warden","Tidebound Leviathan","Cinderwake Colossus","Skyspire Tempest","Sevenfold Devourer","Frostbound Titan"]);
  for(const event of events){
   assert.ok(event.spectacle.bossId);
   assert.equal(event.spectacle.startingHealth,10000);
   assert.ok(event.endsAt>event.startsAt);
+  assert.equal(event.missionId,event.realm+"-03");
  }
 });
 test("named seasonal events retain valid UTC windows and one-time reward claims",()=>{
