@@ -9,7 +9,7 @@ on:
       - "scripts/validate-v3-procedural-3d.py"
       - ".github/workflows/v3-procedural-3d-prototypes.yml"
   push:
-    branches: [feature/v3-free-procedural-3d-prototypes]
+    branches: [feature/v3-free-procedural-3d-prototypes, version-3-development]
     paths:
       - "scripts/generate-v3-procedural-3d.py"
       - "scripts/validate-v3-procedural-3d.py"
