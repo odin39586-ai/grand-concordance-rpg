@@ -373,7 +373,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0058_v3_guild_succession.sql",
       "0059_v3_guild_duty_effects.sql",
       "0060_v3_event_activity_claims.sql",
-      "0061_v3_pvp_guild_league.sql"
+      "0061_v3_pvp_guild_league.sql",
+      "0062_v3_companion_progression.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -385,6 +386,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     assert.ok(tables.has("v3_guild_leadership_history"),"Guild leadership transfers must be auditable");
     assert.ok(tables.has("v3_guild_duty_effects"),"Guild duty effects must be persisted for their active duration");
     assert.ok(tables.has("v3_event_activity_claims"),"Seasonal event activities must be account-bound and replay-safe");
+    assert.ok(tables.has("v3_companion_training_claims"),"Companion training must be tied to verified missions and replay-safe");
     const territoryColumns = db.prepare("PRAGMA table_info(v3_pvp_territory_contributions)").all().map(row=>row.name);
     assert.ok(territoryColumns.includes("guild_id"),"Territory league points must retain guild membership at the time of the victory");
     const gatheringToolType = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='v3_gathering_tools'").get().sql;
@@ -404,7 +406,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "v3_housing_modules", "v3_housing_decorations", "v3_command_posts", "v3_settlement_services", "v3_settlement_service_claims",
       "v3_banner_exchange_requests", "v3_banner_duplicate_compensation",
       "v3_guild_invitations", "v3_guild_alliances", "v3_guild_workshops", "v3_guild_workshop_contributions", "v3_guild_messages",
-      "v3_vehicle_operation_requests", "v3_vehicle_crew_assignments", "v3_companion_collection", "v3_mount_collection",
+      "v3_vehicle_operation_requests", "v3_vehicle_crew_assignments", "v3_companion_collection", "v3_companion_training_claims", "v3_mount_collection",
       "v2_mission_attempts", "v2_mission_claims", "v2_base_outposts",
       "v2_season_shop_purchases", "v2_base_decorations", "v2_operation_claims", "v3_archaeology_records", "v3_field_camps",
       "staff_positions", "staff_personnel_cases", "staff_case_evidence",

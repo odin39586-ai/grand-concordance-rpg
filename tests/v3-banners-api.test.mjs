@@ -196,3 +196,58 @@ test("Light and Dark Master seven-star pools reject the opposite campaign",()=>{
 
 // Include first-party system-banner seeding tests in the standard gathering suite.
 await import("./v3-system-banners.test.mjs");
+
+
+function companionProgressDb({companion={companion_id:"ember-fox",campaign:"dark",stars:5,level:1,xp:0,evolution_stage:0},claim={claimed_at:123},trainingInsertChanges=1,worldXp=999999999}={}){
+ const calls=[];
+ return {calls,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+  if(sql.includes("FROM v3_companion_collection WHERE user_id=? AND companion_id=?"))return companion;
+  if(sql.includes("FROM v3_campaign_mission_claims"))return claim;
+  if(sql.includes("FROM v2_world_progress"))return {xp:worldXp};
+  return null;
+ },async run(){return {meta:{changes:1}};}};return q;},async batch(items){calls.push(items.map(item=>({sql:item.sql,args:item.args})));return items.map((item,index)=>({meta:{changes:index===0?trainingInsertChanges:1}}));}};
+}
+test("companions gain bounded XP from a verified campaign mission exactly once",async()=>{
+ const DB=companionProgressDb();
+ const request=new Request("https://game.test/api/v3/companions/train",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox",missionId:"umbra-guardian"})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.xpAwarded,75);
+ assert.equal(data.totalXp,75);
+ assert.equal(data.level,1);
+ assert.equal(DB.calls.length,1);
+ assert.match(DB.calls[0][0].sql,/INSERT OR IGNORE INTO v3_companion_training_claims/);
+ assert.match(DB.calls[0][1].sql,/changes\(\)=1/);
+});
+test("companion training rejects unverified or opposing-campaign mission claims",async()=>{
+ const DB=companionProgressDb({claim:null});
+ const request=new Request("https://game.test/api/v3/companions/train",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox",missionId:"aether-guardian"})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ assert.equal(response.status,403);
+ assert.equal(DB.calls.length,0);
+});
+test("a companion cannot receive training twice from the same mission",async()=>{
+ const DB=companionProgressDb({trainingInsertChanges:0});
+ const request=new Request("https://game.test/api/v3/companions/train",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox",missionId:"umbra-guardian"})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ assert.equal(response.status,409);
+});
+test("companion evolution consumes Essence only after rank, rarity and stage checks",async()=>{
+ const DB=companionProgressDb();
+ const request=new Request("https://game.test/api/v3/companions/evolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox"})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.evolutionStage,1);
+ assert.equal(data.essenceSpent,50);
+ assert.match(DB.calls[0][0].sql,/essence>=\?/);
+ assert.match(DB.calls[0][1].sql,/changes\(\)=1/);
+});
+test("low-rarity companions cannot evolve",async()=>{
+ const DB=companionProgressDb({companion:{companion_id:"small-ally",campaign:"light",stars:2,level:1,xp:0,evolution_stage:0}});
+ const request=new Request("https://game.test/api/v3/companions/evolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"small-ally"})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ assert.equal(response.status,403);
+ assert.equal(DB.calls.length,0);
+});

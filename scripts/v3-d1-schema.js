@@ -8,7 +8,7 @@ export const REQUIRED_V3_D1_TABLES = Object.freeze([
   "v3_banner_rolls","v3_banner_definitions","v3_collection_items","v3_banner_exchange_requests","v3_banner_duplicate_compensation",
   "v3_guilds","v3_guild_members","v3_guild_duties","v3_guild_treasury_requests","v3_guild_treasury_approvals","v3_guild_treasury_log",
   "v3_guild_invitations","v3_guild_alliances","v3_guild_workshops","v3_guild_workshop_contributions","v3_guild_messages",
-  "v3_guild_leadership_history","v3_guild_duty_effects","v3_pvp_queue","v3_pvp_match_state","v3_pvp_match_actions",
+  "v3_guild_leadership_history","v3_guild_duty_effects","v3_companion_training_claims","v3_pvp_queue","v3_pvp_match_state","v3_pvp_match_actions",
   "v3_pvp_round_resolutions","v3_pvp_ratings","v3_pvp_integrity_flags","v3_pvp_territories","v3_pvp_territory_contributions",
   "v3_pvp_cosmetics","v3_pvp_tournaments","v3_pvp_tournament_entries","v3_pvp_tournament_matches","v3_event_spectacles",
   "v3_event_spectacle_contributions","v3_event_cosmetic_unlocks","v3_event_activity_claims","v3_mount_collection",
