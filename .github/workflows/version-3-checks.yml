@@ -115,6 +115,7 @@ jobs:
           npm run test:v3:gathering
           node --test tests/v3-readiness.test.mjs
           node --test tests/v3-accessibility-budget.test.mjs
+          node --test tests/v3-observability-config.test.mjs tests/v3-d1-schema.test.mjs tests/v3-guild-treasury-api.test.mjs
           node --test tests/v3-3d-assets.test.mjs
           node scripts/validate-v3-3d-assets.mjs
           npm run test:v3:exploration
