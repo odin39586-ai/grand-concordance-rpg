@@ -119,7 +119,6 @@ def add_part(name, location, scale, material, bone, objects, shape="sphere", rot
         for poly in obj.data.polygons: poly.use_smooth=True
     else:
         bevel=obj.modifiers.new("Soft armor edges","BEVEL");bevel.width=.06;bevel.segments=2
-        obj.modifiers.new("Weighted corner normals","WEIGHTED_NORMAL")
     objects.append((obj,bone))
     return obj
 
@@ -412,8 +411,12 @@ def main():
     output=Path(args[0] if args else "build/v3-procedural-prototypes").resolve()
     output.mkdir(parents=True,exist_ok=True)
     records=[]
-    for i,name in enumerate(HUMANS): records.append(build_lineage(name,"Human",i,output))
-    for i,name in enumerate(CREATURES): records.append(build_lineage(name,"Magical Creature",i+len(HUMANS),output))
+    for i,name in enumerate(HUMANS):
+        print(f"Generating prototype {i+1}/35: {name}",flush=True)
+        records.append(build_lineage(name,"Human",i,output))
+    for i,name in enumerate(CREATURES):
+        print(f"Generating prototype {i+1+len(HUMANS)}/35: {name}",flush=True)
+        records.append(build_lineage(name,"Magical Creature",i+len(HUMANS),output))
     manifest={"project":"The Grand Concordance RPG","assetClass":"procedural visual prototype","productionReady":False,"notice":"These are automatically generated low-poly blockouts for review. They are not approved final art and do not satisfy the final sculpt/animation/clipping acceptance gate.","lineageCount":len(records),"lineages":records}
     (output/"prototype-manifest.json").write_text(json.dumps(manifest,indent=2))
     print("Generated",len(records),"lineage-specific 3D prototype packages in",output)
