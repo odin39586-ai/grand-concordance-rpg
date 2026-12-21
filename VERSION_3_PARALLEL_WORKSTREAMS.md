@@ -420,3 +420,12 @@ Every stream must include:
 - Phase 12 remains in progress: PR #168 closes the insufficient-personal-Gold reward path, but the broader cross-system treasury/workshop abuse and economy-load audit remains.
 - Phase 15 remains blocked on production-quality 3D assets. Fal's connected account reported `balance_exhausted` when the first Hunyuan 3D generation was submitted; no model job was accepted and no generation credits were spent. The Meshy rigging route was separately fit-checked for a GLB humanoid input, but cannot proceed until a real mesh exists.
 - Production `main`, production `gc-rpg` Worker/D1 and GitHub Pages backup remain untouched.
+
+
+## Isolated development deployment verification — 21 December 2026
+
+- Version 3 development CI run [#50913190829](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/50913190829) passed all three jobs on code commit `83bfc61be55b0391d38aef542e2214f1bb9e4ca7`: `v3-gathering`, `v3-worker-d1-integration` and `v3-browser-onboarding`.
+- Isolated deployment run [#50913190664](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/50913190664) completed successfully. Preflight syntax, unit/regression, browser, local Worker/D1 and dry-run build checks passed; the remote development D1 backup export and local restore rehearsal passed; migrations applied; the Phase 4–15 schema gate passed; `gc-rpg-dev` deployed; and both live `/api/health` and `/api/ready` checks passed.
+- The successful run targeted only `gc-rpg-dev` and `gc-rpg-dev-db`. Production `main`, production `gc-rpg` Worker/D1 and GitHub Pages backup remain untouched.
+- The deployment confirms the code head at PR #168's merge commit. The documentation-only tracker commit following that code head does not change Worker code.
+- Phase 12 remains in progress pending broader cross-system treasury/workshop abuse and economy-load audit. Phase 15 remains blocked: the manifest still has 0/35 production-ready lineage packages; Fal previously rejected the first generation with `balance_exhausted`, so no 3D generation job exists. Phase 0/16 account-level monitoring, performance, security, rollback and release-readiness checks remain open.
