@@ -123,3 +123,14 @@ The complete 35-lineage roster is tracked in `assets/3d/manifest.json`. Each ent
 5. No dragon or other creature is shown with a human weapon/armor/tool unless that specific lineage has a deliberately authored anatomical adaptation.
 6. Visual showcase labels concepts, prototypes and final assets honestly.
 7. No placeholder image or 2D sprite is presented as a completed 3D model.
+
+## Free procedural prototype fallback
+
+Because hosted text-to-3D generation is currently blocked by account billing/access, the repository now includes a no-credit Blender pipeline:
+
+- `scripts/generate-v3-procedural-3d.py` builds one lineage-specific GLB prototype for each of the 5 human variants and 30 magical creature lineages.
+- Each package includes a family-specific armature with rigid per-part vertex weights, seven named animation tracks, base-color/normal/roughness/metallic maps, four review renders and signature gear adapted to its anatomy family.
+- `scripts/validate-v3-procedural-3d.py` checks all 35 GLB headers, rig descriptions, animation names, texture maps and renders.
+- GitHub Actions workflow `.github/workflows/v3-procedural-3d-prototypes.yml` installs open-source Blender on a hosted runner and uploads the generated package as a 30-day build artifact.
+
+**Important:** these are automatically generated low-poly prototypes, not individually sculpted final art. They are not added to the production manifest as completed deliverables, do not change the production-ready count (still 0/35), and must pass artistic review, anatomy/attachment validation, animation clipping checks and quality polish before being promoted.
