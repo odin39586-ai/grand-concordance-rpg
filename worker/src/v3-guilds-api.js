@@ -180,7 +180,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_workshops(guild_id,updated_at) VALUES(?,?)").bind(mine.guild_id,now).run();
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=?").bind(amount,now,user.id,amount),
-   env.DB.prepare("INSERT INTO v3_guild_workshop_contributions(request_id,guild_id,user_id,gold_amount,experience_awarded,created_at) SELECT ?,?,?,?, ?,? WHERE changes()=1").bind(requestId,mine.guild_id,user.id,amount,amount,now),
+   env.DB.prepare("INSERT INTO v3_guild_workshop_contributions(request_id,guild_id,user_id,gold_amount,experience_awarded,created_at) SELECT ?,?,?,?, ?,? WHERE changes()=1").bind(requestId,mine.guild_id,user.id,amount,workshopXpAwarded,now),
    env.DB.prepare("UPDATE v3_guild_workshops SET experience=experience+?,level=MIN(10,1+CAST((experience+?)/1000 AS INTEGER)),updated_at=? WHERE guild_id=? AND EXISTS(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=?)") .bind(workshopXpAwarded,workshopXpAwarded,now,mine.guild_id,requestId)
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes)return json({error:"You do not have enough personal gold or the contribution could not be recorded."},409,headers);
