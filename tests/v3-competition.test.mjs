@@ -7,7 +7,8 @@ import {
   V3_COMPETITIVE_STAT_BUDGET,
   canMatchV3Competitors,
   assessV3MatchIntegrity,
-  resolveV3DisconnectRecovery
+  resolveV3DisconnectRecovery,
+  validateV3TournamentParty
 } from "../worker/src/v3-competition.js";
 
 test("competitive loadouts share a fixed stat budget while preserving build proportions", () => {
@@ -87,7 +88,6 @@ test("competitive stat normalization remains within budget across adversarial in
  }
 });
 test("tournament party sizes require a main character and respect mode caps",()=>{
- const {validateV3TournamentParty}=require("../worker/src/v3-competition.js");
  assert.deepEqual(validateV3TournamentParty([{role:"main"}]),{ok:true,limit:4});
  assert.equal(validateV3TournamentParty([{role:"support"}]).ok,false);
  assert.equal(validateV3TournamentParty(Array.from({length:5},(_,i)=>({role:i===0?"main":"support"}))).ok,false);
