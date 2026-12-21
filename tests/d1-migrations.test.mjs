@@ -731,3 +731,19 @@ test("realm invasion migration enforces three phases, valid realms and one contr
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_realm_invasion_contributions WHERE user_id='defender-a'").get().count,0);
  }finally{db.close();}
 });
+
+test("guild treasury idempotency migration uniquely records replay keys while preserving legacy rows",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE v3_guilds(id TEXT PRIMARY KEY); CREATE TABLE v3_guild_treasury_log(id TEXT PRIMARY KEY,guild_id TEXT NOT NULL REFERENCES v3_guilds(id) ON DELETE CASCADE,actor_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,action TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),approvals_json TEXT NOT NULL DEFAULT '[]',created_at INTEGER NOT NULL);");
+  db.exec("INSERT INTO users(id) VALUES('founder'); INSERT INTO v3_guilds(id) VALUES('guild-a');");
+  db.exec(readFileSync(new URL("../worker/migrations/0027_v3_guild_treasury.sql",import.meta.url),"utf8"));
+  db.exec(readFileSync(new URL("../worker/migrations/0063_v3_guild_treasury_idempotency.sql",import.meta.url),"utf8"));
+  db.prepare("INSERT INTO v3_guild_treasury_requests(id,guild_id,requested_by,amount,status,approval_count,required_approvals,created_at,request_key) VALUES(?,?,?,?,'pending',0,1,?,?)").run("request-a","guild-a","founder",500,1,"withdrawal_retry_001");
+  assert.throws(()=>db.prepare("INSERT INTO v3_guild_treasury_requests(id,guild_id,requested_by,amount,status,approval_count,required_approvals,created_at,request_key) VALUES(?,?,?,?,'pending',0,1,?,?)").run("request-b","guild-a","founder",500,2,"withdrawal_retry_001"));
+  db.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at,request_key) VALUES(?,?,?,?,?,?,?,?)").run("deposit-a","guild-a","founder","deposit",100,"[]",3,"deposit_retry_001");
+  assert.throws(()=>db.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at,request_key) VALUES(?,?,?,?,?,?,?,?)").run("deposit-b","guild-a","founder","deposit",100,"[]",4,"deposit_retry_001"));
+  db.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) VALUES(?,?,?,?,?,?,?)").run("legacy-log","guild-a","founder","deposit",25,"[]",5);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_guild_treasury_log").get().count,2);
+ }finally{db.close();}
+});
