@@ -1,6 +1,6 @@
 name = "gc-rpg-dev"
 main = "src/index.js"
-compatibility_date = "2026-12-06"
+compatibility_date = "2026-12-21"
 keep_vars = true
 
 # This ID is intentionally a placeholder. The development deployment workflow
