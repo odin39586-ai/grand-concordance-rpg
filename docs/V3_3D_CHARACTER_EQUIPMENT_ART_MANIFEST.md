@@ -98,6 +98,10 @@ Every tool needs a gathering purpose, animation and resource interaction:
 
 Rarity and material quality may change efficiency and appearance, but never bypass species compatibility. A dragon's high-rarity tool remains dragon-mounted; it does not become a human-held tool.
 
+## Machine-readable production asset tracking
+
+The complete 35-lineage roster is tracked in `assets/3d/manifest.json`. Each entry records its rig family, required views, animation set and signature equipment deliverables. Run `node scripts/validate-v3-3d-assets.mjs` to validate the manifest and report current production readiness. Use `node scripts/validate-v3-3d-assets.mjs --strict` as the release gate; it must fail until all 35 lineages have real, existing GLB, rig, PBR, render, animation and equipment files. The current manifest intentionally marks all 35 as `not-produced`; procedural previews and concept descriptions are not accepted as final models.
+
 ## Required 3D asset package per character/equipment set
 
 - Character base mesh and lineage-specific skeleton/rig.
