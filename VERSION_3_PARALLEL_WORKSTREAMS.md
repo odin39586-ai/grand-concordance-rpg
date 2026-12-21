@@ -410,3 +410,13 @@ Every stream must include:
 - Development-head CI #50907581011 passed all three jobs on the preceding head. The latest merged head `b6e646d0` has CI run #50908048232 and isolated deployment run #50908048281 pending at this checkpoint.
 - Production `main`, the production `gc-rpg` Worker/D1 database and GitHub Pages backup remain untouched.
 - Phase 15 remains a real release blocker: the manifest still records 0/35 production-ready lineage packages. Procedural previews are not accepted as final GLB meshes, rigs, PBR materials, renders and animations.
+
+
+## Latest integrated development checkpoint — 21 December 2026, after PR #168
+
+- PR #168 merged into `version-3-development` as `83bfc61be55b0391d38aef542e2214f1bb9e4ca7`. It adds a regression test proving insufficient personal Gold cannot create a guild workshop contribution or award guild workshop XP; the test checks the successful-debit guard and downstream contribution existence guard.
+- PR #168 required CI run [#50908348501](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/50908348501) passed all three required jobs: gathering/syntax, Worker/D1 integration, and browser onboarding.
+- The push-triggered Version 3 development CI run [#50913190829](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/50913190829) is queued. The isolated development deployment run [#50913190664](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/50913190664) is in progress. Do not report the new head as deployed until the run completes successfully and its live health check is verified.
+- Phase 12 remains in progress: PR #168 closes the insufficient-personal-Gold reward path, but the broader cross-system treasury/workshop abuse and economy-load audit remains.
+- Phase 15 remains blocked on production-quality 3D assets. Fal's connected account reported `balance_exhausted` when the first Hunyuan 3D generation was submitted; no model job was accepted and no generation credits were spent. The Meshy rigging route was separately fit-checked for a GLB humanoid input, but cannot proceed until a real mesh exists.
+- Production `main`, production `gc-rpg` Worker/D1 and GitHub Pages backup remain untouched.
