@@ -35,6 +35,7 @@ export function validateV3BannerDefinition(d,now=Date.now()){
   if(campaign!=="shared"&&rs!=="shared"&&rs!==campaign)return {ok:false,error:"A banner cannot contain opposing-faction rewards."};
  }
  if([...rarities].some(stars=>!pool.some(r=>Number(r.stars)===stars)))return {ok:false,error:"Every published rarity needs at least one reward."};
+ if(d.tier==="Supreme"&&!pool.some(r=>Number(r.stars)===cfg.pityRewardStars))return {ok:false,error:"Supreme banners must include a six-star reward for the 100-pull guarantee."};
  return {ok:true,definition:{tier:d.tier,category,campaign,startsAt,endsAt,publishedOdds:odds,rewardPool:pool,pityRewardStars:cfg.pityRewardStars||null}};
 }
 export function chooseV3BannerReward({definition,playerCampaign,pityCount=0,activeReleaseIds=[],random=Math.random}){
