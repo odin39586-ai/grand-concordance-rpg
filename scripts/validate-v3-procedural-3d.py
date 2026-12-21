@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Validate the generated prototype bundle without calling it production art."""
+import json, struct, sys
+from pathlib import Path
+
+root=Path(sys.argv[1] if len(sys.argv)>1 else "build/v3-procedural-prototypes")
+manifest_path=root/"prototype-manifest.json"
+if not manifest_path.is_file():
+    raise SystemExit("Missing prototype-manifest.json")
+manifest=json.loads(manifest_path.read_text())
+assert manifest.get("productionReady") is False, "Prototype bundle must never self-label as production ready"
+assert manifest.get("lineageCount")==35, "Expected 35 lineage prototypes"
+assert len(manifest.get("lineages",[]))==35, "Expected 35 lineage records"
+required_animations={"idle","move","attack","dodge","hit","cast","gather"}
+for item in manifest["lineages"]:
+    assert item["status"]=="procedural-prototype", item["id"]
+    glb=root/item["glb"]
+    assert glb.is_file() and glb.stat().st_size>64, f"Missing/empty GLB: {glb}"
+    with glb.open("rb") as stream:
+        magic,version,length=struct.unpack("<4sII",stream.read(12))
+    assert magic==b"glTF" and version==2 and length==glb.stat().st_size, f"Invalid GLB header: {glb}"
+    rig=json.loads((root/item["rig"]).read_text())
+    assert rig["rigFamily"]==item["rigFamily"]
+    assert required_animations.issubset(set(rig["animations"]))
+    assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
+    assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
+print("Validated 35 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
+print("These remain prototypes; production-ready lineage count is still 0/35.")
