@@ -117,7 +117,7 @@ jobs:
           npm run test:v3:identity
           npm run test:v3:presentation
           node --test tests/v3-parallel-systems.test.mjs
-          node --test tests/v3-banners-api.test.mjs tests/v3-transport-api.test.mjs
+          node --test tests/v3-banners-api.test.mjs tests/v3-system-banners.test.mjs tests/v3-transport-api.test.mjs
           node --test tests/v3-guild-social-api.test.mjs tests/v3-events.test.mjs tests/v3-events-api.test.mjs tests/v3-competition.test.mjs tests/v3-competition-api.test.mjs
           node --test tests/v3-ranks.test.mjs tests/v3-equipment.test.mjs tests/v3-progression-api.test.mjs tests/v3-academy-api.test.mjs tests/v3-combat-telemetry-api.test.mjs tests/v3-campaigns.test.mjs tests/v3-branch-exams.test.mjs tests/v3-skills.test.mjs tests/v3-affinities.test.mjs tests/v3-tactics.test.mjs tests/v3-exploration-api.test.mjs tests/v3-character-campaigns.test.mjs tests/v3-character-campaigns-api.test.mjs
           node --test tests/contracts.test.js tests/world-room-combat.test.mjs tests/mission-combat.test.mjs tests/staff-command-room.test.mjs tests/v2-*.test.mjs tests/version-1-audit.test.mjs tests/version-2-prototype-audit.test.mjs tests/d1-migrations.test.mjs
