@@ -2,10 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getV3MatchmakingBand,
+  normalizeV3CompetitiveLoadout,
+  V3_COMPETITIVE_STAT_BUDGET,
   canMatchV3Competitors,
   assessV3MatchIntegrity,
   resolveV3DisconnectRecovery
 } from "../worker/src/v3-competition.js";
+
+test("competitive loadouts share a fixed stat budget while preserving build proportions", () => {
+  const balanced = normalizeV3CompetitiveLoadout({power:100,defence:100,speed:100,ratingBand:4});
+  assert.equal(balanced.power+balanced.defence+balanced.speed,V3_COMPETITIVE_STAT_BUDGET);
+  assert.deepEqual([balanced.power,balanced.defence,balanced.speed],[40,40,40]);
+  const specialist = normalizeV3CompetitiveLoadout({power:100,defence:25,speed:25,ratingBand:99});
+  assert.equal(specialist.power+specialist.defence+specialist.speed,V3_COMPETITIVE_STAT_BUDGET);
+  assert.deepEqual([specialist.power,specialist.defence,specialist.speed],[80,20,20]);
+  assert.equal(specialist.ratingBand,10);
+  assert.ok([balanced.power,balanced.defence,balanced.speed,...[specialist.power,specialist.defence,specialist.speed]].every(stat=>stat>=20&&stat<=80));
+});
 
 test("matchmaking clamps ratings and only pairs within the configured band", () => {
   assert.equal(getV3MatchmakingBand({ ratingBand: 99 }), 10);
