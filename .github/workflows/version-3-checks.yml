@@ -327,3 +327,26 @@ jobs:
           exit 1
       - name: Test real registration, D1 identity, onboarding, uniqueness and reset
         run: npm run test:v3:worker-integration
+
+  v3-procedural-3d-prototypes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install free open-source Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes blender
+      - name: Check procedural asset pipeline syntax
+        run: python3 -m py_compile scripts/generate-v3-procedural-3d.py scripts/validate-v3-procedural-3d.py
+      - name: Generate 35 lineage-specific 3D prototypes
+        run: blender --background --factory-startup --python scripts/generate-v3-procedural-3d.py -- build/v3-procedural-prototypes
+      - name: Validate GLB, rig, animation, PBR and render outputs
+        run: python3 scripts/validate-v3-procedural-3d.py build/v3-procedural-prototypes
+      - name: Upload procedural 3D prototype bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: grand-concordance-v3-procedural-3d-prototypes
+          path: build/v3-procedural-prototypes/
+          if-no-files-found: error
+          retention-days: 30
