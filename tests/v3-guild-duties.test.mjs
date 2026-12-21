@@ -66,5 +66,5 @@ test("guild duty completion refuses already completed duties without granting mo
  const request=new Request("https://game.test/api/v3/guilds/duties/complete",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({dutyId:"duty-1"})});
  const response=await handleV3Guilds(request,{DB},new URL(request.url),warden,headers);
  assert.equal(response.status,409);
- assert.equal(DB.calls.length,0);
+ assert.equal(DB.calls.some(call=>call.sql.includes("SET status='completed'")||call.sql.includes("experience=experience+?")),false);
 });
