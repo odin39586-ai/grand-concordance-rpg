@@ -192,3 +192,18 @@ jobs:
           done
           echo "Version 3 development Worker health check did not pass." >&2
           exit 1
+
+      - name: Verify private repository and Wrangler paths are not publicly served
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://gc-rpg-dev.grandconcordance.workers.dev"
+          for path in "/.git/config" "/.git/HEAD" "/.wrangler/cache/cf.json"; do
+            body="$RUNNER_TEMP/private-asset-probe-$(echo "$path" | tr '/.' '__').txt"
+            status="$(curl --path-as-is --silent --show-error --output "$body" --write-out '%{http_code}' --header 'Accept: application/octet-stream' "$base$path")"
+            if [[ "$status" != "404" && "$status" != "403" ]]; then
+              echo "Private path $path returned HTTP $status; expected 403 or 404." >&2
+              exit 1
+            fi
+            echo "Private path $path is not publicly served (HTTP $status)."
+          done
