@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getV3MatchmakingBand,
+  getV3CompetitiveDamage,
   normalizeV3CompetitiveLoadout,
   V3_COMPETITIVE_STAT_BUDGET,
   canMatchV3Competitors,
@@ -18,6 +19,19 @@ test("competitive loadouts share a fixed stat budget while preserving build prop
   assert.deepEqual([specialist.power,specialist.defence,specialist.speed],[80,20,20]);
   assert.equal(specialist.ratingBand,10);
   assert.ok([balanced.power,balanced.defence,balanced.speed,...[specialist.power,specialist.defence,specialist.speed]].every(stat=>stat>=20&&stat<=80));
+});
+
+test("normalized speed improves evade damage reduction while guard remains reliable", () => {
+  const attacker = {power:60,speed:40};
+  const fastDefender = {defence:40,speed:80};
+  const slowDefender = {defence:40,speed:20};
+  const fastEvade = getV3CompetitiveDamage(attacker,fastDefender,"evade");
+  const slowEvade = getV3CompetitiveDamage(attacker,slowDefender,"evade");
+  const guarded = getV3CompetitiveDamage(attacker,fastDefender,"guard");
+  const exposed = getV3CompetitiveDamage(attacker,fastDefender,"attack");
+  assert.ok(fastEvade < slowEvade);
+  assert.ok(guarded < fastEvade);
+  assert.ok(exposed > fastEvade);
 });
 
 test("matchmaking clamps ratings and only pairs within the configured band", () => {
