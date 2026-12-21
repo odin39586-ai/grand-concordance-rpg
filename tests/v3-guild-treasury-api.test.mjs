@@ -59,3 +59,63 @@ test("treasury withdrawal settlement credits only the original requester after t
  assert.equal(credit.args[2],"requester");
  assert.match(credit.args[3],/^treasury-/);
 });
+
+test("treasury deposit requires a replay key and a retry returns the original debit",async()=>{
+ let batches=0;
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+   if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;
+   if(sql.includes("FROM v3_guild_treasury_log")&&sql.includes("request_key=?"))return {amount:500};
+   return null;
+  },async run(){return {meta:{changes:1}};}};return q;},
+  async batch(){batches++;return [{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}}];}
+ };
+ const invalid=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/deposit",{amount:500}),{DB},new URL("https://game.test/api/v3/guilds/treasury/deposit"),user,headers);
+ assert.equal(invalid.status,400);
+ const replay=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/deposit",{amount:500,requestId:"deposit_retry_001"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/deposit"),user,headers);
+ const data=await replay.json();
+ assert.equal(replay.status,200);
+ assert.equal(data.alreadyDeposited,true);
+ assert.equal(data.deposited,500);
+ assert.equal(batches,0);
+});
+
+test("new treasury deposits atomically guard and record the idempotency key",async()=>{
+ const statements=[];
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;return null;},async run(){return {meta:{changes:1}};}};return q;},
+  async batch(items){statements.push(...items.map(item=>({sql:item.sql,args:item.args})));return [{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}}];}
+ };
+ const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/deposit",{amount:500,requestId:"deposit_new_0001"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/deposit"),user,headers);
+ assert.equal(response.status,201);
+ assert.match(statements[1].sql,/NOT EXISTS\(SELECT 1 FROM v3_guild_treasury_log/);
+ assert.match(statements[3].sql,/request_key/);
+ assert.equal(statements[3].args[5],"deposit_new_0001");
+});
+
+test("withdrawal request retries reuse the original request instead of creating duplicates",async()=>{
+ let inserts=0;
+ const existing={id:"withdraw-original",amount:750,status:"pending",required_approvals:1};
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+  if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;
+  if(sql.includes("FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?"))return existing;
+  return null;
+ },async run(){inserts++;return {meta:{changes:1}};}};return q;}};
+ const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/withdraw-request",{amount:750,requestId:"withdraw_retry_01"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/withdraw-request"),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.alreadyRequested,true);
+ assert.equal(data.request.id,"withdraw-original");
+ assert.equal(inserts,0);
+});
+
+test("new withdrawal requests persist their idempotency key",async()=>{
+ const statements=[];
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;return null;},async run(){statements.push({sql,args:q.args});return {meta:{changes:1}};}};return q;}};
+ const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/withdraw-request",{amount:1500,requestId:"withdraw_new_001"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/withdraw-request"),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.request.requiredApprovals,2);
+ assert.match(statements[0].sql,/request_key/);
+ assert.equal(statements[0].args[6],"withdraw_new_001");
+});

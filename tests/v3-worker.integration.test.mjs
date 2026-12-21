@@ -52,11 +52,15 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(treasury.status,200);
   assert.equal(treasury.data.guild.goldBalance,0);
   assert.equal(treasury.data.canManage,true);
-  const emptyDeposit = await api("/api/v3/guilds/treasury/deposit",{method:"POST",body:{amount:10}});
+  const emptyDeposit = await api("/api/v3/guilds/treasury/deposit",{method:"POST",body:{amount:10,requestId:"integration_empty_deposit_001"}});
   assert.equal(emptyDeposit.status,409);
-  const withdrawal = await api("/api/v3/guilds/treasury/withdraw-request",{method:"POST",body:{amount:1000}});
+  const withdrawal = await api("/api/v3/guilds/treasury/withdraw-request",{method:"POST",body:{amount:1000,requestId:"integration_withdrawal_001"}});
   assert.equal(withdrawal.status,201);
   assert.equal(withdrawal.data.request.requiredApprovals,2);
+  const withdrawalRetry=await api("/api/v3/guilds/treasury/withdraw-request",{method:"POST",body:{amount:1000,requestId:"integration_withdrawal_001"}});
+  assert.equal(withdrawalRetry.status,200);
+  assert.equal(withdrawalRetry.data.alreadyRequested,true);
+  assert.equal(withdrawalRetry.data.request.id,withdrawal.data.request.id);
   const selfApproval = await api("/api/v3/guilds/treasury/approve",{method:"POST",body:{requestId:withdrawal.data.request.id}});
   assert.equal(selfApproval.status,403);
   const founderSessionToken=token;

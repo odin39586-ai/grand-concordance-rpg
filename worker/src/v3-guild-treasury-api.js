@@ -1,6 +1,7 @@
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const officerRanks=new Set(["Commander Junior Grade","Commander","Commander Senior Grade","Chief Commander","Assistant Company Commander","Company Commander","Guild High Commander","Guild Nobel","Guild Archon","Guild Warden"]);
 const amountValue=value=>Number.isSafeInteger(Number(value))?Number(value):0;
+const validRequestKey=value=>typeof value==="string"&&/^[A-Za-z0-9:_-]{12,96}$/.test(value);
 async function membership(env,userId){return env.DB.prepare("SELECT m.guild_id,m.officer_rank,g.name,g.gold_balance FROM v3_guild_members m JOIN v3_guilds g ON g.id=m.guild_id WHERE m.user_id=?").bind(userId).first();}
 export async function handleV3GuildTreasury(request,env,url,user,headers){
  const path=url.pathname;
@@ -18,25 +19,40 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
  if(request.method!=="POST")return json({error:"Method not allowed."},405,headers);
  const body=await request.json().catch(()=>({}));
  if(path==="/api/v3/guilds/treasury/deposit"){
-  const amount=amountValue(body?.amount);
+  const amount=amountValue(body?.amount),requestKey=body?.requestId;
   if(amount<1||amount>1000000)return json({error:"Enter a whole-number deposit between 1 and 1,000,000 gold."},400,headers);
+  if(!validRequestKey(requestKey))return json({error:"A valid unique request ID is required so a retried deposit cannot charge you twice."},400,headers);
+  const existing=await env.DB.prepare("SELECT amount FROM v3_guild_treasury_log WHERE guild_id=? AND actor_user_id=? AND action='deposit' AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
+  if(existing)return json({ok:true,deposited:Number(existing.amount),alreadyDeposited:true},200,headers);
   const now=Date.now(),logId="treasury-"+crypto.randomUUID();
   const result=await env.DB.batch([
    env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,0,?)").bind(user.id,now),
-   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=?").bind(amount,now,user.id,amount),
+   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE guild_id=? AND actor_user_id=? AND action='deposit' AND request_key=?)").bind(amount,now,user.id,amount,mine.guild_id,user.id,requestKey),
    env.DB.prepare("UPDATE v3_guilds SET gold_balance=gold_balance+? WHERE id=? AND changes()=1").bind(amount,mine.guild_id),
-   env.DB.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) SELECT ?,?,?, 'deposit',?,'[]',? WHERE changes()=1").bind(logId,mine.guild_id,user.id,amount,now)
+   env.DB.prepare("INSERT OR IGNORE INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at,request_key) SELECT ?,?,?, 'deposit',?,'[]',?,? WHERE changes()=1").bind(logId,mine.guild_id,user.id,amount,now,requestKey)
   ]);
-  if(!result[1]?.meta?.changes)return json({error:"You do not have enough personal gold to make that deposit."},409,headers);
+  if(!result[1]?.meta?.changes){
+   const replay=await env.DB.prepare("SELECT amount FROM v3_guild_treasury_log WHERE guild_id=? AND actor_user_id=? AND action='deposit' AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
+   if(replay)return json({ok:true,deposited:Number(replay.amount),alreadyDeposited:true},200,headers);
+   return json({error:"You do not have enough personal gold to make that deposit."},409,headers);
+  }
   if(!result[2]?.meta?.changes)return json({error:"The guild treasury could not be credited. No deposit was completed."},409,headers);
   return json({ok:true,deposited:amount},201,headers);
  }
  if(!officerRanks.has(mine.officer_rank))return json({error:"Only guild officers may request or approve treasury withdrawals."},403,headers);
  if(path==="/api/v3/guilds/treasury/withdraw-request"){
-  const amount=amountValue(body?.amount);
+  const amount=amountValue(body?.amount),requestKey=body?.requestId;
   if(amount<1||amount>1000000)return json({error:"Enter a whole-number withdrawal between 1 and 1,000,000 gold."},400,headers);
+  if(!validRequestKey(requestKey))return json({error:"A valid unique request ID is required so a retried withdrawal request cannot create duplicates."},400,headers);
+  const existing=await env.DB.prepare("SELECT id,amount,status,required_approvals FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
+  if(existing)return json({ok:true,alreadyRequested:true,request:{id:existing.id,amount:Number(existing.amount),status:existing.status,requiredApprovals:Number(existing.required_approvals)}},200,headers);
   const id="withdraw-"+crypto.randomUUID(),now=Date.now(),required=amount>=1000?2:1;
-  await env.DB.prepare("INSERT INTO v3_guild_treasury_requests(id,guild_id,requested_by,amount,status,approval_count,required_approvals,created_at) VALUES(?,?,?,?,'pending',0,?,?)").bind(id,mine.guild_id,user.id,amount,required,now).run();
+  const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_treasury_requests(id,guild_id,requested_by,amount,status,approval_count,required_approvals,created_at,request_key) VALUES(?,?,?,?,'pending',0,?,?,?)").bind(id,mine.guild_id,user.id,amount,required,now,requestKey).run();
+  if(!inserted?.meta?.changes){
+   const replay=await env.DB.prepare("SELECT id,amount,status,required_approvals FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
+   if(replay)return json({ok:true,alreadyRequested:true,request:{id:replay.id,amount:Number(replay.amount),status:replay.status,requiredApprovals:Number(replay.required_approvals)}},200,headers);
+   return json({error:"The withdrawal request could not be created. Refresh and try again."},409,headers);
+  }
   return json({ok:true,request:{id,amount,status:"pending",requiredApprovals:required}},201,headers);
  }
  if(path==="/api/v3/guilds/treasury/approve"){
