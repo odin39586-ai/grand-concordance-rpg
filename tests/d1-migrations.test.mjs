@@ -374,7 +374,9 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0059_v3_guild_duty_effects.sql",
       "0060_v3_event_activity_claims.sql",
       "0061_v3_pvp_guild_league.sql",
-      "0062_v3_companion_progression.sql"
+      "0062_v3_companion_progression.sql",
+      "0063_v3_guild_treasury_idempotency.sql",
+      "0064_v3_market_listing_idempotency.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -729,5 +731,18 @@ test("realm invasion migration enforces three phases, valid realms and one contr
   assert.throws(()=>db.prepare("UPDATE v3_realm_invasions SET phase_progress=10000 WHERE event_id='frostbound-convergence'").run());
   db.prepare("DELETE FROM users WHERE id='defender-a'").run();
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_realm_invasion_contributions WHERE user_id='defender-a'").get().count,0);
+ }finally{db.close();}
+});
+
+test("crafting market migration makes listing replay keys unique per seller",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec("CREATE TABLE v3_crafting_market_listings(id TEXT PRIMARY KEY,seller_user_id TEXT NOT NULL);");
+  db.exec(readFileSync(new URL("../worker/migrations/0064_v3_market_listing_idempotency.sql",import.meta.url),"utf8"));
+  db.prepare("INSERT INTO v3_crafting_market_listings(id,seller_user_id,request_key) VALUES(?,?,?)").run("listing-a","seller-a","marketlist_retry_001");
+  assert.throws(()=>db.prepare("INSERT INTO v3_crafting_market_listings(id,seller_user_id,request_key) VALUES(?,?,?)").run("listing-b","seller-a","marketlist_retry_001"));
+  db.prepare("INSERT INTO v3_crafting_market_listings(id,seller_user_id) VALUES(?,?)").run("legacy-a","seller-a");
+  db.prepare("INSERT INTO v3_crafting_market_listings(id,seller_user_id) VALUES(?,?)").run("legacy-b","seller-a");
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_crafting_market_listings").get().count,3);
  }finally{db.close();}
 });
