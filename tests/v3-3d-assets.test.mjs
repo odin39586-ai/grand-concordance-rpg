@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { validateV3DAssetManifest } from "../scripts/v3-3d-assets.js";
+
+const manifest=JSON.parse(readFileSync(new URL("../assets/3d/manifest.json",import.meta.url),"utf8"));
+
+test("3D showcase manifest covers five human variants and thirty creature lineages",()=>{
+ const result=validateV3DAssetManifest(manifest);
+ assert.equal(result.ok,true,result.errors.join("; "));
+ assert.equal(result.counts.human,5);
+ assert.equal(result.counts.creature,30);
+ assert.equal(result.total,35);
+});
+
+test("unproduced assets are clearly counted and cannot be mistaken for final models",()=>{
+ const result=validateV3DAssetManifest(manifest);
+ assert.equal(result.counts.productionReady,0);
+ assert.equal(result.counts.notProduced,35);
+ assert.equal(manifest.status,"blocked-on-production-art");
+ assert.ok(manifest.lineages.every(item=>item.assets.glb===null&&item.status==="not-produced"));
+});
+
+test("production-ready status requires safe existing GLB, rig, PBR, render, animation and equipment files",()=>{
+ const copy=structuredClone(manifest);
+ const item=copy.lineages[0];
+ item.status="production-ready";
+ item.assets={glb:"models/hybrid.glb",rig:"rigs/hybrid.json",materials:["pbr/baseColor.png","pbr/normal.png","pbr/roughness.png","pbr/metallic.png"],renders:["renders/front.png","renders/side.png","renders/back.png","renders/three-quarter.png"],animations:["animations/idle.glb","animations/move.glb","animations/attack.glb","animations/dodge.glb","animations/hit.glb","animations/cast.glb","animations/gather.glb"],equipment:{weapon:"gear/weapon.glb",armor:"gear/armor.glb",gatheringTool:"gear/tool.glb"}};
+ const incomplete=validateV3DAssetManifest(copy);
+ assert.equal(incomplete.ok,false);
+ const complete=validateV3DAssetManifest(copy,{fileExists:()=>true});
+ assert.equal(complete.ok,true,complete.errors.join("; "));
+});
+
+test("manifest validator rejects path traversal and duplicate lineage identifiers",()=>{
+ const copy=structuredClone(manifest);
+ copy.lineages[1].id=copy.lineages[0].id;
+ copy.lineages[0].status="production-ready";
+ copy.lineages[0].assets={glb:"../outside.glb"};
+ const result=validateV3DAssetManifest(copy,{fileExists:()=>true});
+ assert.equal(result.ok,false);
+ assert.ok(result.errors.some(error=>error.includes("unique lowercase slugs")));
+ assert.ok(result.errors.some(error=>error.includes("unsafe production asset path")));
+});
