@@ -27,7 +27,7 @@ jobs:
       - name: Install free open-source Blender
         run: |
           sudo apt-get update
-          sudo apt-get install --yes blender libegl1 libgl1
+          sudo apt-get install --yes blender libegl1 libgl1 python3-numpy
       - name: Check generator syntax
         run: python3 -m py_compile scripts/generate-v3-procedural-3d.py scripts/validate-v3-procedural-3d.py
       - name: Generate all 35 lineage-specific prototype packages
