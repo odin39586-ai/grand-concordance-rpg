@@ -300,3 +300,17 @@ test('companion support slots preserve the main character', async ({page}) => {
   await page.locator('[data-companion-assign="light-ally-1"][data-companion-slot="2"]').click();
   await expect(page.locator('#toast')).toContainText('Companion assigned to support slot 2.');
 });
+
+
+test('competition screen displays weekly guild territory league standings', async ({page}) => {
+  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
+  const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/competition/state', route => route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,profile:{userId:'v3-browser-test-user',rating:1000,record:{wins:2,losses:1,prestige:0}},queue:null,matches:[]})}));
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/competition/territories', route => route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,territories:[]})}));
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/competition/tournaments', route => route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,tournaments:[],entries:[],bracket:[],currentTournamentId:null})}));
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/competition/guild-league', route => route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,format:'Weekly Guild Territory League',season:{id:'guild-league-test',startsAt:Date.now(),endsAt:Date.now()+604800000},standings:[{position:1,guildId:'guild-1',name:'Dawnwardens',victories:7,participants:3,points:7}],myGuild:{position:1,guildId:'guild-1',name:'Dawnwardens',points:7}})}));
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('competition')});
+  await expect(page.locator('#competitionGuildLeague')).toContainText('Weekly Guild Territory League');
+  await expect(page.locator('#competitionGuildLeague')).toContainText('Dawnwardens');
+  await expect(page.locator('#competitionGuildLeague')).toContainText('Your guild');
+});
