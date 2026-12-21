@@ -164,7 +164,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gc-rpg-dev-d1-backup-${{ github.run_id }}
-          path: ${{ env.GC_RPG_DEV_BACKUP }}
+          path: ${{ runner.temp }}/gc-rpg-dev-before-migrations.sql
           if-no-files-found: error
           retention-days: 14
 
