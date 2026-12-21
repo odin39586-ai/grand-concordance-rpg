@@ -1,0 +1,1304 @@
+{
+  "schemaVersion": 1,
+  "project": "The Grand Concordance RPG",
+  "deliverable": "Production 3D character and species-specific equipment showcase assets",
+  "status": "blocked-on-production-art",
+  "gameplayNote": "The current approved playable-world direction remains the top-down 2D action RPG; this manifest tracks the separate 3D character/equipment showcase.",
+  "acceptance": {
+    "humanVariants": 5,
+    "creatureLineages": 30,
+    "totalLineages": 35,
+    "requiredViews": [
+      "front",
+      "side",
+      "back",
+      "three-quarter"
+    ],
+    "requiredAnimations": [
+      "idle",
+      "move",
+      "attack",
+      "dodge",
+      "hit",
+      "cast",
+      "gather"
+    ],
+    "requiredEquipment": [
+      "weapon",
+      "armor",
+      "gathering-tool"
+    ],
+    "formats": [
+      "glb",
+      "gltf"
+    ],
+    "pbrMaps": [
+      "baseColor",
+      "normal",
+      "roughness",
+      "metallic"
+    ]
+  },
+  "lineages": [
+    {
+      "id": "hybrid",
+      "name": "Hybrid",
+      "kind": "human",
+      "rigFamily": "humanoid",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "mage",
+      "name": "Mage",
+      "kind": "human",
+      "rigFamily": "humanoid",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "knight",
+      "name": "Knight",
+      "kind": "human",
+      "rigFamily": "humanoid",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "ranger",
+      "name": "Ranger",
+      "kind": "human",
+      "rigFamily": "humanoid",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "scholar",
+      "name": "Scholar",
+      "kind": "human",
+      "rigFamily": "humanoid",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "aetherwing-dragon",
+      "name": "Aetherwing Dragon",
+      "kind": "creature",
+      "rigFamily": "dragon",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "ember-dragon",
+      "name": "Ember Dragon",
+      "kind": "creature",
+      "rigFamily": "dragon",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "frost-dragon",
+      "name": "Frost Dragon",
+      "kind": "creature",
+      "rigFamily": "dragon",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "verdant-dragon",
+      "name": "Verdant Dragon",
+      "kind": "creature",
+      "rigFamily": "dragon",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "storm-dragon",
+      "name": "Storm Dragon",
+      "kind": "creature",
+      "rigFamily": "dragon",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "celestial-phoenix",
+      "name": "Celestial Phoenix",
+      "kind": "creature",
+      "rigFamily": "winged",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "moon-phoenix",
+      "name": "Moon Phoenix",
+      "kind": "creature",
+      "rigFamily": "winged",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "griffin",
+      "name": "Griffin",
+      "kind": "creature",
+      "rigFamily": "winged",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "hippogriff",
+      "name": "Hippogriff",
+      "kind": "creature",
+      "rigFamily": "winged",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "kitsune",
+      "name": "Kitsune",
+      "kind": "creature",
+      "rigFamily": "quadruped",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "celestial-fox",
+      "name": "Celestial Fox",
+      "kind": "creature",
+      "rigFamily": "quadruped",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "shadow-wolf",
+      "name": "Shadow Wolf",
+      "kind": "creature",
+      "rigFamily": "quadruped",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "dire-wolf",
+      "name": "Dire Wolf",
+      "kind": "creature",
+      "rigFamily": "quadruped",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "moon-stag",
+      "name": "Moon Stag",
+      "kind": "creature",
+      "rigFamily": "quadruped",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "crystal-elk",
+      "name": "Crystal Elk",
+      "kind": "creature",
+      "rigFamily": "quadruped",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "thunder-roc",
+      "name": "Thunder Roc",
+      "kind": "creature",
+      "rigFamily": "winged",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "basilisk",
+      "name": "Basilisk",
+      "kind": "creature",
+      "rigFamily": "serpentine",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "wyvern",
+      "name": "Wyvern",
+      "kind": "creature",
+      "rigFamily": "dragon",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "drake",
+      "name": "Drake",
+      "kind": "creature",
+      "rigFamily": "dragon",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "serpent-wyrm",
+      "name": "Serpent Wyrm",
+      "kind": "creature",
+      "rigFamily": "serpentine",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "leviathan",
+      "name": "Leviathan",
+      "kind": "creature",
+      "rigFamily": "aquatic",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "siren",
+      "name": "Siren",
+      "kind": "creature",
+      "rigFamily": "aquatic",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "naga",
+      "name": "Naga",
+      "kind": "creature",
+      "rigFamily": "serpentine",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "faerie",
+      "name": "Faerie",
+      "kind": "creature",
+      "rigFamily": "spirit",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "dryad",
+      "name": "Dryad",
+      "kind": "creature",
+      "rigFamily": "spirit",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "golem",
+      "name": "Golem",
+      "kind": "creature",
+      "rigFamily": "golem",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "stoneborn-giant",
+      "name": "Stoneborn Giant",
+      "kind": "creature",
+      "rigFamily": "golem",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "unicorn",
+      "name": "Unicorn",
+      "kind": "creature",
+      "rigFamily": "quadruped",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "pegasus",
+      "name": "Pegasus",
+      "kind": "creature",
+      "rigFamily": "winged",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "manticore",
+      "name": "Manticore",
+      "kind": "creature",
+      "rigFamily": "quadruped",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    }
+  ]
+}

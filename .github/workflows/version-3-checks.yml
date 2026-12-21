@@ -19,6 +19,7 @@ on:
       - "tests/*.test.js"
       - "tests/browser/**"
       - "assets/sprites/**"
+      - "assets/3d/**"
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   pull_request:
@@ -38,6 +39,7 @@ on:
       - "tests/world-room-combat.test.mjs"
       - "tests/browser/**"
       - "assets/sprites/**"
+      - "assets/3d/**"
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   workflow_dispatch:
@@ -113,6 +115,8 @@ jobs:
           npm run test:v3:gathering
           node --test tests/v3-readiness.test.mjs
           node --test tests/v3-accessibility-budget.test.mjs
+          node --test tests/v3-3d-assets.test.mjs
+          node scripts/validate-v3-3d-assets.mjs
           npm run test:v3:exploration
           node --test tests/v3-crafting.test.mjs
           node --test tests/v3-world-state-api.test.mjs tests/v3-world-simulation.test.mjs tests/v3-housing-api.test.mjs tests/v3-settlement.test.mjs
