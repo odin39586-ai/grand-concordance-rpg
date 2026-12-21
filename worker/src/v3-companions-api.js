@@ -1,17 +1,59 @@
 import { normalizeV2CharacterIdentity, isV2CharacterAppearanceValid } from "./v2-character-roster.js";
+import { getV3RankProgress } from "./v3-ranks.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const parse=value=>{try{const item=JSON.parse(String(value||"{}"));return item&&typeof item==="object"&&!Array.isArray(item)?item:{}}catch{return {}}};
 
 export async function handleV3Companions(request,env,url,user,headers){
  const path=url.pathname;
- if(!["/api/v3/companions/collection","/api/v3/companions/assign"].includes(path))return null;
+ if(!["/api/v3/companions/collection","/api/v3/companions/assign","/api/v3/companions/train","/api/v3/companions/evolve"].includes(path))return null;
  if(request.method==="GET"&&path==="/api/v3/companions/collection"){
   const [rows,account]=await Promise.all([
    env.DB.prepare("SELECT companion_id,character_json,campaign,stars,quantity,level,xp,gear_json,evolution_stage,awakened,active_slot,obtained_at,updated_at FROM v3_companion_collection WHERE user_id=? ORDER BY stars DESC,obtained_at DESC").bind(user.id).all(),
    env.DB.prepare("SELECT active_slot FROM v2_character_accounts WHERE user_id=?").bind(user.id).first()
   ]);
-  return json({ok:true,companions:(rows.results||[]).map(row=>({...row,character:parse(row.character_json)})),activeSlot:Number(account?.active_slot)||1},200,headers);
+  const companions=await Promise.all((rows.results||[]).map(async row=>{
+   const missions=await env.DB.prepare("SELECT c.mission_id FROM v3_campaign_mission_claims c WHERE c.user_id=? AND c.campaign=? AND NOT EXISTS (SELECT 1 FROM v3_companion_training_claims t WHERE t.user_id=c.user_id AND t.campaign=c.campaign AND t.mission_id=c.mission_id AND t.companion_id=?) ORDER BY c.claimed_at DESC LIMIT 5").bind(user.id,row.campaign,row.companion_id).all();
+   return {...row,character:parse(row.character_json),trainingMissions:(missions.results||[]).map(item=>item.mission_id)};
+  }));
+  return json({ok:true,companions,activeSlot:Number(account?.active_slot)||1},200,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/companions/train"){
+  const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||""),missionId=String(body?.missionId||"");
+  if(!/^[A-Za-z0-9_-]{2,100}$/.test(companionId)||!/^[A-Za-z0-9_-]{2,100}$/.test(missionId))return json({error:"Choose a collected companion and a valid completed mission."},400,headers);
+  const companion=await env.DB.prepare("SELECT companion_id,campaign,level,xp FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first();
+  if(!companion)return json({error:"That companion is not in your collection."},404,headers);
+  const claim=await env.DB.prepare("SELECT claimed_at FROM v3_campaign_mission_claims WHERE user_id=? AND campaign=? AND mission_id=?").bind(user.id,companion.campaign,missionId).first();
+  if(!claim)return json({error:"Training requires a completed mission from the companion's own campaign."},403,headers);
+  const now=Date.now(),award=75;
+  const results=await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO v3_companion_training_claims(user_id,companion_id,campaign,mission_id,xp_awarded,claimed_at) VALUES(?,?,?,?,?,?)").bind(user.id,companionId,companion.campaign,missionId,award,now),
+   env.DB.prepare("UPDATE v3_companion_collection SET xp=xp+?,level=MIN(100,1+CAST((xp+?)/100 AS INTEGER)),updated_at=? WHERE user_id=? AND companion_id=? AND changes()=1").bind(award,award,now,user.id,companionId)
+  ]);
+  if(!results?.[0]?.meta?.changes)return json({error:"This companion has already received training from that mission."},409,headers);
+  const xp=Number(companion.xp||0)+award,level=Math.min(100,1+Math.floor(xp/100));
+  return json({ok:true,companionId,missionId,xpAwarded:award,totalXp:xp,level,leveledUp:level>Number(companion.level||1)},200,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/companions/evolve"){
+  const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||"");
+  if(!/^[A-Za-z0-9_-]{2,100}$/.test(companionId))return json({error:"Choose a valid collected companion."},400,headers);
+  const [companion,world]=await Promise.all([
+   env.DB.prepare("SELECT stars,evolution_stage FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first(),
+   env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first()
+  ]);
+  if(!companion)return json({error:"That companion is not in your collection."},404,headers);
+  const stage=Number(companion.evolution_stage)||0,next=stage+1;
+  if(Number(companion.stars)<3)return json({error:"Only companions of 3 stars or higher can evolve."},403,headers);
+  if(stage>=3)return json({error:"This companion has reached its final evolution."},409,headers);
+  const rank=getV3RankProgress(world?.xp||0).rank,requiredRank=[10,20,35][stage],cost=[50,125,250][stage];
+  if(rank<requiredRank)return json({error:"Reach World Rank "+requiredRank+" to unlock this evolution."},403,headers);
+  const now=Date.now();
+  const results=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_companion_collection SET evolution_stage=?,updated_at=? WHERE user_id=? AND companion_id=? AND evolution_stage=? AND EXISTS (SELECT 1 FROM v2_world_resources WHERE user_id=? AND essence>=?)").bind(next,now,user.id,companionId,stage,user.id,cost),
+   env.DB.prepare("UPDATE v2_world_resources SET essence=essence-?,updated_at=? WHERE user_id=? AND essence>=? AND changes()=1").bind(cost,now,user.id,cost)
+  ]);
+  if(!results?.[0]?.meta?.changes)return json({error:"Evolution could not be completed. Check your Essence, rank and companion stage."},409,headers);
+  return json({ok:true,companionId,evolutionStage:next,essenceSpent:cost,requiredRank},200,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/companions/assign"){
   const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||""),slot=Number(body?.slot);
