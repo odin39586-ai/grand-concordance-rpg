@@ -96,10 +96,16 @@ def accent_material(name, color):
 def clear_scene():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    for collection in (bpy.data.materials,bpy.data.images,bpy.data.actions,bpy.data.armatures,bpy.data.cameras,bpy.data.lights):
+    for collection in (bpy.data.materials,bpy.data.actions,bpy.data.armatures,bpy.data.cameras,bpy.data.lights):
         for item in list(collection):
             try: collection.remove(item)
             except: pass
+    for image in list(bpy.data.images):
+        if image.name=="Render Result" or image.source=="VIEWER":
+            continue
+        try:
+            if image.users==0: bpy.data.images.remove(image)
+        except: pass
 
 def add_part(name, location, scale, material, bone, objects, shape="sphere", rotation=None):
     if shape=="cube":
@@ -397,7 +403,7 @@ def build_lineage(name, kind, index, root):
         addon_utils.enable("io_scene_gltf2", default_set=True, persistent=True)
     except Exception:
         pass
-    bpy.ops.export_scene.gltf(filepath=str(glb),export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True,export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=str(glb),export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True,export_apply=True,export_draco_mesh_compression_enable=False)
     rig={
       "lineage":name,"kind":kind,"rigFamily":family,"bones":bone_names,
       "animations":actions,"equipment":["signature-weapon","signature-armor","signature-gathering-tool"],
