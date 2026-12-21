@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards,publishV3StarterBannerRotations} from "../worker/src/v3-banners-api.js";
+import {handleV3Banners,validateV3BannerDefinition,chooseV3BannerReward,validateV3BannerExchange,getV3BannerDuplicateShards,publishV3StarterBannerRotations,getV3SystemBannerRotations} from "../worker/src/v3-banners-api.js";
 import {handleV3Guilds} from "../worker/src/v3-guilds-api.js";
 import {handleV3Companions} from "../worker/src/v3-companions-api.js";
 import {getV3GuildInactivitySuccessor,V3_GUILD_WARDEN_INACTIVITY_MS,V3_GUILD_SUCCESSOR_ACTIVITY_MS} from "../worker/src/v3-guilds.js";
@@ -174,4 +174,21 @@ test("guild inactivity succession requires a recently active eligible successor 
  assert.equal(getV3GuildInactivitySuccessor({warden:activeWarden,candidates:[candidate],now}),null);
  assert.equal(getV3GuildInactivitySuccessor({warden:{...activeWarden,lastActiveAt:now-91*86400000},candidates:[{...candidate,lastActiveAt:now-V3_GUILD_SUCCESSOR_ACTIVITY_MS-1}],now}),null);
  assert.equal(getV3GuildInactivitySuccessor({warden:{...activeWarden,lastActiveAt:now-91*86400000},candidates:[{...candidate,officerRank:"Commander",lastActiveAt:now}],now}),null);
+});
+
+test("first-party system banner catalogue returns 18 valid tier/category/campaign rotations",()=>{
+ const now=Date.UTC(2026,11,20),banners=getV3SystemBannerRotations(now);
+ assert.equal(banners.length,18);
+ assert.equal(new Set(banners.map(x=>x.bannerId)).size,18);
+ for(const tier of ["Classic","Supreme","Master"])for(const category of ["Characters","Weapons","Tools","Armour","Pets"]){
+  assert.equal(banners.filter(x=>x.tier===tier&&x.category===category).length,category==="Characters"?2:1);
+ }
+ for(const banner of banners)assert.equal(validateV3BannerDefinition(banner,banner.startsAt).ok,true,banner.bannerId);
+});
+test("Light and Dark Master seven-star pools reject the opposite campaign",()=>{
+ const now=Date.UTC(2026,11,20),banners=getV3SystemBannerRotations(now),activeReleaseIds=["frostbound-convergence-2026"];
+ const light=banners.find(x=>x.tier==="Master"&&x.category==="Characters"&&x.campaign==="light");
+ const dark=banners.find(x=>x.tier==="Master"&&x.category==="Characters"&&x.campaign==="dark");
+ assert.equal(chooseV3BannerReward({definition:light,playerCampaign:"light",activeReleaseIds,random:()=>.99999}).ok,true);
+ assert.equal(chooseV3BannerReward({definition:dark,playerCampaign:"light",activeReleaseIds,random:()=>.99999}).ok,false);
 });
