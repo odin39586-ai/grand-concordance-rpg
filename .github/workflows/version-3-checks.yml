@@ -308,6 +308,10 @@ jobs:
           node-version: 22
       - name: Install Wrangler for the local Cloudflare Worker runtime
         run: npm install --prefix /tmp/wrangler wrangler@4
+      - name: Build production Worker bundle without deploying
+        run: /tmp/wrangler/node_modules/.bin/wrangler deploy --dry-run --outdir /tmp/v3-production-worker-build --config worker/wrangler.toml
+      - name: Build development Worker bundle without deploying
+        run: /tmp/wrangler/node_modules/.bin/wrangler deploy --dry-run --outdir /tmp/v3-development-worker-build --config worker/wrangler.dev.toml
       - name: Apply all D1 migrations to an isolated local database
         run: /tmp/wrangler/node_modules/.bin/wrangler d1 migrations apply gc-rpg-db --local --persist-to /tmp/wrangler-state --config worker/wrangler.toml --force
       - name: Start the local Worker with the configured founder account email
