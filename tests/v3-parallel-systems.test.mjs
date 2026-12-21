@@ -173,10 +173,13 @@ test("house and farm upgrades have bounded rank/resource costs",()=>{
 
 test("named seasonal event schedule uses specific titles, UTC windows and verified realm objectives",()=>{
  const events=getV3NamedEventSchedule(2027);
- assert.equal(events.length,4);
- assert.equal(events[0].title,"Verdant Bloom Festival");
- assert.equal(events[0].realm,"verdant");
- assert.equal(events[3].startsAt,Date.UTC(2027,11,15));
- assert.equal(events[3].endsAt,Date.UTC(2028,0,15));
+ assert.equal(events.length,7);
+ assert.equal(events[0].title,"Aetherian Accord");
+ assert.equal(events[0].realm,"aether");
+ assert.equal(events[1].title,"Verdant Bloom Festival");
+ assert.equal(events[1].realm,"verdant");
+ assert.equal(events[6].title,"Frostbound Convergence");
+ assert.equal(events[6].startsAt,Date.UTC(2027,11,15));
+ assert.equal(events[6].endsAt,Date.UTC(2028,0,15));
  for(const event of events)assert.equal(validateV3NamedEventWindow(event,event.startsAt+1).status,"active");
 });
