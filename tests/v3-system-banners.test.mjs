@@ -21,7 +21,13 @@ test("published system rotations have valid odds, rarity pools and faction bound
   assert.equal(Object.values(banner.publishedOdds).reduce((a,b)=>a+b,0),10000);
   assert.equal(validateV3BannerDefinition(banner,banner.startsAt).ok,true,banner.bannerId);
   const rarities=new Set(banner.rewardPool.map(item=>Number(item.stars)));
-  assert.deepEqual([...rarities].sort((a,b)=>a-b),Object.keys(banner.publishedOdds).map(Number).sort((a,b)=>a-b));
+  const publishedRarities=Object.keys(banner.publishedOdds).map(Number).sort((a,b)=>a-b);
+  if(banner.tier==="Supreme"){
+   assert.deepEqual(publishedRarities,[3,4,5]);
+   assert.equal(banner.pityRewardStars,6);
+   assert.deepEqual([...rarities].sort((a,b)=>a-b),[3,4,5,6]);
+   assert.equal(banner.rewardPool.some(item=>Number(item.stars)===6),true);
+  }else assert.deepEqual([...rarities].sort((a,b)=>a-b),publishedRarities);
   if(banner.category==="Characters")assert.ok(banner.rewardPool.every(item=>item.campaign===banner.campaign));
   else assert.ok(banner.rewardPool.every(item=>item.campaign==="shared"));
  }
@@ -95,4 +101,35 @@ test("Banner Hall seeds first-party system rotations and returns them without pl
  const again=await handleV3Banners(request,{DB},new URL(request.url),{id:"banner-player",username:"Player",email:"player@example.test"},{});
  assert.equal((await again.json()).banners.length,18);
  assert.equal(systemRows.size,18,"system rotations must seed idempotently");
+});
+
+
+test("Supreme banners publish only three-to-five-star odds and guarantee a random six-star on pull 100",()=>{
+ const now=Date.UTC(2026,11,20),banners=getV3SystemBannerRotations(now).filter(x=>x.tier==="Supreme");
+ assert.equal(banners.length,6);
+ for(const banner of banners){
+  assert.deepEqual(Object.keys(banner.publishedOdds).map(Number).sort((a,b)=>a-b),[3,4,5]);
+  assert.equal(Object.values(banner.publishedOdds).reduce((a,b)=>a+b,0),10000);
+  assert.equal(banner.pityRewardStars,6);
+  assert.ok(banner.rewardPool.some(item=>Number(item.stars)===6));
+  const ordinary=chooseV3BannerReward({definition:banner,playerCampaign:banner.campaign==="shared"?"light":banner.campaign,pityCount:98,random:()=>0.99999});
+  assert.equal(ordinary.ok,true);
+  assert.equal(ordinary.reward.stars,5);
+  assert.equal(ordinary.pityTriggered,false);
+  const guaranteed=chooseV3BannerReward({definition:banner,playerCampaign:banner.campaign==="shared"?"light":banner.campaign,pityCount:99,random:()=>0.99999});
+  assert.equal(guaranteed.ok,true);
+  assert.equal(guaranteed.reward.stars,6);
+  assert.equal(guaranteed.pityTriggered,true);
+ }
+});
+
+
+test("custom Supreme banner validation requires a six-star pity reward without publishing six-star odds",()=>{
+ const base={tier:"Supreme",category:"Weapons",campaign:"shared",startsAt:100,endsAt:200,publishedOdds:{"3":6000,"4":2500,"5":1500},rewardPool:[{id:"supreme-3",stars:3,campaign:"shared"},{id:"supreme-4",stars:4,campaign:"shared"},{id:"supreme-5",stars:5,campaign:"shared"}]};
+ assert.equal(validateV3BannerDefinition(base,100).ok,false);
+ const complete={...base,rewardPool:[...base.rewardPool,{id:"supreme-6",stars:6,campaign:"shared"}]};
+ const result=validateV3BannerDefinition(complete,100);
+ assert.equal(result.ok,true);
+ assert.equal(result.definition.pityRewardStars,6);
+ assert.deepEqual(Object.keys(result.definition.publishedOdds),["3","4","5"]);
 });

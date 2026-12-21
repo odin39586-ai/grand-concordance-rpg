@@ -28,14 +28,15 @@ export function validateV3BannerDefinition(d,now=Date.now()){
  if(!entries.length||entries.some(([s,w])=>!/^([1-7])$/.test(s)||!Number.isInteger(w)||w<0)||entries.reduce((n,[,w])=>n+w,0)!==10000)return {ok:false,error:"Rarity odds must be integer basis points totaling 10,000."};
  const rarities=new Set(entries.filter(([,w])=>w>0).map(([s])=>Number(s))),ids=new Set();
  for(const r of pool){
-  if(!r||typeof r!=="object"||!/^[A-Za-z0-9_-]{2,100}$/.test(String(r.id||""))||ids.has(r.id)||!rarities.has(Number(r.stars)))return {ok:false,error:"Each reward needs a unique ID and a rarity present in the odds."};
+  if(!r||typeof r!=="object"||!/^[A-Za-z0-9_-]{2,100}$/.test(String(r.id||""))||ids.has(r.id)||(!rarities.has(Number(r.stars))&&!(d.tier==="Supreme"&&Number(r.stars)===cfg.pityRewardStars)))return {ok:false,error:"Each reward needs a unique ID and a published or guaranteed pity rarity."};
   ids.add(r.id);const rs=side(r.campaign),stars=Number(r.stars);
   if(!rs||!Number.isInteger(stars)||stars<cfg.minStars||(stars>cfg.maxStars&&!(d.tier==="Supreme"&&stars===cfg.pityRewardStars)))return {ok:false,error:"A reward has an invalid faction or tier rarity."};
   if(stars===7&&(rs==="shared"||!r.releaseId))return {ok:false,error:"Seven-star rewards must be faction-exclusive and tied to a named release."};
   if(campaign!=="shared"&&rs!=="shared"&&rs!==campaign)return {ok:false,error:"A banner cannot contain opposing-faction rewards."};
  }
  if([...rarities].some(stars=>!pool.some(r=>Number(r.stars)===stars)))return {ok:false,error:"Every published rarity needs at least one reward."};
- return {ok:true,definition:{tier:d.tier,category,campaign,startsAt,endsAt,publishedOdds:odds,rewardPool:pool}};
+ if(d.tier==="Supreme"&&!pool.some(r=>Number(r.stars)===cfg.pityRewardStars))return {ok:false,error:"Supreme banners must include a six-star reward for the 100-pull guarantee."};
+ return {ok:true,definition:{tier:d.tier,category,campaign,startsAt,endsAt,publishedOdds:odds,rewardPool:pool,pityRewardStars:cfg.pityRewardStars||null}};
 }
 export function chooseV3BannerReward({definition,playerCampaign,pityCount=0,activeReleaseIds=[],random=Math.random}){
  const pool=definition.rewardPool.filter(r=>validateV3BannerRewardEligibility({playerCampaign,rewardCampaign:r.campaign,stars:r.stars,releaseActive:Number(r.stars)!==7||activeReleaseIds.includes(r.releaseId),namedEventActive:Number(r.stars)!==7}).ok);
@@ -101,14 +102,14 @@ export function getV3SystemBannerRotations(now=Date.now()){
  const events=[...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(event=>event.endsAt>now);
  const event=events.find(item=>item.startsAt<=now&&item.endsAt>now)||events.find(item=>item.startsAt>now)||events[0];
  const masterStart=Math.max(now,event?.startsAt||now),masterEnd=event?.endsAt||Date.UTC(year+1,0,1),releaseId=event?.id||("concordance-release-"+year);
- const classicOdds={"1":6500,"2":2500,"3":1000},supremeOdds={"3":6000,"4":2500,"5":1000,"6":500};
+ const classicOdds={"1":6500,"2":2500,"3":1000},supremeOdds={"3":6000,"4":2500,"5":1500};
  const masterSharedOdds={"3":4500,"4":2500,"5":1500,"6":1500},masterCharacterOdds={"3":4000,"4":2500,"5":1500,"6":1500,"7":500};
  const classicRarities=[1,2,3],supremeRarities=[3,4,5,6],masterSharedRarities=[3,4,5,6],masterCharacterRarities=[3,4,5,6,7];
  const halfKey=year+"-"+String(month+1).padStart(2,"0")+"-"+(day<=15?"01-15":"16-end");
  const result=[];
  const add=(tier,category,campaign,startsAt,endsAt,odds,rarities,key,release=null)=>{
   const title=(campaign==="light"?"Light":campaign==="dark"?"Dark":"Concordant")+" "+tier+" "+category+" · "+key;
-  result.push({bannerId:"system-"+tier.toLowerCase()+"-"+category.toLowerCase()+"-"+campaign+"-"+key.replace(/[^a-z0-9-]/gi,"-"),tier,category,campaign,title,startsAt,endsAt,publishedOdds:odds,rewardPool:systemBannerPool(campaign,category,rarities,key,release),createdAt:now});
+  result.push({bannerId:"system-"+tier.toLowerCase()+"-"+category.toLowerCase()+"-"+campaign+"-"+key.replace(/[^a-z0-9-]/gi,"-"),tier,category,campaign,title,startsAt,endsAt,publishedOdds:odds,rewardPool:systemBannerPool(campaign,category,rarities,key,release),pityRewardStars:tier==="Supreme"?6:null,createdAt:now});
  };
  for(const tier of ["Classic","Supreme","Master"])for(const category of V3_BANNER_CATEGORIES){
   const campaigns=category==="Characters"?["light","dark"]:["shared"];
