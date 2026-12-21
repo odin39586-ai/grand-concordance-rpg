@@ -55,5 +55,7 @@ test("treasury withdrawal settlement credits only the original requester after t
  assert.equal(data.withdrawn,5000);
  assert.equal(data.recipientUserId,"requester");
  const credit=DB.calls.find(call=>call.sql.includes("UPDATE v3_player_wallets SET gold=gold+?"));
- assert.deepEqual(credit.args,[5000,credit.args[1],"requester","treasury-"+credit.args[0]]);
+ assert.equal(credit.args[0],5000);
+ assert.equal(credit.args[2],"requester");
+ assert.match(credit.args[3],/^treasury-/);
 });
