@@ -42,3 +42,18 @@ test("manifest validator rejects path traversal and duplicate lineage identifier
  assert.ok(result.errors.some(error=>error.includes("unique lowercase slugs")));
  assert.ok(result.errors.some(error=>error.includes("unsafe production asset path")));
 });
+
+test("free Blender pipeline builds explicitly-labelled prototypes without changing production readiness",()=>{
+ const generator=readFileSync(new URL("../scripts/generate-v3-procedural-3d.py",import.meta.url),"utf8");
+ const validator=readFileSync(new URL("../scripts/validate-v3-procedural-3d.py",import.meta.url),"utf8");
+ const workflow=readFileSync(new URL("../.github/workflows/v3-procedural-3d-prototypes.yml",import.meta.url),"utf8");
+ assert.match(generator,/CREATURES = \[/);
+ assert.match(generator,/ANIMATIONS = \["idle","move","attack","dodge","hit","cast","gather"\]/);
+ assert.match(generator,/status":"procedural-prototype"/);
+ assert.match(generator,/productionReady":False/);
+ assert.match(generator,/export_nla_strips=True/);
+ assert.match(validator,/productionReady/);
+ assert.match(validator,/magic==b"glTF"/);
+ assert.match(workflow,/sudo apt-get install --yes blender/);
+ assert.match(workflow,/retention-days: 30/);
+});
