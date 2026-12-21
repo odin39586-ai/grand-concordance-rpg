@@ -151,3 +151,25 @@ test("guild workshop contribution records the capped bonus-adjusted XP actually 
  assert.equal(contribution.args[3],1000);
  assert.equal(contribution.args[4],1500);
 });
+
+
+test("insufficient personal Gold cannot create a guild workshop contribution or grant XP",async()=>{
+ const statements=[];
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+   if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:0,founder_user_id:"warden"};
+   if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=? AND user_id=?"))return null;
+   if(sql.includes("FROM v3_guild_duty_effects"))return {bonus_percent:0};
+   return null;
+  },async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;},
+  async batch(items){statements.push(...items.map(item=>({sql:item.sql,args:item.args})));return [{meta:{changes:0}},{meta:{changes:0}},{meta:{changes:0}}];}
+ };
+ const req=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:1000,requestId:"workshop_insufficient_01"})});
+ const response=await handleV3Guilds(req,{DB},new URL(req.url),user,headers);
+ assert.equal(response.status,409);
+ assert.match((await response.json()).error,/not have enough personal gold/);
+ assert.match(statements[0].sql,/gold>=\?/);
+ assert.match(statements[1].sql,/WHERE changes\(\)=1/);
+ assert.match(statements[2].sql,/EXISTS\(SELECT 1 FROM v3_guild_workshop_contributions/);
+ assert.equal(statements[1].args[4],1000);
+});
