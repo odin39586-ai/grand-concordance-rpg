@@ -66,6 +66,24 @@ def pbr_material(name, colors, texture_dir):
     bsdf.inputs["Roughness"].default_value=0.68
     return mat
 
+def accent_material(name, color):
+    mat=bpy.data.materials.new(name)
+    mat.diffuse_color=(*hexrgb(color),1)
+    mat.use_nodes=True
+    bsdf=mat.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value=(*hexrgb(color),1)
+    bsdf.inputs["Metallic"].default_value=0.62
+    bsdf.inputs["Roughness"].default_value=0.52
+    return mat
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for collection in (bpy.data.materials,bpy.data.images,bpy.data.actions,bpy.data.armatures,bpy.data.cameras,bpy.data.lights):
+        for item in list(collection):
+            try: collection.remove(item)
+            except: pass
+
 def add_part(name, location, scale, material, bone, objects, shape="sphere", rotation=None):
     if shape=="cube":
         bpy.ops.mesh.primitive_cube_add(size=1, location=location)
@@ -147,12 +165,13 @@ def animate_rig(arm, names):
     return ANIMATIONS
 
 def build_lineage(name, kind, index, root):
+    clear_scene()
     slug="".join(c.lower() if c.isalnum() else "-" for c in name).strip("-")
     out=root/slug;tex=out/"textures";renders=out/"renders"
     tex.mkdir(parents=True,exist_ok=True);renders.mkdir(parents=True,exist_ok=True)
     colors=PALETTES[index%len(PALETTES)]
     base=pbr_material(name+"-hide",colors,tex)
-    accent=pbr_material(name+"-regalia",(colors[1],colors[0],colors[2]),tex)
+    accent=accent_material(name+"-regalia",colors[1])
     objects=[]
     family=family_for(name,kind)
     if family=="humanoid":
@@ -248,6 +267,11 @@ def build_lineage(name, kind, index, root):
     for obj,_ in objects: obj.select_set(True)
     bpy.context.view_layer.objects.active=arm
     glb=out/(slug+".glb")
+    try:
+        import addon_utils
+        addon_utils.enable("io_scene_gltf2", default_set=True, persistent=True)
+    except Exception:
+        pass
     bpy.ops.export_scene.gltf(filepath=str(glb),export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True,export_apply=True)
     rig={
       "lineage":name,"kind":kind,"rigFamily":family,"bones":bone_names,
