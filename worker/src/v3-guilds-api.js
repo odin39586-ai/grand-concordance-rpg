@@ -34,7 +34,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
  if(request.method==="GET"&&path==="/api/v3/guilds/mine"){
   const mine=await membership(env,user.id);
   if(!mine)return json({ok:true,guild:null,members:[],duties:[]},200,headers);
-  const [members,duties,leadershipHistory]=await Promise.all([
+  const [members,duties,leadershipHistory,dutyEffects]=await Promise.all([
    env.DB.prepare("SELECT m.user_id,u.username,m.enlisted_rank,m.officer_rank,m.joined_at,m.last_active_at FROM v3_guild_members m JOIN users u ON u.id=m.user_id WHERE m.guild_id=? ORDER BY CASE WHEN m.officer_rank='Guild Warden' THEN 0 ELSE 1 END,m.joined_at").bind(mine.guild_id).all(),
    env.DB.prepare("SELECT id,assigned_to,assigned_by,duty,status,due_at,created_at FROM v3_guild_duties WHERE guild_id=? ORDER BY created_at DESC LIMIT 100").bind(mine.guild_id).all(),
    env.DB.prepare("SELECT previous_warden_user_id,new_warden_user_id,reason,created_at FROM v3_guild_leadership_history WHERE guild_id=? ORDER BY created_at DESC LIMIT 20").bind(mine.guild_id).all(),
@@ -214,7 +214,7 @@ export async function handleV3Guilds(request,env,url,user,headers){
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The duty could not be completed. Refresh and try again."},409,headers);
   const guild=await env.DB.prepare("SELECT level,experience FROM v3_guilds WHERE id=?").bind(mine.guild_id).first();
-  return json({ok:true,duty:{id:dutyId,status:"completed",completedAt:now,baseXpAwarded:baseXpReward,xpBonus,guildBonusPercent,xpAwarded:xpReward},effect:{...effect,expiresAt:effect.expiresAt}},200,headers);
+  return json({ok:true,duty:{id:dutyId,status:"completed",completedAt:now,baseXpAwarded:baseXpReward,xpBonus,guildBonusPercent,xpAwarded:xpReward},effect:{...effect,expiresAt:effect.expiresAt},guild:{level:Number(guild?.level)||1,experience:Number(guild?.experience)||0,nextLevelAt:(Number(guild?.level)||1)*500}},200,headers);
  }
  if(path==="/api/v3/guilds/leave"){
   if(mine.founder_user_id===user.id)return json({error:"The Guild Warden must transfer leadership before leaving."},409,headers);
