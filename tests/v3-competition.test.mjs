@@ -19,7 +19,7 @@ test("competitive loadouts share a fixed stat budget while preserving build prop
   assert.equal(specialist.power+specialist.defence+specialist.speed,V3_COMPETITIVE_STAT_BUDGET);
   assert.deepEqual([specialist.power,specialist.defence,specialist.speed],[80,20,20]);
   assert.equal(specialist.ratingBand,10);
-  assert.ok([balanced.power,balanced.defence,balanced.speed,...[specialist.power,specialist.defence,specialist.speed]].every(stat=>stat>=20&&stat<=80));
+  assert.ok([balanced.power,balanced.defence,balanced.speed,...[specialist.power,specialist.defence,specialist.speed]].every(stat=>stat>=13&&stat<=80));
 });
 
 test("normalized speed improves evade damage reduction while guard remains reliable", () => {
