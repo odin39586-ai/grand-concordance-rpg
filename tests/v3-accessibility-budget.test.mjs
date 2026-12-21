@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, statSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../"+path, import.meta.url), "utf8");
+const bytes = path => statSync(new URL("../"+path, import.meta.url)).size;
+
+test("the main document exposes a language, viewport, skip link and main landmark", () => {
+  const html = read("index.html");
+  assert.match(html, /<html\s+lang=["']en["']/i);
+  assert.match(html, /name=["']viewport["']/i);
+  assert.match(html, /class=["']gc-skip-link["'][^>]*href=["']#main-content["']/i);
+  assert.match(html, /<main\b[^>]*id=["']main-content["']/i);
+});
+
+test("keyboard focus and reduced-motion preferences have explicit CSS support", () => {
+  const css = read("styles.css");
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion\s*:\s*reduce/);
+  assert.match(css, /@media\s*\(max-width\s*:/);
+});
+
+test("core first-load source files remain inside the agreed uncompressed budgets", () => {
+  const budgets = [
+    ["index.html", 80 * 1024],
+    ["styles.css", 180 * 1024],
+    ["game.js", 500 * 1024],
+    ["world2d.js", 220 * 1024]
+  ];
+  for (const [path, limit] of budgets) {
+    assert.ok(bytes(path) <= limit, path+" exceeds its uncompressed source budget of "+limit+" bytes");
+  }
+});
