@@ -1,4 +1,4 @@
-import { normalizeV3CompetitiveLoadout, canEnterV3Pvp, canMatchV3Competitors, assessV3MatchIntegrity, resolveV3DisconnectRecovery } from "./v3-competition.js";
+import { normalizeV3CompetitiveLoadout, getV3CompetitiveDamage, canEnterV3Pvp, canMatchV3Competitors, assessV3MatchIntegrity, resolveV3DisconnectRecovery } from "./v3-competition.js";
 import { getV3RankProgress } from "./v3-ranks.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
@@ -31,10 +31,7 @@ async function matchState(env,matchId,userId){
  ]);
  return {match,round:state,players:(players.results||[]).map(p=>({...p,loadout:parse(p.loadout_json),loadout_json:undefined})),myTeam:Number(participant.team),disconnectedAt:participant.disconnected_at?Number(participant.disconnected_at):null};
 }
-function damage(attacker,defender,defenceAction){
- const power=Math.max(1,Number(attacker.power)||1),guard=defenceAction==="guard"?.52:defenceAction==="evade"?.68:1;
- return Math.max(1,Math.min(38,Math.floor(Math.max(3,power-(Number(defender.defence)||1)*.32)*guard)));
-}
+const damage=getV3CompetitiveDamage;
 function nextCupWindow(now){
  const date=new Date(now),day=date.getUTCDay(),days=(7-day)%7;
  let starts=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+days,18,0,0);
