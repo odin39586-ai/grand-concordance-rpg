@@ -385,6 +385,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     assert.ok(tables.has("v3_guild_leadership_history"),"Guild leadership transfers must be auditable");
     assert.ok(tables.has("v3_guild_duty_effects"),"Guild duty effects must be persisted for their active duration");
     assert.ok(tables.has("v3_event_activity_claims"),"Seasonal event activities must be account-bound and replay-safe");
+    const territoryColumns = db.prepare("PRAGMA table_info(v3_pvp_territory_contributions)").all().map(row=>row.name);
+    assert.ok(territoryColumns.includes("guild_id"),"Territory league points must retain guild membership at the time of the victory");
     const gatheringToolType = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='v3_gathering_tools'").get().sql;
     assert.match(gatheringToolType, /skinning-knife/, "Gathering tools must permit the Skinning Knife");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_gathering_node_ecology").get().count >= 40, true, "All authored resource nodes must have shared ecology stock");
