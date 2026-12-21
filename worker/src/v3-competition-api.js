@@ -146,7 +146,7 @@ async function joinQueue(env,user,profile,mode,zoneId,headers){
 }
 export async function handleV3Competition(request,env,url,user,headers){
  const path=url.pathname;
- const known=["/api/v3/competition/state","/api/v3/competition/queue","/api/v3/competition/cancel","/api/v3/competition/match/action","/api/v3/competition/match/state","/api/v3/competition/match/disconnect","/api/v3/competition/match/reconnect","/api/v3/competition/territories","/api/v3/competition/tournaments","/api/v3/competition/tournaments/join"];
+ const known=["/api/v3/competition/state","/api/v3/competition/queue","/api/v3/competition/cancel","/api/v3/competition/match/action","/api/v3/competition/match/state","/api/v3/competition/match/disconnect","/api/v3/competition/match/reconnect","/api/v3/competition/territories","/api/v3/competition/tournaments","/api/v3/competition/tournaments/join","/api/v3/competition/guild-league"];
  if(!known.includes(path))return null;
  const profile=await playerProfile(env,user.id);
  if(!["light","dark"].includes(profile.campaign))return json({error:"Choose a Light or Dark campaign before entering competition."},409,headers);
@@ -178,6 +178,16 @@ export async function handleV3Competition(request,env,url,user,headers){
   const started=Number(count?.count)===8?await startCupIfFull(env,cupId,now):false;
   return json({ok:true,tournamentId:cupId,registered:true,entryCount:Number(count?.count)||0,maxEntries:8,status:started?"active":"open",bracketCreated:started},201,headers);
  }
+  if(request.method==="GET"&&path==="/api/v3/competition/guild-league"){
+   const now=Date.now(),date=new Date(now),daysSinceMonday=(date.getUTCDay()+6)%7,startsAt=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()-daysSinceMonday),endsAt=startsAt+7*86400000;
+   const [rows,membership]=await Promise.all([
+    env.DB.prepare("SELECT g.id AS guild_id,g.name,COUNT(*) AS victories,COUNT(DISTINCT c.user_id) AS participants,SUM(c.points) AS points FROM v3_pvp_territory_contributions c JOIN v3_guilds g ON g.id=c.guild_id WHERE c.created_at>=? AND c.created_at<? GROUP BY g.id,g.name ORDER BY points DESC,participants DESC,g.name LIMIT 50").bind(startsAt,endsAt).all(),
+    env.DB.prepare("SELECT guild_id FROM v3_guild_members WHERE user_id=?").bind(user.id).first()
+   ]);
+   const standings=(rows.results||[]).map((row,index)=>({position:index+1,guildId:row.guild_id,name:row.name,victories:Number(row.victories)||0,participants:Number(row.participants)||0,points:Number(row.points)||0}));
+   const myGuild=membership?standings.find(row=>row.guildId===membership.guild_id)||null:null;
+   return json({ok:true,format:"Weekly Guild Territory League",scoring:"One point per verified territory-war victory earned while a player belongs to the guild.",season:{id:"guild-league-"+new Date(startsAt).toISOString().slice(0,10),startsAt,endsAt},standings,myGuild},200,headers);
+  }
  if(request.method==="GET"&&path==="/api/v3/competition/territories"){
   const rows=await env.DB.prepare("SELECT zone_id,realm_id,title,marked,light_score,dark_score,updated_at FROM v3_pvp_territories ORDER BY realm_id").all();
   return json({ok:true,territories:rows.results||[]},200,headers);
@@ -248,7 +258,7 @@ export async function handleV3Competition(request,env,url,user,headers){
     statements.push(env.DB.prepare("UPDATE v3_pvp_participants SET result=? WHERE match_id=? AND user_id=? AND result IS NULL").bind(winner===0?"draw":won?"win":"loss",matchId,p.user_id));
     statements.push(env.DB.prepare("INSERT INTO v3_pvp_ratings(user_id,rating,wins,losses,draws,prestige,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET rating=MAX(0,MIN(5000,v3_pvp_ratings.rating+excluded.rating-1000)),wins=v3_pvp_ratings.wins+excluded.wins,losses=v3_pvp_ratings.losses+excluded.losses,draws=v3_pvp_ratings.draws+excluded.draws,prestige=v3_pvp_ratings.prestige+1,updated_at=excluded.updated_at").bind(p.user_id,1000+(won?15:lost?-8:3),won?1:0,lost?1:0,winner===0?1:0,1,now));
     if(won&&p.campaign)statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_cosmetics(user_id,cosmetic_id,unlocked_at) SELECT ?, 'arena-veteran-title',? WHERE (SELECT wins FROM v3_pvp_ratings WHERE user_id=?)>=10").bind(p.user_id,now,p.user_id));
-    if(String(state.match.mode)==="territory-warfare"&&won)statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_territory_contributions(id,zone_id,user_id,campaign,match_id,points,created_at) VALUES(?,?,?,?,?,1,?)").bind(id(),state.match.zone_id,p.user_id,p.campaign,matchId,now));
+    if(String(state.match.mode)==="territory-warfare"&&won)statements.push(env.DB.prepare("INSERT OR IGNORE INTO v3_pvp_territory_contributions(id,zone_id,user_id,campaign,match_id,points,created_at,guild_id) VALUES(?,?,?,?,?,1,?,(SELECT guild_id FROM v3_guild_members WHERE user_id=?))").bind(id(),state.match.zone_id,p.user_id,p.campaign,matchId,now,p.user_id));
    }
    if(String(state.match.mode)==="territory-warfare"&&winner!==0){
     const winningCampaign=String((participants.results||[]).find(p=>String(p.user_id)===winnerUser)?.campaign||"");

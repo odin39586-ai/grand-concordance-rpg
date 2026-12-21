@@ -99,3 +99,18 @@ test("Concordance Cup awards only a champion cosmetic and prestige after the fin
  assert.equal(db.batches[0].length,4);
  assert.ok(db.batches[0].some(statement=>statement.sql.includes("concordance-cup-champion")));
 });
+
+
+test("weekly guild territory league ranks guilds by verified contribution points",async()=>{
+ const rows=[{guild_id:"guild-1",name:"Dawnwardens",victories:7,participants:3,points:7},{guild_id:"guild-2",name:"Obsidian Watch",victories:4,participants:2,points:4}];
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_player_identity"))return {campaign:"light",branch:"Terrafort Legion"};if(sql.includes("FROM v3_guild_members WHERE user_id"))return {guild_id:"guild-1"};return null;},async all(){if(sql.includes("FROM v3_pvp_territory_contributions c JOIN v3_guilds"))return {results:rows};return {results:[]};},async run(){return {meta:{changes:0}};}};return q;},async batch(){return [];}};
+ const request=new Request("https://game.test/api/v3/competition/guild-league");
+ const response=await handleV3Competition(request,{DB},new URL(request.url),{id:"league-player"},{}),data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.format,"Weekly Guild Territory League");
+ assert.equal(data.standings[0].name,"Dawnwardens");
+ assert.equal(data.standings[0].points,7);
+ assert.equal(data.myGuild.guildId,"guild-1");
+ assert.equal(data.myGuild.position,1);
+ assert.ok(data.season.endsAt-data.season.startsAt===7*86400000);
+});
