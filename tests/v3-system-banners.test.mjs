@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { getV3SystemBannerRotations, validateV3BannerDefinition, chooseV3BannerReward } from "../worker/src/v3-banners-api.js";
+import { getV3SystemBannerRotations, validateV3BannerDefinition, chooseV3BannerReward, handleV3Banners } from "../worker/src/v3-banners-api.js";
 import { getV3NamedEventSchedule } from "../worker/src/v3-events.js";
 
 test("system banner catalogue publishes all three tiers across five categories and both character campaigns",()=>{
@@ -53,4 +53,46 @@ test("system banner migration stores first-party definitions without attributing
   db.prepare("INSERT INTO v3_banner_system_definitions(banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)").run("system-classic-tools","Classic","Tools","shared","Classic Tools Reliquary",100,200,'{"1":7000,"2":2500,"3":500}','[]',100);
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_banner_system_definitions").get().count,1);
  }finally{db.close();}
+});
+
+test("Banner Hall seeds first-party system rotations and returns them without player attribution",async()=>{
+ const systemRows=new Map(),eventRows=new Map(),wallet={classic_gems:0,supreme_gems:0,master_gems:0,diamonds:5000,duplicate_shards:0};
+ const DB={
+  prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},
+   async first(){
+    if(sql.includes("SELECT campaign FROM v3_player_identity"))return {campaign:"light"};
+    if(sql.includes("SELECT xp FROM v2_world_progress"))return {xp:1000};
+    if(sql.includes("SELECT classic_gems"))return wallet;
+    if(sql.includes("SELECT role FROM user_roles"))return null;
+    return null;
+   },
+   async all(){
+    if(sql.includes("FROM v3_banner_system_definitions"))return {results:[...systemRows.values()]};
+    return {results:[]};
+   },
+   async run(){return {meta:{changes:1}};}
+  };return q;},
+  async batch(items){
+   for(const item of items){
+    if(item.sql.includes("INSERT OR IGNORE INTO v3_banner_system_definitions")){
+     const a=item.args;systemRows.set(a[0],{banner_id:a[0],tier:a[1],category:a[2],campaign:a[3],title:a[4],starts_at:a[5],ends_at:a[6],published_odds_json:a[7],reward_pool_json:a[8],created_at:a[9]});
+    }else if(item.sql.includes("INSERT OR IGNORE INTO v3_named_events"))eventRows.set(item.args[0],item.args[0]);
+   }
+   return items.map(()=>({meta:{changes:1}}));
+  }
+ };
+ const request=new Request("https://game.test/api/v3/banners");
+ const response=await handleV3Banners(request,{DB},new URL(request.url),{id:"banner-player",username:"Player",email:"player@example.test"},{});
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.banners.length,18);
+ assert.ok(data.banners.every(banner=>banner.source==="system"));
+ assert.ok(data.banners.every(banner=>!Object.hasOwn(banner,"created_by")));
+ assert.equal(data.exchangeRates.Classic,10);
+ assert.equal(data.exchangeRates.Supreme,25);
+ assert.equal(data.exchangeRates.Master,50);
+ assert.ok(eventRows.size>=1);
+ const again=await handleV3Banners(request,{DB},new URL(request.url),{id:"banner-player",username:"Player",email:"player@example.test"},{});
+ assert.equal((await again.json()).banners.length,18);
+ assert.equal(systemRows.size,18,"system rotations must seed idempotently");
 });
