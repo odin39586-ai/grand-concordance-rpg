@@ -52,7 +52,10 @@ export function getV3MatchmakingBand(loadout = {}) {
 }
 
 export function canMatchV3Competitors(a = {}, b = {}, options = {}) {
-  const maxBandGap = Math.max(0, Math.min(3, Math.floor(Number(options.maxBandGap) || 1)));
+  const requestedGap = Number(options.maxBandGap);
+  const maxBandGap = Number.isFinite(requestedGap)
+    ? Math.max(0, Math.min(3, Math.floor(requestedGap)))
+    : 1;
   const left = normalizeV3CompetitiveLoadout(a);
   const right = normalizeV3CompetitiveLoadout(b);
   const leftCampaign = String(a.campaign || "");

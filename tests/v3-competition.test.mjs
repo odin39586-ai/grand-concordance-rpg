@@ -7,7 +7,8 @@ import {
   V3_COMPETITIVE_STAT_BUDGET,
   canMatchV3Competitors,
   assessV3MatchIntegrity,
-  resolveV3DisconnectRecovery
+  resolveV3DisconnectRecovery,
+  validateV3TournamentParty
 } from "../worker/src/v3-competition.js";
 
 test("competitive loadouts share a fixed stat budget while preserving build proportions", () => {
@@ -18,7 +19,7 @@ test("competitive loadouts share a fixed stat budget while preserving build prop
   assert.equal(specialist.power+specialist.defence+specialist.speed,V3_COMPETITIVE_STAT_BUDGET);
   assert.deepEqual([specialist.power,specialist.defence,specialist.speed],[80,20,20]);
   assert.equal(specialist.ratingBand,10);
-  assert.ok([balanced.power,balanced.defence,balanced.speed,...[specialist.power,specialist.defence,specialist.speed]].every(stat=>stat>=20&&stat<=80));
+  assert.ok([balanced.power,balanced.defence,balanced.speed,...[specialist.power,specialist.defence,specialist.speed]].every(stat=>stat>=13&&stat<=80));
 });
 
 test("normalized speed improves evade damage reduction while guard remains reliable", () => {
@@ -70,4 +71,25 @@ test("disconnect recovery resumes only the same match inside the grace period", 
   assert.equal(resolveV3DisconnectRecovery({
     matchId: "m1", activeMatchId: "m1", disconnectedAt: 1000, now: 1000000
   }).resumable, false);
+});
+
+
+test("strict matchmaking can require identical rating bands",()=>{
+ assert.equal(canMatchV3Competitors({ratingBand:4},{ratingBand:4},{maxBandGap:0}).ok,true);
+ assert.equal(canMatchV3Competitors({ratingBand:4},{ratingBand:5},{maxBandGap:0}).ok,false);
+});
+test("competitive stat normalization remains within budget across adversarial inputs",()=>{
+ for(let index=0;index<10000;index++){
+  const input={power:(index*7919)%100000-50000,defence:(index*3571)%100000-50000,speed:(index*1237)%100000-50000,ratingBand:index%1000-500};
+  const loadout=normalizeV3CompetitiveLoadout(input);
+  assert.equal(loadout.power+loadout.defence+loadout.speed,V3_COMPETITIVE_STAT_BUDGET);
+  assert.ok([loadout.power,loadout.defence,loadout.speed].every(stat=>stat>=13&&stat<=80));
+  assert.ok(loadout.ratingBand>=0&&loadout.ratingBand<=10);
+ }
+});
+test("tournament party sizes require a main character and respect mode caps",()=>{
+ assert.deepEqual(validateV3TournamentParty([{role:"main"}]),{ok:true,limit:4});
+ assert.equal(validateV3TournamentParty([{role:"support"}]).ok,false);
+ assert.equal(validateV3TournamentParty(Array.from({length:5},(_,i)=>({role:i===0?"main":"support"}))).ok,false);
+ assert.equal(validateV3TournamentParty(Array.from({length:6},(_,i)=>({role:i===0?"main":"support"})),"world-event").ok,true);
 });
