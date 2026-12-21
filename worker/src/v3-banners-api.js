@@ -234,7 +234,7 @@ export async function handleV3Banners(request,env,url,user,headers){
   const [identity,world,banner]=await Promise.all([
    env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
-   env.DB.prepare("SELECT * FROM v3_banner_definitions WHERE banner_id=? AND tier=? AND category=?").bind(bannerId,tier,category).first()
+   env.DB.prepare("SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json,created_at FROM v3_banner_definitions WHERE banner_id=? AND tier=? AND category=? UNION ALL SELECT banner_id,tier,category,campaign,title,starts_at,ends_at,published_odds_json,reward_pool_json,created_at FROM v3_banner_system_definitions WHERE banner_id=? AND tier=? AND category=? LIMIT 1").bind(bannerId,tier,category,bannerId,tier,category).first()
   ]);
   if(!identity||!["light","dark"].includes(identity.campaign))return json({error:"Complete campaign selection before summoning."},409,headers);
   const now=Date.now(),rank=getV3RankProgress(world?.xp||0).rank,odds=parse(banner?.published_odds_json),pool=parse(banner?.reward_pool_json);
