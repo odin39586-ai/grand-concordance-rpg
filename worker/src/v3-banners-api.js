@@ -37,49 +37,6 @@ export function validateV3BannerDefinition(d,now=Date.now()){
  if([...rarities].some(stars=>!pool.some(r=>Number(r.stars)===stars)))return {ok:false,error:"Every published rarity needs at least one reward."};
  return {ok:true,definition:{tier:d.tier,category,campaign,startsAt,endsAt,publishedOdds:odds,rewardPool:pool}};
 }
-function systemBannerReward(campaign,category,stars,index,windowKey,releaseId=null){
- const faction=campaign==="light"?"Argent":campaign==="dark"?"Obsidian":"Concordant";
- const stems=STARTER_CATEGORY_STEMS[category],stem=stems[index%stems.length];
- const reward={id:"system-"+campaign+"-"+category.toLowerCase()+"-"+stars+"-"+(index+1)+"-"+windowKey,name:faction+" "+STARTER_RARITY_NAMES[stars]+" "+stem,stars,campaign,category};
- if(stars===7)reward.releaseId=releaseId;
- if(category==="Characters")Object.assign(reward,{kind:index===1?"Magical Creature":"Human",variant:faction+" "+STARTER_RARITY_NAMES[stars],lineageId:campaign+"-system-lineage-"+(index+1),specialty:index===0?"Vanguard":"Arcanist"});
- if(category==="Tools")reward.toolType=["pickaxe","axe","shovel"][index%3];
- if(category==="Weapons")reward.weaponType=["blade","bow","spear"][index%3];
- if(category==="Armour")reward.armourSlot=["chest","cloak","legs"][index%3];
- if(category==="Pets")reward.creatureType=["wyrm","hound","sprite"][index%3];
- return reward;
-}
-function systemBannerPool(campaign,category,rarities,windowKey,releaseId=null){
- const count=category==="Characters"?2:3;
- return rarities.flatMap(stars=>Array.from({length:count},(_,index)=>systemBannerReward(campaign,category,stars,index,windowKey,stars===7?releaseId:null)));
-}
-export function getV3SystemBannerRotations(now=Date.now()){
- const current=new Date(now),year=current.getUTCFullYear(),day=current.getUTCDate(),month=current.getUTCMonth();
- const halfStart=Date.UTC(year,month,day<=15?1:16),halfEnd=day<=15?Date.UTC(year,month,16):Date.UTC(year,month+1,1);
- const classicStart=Math.max(now,halfStart),classicEnd=halfEnd;
- const events=[...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(event=>event.endsAt>now);
- const event=events.find(item=>item.startsAt<=now&&item.endsAt>now)||events.find(item=>item.startsAt>now)||events[0];
- const masterStart=Math.max(now,event?.startsAt||now),masterEnd=event?.endsAt||Date.UTC(year+1,0,1),releaseId=event?.id||("concordance-release-"+year);
- const classicOdds={"1":6500,"2":2500,"3":1000},supremeOdds={"3":6000,"4":2500,"5":1000,"6":500};
- const masterSharedOdds={"3":4500,"4":2500,"5":1500,"6":1500},masterCharacterOdds={"3":4000,"4":2500,"5":1500,"6":1500,"7":500};
- const classicRarities=[1,2,3],supremeRarities=[3,4,5,6],masterSharedRarities=[3,4,5,6],masterCharacterRarities=[3,4,5,6,7];
- const halfKey=year+"-"+String(month+1).padStart(2,"0")+"-"+(day<=15?"01-15":"16-end");
- const result=[];
- const add=(tier,category,campaign,startsAt,endsAt,odds,rarities,key,release=null)=>{
-  const title=(campaign==="light"?"Light":campaign==="dark"?"Dark":"Concordant")+" "+tier+" "+category+" · "+key;
-  result.push({bannerId:"system-"+tier.toLowerCase()+"-"+category.toLowerCase()+"-"+campaign+"-"+key.replace(/[^a-z0-9-]/gi,"-"),tier,category,campaign,title,startsAt,endsAt,publishedOdds:odds,rewardPool:systemBannerPool(campaign,category,rarities,key,release),createdAt:now});
- };
- for(const tier of ["Classic","Supreme","Master"])for(const category of V3_BANNER_CATEGORIES){
-  const campaigns=category==="Characters"?["light","dark"]:["shared"];
-  for(const campaign of campaigns){
-   if(tier==="Classic")add(tier,category,campaign,classicStart,classicEnd,classicOdds,classicRarities,halfKey);
-   else if(tier==="Supreme")add(tier,category,campaign,classicStart,classicEnd,supremeOdds,supremeRarities,halfKey);
-   else if(category==="Characters")add(tier,category,campaign,masterStart,masterEnd,masterCharacterOdds,masterCharacterRarities,event?.id||releaseId,releaseId);
-   else add(tier,category,campaign,masterStart,masterEnd,masterSharedOdds,masterSharedRarities,event?.id||releaseId);
-  }
- }
- return result;
-}
 export function chooseV3BannerReward({definition,playerCampaign,pityCount=0,activeReleaseIds=[],random=Math.random}){
  const pool=definition.rewardPool.filter(r=>validateV3BannerRewardEligibility({playerCampaign,rewardCampaign:r.campaign,stars:r.stars,releaseActive:Number(r.stars)!==7||activeReleaseIds.includes(r.releaseId),namedEventActive:Number(r.stars)!==7}).ok);
  const pityDue=definition.tier==="Supreme"&&Number(pityCount)>=99;
