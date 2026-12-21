@@ -269,3 +269,34 @@ test('Rank 47 Dark specialist commission displays Eclipse Directorate lore and i
   await expect(page.locator('#v3ProgressionPanel')).toContainText('Eclipse Directorate Examination');
   await expect(page.locator('#v3ProgressionPanel')).toContainText('Submit specialist examination');
 });
+
+
+test('collection screen shows server-published odds and campaign restrictions', async ({page}) => {
+  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/banners**', async route => {
+    const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+    if(route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
+    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,campaign:'light',worldRank:8,wallet:{classic_gems:5,supreme_gems:15,master_gems:30,diamonds:0},pity:[],banners:[{banner_id:'light-classic-001',tier:'Classic',category:'Characters',campaign:'light',title:'Light Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},available:true},{banner_id:'dark-classic-001',tier:'Classic',category:'Characters',campaign:'dark',title:'Dark Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},available:true}],collection:[]})});
+  });
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('collection')});
+  await expect(page.locator('#view-collection')).toBeVisible();
+  await expect(page.locator('#collectionStatus')).toContainText('Campaign: light');
+  await expect(page.locator('#collectionBanners')).toContainText('Light Companions');
+  await expect(page.locator('#collectionBanners')).toContainText('50.00%');
+  await expect(page.locator('#collectionBanners')).toContainText('Other campaign only');
+  await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeVisible();
+  await expect(page.locator('#collectionBanners [data-banner-roll="dark-classic-001"]')).toHaveCount(0);
+});
+
+
+test('companion support slots preserve the main character', async ({page}) => {
+  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/banners**', async route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,campaign:'light',worldRank:8,wallet:{classic_gems:0,supreme_gems:0,master_gems:0,diamonds:0},pity:[],banners:[],collection:[]})}));
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/companions/collection**', async route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,activeSlot:1,companions:[{companion_id:'light-ally-1',character:{name:'Aetherwing Ally'},campaign:'light',stars:4,level:3,xp:100,active_slot:null}]})}));
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/companions/assign**', async route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,slot:2,companionId:'light-ally-1',mainCharacterPreserved:true})}));
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('collection')});
+  await expect(page.locator('#collectionCompanions')).toContainText('Aetherwing Ally');
+  await expect(page.locator('#view-collection')).toContainText('Your main character remains in slot 1');
+  await page.locator('[data-companion-assign="light-ally-1"][data-companion-slot="2"]').click();
+  await expect(page.locator('#toast')).toContainText('Companion assigned to support slot 2.');
+});
