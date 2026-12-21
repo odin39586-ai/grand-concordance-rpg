@@ -141,6 +141,33 @@ jobs:
       - name: Verify isolated development D1 database access
         run: npx --yes wrangler@4 d1 info gc-rpg-dev-db --config worker/wrangler.dev.toml
 
+      - name: Export a pre-migration development D1 backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          backup="$RUNNER_TEMP/gc-rpg-dev-before-migrations.sql"
+          npx --yes wrangler@4 d1 export gc-rpg-dev-db --remote --config worker/wrangler.dev.toml --output "$backup" --skip-confirmation
+          test -s "$backup"
+          sha256sum "$backup"
+          echo "GC_RPG_DEV_BACKUP=$backup" >> "$GITHUB_ENV"
+
+      - name: Rehearse restoring the backup into an isolated local D1 database
+        shell: bash
+        run: |
+          set -euo pipefail
+          restore_dir="$RUNNER_TEMP/gc-rpg-dev-restore"
+          npx --yes wrangler@4 d1 execute gc-rpg-dev-db --local --persist-to "$restore_dir" --config worker/wrangler.dev.toml --file "$GC_RPG_DEV_BACKUP"
+          npx --yes wrangler@4 d1 execute gc-rpg-dev-db --local --persist-to "$restore_dir" --config worker/wrangler.dev.toml --json --command "SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name IN ('users','v3_mount_collection','v3_guild_leadership_history')" > "$RUNNER_TEMP/gc-rpg-dev-restore-check.json"
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));const rows=j[0]?.results||j.results||[];if(Number(rows[0]?.count)!==3)process.exit(1);console.log('D1 backup restore rehearsal passed.')" "$RUNNER_TEMP/gc-rpg-dev-restore-check.json"
+
+      - name: Retain the pre-migration D1 backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: gc-rpg-dev-d1-backup-${{ github.run_id }}
+          path: ${{ env.GC_RPG_DEV_BACKUP }}
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Apply migrations to the development database only
         run: npx --yes wrangler@4 d1 migrations apply gc-rpg-dev-db --remote --config worker/wrangler.dev.toml
 
