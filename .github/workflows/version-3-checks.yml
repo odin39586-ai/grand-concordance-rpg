@@ -19,6 +19,7 @@ on:
       - "tests/*.test.js"
       - "tests/browser/**"
       - "assets/sprites/**"
+      - "assets/3d/**"
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   pull_request:
@@ -38,6 +39,7 @@ on:
       - "tests/world-room-combat.test.mjs"
       - "tests/browser/**"
       - "assets/sprites/**"
+      - "assets/3d/**"
       - "package.json"
       - ".github/workflows/version-3-checks.yml"
   workflow_dispatch:
