@@ -48,6 +48,7 @@ export async function handleV3Companions(request,env,url,user,headers){
   const rank=getV3RankProgress(world?.xp||0).rank,requiredRank=[10,20,35][stage],cost=[50,125,250][stage];
   if(rank<requiredRank)return json({error:"Reach World Rank "+requiredRank+" to unlock this evolution."},403,headers);
   const now=Date.now();
+  await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
   const results=await env.DB.batch([
    env.DB.prepare("UPDATE v3_companion_collection SET evolution_stage=?,updated_at=? WHERE user_id=? AND companion_id=? AND evolution_stage=? AND EXISTS (SELECT 1 FROM v2_world_resources WHERE user_id=? AND essence>=?)").bind(next,now,user.id,companionId,stage,user.id,cost),
    env.DB.prepare("UPDATE v2_world_resources SET essence=essence-?,updated_at=? WHERE user_id=? AND essence>=? AND changes()=1").bind(cost,now,user.id,cost)
