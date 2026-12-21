@@ -111,6 +111,7 @@ jobs:
         run: |
           node --test tests/world2d-gamepad.test.mjs tests/v3-turn-battle.test.mjs
           npm run test:v3:gathering
+          node --test tests/v3-readiness.test.mjs
           npm run test:v3:exploration
           node --test tests/v3-crafting.test.mjs
           node --test tests/v3-world-state-api.test.mjs tests/v3-world-simulation.test.mjs tests/v3-housing-api.test.mjs tests/v3-settlement.test.mjs
