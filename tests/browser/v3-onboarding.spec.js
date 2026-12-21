@@ -296,7 +296,7 @@ test('companion support slots preserve the main character', async ({page}) => {
   await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/companions/assign**', async route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,slot:2,companionId:'light-ally-1',mainCharacterPreserved:true})}));
   await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('collection')});
   await expect(page.locator('#collectionCompanions')).toContainText('Aetherwing Ally');
-  await expect(page.locator('#collectionCompanions')).toContainText('Your main character is never replaced');
+  await expect(page.locator('#view-collection')).toContainText('Your main character remains in slot 1');
   await page.locator('[data-companion-assign="light-ally-1"][data-companion-slot="2"]').click();
-  await expect(page.locator('#collectionStatus')).toContainText('');
+  await expect(page.locator('#toast')).toContainText('Companion assigned to support slot 2.');
 });
