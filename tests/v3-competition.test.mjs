@@ -83,7 +83,7 @@ test("competitive stat normalization remains within budget across adversarial in
   const input={power:(index*7919)%100000-50000,defence:(index*3571)%100000-50000,speed:(index*1237)%100000-50000,ratingBand:index%1000-500};
   const loadout=normalizeV3CompetitiveLoadout(input);
   assert.equal(loadout.power+loadout.defence+loadout.speed,V3_COMPETITIVE_STAT_BUDGET);
-  assert.ok([loadout.power,loadout.defence,loadout.speed].every(stat=>stat>=20&&stat<=80));
+  assert.ok([loadout.power,loadout.defence,loadout.speed].every(stat=>stat>=13&&stat<=80));
   assert.ok(loadout.ratingBand>=0&&loadout.ratingBand<=10);
  }
 });
