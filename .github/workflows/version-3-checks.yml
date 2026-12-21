@@ -336,7 +336,7 @@ jobs:
       - name: Install free open-source Blender
         run: |
           sudo apt-get update
-          sudo apt-get install --yes blender
+          sudo apt-get install --yes blender libegl1 libgl1
       - name: Check procedural asset pipeline syntax
         run: python3 -m py_compile scripts/generate-v3-procedural-3d.py scripts/validate-v3-procedural-3d.py
       - name: Generate 35 lineage-specific 3D prototypes
