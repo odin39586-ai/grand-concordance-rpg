@@ -287,3 +287,16 @@ test('collection screen shows server-published odds and campaign restrictions', 
   await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeVisible();
   await expect(page.locator('#collectionBanners [data-banner-roll="dark-classic-001"]')).toHaveCount(0);
 });
+
+
+test('companion support slots preserve the main character', async ({page}) => {
+  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/banners**', async route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,campaign:'light',worldRank:8,wallet:{classic_gems:0,supreme_gems:0,master_gems:0,diamonds:0},pity:[],banners:[],collection:[]})}));
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/companions/collection**', async route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,activeSlot:1,companions:[{companion_id:'light-ally-1',character:{name:'Aetherwing Ally'},campaign:'light',stars:4,level:3,xp:100,active_slot:null}]})}));
+  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/companions/assign**', async route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,slot:2,companionId:'light-ally-1',mainCharacterPreserved:true})}));
+  await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('collection')});
+  await expect(page.locator('#collectionCompanions')).toContainText('Aetherwing Ally');
+  await expect(page.locator('#collectionCompanions')).toContainText('Your main character is never replaced');
+  await page.locator('[data-companion-assign="light-ally-1"][data-companion-slot="2"]').click();
+  await expect(page.locator('#collectionStatus')).toContainText('');
+});
