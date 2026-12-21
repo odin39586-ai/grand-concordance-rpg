@@ -28,8 +28,25 @@ def hexrgb(value):
     return tuple(int(value[i:i+2],16)/255 for i in (1,3,5))
 
 def image_map(name, rgba, path, noncolor=False):
-    image=bpy.data.images.new(name,width=32,height=32,alpha=True)
-    image.pixels=list(rgba)* (32*32)
+    size=128
+    image=bpy.data.images.new(name,width=size,height=size,alpha=True)
+    key=name.rsplit("-",1)[-1]
+    pixels=[]
+    for y in range(size):
+        for x in range(size):
+            pattern=.5+.5*math.sin(x*.13+math.sin(y*.075))*math.cos(y*.11+x*.025)
+            if key=="baseColor":
+                variation=.9+.1*pattern
+                value=(rgba[0]*variation,rgba[1]*variation,rgba[2]*variation,1)
+            elif key=="normal":
+                value=(.5+.035*(pattern-.5),.5+.035*(.5-pattern),.995,1)
+            elif key=="roughness":
+                shade=rgba[0]*(.86+.22*pattern);value=(shade,shade,shade,1)
+            elif key=="metallic":
+                shade=rgba[0]*(.92+.16*pattern);value=(shade,shade,shade,1)
+            else:value=rgba
+            pixels.extend(value)
+    image.pixels=pixels
     image.filepath_raw=str(path)
     image.file_format="PNG"
     image.save()
@@ -328,12 +345,12 @@ def build_lineage(name, kind, index, root):
     # Four neutral review renders. Cameras/lights are excluded from the exported selection.
     scene=bpy.context.scene
     scene.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
-    scene.render.resolution_x=384;scene.render.resolution_y=384;scene.render.resolution_percentage=100
+    scene.render.resolution_x=512;scene.render.resolution_y=512;scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"
     world=scene.world or bpy.data.worlds.new("StudioWorld");scene.world=world
     world.color=(.055,.065,.085)
     bpy.ops.object.camera_add(location=(4,-6,2.0));camera=bpy.context.object;camera.name="ReviewCamera"
-    camera.data.type="ORTHO";camera.data.ortho_scale=4.4;scene.camera=camera
+    camera.data.type="ORTHO";camera.data.ortho_scale=3.8;scene.camera=camera
     def aim(obj,point):
         obj.rotation_euler=(Vector(point)-obj.location).to_track_quat("-Z","Y").to_euler()
     aim(camera,(0,0,1.1))
