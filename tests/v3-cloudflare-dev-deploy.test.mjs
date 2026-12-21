@@ -42,11 +42,11 @@ test("the isolated development deployment runs the shared Phase 4 through Phase 
   assert.ok(migrationStep >= 0 && schemaStep > migrationStep && deployStep > schemaStep);
 
   const verifier = readFileSync(
-    new URL("../scripts/verify-v3-d1-schema.mjs", import.meta.url),
+    new URL("../scripts/v3-d1-schema.js", import.meta.url),
     "utf8",
   );
   assert.match(workflow, /scripts\/verify-v3-d1-schema\.mjs --query/);
-  assert.match(workflow, /scripts\/verify-v3-d1-schema\.mjs\|\|/);
+  assert.match(workflow, /\| node scripts\/verify-v3-d1-schema\.mjs/);
   for (const table of [
     "v3_player_identity",
     "v3_academy_progress",
@@ -69,5 +69,6 @@ test("the isolated development deployment runs the shared Phase 4 through Phase 
     assert.ok(verifier.includes(table), `Missing required Version 3 schema verification table: ${table}`);
   }
   assert.match(verifier, /sqlite_master/);
-  assert.match(verifier, /missing/);
+  assert.match(verifier, /validateV3D1SchemaRows/);
+  assert.match(verifier, /guild_id/);
 });
