@@ -1,6 +1,6 @@
 name = "gc-rpg"
 main = "src/index.js"
-compatibility_date = "2026-12-06"
+compatibility_date = "2026-12-21"
 keep_vars = true
 
 [[d1_databases]]
@@ -25,3 +25,23 @@ class_name = "WorldRoom"
 [[migrations]]
 tag = "v2-world-rooms"
 new_sqlite_classes = ["WorldRoom"]
+
+# Workers Logs, sampled traces and grouped failure notifications.
+# Query strings are redacted so credentials or one-time codes are not retained.
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+head_sampling_rate = 0.25
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.05
+persist = true
+
+[observability.issues]
+enabled = true
