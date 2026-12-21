@@ -11,6 +11,13 @@ manifest=json.loads(manifest_path.read_text())
 assert manifest.get("productionReady") is False, "Prototype bundle must never self-label as production ready"
 assert manifest.get("lineageCount")==35, "Expected 35 lineage prototypes"
 assert len(manifest.get("lineages",[]))==35, "Expected 35 lineage records"
+assert sum(item.get("kind")=="Human" for item in manifest["lineages"])==5, "Expected five human variants"
+assert sum(item.get("kind")=="Magical Creature" for item in manifest["lineages"])==30, "Expected thirty magical creature lineages"
+source_manifest=Path("assets/3d/manifest.json")
+if source_manifest.is_file():
+    expected_ids={item["id"] for item in json.loads(source_manifest.read_text())["lineages"]}
+    generated_ids={item["id"] for item in manifest["lineages"]}
+    assert generated_ids==expected_ids, f"Generated lineage set differs from canonical manifest: missing={sorted(expected_ids-generated_ids)} extra={sorted(generated_ids-expected_ids)}"
 required_animations={"idle","move","attack","dodge","hit","cast","gather"}
 for item in manifest["lineages"]:
     assert item["status"]=="procedural-prototype", item["id"]
