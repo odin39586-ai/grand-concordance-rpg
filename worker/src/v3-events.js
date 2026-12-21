@@ -32,7 +32,7 @@ export function getV3NamedEventSchedule(year){
  const event=(id,title,realm,missionId,bossName,startMonth,startDay,endMonth,endDay,tokenReward,goldReward)=>({
   id:id+"-"+y,title,realm,missionId,
   startsAt:Date.UTC(y,startMonth-1,startDay),
-  endsAt:endMonth===1?Date.UTC(y+1,endMonth-1,endDay):Date.UTC(y,endMonth-1,endDay),
+  endsAt:endMonth===1&&startMonth===12?Date.UTC(y+1,endMonth-1,endDay):Date.UTC(y,endMonth-1,endDay),
   reward:{id:"seasonal-token",quantity:tokenReward,gold:goldReward},
   spectacle:{bossId:id+"-guardian",bossName,startingHealth:10000}
  });
@@ -43,7 +43,11 @@ export function getV3NamedEventSchedule(year){
   event("cinderwake-solstice","Cinderwake Solstice","pyra","pyra-03","Cinderwake Colossus",6,20,7,20,6,125),
   event("skyward-ascension","Skyward Ascension","sky","sky-03","Skyspire Tempest",8,10,8,17,5,120),
   event("sevenfold-harvest","Sevenfold Harvest","umbra","umbra-03","Sevenfold Devourer",9,20,10,20,7,150),
-  event("frostbound-convergence","Frostbound Convergence","frost","frost-03","Frostbound Titan",12,15,1,15,10,200)
+  event("frostbound-convergence","Frostbound Convergence","frost","frost-03","Frostbound Titan",12,15,1,15,10,200),
+  event("winter-starfall","Winter Starfall Vigil","frost","frost-04","Astral Snow Warden",1,20,1,27,4,95),
+  event("springtide-awakening","Springtide Awakening","verdant","verdant-04","Bloomheart Sentinel",4,24,5,1,4,100),
+  event("sunfire-games","Sunfire Games","pyra","pyra-04","Solar Ember Champion",7,24,7,31,5,115),
+  event("lanterns-of-the-veiled","Lanterns of the Veiled","umbra","umbra-04","Veil Lantern Keeper",10,24,11,1,5,125)
  ];
 }
 
