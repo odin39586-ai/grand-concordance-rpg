@@ -27,6 +27,14 @@ export function normalizeV3CompetitiveLoadout(value = {}) {
   });
 }
 
+export function getV3CompetitiveDamage(attacker = {}, defender = {}, defenceAction = "attack") {
+  const power = Math.max(1,Number(attacker.power)||1);
+  const speedGap = Math.max(-20,Math.min(20,(Number(defender.speed)||20)-(Number(attacker.speed)||20)));
+  const evade = Math.max(0.60,Math.min(0.76,0.68-speedGap*0.004));
+  const guard = defenceAction === "guard" ? 0.52 : defenceAction === "evade" ? evade : 1;
+  return Math.max(1,Math.min(38,Math.floor(Math.max(3,power-(Number(defender.defence)||1)*0.32)*guard)));
+}
+
 export function validateV3TournamentParty(members = [], mode = "standard") {
   const limit = mode === "world-event" ? 6 : 4;
   if (!Array.isArray(members) || members.length < 1 || members.length > limit) return { ok: false, error: "Invalid tournament party size.", limit };
