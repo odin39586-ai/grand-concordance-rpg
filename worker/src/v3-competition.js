@@ -9,12 +9,21 @@ export function canEnterV3Pvp({ mode, zoneType, optedIn = false, territoryMarked
   return { allowed: true, mode };
 }
 
+export const V3_COMPETITIVE_STAT_BUDGET = 120;
+
 export function normalizeV3CompetitiveLoadout(value = {}) {
+  const raw = ["power","defence","speed"].map(key => Math.max(25,Math.min(100,Math.floor(Number(value?.[key])||25))));
+  const total = raw.reduce((sum,stat)=>sum+stat,0);
+  const exact = raw.map(stat=>stat*V3_COMPETITIVE_STAT_BUDGET/total);
+  const normalized = exact.map(Math.floor);
+  let remainder = V3_COMPETITIVE_STAT_BUDGET-normalized.reduce((sum,stat)=>sum+stat,0);
+  const order = exact.map((stat,index)=>({index,fraction:stat-normalized[index]})).sort((a,b)=>b.fraction-a.fraction||a.index-b.index);
+  for(let i=0;remainder>0;i++,remainder--)normalized[order[i%order.length].index]++;
   return Object.freeze({
-    power: Math.max(1, Math.min(100, Math.floor(Number(value.power) || 1))),
-    defence: Math.max(1, Math.min(100, Math.floor(Number(value.defence) || 1))),
-    speed: Math.max(1, Math.min(100, Math.floor(Number(value.speed) || 1))),
-    ratingBand: Math.max(0, Math.min(10, Math.floor(Number(value.ratingBand) || 0)))
+    power: normalized[0],
+    defence: normalized[1],
+    speed: normalized[2],
+    ratingBand: Math.max(0, Math.min(10, Math.floor(Number(value?.ratingBand) || 0)))
   });
 }
 
