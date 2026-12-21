@@ -193,3 +193,6 @@ test("Light and Dark Master seven-star pools reject the opposite campaign",()=>{
  assert.equal(chooseV3BannerReward({definition:light,playerCampaign:"light",activeReleaseIds,random:()=>.99999}).ok,true);
  assert.equal(chooseV3BannerReward({definition:dark,playerCampaign:"light",activeReleaseIds,random:()=>.99999}).ok,false);
 });
+
+// Include first-party system-banner seeding tests in the standard gathering suite.
+await import("./v3-system-banners.test.mjs");
