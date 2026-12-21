@@ -1,0 +1,43 @@
+name: Build free Version 3 lineage 3D prototypes
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [version-3-development]
+    paths:
+      - "scripts/generate-v3-procedural-3d.py"
+      - "scripts/validate-v3-procedural-3d.py"
+      - ".github/workflows/v3-procedural-3d-prototypes.yml"
+  push:
+    branches: [feature/v3-free-procedural-3d-prototypes]
+    paths:
+      - "scripts/generate-v3-procedural-3d.py"
+      - "scripts/validate-v3-procedural-3d.py"
+      - ".github/workflows/v3-procedural-3d-prototypes.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-prototypes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install free open-source Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes blender
+      - name: Check generator syntax
+        run: python3 -m py_compile scripts/generate-v3-procedural-3d.py scripts/validate-v3-procedural-3d.py
+      - name: Generate all 35 lineage-specific prototype packages
+        run: blender --background --factory-startup --python scripts/generate-v3-procedural-3d.py -- build/v3-procedural-prototypes
+      - name: Validate GLB, rig, animation, PBR and render outputs
+        run: python3 scripts/validate-v3-procedural-3d.py build/v3-procedural-prototypes
+      - name: Upload prototype package for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: grand-concordance-v3-procedural-3d-prototypes
+          path: build/v3-procedural-prototypes/
+          if-no-files-found: error
+          retention-days: 30
