@@ -101,7 +101,7 @@ export function getV3SystemBannerRotations(now=Date.now()){
  const events=[...getV3NamedEventSchedule(year),...getV3NamedEventSchedule(year+1)].filter(event=>event.endsAt>now);
  const event=events.find(item=>item.startsAt<=now&&item.endsAt>now)||events.find(item=>item.startsAt>now)||events[0];
  const masterStart=Math.max(now,event?.startsAt||now),masterEnd=event?.endsAt||Date.UTC(year+1,0,1),releaseId=event?.id||("concordance-release-"+year);
- const classicOdds={"1":6500,"2":2500,"3":1000},supremeOdds={"3":6000,"4":2500,"5":1000,"6":500};
+ const classicOdds={"1":6500,"2":2500,"3":1000},supremeOdds={"3":6000,"4":2500,"5":1500};
  const masterSharedOdds={"3":4500,"4":2500,"5":1500,"6":1500},masterCharacterOdds={"3":4000,"4":2500,"5":1500,"6":1500,"7":500};
  const classicRarities=[1,2,3],supremeRarities=[3,4,5,6],masterSharedRarities=[3,4,5,6],masterCharacterRarities=[3,4,5,6,7];
  const halfKey=year+"-"+String(month+1).padStart(2,"0")+"-"+(day<=15?"01-15":"16-end");
