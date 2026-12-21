@@ -106,3 +106,24 @@ test("guild founding fails without 1,000 Gold and does not create a guild",async
  assert.match(data.error,/1,000 Gold/);
  assert.equal(created,false);
 });
+
+
+test("guild join rechecks capacity atomically to prevent concurrent over-capacity joins",async()=>{
+ const statements=[];
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return null;if(sql.includes("SELECT id,name,level FROM v3_guilds"))return {id:"guild-1",name:"Concord",level:1};if(sql.includes("COUNT(*) AS count FROM v3_guild_members"))return {count:19};return null;},async run(){statements.push({sql,args:q.args});return {meta:{changes:0}};}};return q;}};
+ const request=new Request("https://game.test/api/v3/guilds/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({guildId:"guild-1"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),{id:"guest",username:"Guest"},headers);
+ assert.equal(response.status,409);
+ assert.match(statements[0].sql,/COUNT\(\*\).*MAX\(20,COALESCE\(g\.level,1\)\*20\)/);
+ assert.match(statements[0].sql,/NOT EXISTS\(SELECT 1 FROM v3_guild_members WHERE user_id=\?/);
+});
+
+test("guild invitation acceptance atomically rechecks capacity and current membership",async()=>{
+ const statements=[];
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return null;if(sql.includes("SELECT i.id,i.guild_id"))return {id:"invite-1",guild_id:"guild-1",status:"pending",expires_at:Date.now()+86400000,name:"Concord",level:1};if(sql.includes("COUNT(*) AS count FROM v3_guild_members"))return {count:19};return null;},async run(){return {meta:{changes:0}};}};return q;},async batch(items){statements.push(...items.map(item=>item.sql));return [{meta:{changes:0}},{meta:{changes:0}}];}};
+ const request=new Request("https://game.test/api/v3/guilds/invitations/respond",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({invitationId:"invite-1",decision:"accept"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),{id:"guest",username:"Guest"},headers);
+ assert.equal(response.status,409);
+ assert.match(statements[0],/COUNT\(\*\).*MAX\(20,COALESCE\(g\.level,1\)\*20\)/);
+ assert.match(statements[0],/NOT EXISTS\(SELECT 1 FROM v3_guild_members WHERE user_id=\?/);
+});
