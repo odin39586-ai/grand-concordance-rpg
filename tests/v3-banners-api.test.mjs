@@ -112,7 +112,7 @@ test("starter banner publisher creates limited Light and Dark category rotations
  };
  const user={id:"moderator-user",username:"Moderator"};
  const result=await publishV3StarterBannerRotations({DB},user,now);
- assert.equal(result.scheduledEvents,5);
+ assert.equal(result.scheduledEvents,8);
  assert.ok(result.createdBanners>=270);
  assert.equal(result.createdBanners,existingRows.length);
  assert.ok(existingRows.filter(row=>row.tier==="Classic").length>=100);
