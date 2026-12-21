@@ -34,12 +34,13 @@ export async function handleV3Guilds(request,env,url,user,headers){
  if(request.method==="GET"&&path==="/api/v3/guilds/mine"){
   const mine=await membership(env,user.id);
   if(!mine)return json({ok:true,guild:null,members:[],duties:[]},200,headers);
-  const [members,duties,leadershipHistory]=await Promise.all([
+  const [members,duties,leadershipHistory,dutyEffects]=await Promise.all([
    env.DB.prepare("SELECT m.user_id,u.username,m.enlisted_rank,m.officer_rank,m.joined_at,m.last_active_at FROM v3_guild_members m JOIN users u ON u.id=m.user_id WHERE m.guild_id=? ORDER BY CASE WHEN m.officer_rank='Guild Warden' THEN 0 ELSE 1 END,m.joined_at").bind(mine.guild_id).all(),
    env.DB.prepare("SELECT id,assigned_to,assigned_by,duty,status,due_at,created_at FROM v3_guild_duties WHERE guild_id=? ORDER BY created_at DESC LIMIT 100").bind(mine.guild_id).all(),
-   env.DB.prepare("SELECT previous_warden_user_id,new_warden_user_id,reason,created_at FROM v3_guild_leadership_history WHERE guild_id=? ORDER BY created_at DESC LIMIT 20").bind(mine.guild_id).all()
+   env.DB.prepare("SELECT previous_warden_user_id,new_warden_user_id,reason,created_at FROM v3_guild_leadership_history WHERE guild_id=? ORDER BY created_at DESC LIMIT 20").bind(mine.guild_id).all(),
+   env.DB.prepare("SELECT duty_id,effect_type,effect_value,created_at,expires_at FROM v3_guild_duty_effects WHERE guild_id=? AND expires_at>? ORDER BY created_at DESC").bind(mine.guild_id,Date.now()).all()
   ]);
-  return json({ok:true,guild:{id:mine.guild_id,name:mine.name,level:Number(mine.level)||1,experience:Number(mine.experience)||0,goldBalance:Number(mine.gold_balance)||0,memberCount:(members.results||[]).length,myRanks:{enlisted:mine.enlisted_rank,officer:mine.officer_rank}},members:members.results||[],duties:duties.results||[],leadershipHistory:leadershipHistory.results||[]},200,headers);
+  return json({ok:true,guild:{id:mine.guild_id,name:mine.name,level:Number(mine.level)||1,experience:Number(mine.experience)||0,goldBalance:Number(mine.gold_balance)||0,memberCount:(members.results||[]).length,myRanks:{enlisted:mine.enlisted_rank,officer:mine.officer_rank}},members:members.results||[],duties:duties.results||[],activeDutyEffects:dutyEffects.results||[],leadershipHistory:leadershipHistory.results||[]},200,headers);
  }
 
  if(request.method==="GET"&&path==="/api/v3/guilds/invitations"){
@@ -171,16 +172,19 @@ export async function handleV3Guilds(request,env,url,user,headers){
   const prior=await env.DB.prepare("SELECT gold_amount FROM v3_guild_workshop_contributions WHERE request_id=? AND user_id=?").bind(requestId,user.id).first();
   if(prior)return json({ok:true,alreadyContributed:true,goldAmount:Number(prior.gold_amount)},200,headers);
   const now=Date.now();
+  const activeWorkshopBonus=await env.DB.prepare("SELECT COALESCE(SUM(effect_value),0) AS bonus_percent FROM v3_guild_duty_effects WHERE guild_id=? AND effect_type='workshop_xp_bonus' AND expires_at>?").bind(mine.guild_id,now).first();
+  const workshopBonusPercent=Math.min(50,Math.max(0,Number(activeWorkshopBonus?.bonus_percent)||0));
+  const workshopXpAwarded=amount+Math.floor(amount*workshopBonusPercent/100);
   await env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,0,?)").bind(user.id,now).run();
   await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_workshops(guild_id,updated_at) VALUES(?,?)").bind(mine.guild_id,now).run();
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=?").bind(amount,now,user.id,amount),
    env.DB.prepare("INSERT INTO v3_guild_workshop_contributions(request_id,guild_id,user_id,gold_amount,experience_awarded,created_at) SELECT ?,?,?,?, ?,? WHERE changes()=1").bind(requestId,mine.guild_id,user.id,amount,amount,now),
-   env.DB.prepare("UPDATE v3_guild_workshops SET experience=experience+?,level=MIN(10,1+CAST((experience+?)/1000 AS INTEGER)),updated_at=? WHERE guild_id=? AND EXISTS(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=?)").bind(amount,amount,now,mine.guild_id,requestId)
+   env.DB.prepare("UPDATE v3_guild_workshops SET experience=experience+?,level=MIN(10,1+CAST((experience+?)/1000 AS INTEGER)),updated_at=? WHERE guild_id=? AND EXISTS(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=?)") .bind(workshopXpAwarded,workshopXpAwarded,now,mine.guild_id,requestId)
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes)return json({error:"You do not have enough personal gold or the contribution could not be recorded."},409,headers);
   const workshop=await env.DB.prepare("SELECT level,experience FROM v3_guild_workshops WHERE guild_id=?").bind(mine.guild_id).first();
-  return json({ok:true,goldContributed:amount,workshop:{level:Number(workshop?.level)||1,experience:Number(workshop?.experience)||0}},201,headers);
+  return json({ok:true,goldContributed:amount,workshopXpAwarded,workshopBonusPercent,workshop:{level:Number(workshop?.level)||1,experience:Number(workshop?.experience)||0}},201,headers);
  }
  if(path==="/api/v3/guilds/messages/send"){
   const message=String(body?.message||"").trim();
@@ -194,17 +198,23 @@ export async function handleV3Guilds(request,env,url,user,headers){
  if(path==="/api/v3/guilds/duties/complete"){
   const dutyId=String(body?.dutyId||"");
   if(!dutyId)return json({error:"Choose a duty to complete."},400,headers);
-  const duty=await env.DB.prepare("SELECT id,status,due_at FROM v3_guild_duties WHERE id=? AND guild_id=? AND assigned_to=?").bind(dutyId,mine.guild_id,user.id).first();
+  const duty=await env.DB.prepare("SELECT id,duty,status,due_at FROM v3_guild_duties WHERE id=? AND guild_id=? AND assigned_to=?").bind(dutyId,mine.guild_id,user.id).first();
   if(!duty)return json({error:"That duty is not assigned to your account."},404,headers);
   if(!["assigned","in-progress"].includes(duty.status))return json({error:"This duty is no longer available to complete."},409,headers);
-  const now=Date.now(),xpReward=duty.due_at&&Number(duty.due_at)<now?25:50;
+  const now=Date.now(),baseXpReward=duty.due_at&&Number(duty.due_at)<now?25:50;
+  const activeGuildBonus=await env.DB.prepare("SELECT COALESCE(SUM(effect_value),0) AS bonus_percent FROM v3_guild_duty_effects WHERE guild_id=? AND effect_type='guild_xp_bonus' AND expires_at>?").bind(mine.guild_id,now).first();
+  const guildBonusPercent=Math.min(50,Math.max(0,Number(activeGuildBonus?.bonus_percent)||0));
+  const xpBonus=Math.floor(baseXpReward*guildBonusPercent/100),xpReward=baseXpReward+xpBonus;
+  const effectType=["supplies","crafting"].includes(String(duty.duty))?"workshop_xp_bonus":"guild_xp_bonus";
+  const effect={type:effectType,value:10,durationMs:86400000,expiresAt:now+86400000};
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_guild_duties SET status='completed',completed_at=? WHERE id=? AND guild_id=? AND assigned_to=? AND status IN ('assigned','in-progress')").bind(now,dutyId,mine.guild_id,user.id),
-   env.DB.prepare("UPDATE v3_guilds SET experience=experience+?,level=MIN(20,1+CAST((experience+?)/500 AS INTEGER)) WHERE id=? AND changes()=1").bind(xpReward,xpReward,mine.guild_id)
+   env.DB.prepare("UPDATE v3_guilds SET experience=experience+?,level=MIN(20,1+CAST((experience+?)/500 AS INTEGER)) WHERE id=? AND changes()=1").bind(xpReward,xpReward,mine.guild_id),
+   env.DB.prepare("INSERT OR IGNORE INTO v3_guild_duty_effects(duty_id,guild_id,effect_type,effect_value,created_at,expires_at) SELECT ?,?,?,?, ?,? WHERE changes()=1").bind(dutyId,mine.guild_id,effectType,effect.value,now,effect.expiresAt)
   ]);
   if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)return json({error:"The duty could not be completed. Refresh and try again."},409,headers);
   const guild=await env.DB.prepare("SELECT level,experience FROM v3_guilds WHERE id=?").bind(mine.guild_id).first();
-  return json({ok:true,duty:{id:dutyId,status:"completed",completedAt:now,xpAwarded:xpReward},guild:{level:Number(guild?.level)||1,experience:Number(guild?.experience)||0,nextLevelAt:(Number(guild?.level)||1)*500}},200,headers);
+  return json({ok:true,duty:{id:dutyId,status:"completed",completedAt:now,baseXpAwarded:baseXpReward,xpBonus,guildBonusPercent,xpAwarded:xpReward},effect:{...effect,expiresAt:effect.expiresAt},guild:{level:Number(guild?.level)||1,experience:Number(guild?.experience)||0,nextLevelAt:(Number(guild?.level)||1)*500}},200,headers);
  }
  if(path==="/api/v3/guilds/leave"){
   if(mine.founder_user_id===user.id)return json({error:"The Guild Warden must transfer leadership before leaving."},409,headers);

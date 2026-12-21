@@ -6,7 +6,7 @@ const headers = {};
 const warden = { id:"warden", username:"Warden" };
 const membership = { guild_id:"guild-1", enlisted_rank:"Guild's Chief Sentinel", officer_rank:"Guild Warden", name:"Concord", level:3, experience:0, gold_balance:0, founder_user_id:"warden" };
 
-function db({target={enlisted_rank:"Senior Sentinel",officer_rank:null},duty={id:"duty-1",status:"assigned",due_at:null},recent=0,batchChanges=[1,1]}={}) {
+function db({target={enlisted_rank:"Senior Sentinel",officer_rank:null},duty={id:"duty-1",duty:"defence",status:"assigned",due_at:null},recent=0,activeGuildBonus=0,batchChanges=[1,1,1]}={}) {
  const calls=[];
  return {
   calls,
@@ -17,7 +17,8 @@ function db({target={enlisted_rank:"Senior Sentinel",officer_rank:null},duty={id
      if(sql.includes("SELECT user_id,last_active_at FROM v3_guild_members"))return null;
      if(sql.includes("SELECT enlisted_rank,officer_rank FROM v3_guild_members"))return target;
      if(sql.includes("COUNT(*) AS count FROM v3_guild_duties"))return {count:recent};
-     if(sql.includes("SELECT id,status,due_at FROM v3_guild_duties"))return duty;
+     if(sql.includes("SELECT id,duty,status,due_at FROM v3_guild_duties"))return duty;
+     if(sql.includes("FROM v3_guild_duty_effects")&&sql.includes("guild_xp_bonus"))return {bonus_percent:activeGuildBonus};
      if(sql.includes("SELECT level,experience FROM v3_guilds"))return {level:3,experience:50};
      return null;
     },
@@ -67,4 +68,29 @@ test("guild duty completion refuses already completed duties without granting mo
  const response=await handleV3Guilds(request,{DB},new URL(request.url),warden,headers);
  assert.equal(response.status,409);
  assert.equal(DB.calls.some(call=>call.sql.includes("SET status='completed'")||call.sql.includes("experience=experience+?")),false);
+});
+
+
+test("completed training duty creates a time-limited guild XP effect and applies an existing bonus",async()=>{
+ const DB=db({duty:{id:"duty-2",duty:"training",status:"assigned",due_at:null},activeGuildBonus:20});
+ const request=new Request("https://game.test/api/v3/guilds/duties/complete",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({dutyId:"duty-2"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),warden,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.duty.baseXpAwarded,50);
+ assert.equal(data.duty.xpBonus,10);
+ assert.equal(data.duty.xpAwarded,60);
+ assert.equal(data.effect.type,"guild_xp_bonus");
+ assert.equal(data.effect.value,10);
+ assert.equal(data.effect.durationMs,86400000);
+ assert.ok(DB.calls.some(call=>call.sql.includes("INSERT OR IGNORE INTO v3_guild_duty_effects")));
+});
+
+test("supplies duty creates a workshop XP effect instead of a guild XP effect",async()=>{
+ const DB=db({duty:{id:"duty-3",duty:"supplies",status:"assigned",due_at:null}});
+ const request=new Request("https://game.test/api/v3/guilds/duties/complete",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({dutyId:"duty-3"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),warden,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.effect.type,"workshop_xp_bonus");
 });
