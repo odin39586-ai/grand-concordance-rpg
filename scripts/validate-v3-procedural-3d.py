@@ -78,7 +78,7 @@ for item in manifest["lineages"]:
     mesh_nodes={node.get("name","") for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
     required_landmarks={
         "humanoid":("-head","-torso","-helmet-dome","-chest-armor"),
-        "dragon":("-skull","-wing-membrane-","-tail-link-"),
+        "dragon":("-skull","-wing-membrane-","-wing-finger-","-tail-link-"),
         "winged":("-skull","-beak","-feathered-wing-"),
         "quadruped":("-skull","-paw-","-tail-base"),
         "serpentine":("-serpent-skull","-coil-","-fin-"),
@@ -102,13 +102,16 @@ for item in manifest["lineages"]:
     missing_lineage=[token for token in lineage_landmarks if not any(token in name for name in mesh_nodes)]
     assert not missing_lineage, f"Missing lineage-specific anatomy for {item['id']}: {missing_lineage}"
     # New tapered curves must export as real smooth geometry, not thin straight cylinders.
-    curved_landmarks={
-        "dragon":("-tail-link-0",),
-        "quadruped":("-tail-base",),
-        "moon-stag":("-antler-main--1","-antler-main-1"),
-        "crystal-elk":("-antler-main--1","-antler-main-1"),
-        "manticore":("-scorpion-tail-0",)
-    }.get(item["id"],())
+    if family=="dragon":
+        curved_landmarks=("-tail-link-0","-wing-finger-")
+    elif family=="quadruped" and item["id"]=="manticore":
+        curved_landmarks=("-tail-base","-scorpion-tail-0")
+    elif family=="quadruped":
+        curved_landmarks=("-tail-base",)
+    elif item["id"] in ("moon-stag","crystal-elk"):
+        curved_landmarks=("-antler-main--1","-antler-main-1")
+    else:
+        curved_landmarks=()
     nodes_by_name={node.get("name",""):node for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
     for token in curved_landmarks:
         matching=[node for name,node in nodes_by_name.items() if token in name]
