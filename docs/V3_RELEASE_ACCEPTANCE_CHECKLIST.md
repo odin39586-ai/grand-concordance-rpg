@@ -228,3 +228,12 @@ All work remains on development branches. No production `main` merge, production
 
 - [x] Latest PR #202 head `89ec86cfcab17f89913791a01e27f88b0e3742cc` has passed the gathering suite (including RFC TOTP vectors, AES-GCM account/purpose isolation, tamper rejection, and salted recovery-code tests) and Worker/D1 integration.
 - [ ] Browser onboarding and procedural 3D jobs are still in progress on run [#1277](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51156204948). The crypto primitives are not complete/accepted until all four jobs finish successfully.
+
+
+### Cross-workstream verification refresh — 2026-12-22 (latest observed)
+
+- [x] PR #198 branch-rank migration 0068 and multi-account/FK-preservation regression tests passed all four workflow jobs on exact head `2e09d2352e91738a51cb11902790eecb5e29315a` (run ID `51153632252`). PR remains open/draft for review; migration has not been applied to production.
+- [ ] PR #202 MFA crypto primitives are partially verified on exact head `89ec86cfcab17f89913791a01e27f88b0e3742cc`, run ID `51156204948`: gathering, browser onboarding and Worker/D1 integration passed; procedural 3D job was still running at the latest poll. Do not mark the PR fully green until that fourth job completes. This PR remains isolated crypto primitives, not end-to-end MFA.
+- [ ] PR #196 account-reset ownership audit has an additional permanent-account-deletion route finding. The current deletion route directly removes founder-owned guild rows and duty assignments before deleting the user, without the full shared-lifecycle reconciliation described in the audit. This is documentation-only; neither reset nor permanent deletion behavior has changed.
+- [ ] The 38 lineage GLB outputs remain technical prototype blockouts, with 0/38 production-approved. Successful generator/validation CI is not an art-quality approval.
+- [ ] All work remains on development branches. No production `main` merge, production D1 migration, Worker deployment or GitHub Pages backup update has occurred.
