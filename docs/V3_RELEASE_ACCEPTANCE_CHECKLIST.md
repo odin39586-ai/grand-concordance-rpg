@@ -339,3 +339,10 @@ No merge or deployment was performed. Production `main`, D1, Worker and Pages re
 - [ ] PR #208 corrects the art manifest count and formatting; documentation-only, still open.
 
 The 38 generated GLB packages remain prototypes and the production-approved count remains 0/38 until individual visual, deformation, animation and equipment review is completed.
+
+
+### Free 3D prototype generation artifact
+
+- [x] Free/open-source Blender prototype build [#60](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51166049686) completed successfully on earlier head `39781ff12c25f36460f0f4c07ee882a290e0a902`. It produced the `grand-concordance-v3-procedural-3d-prototypes` artifact (54,396,798 bytes; SHA-256 `89d3a401b00d4bf6f9969dc857fc4106e972e13b8c9932cea6ba243d22b4d5c2`). This is a prototype package, not a production asset approval.
+- [ ] Re-run the free prototype build against PR #205's latest animation-channel validator (build run #61) before treating the newest validator and generated output as a jointly verified pair.
+- Production art review remains 0/38 approved. Each model still needs silhouette, topology, materials, deformation, animation, equipment and in-game scale review.
