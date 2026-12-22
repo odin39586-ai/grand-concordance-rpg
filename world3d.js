@@ -797,6 +797,17 @@
         onboardingPreviewScene.clearColor=new BABYLON.Color4(.025,.035,.052,0);
         const camera=new BABYLON.ArcRotateCamera('openingCharacterCamera',-Math.PI/2,1.18,5.8,new BABYLON.Vector3(0,1.25,0),onboardingPreviewScene);
         camera.lowerRadiusLimit=4.6;camera.upperRadiusLimit=7.2;camera.lowerBetaLimit=.85;camera.upperBetaLimit=1.45;camera.wheelPrecision=80;camera.panningSensibility=0;camera.attachControl(canvas,true);
+        canvas.addEventListener('keydown',event=>{
+          const step=.12;
+          if(event.key==='ArrowLeft')camera.alpha-=step;
+          else if(event.key==='ArrowRight')camera.alpha+=step;
+          else if(event.key==='ArrowUp')camera.beta=Math.max(camera.lowerBetaLimit,camera.beta-step);
+          else if(event.key==='ArrowDown')camera.beta=Math.min(camera.upperBetaLimit,camera.beta+step);
+          else if(event.key==='+'||event.key==='=')camera.radius=Math.max(camera.lowerRadiusLimit,camera.radius-.25);
+          else if(event.key==='-'||event.key==='_')camera.radius=Math.min(camera.upperRadiusLimit,camera.radius+.25);
+          else return;
+          event.preventDefault();
+        });
         const hemi=new BABYLON.HemisphericLight('openingCharacterHemi',new BABYLON.Vector3(0,1,0),onboardingPreviewScene);hemi.intensity=.9;
         const key=new BABYLON.DirectionalLight('openingCharacterKey',new BABYLON.Vector3(-.4,-1,.5),onboardingPreviewScene);key.position=new BABYLON.Vector3(3,6,-3);key.intensity=1.15;
         const ground=BABYLON.MeshBuilder.CreateDisc('openingCharacterGround',{radius:1.6,tessellation:48},onboardingPreviewScene);ground.rotation.x=Math.PI/2;ground.position.y=-.06;
