@@ -42,14 +42,22 @@ test("equipment fit rejects unknown ids, wrong slots and mismatched body attachm
   assert.equal(validateV3EquipmentFit({character:phoenix,equipmentId:"phoenix-cinderwing-mail",expectedSlot:"armor"}).ok, true);
 });
 
-test("all five human variants and thirty creature lineages have unique signature equipment kits", () => {
-  assert.equal(V3_LINEAGE_KIT_DEFINITIONS.length,35);
+test("five legacy human variants, three elven starters and thirty creature lineages have unique signature equipment kits", () => {
+  assert.equal(V3_LINEAGE_KIT_DEFINITIONS.length,38);
   for (const [lineageId] of V3_LINEAGE_KIT_DEFINITIONS) {
     const kit=getV3LineageSignatureKit({species:lineageId});
     assert.equal(kit.length,3,lineageId+" must have weapon, armor and tool");
     assert.deepEqual(new Set(kit.map(entry=>entry.slot)),new Set(["weapon","armor","tool"]));
   }
   assert.equal(getV3LineageId({variant:"Mage",kind:"Human"}),"human-mage");
+  assert.equal(getV3LineageId({archetype:"human-berserker",lineage:"Human",kind:"Human"}),"human-knight");
+  assert.equal(getV3LineageId({archetype:"human-bowman",lineage:"Human",kind:"Human"}),"human-ranger");
+  assert.equal(getV3LineageId({archetype:"human-sorcerer",lineage:"Human",kind:"Human"}),"human-mage");
+  for (const id of ["elven-ranger","elven-mage","elven-healer"]) {
+    assert.equal(getV3LineageId({archetype:id,lineage:"Elf",kind:"Human"}),id);
+    assert.equal(getV3LineageSignatureKit({archetype:id,lineage:"Elf",kind:"Human"}).length,3);
+    assert.equal(validateV3EquipmentFit({character:{archetype:id,lineage:"Elf",kind:"Human"},equipmentId:id+"-signature-weapon"}).ok,true);
+  }
   assert.equal(getV3LineageId({species:"Aetherwing Dragon"}),"aetherwing-dragon");
   assert.equal(getV3LineageId({species:"dragon",variant:"Ember Dragon",kind:"Creature"}),"ember-dragon");
   assert.equal(getV3LineageId({variant:"Griffin",kind:"Creature"}),"griffon");
