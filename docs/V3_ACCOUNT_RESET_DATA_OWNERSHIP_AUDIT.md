@@ -250,3 +250,23 @@ Two existing deletion choices need an explicit policy in the future implementati
 The reset batch currently preserves the account row, password hash/salt and authenticated session. That is consistent with a character reset rather than account deletion. Keep this distinction explicit in API/UI copy and regression tests.
 
 No executable code, SQL, migration or production data was changed in this review. The reset implementation remains incomplete and must not be marked release-ready.
+
+
+## Guild and treasury route semantics verified — 2026-12-22
+
+A direct review of the current guild handlers adds these implementation constraints:
+
+- The guild founder cannot use the ordinary leave route while still the founder; the API returns a conflict until leadership is transferred. Resetting a founder therefore needs a deliberate successor-selection/transfer transaction before membership removal, not a blind delete.
+- Manual leadership transfer updates the guild founder ID, promotes the successor to Guild Warden, demotes the former Warden to an available officer rank, and appends a leadership-history record. Preserve that shared history and validate the entire transition before removing the resetting player.
+- A non-founder member leaves by deleting only their guild membership row. The reset flow must additionally remove/reconcile their assigned duties and personal workshop contributions, while preserving guild-level workshop state and historical treasury/social records.
+- Invitations have separate inviter and invitee identities and statuses. Pending invitations involving the resetting user should be explicitly cancelled/expired; accepted/declined history should remain available as guild history unless retention policy says otherwise.
+- Treasury withdrawal requests are created in a pending state, require approvals, and on approval credit the original requester's personal wallet. A reset must cancel any pending withdrawal requested by the resetting player before personal wallet/progression cleanup, or the request could later credit a freshly reset character. Preserve completed/rejected requests, approval history and treasury ledger rows; never refund a completed deposit or withdrawal during character reset.
+- Treasury deposits are idempotently recorded in the guild ledger and debit the player's wallet. Completed deposit ledger rows are shared guild financial history and must remain, even when the depositor resets.
+
+Required multi-account tests are now more specific:
+1. Resetting a Guild Warden transfers leadership to an eligible existing member, preserves the guild and history, then removes only the old Warden's membership/duties.
+2. Resetting a regular member removes their membership, duties and pending invitations without changing another member's role or guild balance.
+3. A pending withdrawal requested by the resetter cannot later pay their recreated character; another member's pending request remains unaffected.
+4. Completed treasury deposits/withdrawals and their approval/ledger history remain unchanged by a character reset.
+
+This remains a documentation-only audit. The current reset endpoint does not yet implement these lifecycle rules.
