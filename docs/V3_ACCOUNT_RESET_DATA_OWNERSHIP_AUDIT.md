@@ -119,3 +119,26 @@ The first route-level pass traced the following API modules on the development b
 ### Current result and remaining review
 
 This pass confirms why a broad `DELETE WHERE user_id=?` sweep is unsafe: guild, marketplace, PvP, event, housing and settlement records mix personal rows with shared world/history. Next, inspect every remaining V1/V2/V3 API module, full migration definitions (including ALTER TABLE changes), indirect foreign keys, and reset-related client behavior. Then define transaction ordering and tests for each lifecycle. No reset implementation or migration has been changed.
+
+## Additional route-level ownership review — 2026-12-22
+
+The next pass traced character, banner, progression, exploration and academy endpoints.
+
+- **Banners and collection:** `v3-banners-api.js` stores personal banner wallet, pity counters, collection items, exchange requests, roll records and duplicate compensation. These are character progression and must reset together. Roll/request rows are tied by `user_id`; preserve global banner definitions and rotation schedules. Before deleting any row, verify whether a request identifier is globally unique and whether the reset cleanup is scoped by owner to avoid affecting another account.
+- **Companions:** `v3-companions-api.js` stores personal companion collection, training claims and slot progression; active-slot state is also mirrored in the V2 character roster/account tables. Reset must clear both representations and equipment/progression associated with each slot.
+- **Exploration:** `v3-exploration-api.js` stores personal codex discoveries, archaeology records, field camps, skill point claims and resources. Realm definitions/current shared realm simulation remain; personal discovery and camp rows reset.
+- **Campaign/endgame:** campaign claims, weekly endgame claims, mission attempts and reward receipts are account-scoped. Clear all related claims and idempotency records together with world XP/branch XP so the new character cannot inherit a prior campaign or rank reward.
+- **Academy:** academy progress JSON, attempt receipts and claim rows are player-owned. The academy's static curriculum and requirements are shared definitions and must remain.
+- **Skills and equipment:** skill wallets, point claims, character/world unlocks, equipment inventory and loadouts are player-owned. Some tables have no direct FK cascade to `users`; explicit cleanup is required.
+- **Character progression and stories:** `v3_character_progression`, `v3_character_materials`, evolution/awakening claims, character stories, relationship rows and relationship claims are keyed by user and slot. Clear every slot and its claims together; do not infer ownership from slot number alone.
+- **V2 roster mirror:** `v2_character_roster`, `v2_character_accounts`, `v2_companion_progress`, `v2_world_progress`, `v2_world_resources`, `v2_exam_progress`, `v2_mission_claims`, `v2_mission_attempts`, `v2_owned_equipment`, `v2_inventory_items`, `v2_realm_exploration` and related V2 base/shop records are still read by V3 routes. A V3-only reset would therefore leave legacy progress that can repopulate or influence the new character.
+
+### Additional implementation constraints
+
+1. Reset must be a deliberate transaction-level workflow, not just a list of independent API calls. Reconcile active guild leadership/duties, market listings/purchases, queued/active PvP, and in-flight vehicle travel before clearing the player's rows.
+2. Clear both normalized tables and any player-specific state embedded in `player_saves.save_json`; deleting the whole save row is currently the simplest safe behavior.
+3. Preserve the registered user, password hash/salt, username/email, staff roles and staff/security history. Review whether pending account-deletion requests should be retained or cancelled; do not silently erase a security workflow without a documented policy.
+4. Confirm every reset-table name exists in every supported migration stack before adding it to SQL. Use a fixed explicit statement list with tests against a fully migrated SQLite database.
+5. Add multi-account fixtures: one resetter, one guildmate, one market counterparty, one PvP opponent, and shared world/event records. Assert that only the resetter's personal state changes and that shared records remain coherent.
+
+This remains a partial route audit. No executable reset SQL has been added.
