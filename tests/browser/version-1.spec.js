@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { V3_STARTER_ARCHETYPES } from '../../worker/src/v3-onboarding.js';
 
 const fixedTime = new Date(2026, 5, 21, 12, 0, 0).getTime();
 const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
@@ -51,7 +52,7 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     } else if (url.pathname === '/api/me') {
       data = { ok: true, user };
     } else if (url.pathname === '/api/v3/onboarding/profile' && request.method() === 'GET') {
-      data = { profile:openingProfile };
+      data = { profile:openingProfile, archetypes:V3_STARTER_ARCHETYPES };
     } else if (url.pathname === '/api/v3/onboarding/profile' && request.method() === 'POST') {
       const fields = {'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
       const [field,stage] = fields[body.step] || [];
@@ -62,7 +63,7 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     } else if (url.pathname === '/api/v3/identity/selection') {
       if(openingProfile?.mainCharacter&&openingProfile?.starterCompanion){
         const main=openingProfile.mainCharacter;
-        openingProfile.coMainCharacter={archetype:'human-bowman',archetypeLabel:'Human Bowman',lineage:'Human',role:'Marksman',gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
+        openingProfile.coMainCharacter={archetype:'hybrid',archetypeLabel:'Human Hybrid',kind:'Human',lineage:'Human',variant:'Hybrid',role:'Concordant',gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
         openingProfile.commanderPersonality='supportive';openingProfile.selectedCampaign=body.campaign;openingProfile.stage='branch-selection';
       }
       v3Identity = {selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
@@ -126,9 +127,9 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
 async function createCharacterAndBranch(page, { name, kind = 'Human', species = 'dragon', branch = 'terrafort' }) {
   await expect(page.locator('#view-character-creation')).toHaveClass(/active/);
   await expect(page.locator('#gc-opening-step-form')).toBeVisible();
-  await expect(page.locator('select[name="archetype"] option')).toHaveCount(6);
+  await expect(page.locator('select[name="archetype"] option')).toHaveCount(38);
   await page.locator('#gc-opening-step-form input[name="name"]').fill(name);
-  await page.locator('select[name="archetype"]').selectOption(kind === 'Creature' ? 'elven-ranger' : 'human-berserker');
+  await page.locator('select[name="archetype"]').selectOption(kind === 'Creature' ? 'aetherwing-dragon' : 'knight');
   await page.locator('select[name="gender"]').selectOption('male');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
   await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();
