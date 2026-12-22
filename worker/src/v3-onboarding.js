@@ -95,6 +95,8 @@ export function createV3CoMainCharacter(mainCharacter, random = Math.random) {
   };
 }
 
+// Combat consumes these server-derived values in both real-time and tactical battles.
+// The browser never supplies or chooses the numeric bonus itself.
 export function getV3StarterCompanionBonus(companion = {}) {
   const specialty = String(companion?.specialty || "");
   if (!V3_STARTER_COMPANION_SPECIALTIES.includes(specialty) || Number(companion?.specialtyBonusPercent) !== 5) return null;
