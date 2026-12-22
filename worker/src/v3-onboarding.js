@@ -62,6 +62,7 @@ export const V3_ONBOARDING_STAGES = Object.freeze([
 
 const clean = value => String(value ?? "").normalize("NFKC").trim();
 const byId = id => { const key=String(id||""); const canonical=LEGACY_STARTER_ARCHETYPE_ALIASES[key]||key; return V3_STARTER_ARCHETYPES.find(item=>item.id===canonical); };
+export function getV3StarterArchetype(id) { return byId(id) || null; }
 const validColor = value => V3_STARTER_COLORS.includes(String(value || "").toLowerCase());
 
 export function validateV3StarterCharacter(input = {}) {
