@@ -77,6 +77,9 @@ test("TOTP rejects unsafe parameters and timestamps instead of generating mislea
  await assert.rejects(()=>generateTotpCode(secret,30000,{digits:9}));
  await assert.rejects(()=>generateTotpCode(secret,30000,{stepSeconds:0}));
  assert.deepEqual(await verifyTotpCode(secret,"123456",Number.NaN,-1),{ok:false,step:null});
+ assert.deepEqual(await verifyTotpCode(secret,"123456",30000,Number.NaN),{ok:false,step:null});
+ assert.deepEqual(await verifyTotpCode(secret,"123456",30000,Number.POSITIVE_INFINITY),{ok:false,step:null});
+ assert.deepEqual(await verifyTotpCode(secret,"123456",30000,-2),{ok:false,step:null});
 });
 
 test("MFA encryption rejects malformed keys, invalid account context and truncated ciphertext",async()=>{
