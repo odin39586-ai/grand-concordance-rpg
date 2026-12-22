@@ -767,3 +767,47 @@ test("crafting market migration makes listing replay keys unique per seller",()=
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_crafting_market_listings").get().count,3);
  }finally{db.close();}
 });
+
+
+const v3MfaMigration = readFileSync(new URL("../worker/migrations/0069_v3_mfa_storage.sql", import.meta.url), "utf8");
+
+test("V3 MFA storage is idempotent, account-scoped, constrained and one-time consumable", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON;");
+    db.exec(readFileSync(new URL("../worker/migrations/0001_initial_schema.sql", import.meta.url), "utf8"));
+    db.exec(v3MfaMigration);
+    db.exec(v3MfaMigration);
+    db.prepare("INSERT INTO users(id,username,email,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)")
+      .run("mfa-a","MfaA","mfa-a@example.test","hash","salt",1);
+    db.prepare("INSERT INTO users(id,username,email,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)")
+      .run("mfa-b","MfaB","mfa-b@example.test","hash","salt",1);
+
+    db.prepare("INSERT INTO v3_user_mfa(user_id,pending_secret_ciphertext,pending_secret_iv,pending_expires_at,updated_at) VALUES(?,?,?,?,?)")
+      .run("mfa-a","cipher-a","iv-a",5000,100);
+    assert.throws(() => db.prepare("INSERT INTO v3_user_mfa(user_id,secret_ciphertext,updated_at) VALUES(?,?,?)")
+      .run("mfa-b","cipher-without-iv",100));
+    assert.throws(() => db.prepare("UPDATE v3_user_mfa SET enabled_at=200 WHERE user_id='mfa-a'").run());
+    db.prepare("UPDATE v3_user_mfa SET secret_ciphertext='active-cipher',secret_iv='active-iv',enabled_at=200,last_totp_step=10 WHERE user_id='mfa-a'").run();
+    assert.equal(db.prepare("SELECT enabled_at,last_totp_step FROM v3_user_mfa WHERE user_id=?").get("mfa-a").last_totp_step,10);
+    assert.throws(() => db.prepare("UPDATE v3_user_mfa SET last_totp_step=-2 WHERE user_id=?").run("mfa-a"));
+
+    db.prepare("INSERT INTO v3_mfa_recovery_codes(code_id,user_id,code_hash,salt,created_at) VALUES(?,?,?,?,?)")
+      .run("recovery-a1","mfa-a","hash-a1","salt-a1",300);
+    assert.throws(() => db.prepare("INSERT INTO v3_mfa_recovery_codes(code_id,user_id,code_hash,salt,created_at) VALUES(?,?,?,?,?)")
+      .run("recovery-a2","mfa-a","hash-a1","salt-a2",301));
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_mfa_recovery_codes WHERE user_id=? AND used_at IS NULL").get("mfa-a").count,1);
+
+    db.prepare("INSERT INTO v3_mfa_login_challenges(challenge_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)")
+      .run("challenge-hash-a","mfa-a",1000,400);
+    const consume = db.prepare("UPDATE v3_mfa_login_challenges SET consumed_at=? WHERE challenge_hash=? AND consumed_at IS NULL AND expires_at>? AND attempts<5");
+    assert.equal(consume.run(500,"challenge-hash-a",500).changes,1);
+    assert.equal(consume.run(501,"challenge-hash-a",500).changes,0);
+    assert.equal(db.prepare("SELECT consumed_at FROM v3_mfa_login_challenges WHERE challenge_hash=?").get("challenge-hash-a").consumed_at,500);
+
+    db.prepare("DELETE FROM users WHERE id=?").run("mfa-a");
+    for (const table of ["v3_user_mfa","v3_mfa_recovery_codes","v3_mfa_login_challenges"]) {
+      assert.equal(db.prepare("SELECT COUNT(*) AS count FROM "+table+" WHERE user_id=?").get("mfa-a").count,0,table+" must cascade on account deletion");
+    }
+  } finally { db.close(); }
+});
