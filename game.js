@@ -907,7 +907,6 @@ async function beginCharacterCreation(){
   if(archetypes.length!==38)throw new Error('The complete 38-lineage character roster is unavailable. Please retry after the game service updates.');
  }catch(error){toast(error.message||'Your saved character setup could not be loaded. Please retry.');return}
  const archetypeGroups=[{label:'Human archetypes',kind:'Human'},{label:'Elven archetypes',kind:'Elf'},{label:'Magical creature lineages',kind:'Magical Creature'}];
- const archetypeOptions=archetypeGroups.map(group=>'<optgroup label="'+group.label+'">'+archetypes.filter(item=>item.kind===group.kind).map(item=>'<option value="'+item.id+'">'+item.label+'</option>').join('')+'</optgroup>').join('');
  const colors=[['Red','#b53c42'],['Blue','#3475bd'],['Green','#39865d'],['Gold','#c39a36'],['Purple','#7754a5'],['Silver','#aeb9c7'],['Black','#303641'],['Ivory','#e6dfc9'],['Rose','#c36e8d'],['Teal','#328f91']];
  const patterns=['None','Stripe','Rune','Leaf','Chevron'];
  const shapes=['Shield','Classic','Cut'];
