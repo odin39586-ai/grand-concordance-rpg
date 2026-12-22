@@ -76,6 +76,21 @@ test('turn battle records victory and defeat as distinct terminal outcomes',()=>
  assert.equal(result.outcome,'defeat');
 });
 
+test('starter companion bonuses affect tactical damage, incoming defence and maximum health',()=>{
+ const state=createV3TurnBattle({
+  missionId:'aether-01',
+  participants:[{...lineup[0],maxHp:105,damageBonus:.05,damageReduction:.05}],
+  enemies:[{id:'sentinel',role:'striker',hp:100,maxHp:100,attackDamage:18}],
+  now:1000
+ });
+ const result=resolveV3TurnAction(state,{actorId:'one',action:'attack',targetId:'sentinel',connectedPlayerIds:['one'],now:1100});
+ assert.equal(result.ok,true);
+ const player=result.state.actors.find(actor=>actor.id==='one');
+ const enemy=result.state.actors.find(actor=>actor.id==='sentinel');
+ assert.equal(player.maxHp,105);
+ assert.equal(player.hp,88);
+ assert.equal(enemy.hp,81);
+});
 test('a reconnecting commander restores the same character actor without duplicating the lineup',()=>{
  const state=battle();
  const result=addV3TurnParticipant(state,lineup[0],['one','two'],1200);
