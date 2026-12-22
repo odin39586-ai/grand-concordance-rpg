@@ -148,3 +148,32 @@ This remains a partial route audit. No executable reset SQL has been added.
 - `v3-mission-telemetry-api.js` scopes combat-action and movement telemetry by `user_id` and `attempt_id`; clear these personal telemetry rows along with the matching mission attempt.
 - `world-room.js` binds a player's active mission to `world_event_members` and `v2_mission_attempts.room_id`. Reset must remove the player's active room/event membership and release any room ticket or reservation using the actual room lifecycle rules.
 - Do not delete the shared room, event, or other participants. If a reset interrupts an active mission, mark/forfeit that player's attempt through a consistent server-side outcome before removing the character state; avoid leaving the remaining party in a permanently waiting state.
+
+## Legacy V1/V2 and account/security schema review — 2026-12-22
+
+The initial migration stack (0001–0014) adds important reset boundaries that a V3-only inventory would miss.
+
+### Legacy player progression
+
+- V2 personal rows include `v2_exam_progress`, `v2_exam_attempts`, `v2_world_progress`, `v2_world_resources`, `v2_mission_claims`, `v2_owned_equipment`, `v2_inventory_items`, `v2_base_outposts`, `v2_mission_attempts`, `v2_room_tickets`, `v2_season_shop_purchases`, `v2_base_decorations`, `v2_operation_claims`, `v2_rank_rewards`, `v2_character_roster`, `v2_character_accounts`, and `v2_realm_exploration`.
+- These rows are tied to the retained user and therefore do not disappear when only `player_saves` is deleted. Clear personal progression and request receipts only after confirming the corresponding V3/legacy API reads and any shared room/operation effects.
+- `world_event_members` is personal participation and should be removed for the resetting player. `world_event_rooms` is shared room state; do not delete it while other members or an active event still depend on it. `v2_room_tickets` are personal and must be reconciled with room membership.
+- V2 base outposts and decorations are player-owned, while realm/world definitions and shared event rooms are not. Any room or operation being left mid-session needs a consistent completion/forfeit/cleanup path.
+
+### Account identity and security boundary
+
+- Keep `users`, password hashes/salts, username/email, and the active authenticated account. The current client reset keeps the current login token/session, so the reset must not accidentally delete `sessions` or force a logout unless that behavior is explicitly designed.
+- Preserve `user_roles`, `account_bans`, `account_restrictions`, staff positions/watch/suspensions, staff audit logs, staff appeals, player reports and personnel cases. Some of these records refer to the user through target/reporter/assigned/reviewer fields and are intentionally historical/accountability data.
+- Preserve `staff_access_attempts`, staff chat history and staff evidence/investigation history; do not treat the target account's staff/security role or records as game progression.
+- `account_deletion_requests` and `account_deletion_attempts` are account-security workflows, not character progression. Their treatment on reset needs an explicit policy; deleting a request can erase an in-flight deletion process, while retaining a stale attempt can affect future behavior. Do not silently sweep either table.
+- `player_presence` is ephemeral presence rather than progression. Decide whether to preserve the current session's presence or refresh it; it should not be confused with shared world state.
+
+### Reset-specific test cases added to the audit plan
+
+- Preserve the user's session and ability to call `/api/me` after reset, if current product behavior remains a character reset rather than logout.
+- Preserve role, ban, restriction, moderation, staff and security records.
+- Remove the user's personal V2 exam, mission, roster, inventory, resource, base and exploration rows.
+- Remove the user's room membership/ticket while preserving the shared room and every other participant.
+- Verify all personal legacy and V3 tables are empty after reset, while a second account's records and shared world/event/guild history remain unchanged.
+
+No executable reset SQL was added. This inventory is still subject to a final cross-check against all migration alterations, indirect foreign keys and API lifecycle behavior.
