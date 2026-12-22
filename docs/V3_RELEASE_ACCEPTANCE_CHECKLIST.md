@@ -125,3 +125,10 @@ The route audit confirms that a correct reset cannot be a generic DELETE WHERE u
 ### Current production boundary
 
 All these changes remain in development pull requests. Production main, the production Cloudflare Worker/D1 database, and the GitHub Pages backup remain unchanged. No paid services, paid credits or paid assets have been used.
+
+### CI results refreshed — 2026-12-22
+
+- [x] PR #199 duplicate readiness handler fix — head `6ebe6ec4fb5c47bcd97b08a1099a06986ff65fb2`; full Version 3 run `51149073035` completed successfully across all four jobs (gathering, Worker/D1 integration, browser onboarding and procedural 3D prototypes).
+- [ ] PR #198 branch rank 1–100 schema refresh — head `6eb037651e359c8f150869bb48bdcddec70da7ad`; run `51148125080` has gathering, Worker/D1 integration and browser onboarding passed; procedural 3D validation remains in progress at this check. Keep it unmerged until the final job completes and migration review is complete.
+- [x] PR #199's first test edit had a syntax error; corrected before the successful full run. Its readiness test now asserts exactly one route declaration.
+- [ ] Account reset remains audit-only; no deletion implementation is approved by these checks.
