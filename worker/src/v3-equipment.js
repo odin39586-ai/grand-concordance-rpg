@@ -17,7 +17,7 @@ export const V3_SPECIES_FAMILIES = Object.freeze({
 });
 
 const lineageFamily = {
-  human:"humanoid", hybrid:"humanoid", mage:"humanoid", knight:"humanoid", ranger:"humanoid", scholar:"humanoid",
+  human:"humanoid", hybrid:"humanoid", mage:"humanoid", knight:"humanoid", ranger:"humanoid", scholar:"humanoid", "elven-ranger":"humanoid", "elven-mage":"humanoid", "elven-healer":"humanoid", "human-berserker":"humanoid", "human-bowman":"humanoid", "human-sorcerer":"humanoid",
   dragon:"dragon", "aetherwing-dragon":"dragon", "ember-dragon":"dragon", "frost-dragon":"dragon", "verdant-dragon":"dragon", "storm-dragon":"dragon", wyvern:"dragon", drake:"dragon", "serpent-wyrm":"serpentine",
   phoenix:"winged", "celestial-phoenix":"winged", "moon-phoenix":"winged", griffin:"winged", griffon:"winged", hippogriff:"winged", "thunder-roc":"winged", pegasus:"winged",
   kitsune:"quadruped", fox:"quadruped", "celestial-fox":"quadruped", wolf:"quadruped", "shadow-wolf":"quadruped", "dire-wolf":"quadruped", "moon-stag":"quadruped", "crystal-elk":"quadruped", unicorn:"quadruped", manticore:"quadruped",
@@ -83,6 +83,9 @@ export const V3_LINEAGE_KIT_DEFINITIONS = Object.freeze([
   ["human-knight","Knight","humanoid","oathsteel longsword, bastion plate and reinforced mining pick"],
   ["human-ranger","Ranger","humanoid","thornwood bow, pathfinder leathers and folding survey axe"],
   ["human-scholar","Scholar","humanoid","sigil folio focus, archive robes and relic-site spade"],
+  ["elven-ranger","Elven Ranger","humanoid","moonleaf recurve bow, living-bark pathfinder leathers and vine-wrapped survey axe"],
+  ["elven-mage","Elven Mage","humanoid","starbough spellstaff, silverleaf mana mantle and crystal-root extractor"],
+  ["elven-healer","Elven Healer","humanoid","heartroot healing focus, softwoven sanctuary mantle and life-sap gathering staff"],
   ["aetherwing-dragon","Aetherwing Dragon","dragon","starfire claw runes, aether scale mantle and tail-braced sky-ore breaker"],
   ["ember-dragon","Ember Dragon","dragon","magma fang channels, cinder scale carapace and emberclaw extractor"],
   ["frost-dragon","Frost Dragon","dragon","glacier talon blades, rimeguard scales and frost-bore tail tool"],
@@ -145,10 +148,12 @@ export const V3_SPECIES_EQUIPMENT = Object.freeze([...V3_BASE_SPECIES_EQUIPMENT,
 export function getV3LineageId(character = {}) {
   const aliases = {
     dragon:"aetherwing-dragon",griffin:"griffon","celestial-phoenix":"phoenix","celestial-fox":"fox","shadow-wolf":"wolf",
-    human:"human-hybrid",hybrid:"human-hybrid",mage:"human-mage",knight:"human-knight",ranger:"human-ranger",scholar:"human-scholar"
+    human:"human-hybrid",hybrid:"human-hybrid",mage:"human-mage",knight:"human-knight",ranger:"human-ranger",scholar:"human-scholar",
+    "human-berserker":"human-knight","human-bowman":"human-ranger","human-sorcerer":"human-mage",
+    "elven-ranger":"elven-ranger","elven-mage":"elven-mage","elven-healer":"elven-healer"
   };
   const known = new Set(V3_LINEAGE_KIT_DEFINITIONS.map(([id])=>id));
-  const candidates = [character.species,character.lineage,character.variant].filter(value=>value!=null&&String(value).trim());
+  const candidates = [character.archetype,character.species,character.lineage,character.variant].filter(value=>value!=null&&String(value).trim());
   for (const value of candidates) {
     const raw=String(value).toLowerCase().replaceAll(" ","-");
     const mapped=aliases[raw]||raw;
