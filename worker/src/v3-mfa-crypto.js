@@ -8,7 +8,7 @@ function bytesToBase64Url(bytes){
 }
 function base64UrlToBytes(value){
  const text=String(value||"");
- if(!/^\d{6}$/.test(code))return {ok:false,step:null};
+ if(!/^[A-Za-z0-9_-]+$/.test(text))throw new Error("Invalid base64url value.");
  const padded=text.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-text.length%4)%4);
  const binary=atob(padded);
  return Uint8Array.from(binary,char=>char.charCodeAt(0));
