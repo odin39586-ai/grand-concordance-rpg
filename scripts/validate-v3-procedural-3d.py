@@ -74,6 +74,16 @@ for item in manifest["lineages"]:
     assert family in required_landmarks, f"Unknown rig family {family}: {item['id']}"
     missing=[token for token in required_landmarks[family] if not any(token in name for name in mesh_nodes)]
     assert not missing, f"Missing {family} anatomy landmarks for {item['id']}: {missing}"
+    lineage_landmarks={
+        "kitsune":("-spirit-tail-0-base","-spirit-tail-8-base"),
+        "celestial-fox":("-spirit-tail-0-base","-spirit-tail-2-base"),
+        "moon-stag":("-antler-main--1","-antler-main-1"),
+        "crystal-elk":("-antler-main--1","-antler-main-1"),
+        "unicorn":("-spiral-horn",),
+        "manticore":("-scorpion-stinger",)
+    }.get(item["id"],())
+    missing_lineage=[token for token in lineage_landmarks if not any(token in name for name in mesh_nodes)]
+    assert not missing_lineage, f"Missing lineage-specific anatomy for {item['id']}: {missing_lineage}"
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
 print("Validated 38 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
