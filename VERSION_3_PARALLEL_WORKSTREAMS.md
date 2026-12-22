@@ -49,12 +49,12 @@ Every stream must include:
 ## Current verified baseline
 
 - Branch: `version-3-development`.
-- Phase 1 automated acceptance gate: passed in CI run [#49888491176](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49888491176). All three jobs passed: browser onboarding (including all 35 lineage previews), Worker/D1 registration and reset integration, and gathering/syntax regression. Phase 1 is complete on `version-3-development`.
+- Phase 1 automated acceptance gate: passed in CI run [#49888491176](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49888491176). All three jobs passed: browser onboarding (including all six starter archetypes), Worker/D1 registration and reset integration, and gathering/syntax regression. Phase 1 is complete on `version-3-development`.
 - Phase 2 acceptance gate: PR [#97](https://github.com/odin39586-ai/grand-concordance-rpg/pull/97), CI run [#49899555832](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/49899555832), all three GitHub Actions jobs passed. The separate Cloudflare Workers Builds integration check reported failure; it is not counted as a deployment, and production remains unchanged.
 
 - Progression API slice: `worker/src/v3-progression-api.js` exposes server-derived world rank, selected campaign/branch, branch progress and Light/Dark specialist-offer state/acceptance. The Eclipse Directorate lore is returned with the Dark specialist commission.
 - Skill-point awards now include server-verified Academy graduation and first-clear mission milestones, using unique claim records and separate personal/world wallets. The mission reward settlement path creates persistent after-action reports in `v3_battle_reports`; the existing authenticated history endpoint retrieves them. Current reports contain mission/realm/campaign/branch, objectives, rewards and duration; per-action combat telemetry, injuries, equipment durability and companion changes still need integration.
-- Species equipment foundation: `worker/src/v3-equipment.js` defines anatomy/rig families, attachment points and 35 lineage-specific kits (5 human variants + 30 magical creature lineages). PR [#35](https://github.com/odin39586-ai/grand-concordance-rpg/pull/35) is merged into `version-3-development`; per-character equipment inventory/loadouts, lineage starter kits and server-side fit/ownership validation are present. Final GLB meshes, turntable renders and animation-fit evidence remain outstanding.
+- Species equipment foundation: `worker/src/v3-equipment.js` defines anatomy/rig families, attachment points and 38 lineage-specific kits (5 legacy human variants + 3 elven archetypes + 30 magical creature lineages). PR [#35](https://github.com/odin39586-ai/grand-concordance-rpg/pull/35) is merged into `version-3-development`; per-character equipment inventory/loadouts, lineage starter kits and server-side fit/ownership validation are present. Final GLB meshes, turntable renders and animation-fit evidence remain outstanding.
 - 3D art deliverables specified in `docs/V3_3D_CHARACTER_EQUIPMENT_ART_MANIFEST.md`: five human variants, thirty magical creature lineages, and species-specific weapons, armor and gathering tools. Final 3D meshes/renders are not yet produced; Version 3's approved target is a full 3D fantasy RPG; the current client still needs the production 3D world, rigs, animation and integration.
 - Dark specialist branch naming is resolved: Eclipse Directorate is the canonical Dark specialist commission, with a dedicated lore profile, doctrine, headquarters, insignia and motto.
 - Full character animation coverage remains part of Phase 15 quality work.
@@ -409,7 +409,7 @@ Every stream must include:
 - PR #166 merged the workshop bonus-accounting correction as `b6e646d075488319cdba2e46d71e4f051534a83d`; its three-job CI run #50907545168 passed.
 - Development-head CI #50907581011 passed all three jobs on the preceding head. The latest merged head `b6e646d0` has CI run #50908048232 and isolated deployment run #50908048281 pending at this checkpoint.
 - Production `main`, the production `gc-rpg` Worker/D1 database and GitHub Pages backup remain untouched.
-- Phase 15 remains a real release blocker: the manifest still records 0/35 production-ready lineage packages. Procedural previews are not accepted as final GLB meshes, rigs, PBR materials, renders and animations.
+- Phase 15 remains a real release blocker: the manifest now tracks 38 lineages and records 0/38 production-ready packages. Procedural previews are not accepted as final GLB meshes, rigs, PBR materials, renders and animations.
 
 
 ## Latest integrated development checkpoint — 21 December 2026, after PR #168
@@ -428,7 +428,7 @@ Every stream must include:
 - Isolated deployment run [#50913190664](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/50913190664) completed successfully. Preflight syntax, unit/regression, browser, local Worker/D1 and dry-run build checks passed; the remote development D1 backup export and local restore rehearsal passed; migrations applied; the Phase 4–15 schema gate passed; `gc-rpg-dev` deployed; and both live `/api/health` and `/api/ready` checks passed.
 - The successful run targeted only `gc-rpg-dev` and `gc-rpg-dev-db`. Production `main`, production `gc-rpg` Worker/D1 and GitHub Pages backup remain untouched.
 - The deployment confirms the code head at PR #168's merge commit. The documentation-only tracker commit following that code head does not change Worker code.
-- Phase 12 remains in progress pending broader cross-system treasury/workshop abuse and economy-load audit. Phase 15 remains blocked: the manifest still has 0/35 production-ready lineage packages; Fal previously rejected the first generation with `balance_exhausted`, so no 3D generation job exists. Phase 0/16 account-level monitoring, performance, security, rollback and release-readiness checks remain open.
+- Phase 12 remains in progress pending broader cross-system treasury/workshop abuse and economy-load audit. Phase 15 remains blocked: the manifest now has 0/38 production-ready lineage packages; Fal previously rejected the first generation with `balance_exhausted`, so no 3D generation job exists. Phase 0/16 account-level monitoring, performance, security, rollback and release-readiness checks remain open.
 
 
 ## Latest development checkpoint — 21 December 2026, after PR #177
