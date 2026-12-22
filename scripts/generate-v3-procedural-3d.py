@@ -241,13 +241,15 @@ def add_membrane_surface(name, corners, material, bone, objects, span_segments=1
             point.y -= camber*math.sin(math.pi*u)*math.sin(math.pi*v)
             vertices.append(tuple(point))
     stride=chord_segments+1
+    # Keep the visible membrane side facing the same direction on mirrored wings.
+    reverse_winding=(p3-p0).cross(p1-p0).y>0
     for span in range(span_segments):
         for chord in range(chord_segments):
             a=span*stride+chord
             b=a+1
             d=(span+1)*stride+chord
             e=d+1
-            faces.append((a,b,e,d))
+            faces.append((a,d,e,b) if reverse_winding else (a,b,e,d))
     obj=add_mesh_part(name,vertices,faces,material,bone,objects)
     for polygon in obj.data.polygons:
         polygon.use_smooth=True
