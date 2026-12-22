@@ -29,7 +29,11 @@ Equipment is designed around each lineage's anatomy, skeleton, attachment points
 
 Each human variant requires front, side, back and three-quarter views; neutral pose; branch uniform; unarmored base; one complete signature weapon/armor/tool set; and animation turnarounds.
 
-### Elven starter archetypes (3)\n\nThe opening character creator offers three elven archetypes alongside three human archetypes: Elven Ranger, Elven Mage and Elven Healer. These have dedicated humanoid rigs and are included in the 3D prototype build.\n\n### Magical creature variants (30)
+### Elven starter archetypes (3)
+
+The opening character creator offers three elven archetypes alongside five human archetypes: Elven Ranger, Elven Mage and Elven Healer. These have dedicated humanoid rigs and are included in the 3D prototype build.
+
+### Magical creature variants (30)
 
 | # | Lineage | Rig family | Distinctive anatomy / art direction |
 |---:|---|---|---|
