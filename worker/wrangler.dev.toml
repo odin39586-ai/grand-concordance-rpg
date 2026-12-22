@@ -15,7 +15,7 @@ migrations_dir = "migrations"
 ALLOWED_ORIGIN = "https://gc-rpg-dev.grandconcordance.workers.dev"
 
 [assets]
-directory = "../"
+directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
