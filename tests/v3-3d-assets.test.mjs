@@ -5,18 +5,19 @@ import { validateV3DAssetManifest } from "../scripts/v3-3d-assets.js";
 
 const manifest=JSON.parse(readFileSync(new URL("../assets/3d/manifest.json",import.meta.url),"utf8"));
 
-test("3D showcase manifest covers five human variants and thirty creature lineages",()=>{
+test("3D showcase manifest covers five legacy humans, three elven starters and thirty creature lineages",()=>{
  const result=validateV3DAssetManifest(manifest);
  assert.equal(result.ok,true,result.errors.join("; "));
  assert.equal(result.counts.human,5);
+ assert.equal(result.counts.elf,3);
  assert.equal(result.counts.creature,30);
- assert.equal(result.total,35);
+ assert.equal(result.total,38);
 });
 
 test("unproduced assets are clearly counted and cannot be mistaken for final models",()=>{
  const result=validateV3DAssetManifest(manifest);
  assert.equal(result.counts.productionReady,0);
- assert.equal(result.counts.notProduced,35);
+ assert.equal(result.counts.notProduced,38);
  assert.equal(manifest.status,"blocked-on-production-art");
  assert.ok(manifest.lineages.every(item=>item.assets.glb===null&&item.status==="not-produced"));
 });
