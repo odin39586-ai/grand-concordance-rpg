@@ -187,8 +187,8 @@ test("insufficient personal Gold cannot create a guild workshop contribution or 
 });
 
 
-test("guild workshop request keys reject a different guild or contribution amount",async()=>{
- const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=?"))return {guild_id:"guild-2",user_id:"warden",gold_amount:100,experience_awarded:100};return null;},async run(){return {meta:{changes:1}};}};return q;}};
+test("guild workshop request keys reject reuse with a different amount",async()=>{
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=?"))return {guild_id:"guild-1",user_id:"warden",gold_amount:100,experience_awarded:100};return null;},async run(){return {meta:{changes:1}};}};return q;}};
  const request=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:250,requestId:"workshop_replay_002"})});
  const response=await handleV3Guilds(request,{DB},new URL(request.url),user,headers);
  assert.equal(response.status,409);
@@ -206,4 +206,12 @@ test("a concurrent guild workshop retry replays the committed contribution",asyn
  assert.equal(data.workshopXpAwarded,375);
  const debit=calls.find(item=>item.sql.startsWith("UPDATE v3_player_wallets SET gold=gold-?"));
  assert.match(debit.sql,/NOT EXISTS\(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=\?\)/);
+});
+
+
+test("guild workshop request keys cannot be replayed by a different guild",async()=>{
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=?"))return {guild_id:"guild-2",user_id:"warden",gold_amount:250,experience_awarded:375};return null;},async run(){return {meta:{changes:1}};}};return q;}};
+ const request=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:250,requestId:"workshop_replay_004"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),user,headers);
+ assert.equal(response.status,409);
 });
