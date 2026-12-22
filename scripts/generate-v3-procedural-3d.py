@@ -247,6 +247,28 @@ def add_quality_details(name,family,base,accent,objects):
                 add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,limb_bone,objects)
         add_segment(name+"-tail-base",(0,.62,1.02),(0,1.1,.85),.12,base,"tail",objects)
         add_part(name+"-tail-tip",(0,1.15,.82),(.12,.18,.12),accent,"tail",objects,"cone")
+        if "kitsune" in name.lower() or "fox" in name.lower():
+            # Give spirit foxes distinct, readable tails rather than a single generic tail.
+            count=9 if "kitsune" in name.lower() else 3
+            for tail_index in range(count):
+                spread=(tail_index-(count-1)/2)*.105
+                start=(spread*.25,.58,1.02)
+                mid=(spread*.8,.95,1.08+abs(spread)*.35)
+                end=(spread*1.65,1.3,1.18+abs(spread)*.55)
+                add_segment(name+"-spirit-tail-"+str(tail_index)+"-base",start,mid,.055,accent,"tail",objects)
+                add_segment(name+"-spirit-tail-"+str(tail_index)+"-tip",mid,end,.035,base,"tail",objects)
+                add_part(name+"-spirit-tail-"+str(tail_index)+"-glow",end,(.065,.08,.065),accent,"tail",objects)
+        if "stag" in name.lower() or "elk" in name.lower():
+            for side in (-1,1):
+                add_segment(name+"-antler-main-"+str(side),(side*.12,-.68,1.55),(side*.2,-.62,1.98),.045,accent,"head",objects)
+                add_segment(name+"-antler-tine-"+str(side),(side*.2,-.62,1.82),(side*.38,-.62,1.96),.028,accent,"head",objects)
+                add_segment(name+"-antler-tip-"+str(side),(side*.2,-.62,1.9),(side*.12,-.62,2.08),.024,accent,"head",objects)
+        if "unicorn" in name.lower():
+            add_segment(name+"-spiral-horn",(0,-.72,1.55),(0,-.98,2.05),.065,accent,"head",objects)
+        if "manticore" in name.lower():
+            for i in range(4):
+                add_segment(name+"-scorpion-tail-"+str(i),(0,.62+i*.16,.98+i*.1),(0,.78+i*.16,1.08+i*.1),.09-i*.012,base,"tail",objects)
+            add_part(name+"-scorpion-stinger",(0,1.38,1.5),(.1,.18,.12),accent,"tail",objects,"cone")
         add_part(name+"-saddle-armor",(0,.12,1.32),(.52,.38,.16),accent,"spine",objects,"cube")
     elif family=="serpentine":
         add_segment(name+"-raised-neck",(0,-.2,.8),(0,-.78,1.25),.2,base,"spine",objects)
@@ -415,6 +437,8 @@ def build_lineage(name, kind, index, root):
         add_part(name+"-torso",(0,0,1.28),(.43,.28,.64),base,"spine",objects)
         add_part(name+"-pelvis",(0,.01,.82),(.32,.25,.24),accent,"root",objects)
         add_part(name+"-neck",(0,0,1.78),(.16,.16,.18),base,"spine",objects)
+        # Keep the head core beneath the helmet and facial features for a connected silhouette.
+        add_part(name+"-head",(0,-.015,2.04),(.245,.225,.285),base,"head",objects)
     elif family in ("dragon","winged"):
         add_part(name+"-body",(0,.12,1.05),(.56,.78,.42),base,"spine",objects)
         add_part(name+"-underbelly",(0,-.02,.78),(.42,.62,.18),accent,"spine",objects)
