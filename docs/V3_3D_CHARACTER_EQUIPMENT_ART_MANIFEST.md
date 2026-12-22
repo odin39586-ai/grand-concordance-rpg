@@ -100,7 +100,7 @@ Rarity and material quality may change efficiency and appearance, but never bypa
 
 ## Machine-readable production asset tracking
 
-The complete 38-lineage roster is tracked in `assets/3d/manifest.json`. Each entry records its rig family, required views, animation set and signature equipment deliverables. Run `node scripts/validate-v3-3d-assets.mjs` to validate the manifest and report current production readiness. Use `node scripts/validate-v3-3d-assets.mjs --strict` as the release gate; it must fail until all 38 lineages have real, existing GLB, rig, PBR, render, animation and equipment files. The current manifest intentionally marks all 35 as `not-produced`; procedural previews and concept descriptions are not accepted as final models.
+The complete 38-lineage roster is tracked in `assets/3d/manifest.json`. Each entry records its rig family, required views, animation set and signature equipment deliverables. Run `node scripts/validate-v3-3d-assets.mjs` to validate the manifest and report current production readiness. Use `node scripts/validate-v3-3d-assets.mjs --strict` as the release gate; it must fail until all 38 lineages have real, existing GLB, rig, PBR, render, animation and equipment files. The current manifest intentionally marks all 38 as `not-produced`; procedural previews and concept descriptions are not accepted as final models.
 
 ## Required 3D asset package per character/equipment set
 
@@ -116,7 +116,7 @@ The complete 38-lineage roster is tracked in `assets/3d/manifest.json`. Each ent
 
 ## Acceptance gates
 
-1. All 5 human variants and all 30 creature lineages have distinct approved silhouettes.
+1. All 5 human variants, all 3 elven starter archetypes and all 30 magical creature lineages have distinct approved silhouettes.
 2. Every lineage has a documented rig family and valid attachment points.
 3. Every lineage has at least one unique signature weapon, armor set and gathering tool concept.
 4. The complete catalog rejects incompatible equipment in server-side validation.
