@@ -40,7 +40,7 @@ test("account banner only accepts the three requested shapes and basic palette",
   assert.equal(validateV3AccountBanner({ shape: "cut", color: "url(javascript:alert(1))", trimColor: "#e6dfc9" }).valid, false);
 });
 
-test("starter companion validation supports dog, cat, bird and raven but no normal animal roster expansion", () => {
+test("starter companion validation remains separate from magical creature main-character choices", () => {
   for (const type of ["dog", "cat", "bird"]) {
     assert.equal(validateV3StarterCompanion({
       type, variant: type === "bird" ? "raven" : "classic",
