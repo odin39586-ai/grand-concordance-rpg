@@ -72,3 +72,10 @@ The development PRs do not authorize a production release. Keep the production W
 - [ ] PR #195 migration 0068 remains development-only. It has passed the gathering/migration/D1 schema regression checks on its latest observed run, but must still pass the complete workflow and be reviewed before merge.
 
 The generator's successful automated validation does not change the visual-art gate: 0/38 lineage models are production-approved. No production merge, D1 migration, Worker deployment or Pages update has occurred.
+
+
+### Completed CI refresh
+
+- [x] PR #193 full Version 3 check run ID `51132791735` completed successfully across all four jobs: gathering/specialist tests, browser onboarding, Worker/D1 integration and procedural 3D generation/GLB validation. Its 38-lineage prototype artifact uploaded successfully (artifact ID `17579666752`; 29,999,841 bytes).
+- [ ] PR #194 follow-up CI run #1252 and dedicated asset build #53 are running for the workflow-label correction commit `2049403`.
+- [ ] PR #195 run ID `51132640610` has gathering and Worker/D1 integration passed; browser onboarding and procedural 3D remain in progress at the latest poll.
