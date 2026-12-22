@@ -42,6 +42,9 @@ test("the interactive 3D preview is keyboard focusable and documents camera cont
   assert.match(world3d, /camera\.upperBetaLimit/);
   assert.match(world3d, /camera\.lowerRadiusLimit/);
   assert.match(world3d, /camera\.upperRadiusLimit/);
+  assert.match(html, /id=["']gc-onboarding-3d-canvas["'][^>]*aria-describedby=["']gc-onboarding-3d-controls["'][^>]*tabindex=["']0["']/i);
+  assert.match(html, /id=["']gc-onboarding-3d-controls["'][\s\S]*?arrow keys to rotate and plus or minus to zoom/i);
+  assert.match(world3d, /canvas\.addEventListener\(['"]keydown['"]/);
 });
 
 test("the focused 3D canvas keeps a visible keyboard focus indicator", () => {
