@@ -144,6 +144,10 @@ async function createCharacterAndBranch(page, { name, kind = 'Human', species = 
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="light"]').click();
   await page.locator('[data-selected-branch="' + branch + '"]').click();
+  const supportIntro=page.locator('#gc-comain-introduction');
+  const commanderWelcome=page.locator('#gc-commander-welcome');
+  await expect.poll(async()=>await supportIntro.count()+await commanderWelcome.count()).toBeGreaterThan(0);
+  if(await supportIntro.isVisible())await supportIntro.locator('#gc-comain-continue').click();
 }
 
 async function finishWelcomeAndTutorial(page) {
