@@ -64,3 +64,11 @@ test("both specialist commissions have defined rank-promotion supplies",()=>{
  assert.deepEqual(getV3BranchPromotionReward("Concordant Vanguard Corps",7),{wood:12,stone:12,essence:12});
  assert.equal(getV3BranchPromotionReward("Unknown commission",2),null);
 });
+
+test("all eight campaign and specialist branches have rank-2 promotion rewards",()=>{
+ for(const branch of [...branches,"Concordant Vanguard Corps","Eclipse Directorate"]){
+  const reward=getV3BranchPromotionReward(branch,2);
+  assert.ok(reward,branch+" must have a promotion reward");
+  assert.ok(reward.wood>0&&reward.stone>0&&reward.essence>0,branch+" must reward all three supply types");
+ }
+});
