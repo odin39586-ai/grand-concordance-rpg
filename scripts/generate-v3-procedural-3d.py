@@ -274,7 +274,8 @@ def family_for(name, kind):
     if kind=="Human": return "humanoid"
     if any(x in n for x in ("dragon","wyvern","drake")): return "dragon"
     if any(x in n for x in ("phoenix","griffin","hippogriff","roc","pegasus")): return "winged"
-    if any(x in n for x in ("serpent","basilisk","naga","siren","leviathan")): return "serpentine"
+    if any(x in n for x in ("siren","leviathan")): return "aquatic"
+    if any(x in n for x in ("serpent","basilisk","naga")): return "serpentine"
     if any(x in n for x in ("faerie","dryad")): return "spirit"
     if any(x in n for x in ("golem","giant")): return "golem"
     if any(x in n for x in ("fox","wolf","stag","elk","unicorn","manticore","kitsune")): return "quadruped"
@@ -286,17 +287,51 @@ def create_armature(name, family):
     bpy.context.view_layer.objects.active=arm;arm.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     specs={
-      "root":((0,0,0),(0,0,0.7),None),
-      "spine":((0,0,0.7),(0,0,1.45),"root"),
-      "head":((0,0,1.45),(0,0,2.1),"spine"),
-      "arm.L":((-.3,0,1.35),(-.9,0,1.15),"spine"),
-      "arm.R":((.3,0,1.35),(.9,0,1.15),"spine"),
-      "leg.L":((-.22,0,.7),(-.25,0,.08),"root"),
-      "leg.R":((.22,0,.7),(.25,0,.08),"root"),
-      "wing.L":((-.25,0,1.4),(-1.4,0,1.7),"spine"),
-      "wing.R":((.25,0,1.4),(1.4,0,1.7),"spine"),
-      "tail":((0,-.15,.95),(0,-1.25,.8),"root")
+      "root":((0,0,0),(0,0,.7),None),
+      "spine":((0,0,.7),(0,0,1.45),"root"),
+      "head":((0,0,1.45),(0,0,2.1),"spine")
     }
+    def add(bone,head,tail,parent):
+        specs[bone]=(head,tail,parent)
+    if family=="humanoid":
+        for side,suffix in ((-1,"L"),(1,"R")):
+            add("arm."+suffix,(side*.3,0,1.35),(side*.9,0,1.15),"spine")
+            add("leg."+suffix,(side*.22,0,.7),(side*.25,0,.08),"root")
+    elif family in ("dragon","winged"):
+        for side,suffix in ((-1,"L"),(1,"R")):
+            add("foreleg."+suffix,(side*.34,-.35,1.0),(side*.45,-.42,.2),"spine")
+            add("hindleg."+suffix,(side*.34,.42,.9),(side*.45,.55,.2),"root")
+            add("wing."+suffix,(side*.25,0,1.4),(side*1.4,0,1.7),"spine")
+        add("tail",(0,.2,.9),(0,1.35,.78),"root")
+    elif family=="quadruped":
+        for side,suffix in ((-1,"L"),(1,"R")):
+            add("foreleg."+suffix,(side*.34,-.38,.82),(side*.43,-.43,.12),"spine")
+            add("hindleg."+suffix,(side*.34,.4,.82),(side*.43,.45,.12),"root")
+        add("tail",(0,.62,1.0),(0,1.2,.82),"root")
+    elif family=="serpentine":
+        add("coil",(0,.0,.72),(0,.48,.62),"root")
+        add("coil.01",(0,.48,.62),(0,.92,.52),"coil")
+        add("tail",(0,.92,.52),(0,1.48,.42),"coil.01")
+        if name.lower()=="naga":
+            for side,suffix in ((-1,"L"),(1,"R")):
+                add("arm."+suffix,(side*.28,0,1.45),(side*.72,-.04,1.12),"spine")
+    elif family=="aquatic":
+        add("tail",(0,.2,.9),(0,1.25,.85),"root")
+        for side,suffix in ((-1,"L"),(1,"R")):
+            add("fin."+suffix,(side*.32,0,1.0),(side*.85,0,1.18),"spine")
+        if name.lower()=="siren":
+            for side,suffix in ((-1,"L"),(1,"R")):
+                add("arm."+suffix,(side*.3,0,1.4),(side*.72,-.04,1.12),"spine")
+    elif family=="spirit":
+        for side,suffix in ((-1,"L"),(1,"R")):
+            add("arm."+suffix,(side*.28,0,1.35),(side*.72,0,1.05),"spine")
+        if name.lower()=="faerie":
+            for side,suffix in ((-1,"L"),(1,"R")):
+                add("wing."+suffix,(side*.2,.08,1.45),(side*1.1,.1,1.8),"spine")
+    elif family=="golem":
+        for side,suffix in ((-1,"L"),(1,"R")):
+            add("arm."+suffix,(side*.38,0,1.45),(side*.82,-.05,.95),"spine")
+            add("leg."+suffix,(side*.28,0,.75),(side*.3,-.05,.12),"root")
     for bone_name,(head,tail,parent) in specs.items():
         b=data.edit_bones.new(bone_name);b.head=head;b.tail=tail
         if parent:b.parent=data.edit_bones[parent]
@@ -309,12 +344,12 @@ def animate_rig(arm, names):
     arm.animation_data_create()
     poses={
       "idle":{"spine":(0,.025,0),"tail":(.02,0,.04),"head":(0,-.015,0)},
-      "move":{"arm.L":(.42,0,0),"arm.R":(-.42,0,0),"leg.L":(-.5,0,0),"leg.R":(.5,0,0),"wing.L":(.2,0,-.18),"wing.R":(-.2,0,.18),"tail":(.08,0,.1)},
+      "move":{"arm.L":(.42,0,0),"arm.R":(-.42,0,0),"leg.L":(-.5,0,0),"leg.R":(.5,0,0),"foreleg.L":(-.42,0,0),"foreleg.R":(.42,0,0),"hindleg.L":(.42,0,0),"hindleg.R":(-.42,0,0),"wing.L":(.2,0,-.18),"wing.R":(-.2,0,.18),"fin.L":(.18,0,0),"fin.R":(-.18,0,0),"coil":(.08,0,0),"coil.01":(-.08,0,0),"tail":(.08,0,.1)},
       "attack":{"spine":(-.22,0,0),"arm.R":(-.9,0,0),"head":(.15,0,0),"tail":(-.22,0,0)},
       "dodge":{"root":(0,0,.35),"spine":(0,0,-.28),"leg.L":(.2,0,0),"leg.R":(-.2,0,0)},
       "hit":{"spine":(.32,0,0),"head":(-.2,0,0),"arm.L":(.25,0,0),"arm.R":(-.25,0,0)},
       "cast":{"arm.L":(-.65,0,-.25),"arm.R":(-.65,0,.25),"wing.L":(-.35,0,-.2),"wing.R":(.35,0,.2),"head":(-.08,0,0)},
-      "gather":{"spine":(.12,0,0),"arm.R":(-.72,0,.05),"arm.L":(.22,0,0),"head":(.12,0,0)}
+      "gather":{"spine":(.12,0,0),"arm.R":(-.72,0,.05),"arm.L":(.22,0,0),"foreleg.L":(.12,0,0),"foreleg.R":(.12,0,0),"coil":(.12,0,0),"tail":(.12,0,0),"head":(.12,0,0)}
     }
     for action_name in ANIMATIONS:
         action=bpy.data.actions.new(action_name)
