@@ -462,15 +462,15 @@ export default {
     const normalized = identifier.toLowerCase();
     const password = String(body.password||"");
     if(identifier.length<3||identifier.length>254||password.length>128)return json({error:"Account identifier or password is incorrect."},401,headers);
-    const identityHash=await hashToken("login-identity:"+normalized);
     const now=Date.now();
-    const attempt=await env.DB.prepare("SELECT attempts,window_started,locked_until FROM v3_login_attempts WHERE identity_hash=?").bind(identityHash).first();
-    if(Number(attempt?.locked_until||0)>now)return json({error:"This account is temporarily locked after repeated unsuccessful sign-in attempts. You can request a staff-reviewed unlock.",unlockRequestAvailable:true,retryAfterSeconds:Math.ceil((Number(attempt.locked_until)-now)/1000)},429,headers);
     const loginIp=await clientIpAddress(request);
     const ipHash=loginIp?await hashToken("login-ip:"+loginIp):null;
     const emailBan=identifier.includes("@")?await env.DB.prepare("SELECT reason FROM email_bans WHERE email=?").bind(normalized).first():null;
     if(emailBan)return json({error:"This email address is not permitted to access the game. Reason: "+emailBan.reason},403,headers);
     const user=await env.DB.prepare("SELECT id,username,email,password_hash,password_salt FROM users WHERE email=? OR username=? COLLATE NOCASE OR id=? LIMIT 1").bind(normalized,identifier,identifier).first();
+    const identityHash=await hashToken(user?"login-user:"+user.id:"login-identity:"+normalized);
+    const attempt=await env.DB.prepare("SELECT attempts,window_started,locked_until FROM v3_login_attempts WHERE identity_hash=?").bind(identityHash).first();
+    if(Number(attempt?.locked_until||0)>now)return json({error:"This account is temporarily locked after repeated unsuccessful sign-in attempts. You can request a staff-reviewed unlock.",unlockRequestAvailable:true,retryAfterSeconds:Math.ceil((Number(attempt.locked_until)-now)/1000)},429,headers);
     const submittedHash=await passwordHash(password,user?.password_salt||"invalid-grand-concordance-login-salt");
     if(!user||!constantTimeEqual(submittedHash,user.password_hash)){
       await env.DB.prepare("INSERT OR IGNORE INTO v3_login_attempts(identity_hash,attempts,window_started,locked_until,last_ip_hash,updated_at) VALUES(?,0,?,0,?,?)").bind(identityHash,now,ipHash,now).run();
@@ -496,7 +496,9 @@ export default {
     const identifier=String(body.identifier||"").normalize("NFKC").trim();
     const reason=String(body.reason||"").trim();
     if(identifier.length<3||identifier.length>254||reason.length<10||reason.length>1000)return json({error:"Enter your account email, username or account ID and a reason between 10 and 1,000 characters."},400,headers);
-    const identityHash=await hashToken("login-identity:"+identifier.toLowerCase());
+    const normalized=identifier.toLowerCase();
+    const account=await env.DB.prepare("SELECT id FROM users WHERE email=? OR username=? COLLATE NOCASE OR id=? LIMIT 1").bind(normalized,identifier,identifier).first();
+    const identityHash=await hashToken(account?"login-user:"+account.id:"login-identity:"+normalized);
     const now=Date.now();
     const recent=await env.DB.prepare("SELECT request_id FROM v3_account_unlock_requests WHERE identity_hash=? AND created_at>? ORDER BY created_at DESC LIMIT 1").bind(identityHash,now-600000).first();
     if(!recent){
