@@ -100,6 +100,8 @@ jobs:
           node --check worker/src/v3-tactics.js
           node --check worker/src/v3-turn-battle.js
           node --check worker/src/v3-identity.js
+          node --check worker/src/v3-onboarding.js
+          node --check worker/src/v3-onboarding-api.js
           node --check worker/src/v3-banners-api.js
           node --check worker/src/v3-transport.js
           node --check worker/src/v3-transport-api.js
@@ -122,6 +124,7 @@ jobs:
           node --test tests/v3-crafting.test.mjs
           node --test tests/v3-world-state-api.test.mjs tests/v3-world-simulation.test.mjs tests/v3-housing-api.test.mjs tests/v3-settlement.test.mjs
           npm run test:v3:identity
+          npm run test:v3:onboarding
           npm run test:v3:presentation
           node --test tests/v3-parallel-systems.test.mjs
           node --test tests/v3-banners-api.test.mjs tests/v3-transport-api.test.mjs
