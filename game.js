@@ -759,6 +759,23 @@ function showCommanderWelcome(onContinue){
  const overlay=expansionOverlay('gc-commander-welcome','A Commander’s Welcome',body);
  overlay.querySelector('#gc-commander-continue').onclick=()=>{overlay.remove();onContinue?.()};
 }
+function showCoMainIntroduction(onContinue){
+ cloudRequest('/api/v3/onboarding/profile').then(result=>{
+  const profile=result.profile||{},support=profile.coMainCharacter;
+  if(!support){onContinue?.();return}
+  state.coMainCharacter=support;
+  const faction=profile.selectedCampaign||state.character.campaign||'light';
+  const dark=faction==='dark';
+  const title=dark?'A Shadowed Alliance':'A Light-Bound Alliance';
+  const description=dark
+   ?'A capable ally steps forward from the Dark faction. Their methods are shaped by shadow, hard choices and a different vision for the Seven Realms. They are not your replacement; your story remains your own.'
+   :'A capable ally steps forward to stand beside you. Their ideals, abilities and perspective will challenge and strengthen your journey through the Seven Realms.';
+  const gender=support.gender==='female'?'Female':'Male';
+  const html='<div class="gc-comain-intro"><div class="gc-comain-emblem">'+(dark?'☾':'✦')+'</div><div class="eyebrow">'+(dark?'DARK FACTION · STORY ALLY':'LIGHT FACTION · STORY ALLY')+'</div><h3>'+escapeHtml(support.archetypeLabel)+'</h3><p>'+escapeHtml(description)+'</p><div class="gc-comain-stats"><span>'+gender+'</span><span>6-Star Support</span><span>'+escapeHtml(support.role)+'</span></div><blockquote>This ally can assist in eligible story missions. They cannot enter final boss encounters and need 24 hours to recover after deployment.</blockquote><div class="gc-exp-actions"><button class="button button-gold" id="gc-comain-continue">Continue</button></div></div>';
+  const overlay=expansionOverlay('gc-comain-introduction',title,html);
+  overlay.querySelector('#gc-comain-continue').onclick=()=>{overlay.remove();onContinue?.()};
+ }).catch(()=>onContinue?.());
+}
 function releaseCommanderAtRank15(oldRank,newRank){
  const c=state.character;if(c.commander&&c.commander.active&&oldRank>15&&newRank<=15){
   c.commander.active=false;c.commander.releasedAtRank=15;
@@ -898,6 +915,11 @@ async function beginCharacterCreation(){
  const character=profile.mainCharacter||{};
  const banner=profile.accountBanner||{};
  const companion=profile.starterCompanion||{};
+ if(character.name&&banner.shape&&companion.name&&!state.character.characterCreated){
+  const restored=archetypes.find(x=>x.id===character.archetype)||archetypes[0];
+  state.character={...state.character,name:character.name,race:character.lineage,species:character.lineage.toLowerCase(),kind:'Human',variant:restored.variant,humanVariant:restored.variant,archetype:character.archetype,gender:character.gender,primaryColor:character.primaryColor,pattern:character.pattern,banner:{...banner},starterCompanion:{...companion},branch:'',branchId:'',specialty:restored.role,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:true,branchChosen:false,appearance:{primaryColor:character.primaryColor,pattern:character.pattern,banner:{...banner}}};
+  state.starterCompanion={...companion};saveState();document.body.classList.remove('gc-character-creation-active');beginBranchSelection();return;
+ }
  const render=()=>{
   const headings={
    'main-character':['01 · YOUR MAIN CHARACTER','Create Your Character','Choose the hero whose story you will lead through the Seven Realms.'],
@@ -1008,8 +1030,31 @@ async function resumeV3Onboarding(identity){
  state.character.branchChosen=true;
  if(!state.character.commander)assignBranchCommander();
  saveState();gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();renderAll();
+ let openingProfile=null;
+ try{openingProfile=(await cloudRequest('/api/v3/onboarding/profile')).profile||null}catch{}
+ if(openingProfile?.coMainCharacter){
+  state.coMainCharacter=openingProfile.coMainCharacter;
+  if(state.character.commander&&openingProfile.commanderPersonality){
+   const personality=openingProfile.commanderPersonality;
+   const descriptions={
+    supportive:'Supportive — encourages growth, offers practical guidance and helps the unit recover from setbacks.',
+    strict:'Strict — expects discipline, preparation and accountability in every operation.',
+    'excellence-focused':'Excellence-focused — sets demanding standards and rewards careful mastery and outstanding performance.'
+   };
+   state.character.commander.personalityType=personality;
+   state.character.commander.personality=descriptions[personality]||state.character.commander.personality;
+   state.character.commander.relationship=50;
+  }
+  saveState();
+ }
  let stage=identity.stage;
- if(stage==='commander-introduction')stage=(await persistV3OnboardingStage('welcome-letter')).stage;
+ if(stage==='commander-introduction'){
+  if(openingProfile?.coMainCharacter){
+   showCoMainIntroduction(async()=>{try{const next=await persistV3OnboardingStage('welcome-letter');showCommanderWelcome(()=>beginTutorialChoice())}catch(error){toast(error.message||'Your introduction could not be saved.')}});
+   return;
+  }
+  stage=(await persistV3OnboardingStage('welcome-letter')).stage;
+ }
  if(stage==='welcome-letter')showCommanderWelcome(()=>beginTutorialChoice());
  else if(stage==='commander-tour')showTutorial(0);
  else if(stage==='academy')window.gcV2RequireAcademy?.(state.character.branch,state.character.commander);
@@ -1057,12 +1102,10 @@ async function beginBranchSelection(){
    state.character.campaign=campaign;state.character.branch=branch.name;state.character.branchId=branch.id;state.character.branchChosen=true;state.v3Identity=saved.identity;
    if(!state.activity.some(item=>item.includes('enlisted in the '+branch.name)))state.activity.unshift('Joined the '+campaign.toUpperCase()+' campaign and enlisted in the '+branch.name+'.');
    assignBranchCommander();
-   let identity=saved.identity;
-   if(identity.stage==='commander-introduction')identity=await persistV3OnboardingStage('welcome-letter');
+   const identity=saved.identity;
    state.v3Identity=identity;
    saveState();overlay.remove();gcBranchSelectionOpen=false;gcApplyV2BackdropTheme(new Date());gcSyncBranchMusic();renderAll();
-   if(identity.stage==='welcome-letter')showCommanderWelcome(()=>beginTutorialChoice());
-   else await resumeV3Onboarding(identity);
+   await resumeV3Onboarding(identity);
   }catch(error){
    toast(error.message||'Your campaign selection could not be saved. Please try again.');
   }
