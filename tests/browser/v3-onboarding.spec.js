@@ -3,7 +3,8 @@ import { test, expect } from '@playwright/test';
 async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}, {bannerResponse=null} = {}) {
   const user = {id:'v3-browser-test-user',username:'V3BrowserTest',email:'v3-browser-test@example.test',role:'player',staffRole:'',staffOnLeave:false};
   let identity = {...identityState};
-  const calls = {selection:[],stages:[]};
+  let openingProfile = null;
+  const calls = {selection:[],stages:[],openingSteps:[]};
   await page.addInitScript(() => {
     localStorage.setItem('gcSessionToken','mock-v3-session-token');
     localStorage.removeItem('grandConcordanceSave');
@@ -23,10 +24,25 @@ async function signInWithMockAccount(page, identityState = {selected:false,campa
     else if(url.pathname==='/api/profile') data={ok:true,user,profile:{},stats:{}};
     else if(url.pathname==='/api/save'&&request.method()==='GET') data={ok:true,save:null};
     else if(url.pathname==='/api/save') data={ok:true};
-    else if(url.pathname==='/api/v3/identity') data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
+    else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='GET') data={profile:openingProfile};
+    else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='POST'){
+      calls.openingSteps.push(body.step);
+      const fields={'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
+      const [field,stage]=fields[body.step]||[];
+      openingProfile={...(openingProfile||{}),[field]:body.data,stage,nextStage:stage};
+      return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,savedStep:body.step,profile:openingProfile})});
+    } else if(url.pathname==='/api/v3/identity') data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
     else if(url.pathname==='/api/v3/banners'&&bannerResponse) data=bannerResponse;
     else if(url.pathname==='/api/v3/identity/selection'){
       calls.selection.push(body);
+      const main=openingProfile?.mainCharacter;
+      if(main&&openingProfile?.starterCompanion){
+        const eligible=['human-berserker','human-bowman','human-sorcerer','elven-ranger','elven-mage','elven-healer'].filter(id=>id!==main.archetype);
+        openingProfile.coMainCharacter={archetype:eligible[0],archetypeLabel:'Human Bowman',lineage:'Human',role:'Marksman',gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
+        openingProfile.commanderPersonality='supportive';
+        openingProfile.selectedCampaign=body.campaign;
+        openingProfile.stage='branch-selection';
+      }
       identity={selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
       return route.fulfill({status:201,headers,contentType:'application/json',body:JSON.stringify({ok:true,identity})});
     } else if(url.pathname==='/api/v3/identity/stage'){
@@ -39,7 +55,7 @@ async function signInWithMockAccount(page, identityState = {selected:false,campa
   await page.goto('/');
   await expect(page.locator('.app-shell')).toBeVisible();
   if(!identity.selected) await expect(page.locator('#view-character-creation')).toBeVisible();
-  return {user,calls,getIdentity:()=>identity};
+  return {user,calls,getIdentity:()=>identity,getOpeningProfile:()=>openingProfile};
 }
 
 test('new account gate presents the animated blue fantasy preview before sign-in', async ({page}) => {
@@ -69,30 +85,42 @@ test('Settings keeps sound off before branch selection and saves reduced-motion 
   await expect(page.locator('body')).toHaveClass(/gc-reduced-motion/);
 });
 
-test('character creation, Dark branch selection and optional tour reach the mandatory Academy handoff', async ({page}) => {
+test('six-archetype creation, account banner, starter companion and Dark faction reach Academy handoff', async ({page}) => {
   const mock=await signInWithMockAccount(page);
   await expect(page.locator('#view-character-creation')).toBeVisible();
-  await page.locator('#gc-character-kind').selectOption('Creature');
-  await page.locator('#gc-creature-species').selectOption('leviathan');
-  await expect(page.locator('.gc-lineage-stat-total b')).toHaveText('525');
-  await page.locator('#gc-character-kind').selectOption('Human');
-  await page.locator('#gc-human-variant').selectOption('Knight');
-  await expect(page.locator('.gc-lineage-stat-total b')).toHaveText('525');
+  await expect(page.locator('#gc-onboarding-3d-canvas')).toBeVisible();
   await page.locator('input[name="name"]').fill('Aster V3');
-  await page.locator('#gc-banner-pattern').selectOption('Radiant rays');
-  await page.locator('#gc-banner-shape').selectOption('Swallowtail');
-  await expect(page.locator('#gc-banner-preview')).toHaveAttribute('data-pattern','Radiant rays');
-  await expect(page.locator('#gc-banner-preview')).toHaveAttribute('data-shape','Swallowtail');
-  await page.locator('#gc-character-form button[type="submit"]').click();
+  await page.locator('select[name="archetype"]').selectOption('elven-ranger');
+  await page.locator('select[name="gender"]').selectOption('female');
+  await page.locator('select[name="primaryColor"]').selectOption('#39865d');
+  await page.locator('select[name="pattern"]').selectOption('leaf');
+  await expect(page.locator('#gc-starter-stats')).toContainText('Vitality');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toContainText('Design Your Banner');
+  await page.locator('select[name="shape"]').selectOption('cut');
+  await page.locator('select[name="color"]').selectOption('#7754a5');
+  await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');
+  await expect(page.locator('#gc-onboarding-banner-preview')).toHaveAttribute('data-shape','cut');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toContainText('Choose Your Companion');
+  await page.locator('select[name="type"]').selectOption('bird');
+  await page.locator('select[name="variant"]').selectOption('raven');
+  await page.locator('input[name="name"]').fill('Nightwing');
+  await page.locator('select[name="specialty"]').selectOption('Health');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="dark"]').click();
   await page.locator('[data-selected-branch="dreadmarch"]').click();
-  await expect(page.locator('#gc-ambient-backdrop')).toHaveCount(1);
+  await expect(page.locator('#gc-comain-introduction')).toBeVisible();
+  expect(mock.getOpeningProfile().coMainCharacter.gender).toBe('male');
+  expect(mock.getOpeningProfile().coMainCharacter.stars).toBe(6);
+  await page.locator('#gc-comain-continue').click();
   await expect(page.locator('#gc-commander-welcome')).toBeVisible();
   await expect(page.locator('.gc-commander-portrait')).toHaveAttribute('src','assets/sprites/commander-dreadmarch.svg');
   await expect(page.locator('.gc-branch-letter-scroll')).toBeVisible();
   await expect.poll(()=>mock.calls.selection.length).toBe(1);
   expect(mock.calls.selection[0]).toEqual({campaign:'dark',branch:'Dreadmarch Covenant'});
+  expect(mock.calls.openingSteps).toEqual(['main-character','account-banner','starter-companion']);
   await page.locator('#gc-commander-continue').click();
   await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
   await page.locator('#gc-tutorial-yes').click();
