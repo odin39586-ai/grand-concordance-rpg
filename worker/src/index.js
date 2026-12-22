@@ -645,13 +645,12 @@ export default {
    if (url.pathname === "/api/account/reset" && request.method === "POST") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
-    const loginIdentityHash = await hashToken("login-user:" + user.id);
+    // A character reset must not erase account-level security controls. In particular,
+    // preserve failed-login lockouts and pending, email-verified account-deletion requests.
     await env.DB.batch([
       env.DB.prepare("DELETE FROM player_saves WHERE user_id=?").bind(user.id),
       env.DB.prepare("DELETE FROM v3_player_identity WHERE user_id=?").bind(user.id),
-      env.DB.prepare("DELETE FROM v3_onboarding_profiles WHERE user_id=?").bind(user.id),
-      env.DB.prepare("DELETE FROM v3_login_attempts WHERE identity_hash=?").bind(loginIdentityHash),
-      env.DB.prepare("DELETE FROM account_deletion_requests WHERE user_id=?").bind(user.id)
+      env.DB.prepare("DELETE FROM v3_onboarding_profiles WHERE user_id=?").bind(user.id)
     ]);
     return json({ok:true,characterCreationRequired:true,resetAt:Date.now()},200,headers);
    }
