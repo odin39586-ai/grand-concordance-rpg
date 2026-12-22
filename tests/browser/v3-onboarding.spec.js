@@ -4,10 +4,10 @@ import { V3_STARTER_ARCHETYPES } from '../../worker/src/v3-onboarding.js';
 
 const world3dSource = readFileSync(new URL('../../world3d.js', import.meta.url), 'utf8');
 
-async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}, {bannerResponse=null} = {}) {
+async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}, {bannerResponse=null,openingProfileSeed=null} = {}) {
   const user = {id:'v3-browser-test-user',username:'V3BrowserTest',email:'v3-browser-test@example.test',role:'player',staffRole:'',staffOnLeave:false};
   let identity = {...identityState};
-  let openingProfile = null;
+  let openingProfile = openingProfileSeed ? structuredClone(openingProfileSeed) : null;
   const calls = {selection:[],stages:[],openingSteps:[]};
   await page.addInitScript(() => {
     localStorage.setItem('gcSessionToken','mock-v3-session-token');
@@ -215,6 +215,19 @@ test('character workshop remains usable on a narrow mobile viewport with reduced
   await page.evaluate(()=>document.body.classList.add('gc-reduced-motion'));
   const reducedAnimation=await page.locator('.gc-character-create-panel').evaluate(el=>getComputedStyle(el).animationDuration);
   expect(['0.01ms','1e-05s','0s']).toContain(reducedAnimation);
+});
+
+test('opening setup resumes a saved character before the banner and companion steps', async ({page}) => {
+  await page.setViewportSize({width:1280,height:900});
+  await signInWithMockAccount(page,undefined,{openingProfileSeed:{
+    mainCharacter:{name:'Aster',archetype:'aetherwing-dragon',gender:'female',primaryColor:'#3475bd',pattern:'none'},
+    stage:'account-banner'
+  }});
+  await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}').character);
+  expect(saved.name).toBe('Aster');
+  expect(saved.kind).toBe('Creature');
+  expect(saved.species).toBe('dragon');
 });
 
 test('character creator offers five humans, three elves and all thirty magical creature lineages', async ({page}) => {
