@@ -158,6 +158,29 @@ def add_mesh_part(name, vertices, faces, material, bone, objects):
     obj.data.materials.append(material);objects.append((obj,bone))
     return obj
 
+def add_loft_part(name, rings, material, bone, objects, segments=16):
+    """Create a shaped ring-loft mesh for a more anatomical continuous silhouette.
+
+    Each ring is (z, radius_x, radius_y, center_y). The mesh is still a lightweight
+    prototype and is weighted to one body bone until deformation work is approved.
+    """
+    vertices=[]
+    faces=[]
+    for z,rx,ry,cy in rings:
+        for i in range(segments):
+            angle=(2*math.pi*i)/segments
+            vertices.append((rx*math.cos(angle),cy+ry*math.sin(angle),z))
+    for ring in range(len(rings)-1):
+        start=ring*segments
+        next_start=(ring+1)*segments
+        for i in range(segments):
+            j=(i+1)%segments
+            faces.append((start+i,start+j,next_start+j,next_start+i))
+    faces.append(tuple(range(segments-1,-1,-1)))
+    top=(len(rings)-1)*segments
+    faces.append(tuple(top+i for i in range(segments)))
+    return add_mesh_part(name,vertices,faces,material,bone,objects)
+
 def add_eye_pair(name, center, material, bone, objects, spacing=.16, y_offset=-.28, z_offset=.05, size=.055):
     for side in (-1,1):
         add_part(name+"-eye-"+("L" if side<0 else "R"),(center[0]+side*spacing,center[1]+y_offset,center[2]+z_offset),(size,size*.55,size),material,bone,objects)
@@ -447,7 +470,7 @@ def build_lineage(name, kind, index, root):
     objects=[]
     family=family_for(name,kind)
     if family=="humanoid":
-        add_part(name+"-torso",(0,0,1.28),(.43,.28,.64),base,"spine",objects)
+        add_loft_part(name+"-torso",[(.62,.22,.16,0),(.78,.29,.2,0),(1.02,.34,.22,0),(1.28,.43,.24,0),(1.48,.47,.23,0),(1.62,.34,.18,0),(1.76,.16,.14,0)],base,"spine",objects,segments=20)
         add_part(name+"-pelvis",(0,.01,.82),(.32,.25,.24),accent,"root",objects)
         add_part(name+"-neck",(0,0,1.78),(.16,.16,.18),base,"spine",objects)
         # Keep the head core beneath the helmet and facial features for a connected silhouette.
