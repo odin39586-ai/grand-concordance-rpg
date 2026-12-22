@@ -189,6 +189,7 @@ Work:
 - Integrate faction and branch bonuses with existing PvP, world simulation, crafting and character systems without creating dominant builds.
 - Reconcile Rank 10 banner, Rank 20 companion and Rank 30 main-character customization gates.
 - Preserve the user's existing specialist unlock canon and all completed system features.
+- Complete the accepted specialist commission journey beyond the entrance exam: provide its own branch progression, promotion examinations and rewards without overwriting the player's original core-branch identity.
 
 Exit criteria:
 - Unlock matrix is implemented consistently on server and client.
