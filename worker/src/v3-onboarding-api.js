@@ -68,10 +68,19 @@ export async function handleV3OnboardingProfile(request, env, url, user, headers
   };
   const stage = nextStage(step);
   const now = Date.now();
-  await env.DB.prepare(
-    "INSERT INTO v3_onboarding_profiles(user_id,profile_json,stage,created_at,updated_at) VALUES(?,?,?,?,?) " +
-    "ON CONFLICT(user_id) DO UPDATE SET profile_json=excluded.profile_json,stage=excluded.stage,updated_at=excluded.updated_at"
-  ).bind(user.id, JSON.stringify(updated), stage, Number(row?.created_at || now), now).run();
+  const previousJson = row?.profile_json || "{}";
+  const previousStage = row?.stage || "main-character";
+  if (!row) {
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO v3_onboarding_profiles(user_id,profile_json,stage,created_at,updated_at) VALUES(?,'{}','main-character',?,?)"
+    ).bind(user.id, now, now).run();
+  }
+  const saved = await env.DB.prepare(
+    "UPDATE v3_onboarding_profiles SET profile_json=?,stage=?,updated_at=? WHERE user_id=? AND stage=? AND profile_json=?"
+  ).bind(JSON.stringify(updated), stage, now, user.id, previousStage, previousJson).run();
+  if (!saved?.meta?.changes) {
+    return json({ error: "Your character setup changed in another session. Refresh to continue safely." }, 409, headers);
+  }
 
   return json({
     ok: true,
