@@ -139,3 +139,8 @@ Because hosted text-to-3D generation is currently blocked by account billing/acc
 ### Procedural anatomy refinement — curved appendages
 
 The free Blender prototype generator now includes a tapered, smooth ring-loft curve primitive for major curved anatomy. The first pass applies it to dragon tails, quadruped tails, stag/elk antlers and the manticore tail. The validator checks that these named landmarks export with sufficient vertex density rather than accepting thin straight-cylinder substitutes. This improves the review blockouts only; it does not change the final-art acceptance status or promote any lineage to production-ready.
+
+
+### Browser delivery budgets for prototype packages
+
+The procedural GLB validator now also enforces conservative per-lineage delivery limits: 4 MiB per GLB, 180 scene nodes, 25,000 vertices and 30,000 triangles. These checks are intended to catch oversized prototype exports before they enter browser review. They do not replace runtime profiling, texture/LOD optimization or Chromebook/mobile performance testing.
