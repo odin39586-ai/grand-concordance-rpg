@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const world3dSource = readFileSync(new URL('../../world3d.js', import.meta.url), 'utf8');
 
 async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}, {bannerResponse=null} = {}) {
   const user = {id:'v3-browser-test-user',username:'V3BrowserTest',email:'v3-browser-test@example.test',role:'player',staffRole:'',staffOnLeave:false};
@@ -198,48 +201,40 @@ test('character workshop remains usable on a narrow mobile viewport with reduced
   await page.setViewportSize({width:390,height:844});
   await signInWithMockAccount(page);
   await expect(page.locator('#view-character-creation')).toBeVisible();
-  await expect(page.locator('#gc-character-form')).toBeVisible();
-  await expect(page.locator('#gc-human-variant')).toBeVisible();
+  await expect(page.locator('#gc-opening-step-form')).toBeVisible();
+  await expect(page.locator('select[name="archetype"] option')).toHaveCount(6);
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
   expect(overflow).toBe(false);
-  await page.locator('#gc-human-variant').selectOption('Mage');
-  const previewAnimation=await page.locator('.gc-character-preview-art').evaluate(el=>getComputedStyle(el).animationName);
-  expect(previewAnimation).toBe('gcV3CharacterIdle');
+  await page.locator('select[name="archetype"]').selectOption('elven-mage');
+  await page.locator('select[name="gender"]').selectOption('female');
+  await expect(page.locator('#gc-starter-preview')).toHaveCount(1);
+  await expect(page.locator('#gc-onboarding-3d-canvas')).toHaveCount(1);
+  await expect(page.locator('#gc-starter-stats .gc-starter-stat-total b')).toHaveText('525');
   await page.evaluate(()=>document.body.classList.add('gc-reduced-motion'));
-  const reducedAnimation=await page.locator('.gc-character-preview-art').evaluate(el=>getComputedStyle(el).animationDuration);
+  const reducedAnimation=await page.locator('.gc-character-create-panel').evaluate(el=>getComputedStyle(el).animationDuration);
   expect(['0.01ms','1e-05s','0s']).toContain(reducedAnimation);
 });
 
-
-test('all 35 human and magical-creature lineages render animated, balanced creation previews', async ({page}) => {
+test('six starter archetypes are balanced while the broader creature lineage catalogue remains in the 3D collection', async ({page}) => {
   await page.setViewportSize({width:1280,height:900});
   await signInWithMockAccount(page);
-  const human=page.locator('#gc-human-variant');
-  const species=page.locator('#gc-creature-species');
-  const preview=page.locator('#gc-character-preview-art');
-  const total=page.locator('.gc-lineage-stat-total b');
-
-  const humanOptions=await human.locator('option').evaluateAll(options=>options.map(option=>option.value));
-  expect(humanOptions).toHaveLength(5);
-  for(const variant of humanOptions){
-    await human.selectOption(variant);
-    await expect(page.locator('#gc-character-preview-name')).toHaveText(variant);
+  const archetypes=page.locator('select[name="archetype"]');
+  const total=page.locator('#gc-starter-stats .gc-starter-stat-total b');
+  const options=await archetypes.locator('option').evaluateAll(items=>items.map(item=>item.value));
+  expect(options).toEqual(['human-berserker','human-bowman','human-sorcerer','elven-ranger','elven-mage','elven-healer']);
+  for(const archetype of options){
+    await archetypes.selectOption(archetype);
     await expect(total).toHaveText('525');
-    const animation=await preview.evaluate(element=>getComputedStyle(element).animationName);
-    expect(animation).toBe('gcV3CharacterIdle');
+    await expect(page.locator('#gc-starter-preview-name')).not.toBeEmpty();
   }
-
-  await page.locator('#gc-character-kind').selectOption('Creature');
-  const creatureOptions=await species.locator('option').evaluateAll(options=>options.map(option=>option.value));
-  expect(creatureOptions).toHaveLength(30);
-  for(const lineage of creatureOptions){
-    await species.selectOption(lineage);
-    await expect(total).toHaveText('525');
-    const animation=await preview.evaluate(element=>getComputedStyle(element).animationName);
-    expect(animation).toBe('gcV3CharacterIdle');
-    await expect(page.locator('#gc-character-preview-caption')).not.toBeEmpty();
-  }
+  expect(world3dSource).toContain('GC3D_PREVIEW_ROSTER');
+  expect(world3dSource).toContain('Leviathan');
+  expect(world3dSource).toContain('Kitsune');
+  expect(world3dSource).toContain('Dragon');
+  await expect(page.locator('#gc-character-kind')).toHaveCount(0);
+  await expect(page.locator('#gc-creature-species')).toHaveCount(0);
 });
+
 
 test('Character Growth presents lineage evolution, personal campaign and anatomy-compatible loadouts', async ({page}) => {
   await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
