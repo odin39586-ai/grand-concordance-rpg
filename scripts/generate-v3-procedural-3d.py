@@ -365,6 +365,12 @@ def add_quality_details(name,family,base,accent,objects):
                 limb_bone=("foreleg." if y<0 else "hindleg.")+suffix
                 add_segment(name+"-leg-"+suffix+str(y),(side*.4,y,.82),(side*.43,y-.03,.12),.12,base,limb_bone,objects)
                 add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,limb_bone,objects)
+                # Three distinct toes and hooked claws give every paw a readable silhouette.
+                for toe in range(3):
+                    toe_x=side*.43+(toe-1)*.075
+                    toe_y=y-.2
+                    add_part(name+"-paw-toe-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y,.075),(.055,.105,.05),base,limb_bone,objects,"sphere")
+                    add_part(name+"-paw-claw-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y-.075,.06),(.025,.09,.025),accent,limb_bone,objects,"cone",(math.pi/2,0,0))
         add_tapered_curve(name+"-tail-base",[(0,.58,1.02),(0,.82,.96),(.05,1.08,.86),(.12,1.3,.77)],[.14,.115,.075,.018],base,"tail",objects,sides=14)
         add_part(name+"-tail-tip",(.12,1.3,.77),(.07,.1,.07),accent,"tail",objects,"sphere")
         if "kitsune" in name.lower() or "fox" in name.lower():
