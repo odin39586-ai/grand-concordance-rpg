@@ -127,9 +127,9 @@ test("treasury approval atomically rechecks current officer membership and pendi
  assert.equal(response.status,200);
  const approval=DB.calls.find(call=>call.sql.includes("INSERT OR IGNORE INTO v3_guild_treasury_approvals"));
  assert.ok(approval);
- assert.match(approval.sql,/INSERT OR IGNORE INTO v3_guild_treasury_approvals\\(request_id,user_id,approved_at\\) SELECT \\?,\\?,\\?/);
- assert.match(approval.sql,/FROM v3_guild_members WHERE guild_id=\\? AND user_id=\\? AND officer_rank IN/);
- assert.match(approval.sql,/FROM v3_guild_treasury_requests WHERE id=\\? AND guild_id=\\? AND status='pending' AND requested_by<>\\?/);
+ assert.match(approval.sql,/INSERT OR IGNORE INTO v3_guild_treasury_approvals\(request_id,user_id,approved_at\) SELECT \?,\?,\?/);
+ assert.match(approval.sql,/FROM v3_guild_members WHERE guild_id=\? AND user_id=\? AND officer_rank IN/);
+ assert.match(approval.sql,/FROM v3_guild_treasury_requests WHERE id=\? AND guild_id=\? AND status='pending' AND requested_by<>\?/);
  assert.deepEqual(approval.args.slice(0,2),["withdraw-1","officer-1"]);
  assert.deepEqual(approval.args.slice(3),["guild-1","officer-1","withdraw-1","guild-1","officer-1"]);
 });
