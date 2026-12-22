@@ -373,3 +373,12 @@ The full release blockers above remain active: production-quality 3D art, comple
 - [ ] Keyboard accessibility for the 3D preview is a focused improvement only. Full keyboard/controller coverage, screen-reader testing, contrast review and reduced-motion acceptance remain release gates.
 
 No PR was merged and no production deployment was performed.
+
+
+### Roadmap and art-review reconciliation — 2026-12-22
+
+- [ ] PR #211 [roadmap alignment](https://github.com/odin39586-ai/grand-concordance-rpg/pull/211) updates superseded six-archetype/35-lineage references to the current 38-choice creator (five human, three elven and thirty magical-creature archetypes). Documentation-only and still open/draft.
+- [ ] PR #212 [latest 3D visual review](https://github.com/odin39586-ai/grand-concordance-rpg/pull/212) records inspection of the PR #209 / run #1310 artifact (ID `17595046134`, 54,470,091 bytes; SHA-256 `bf0b3055f6b171d14d54ef370b82cece6fb80398bdb43c5c45159d0dc2e8db26`). The 38-model contact sheet still shows primitive-heavy blockouts; 0/38 production-approved.
+- [ ] PR #210 [keyboard-accessible 3D previews](https://github.com/odin39586-ai/grand-concordance-rpg/pull/210) now covers both the main 3D showcase and onboarding character preview. Latest head `f2922663f7d90e2528c79e52b88063c994f88a4a` has a fresh four-job CI run [#1318](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51182813962) in progress. Earlier runs caught two test assertion-location errors; those assertions were corrected. Do not mark this PR green until the latest exact head passes all four jobs.
+
+The 3D prototype generator remains a technical blockout pipeline. The next art milestone is one substantially redesigned representative per rig family, followed by deformation, motion, material, equipment and in-game review—not a bulk status promotion.
