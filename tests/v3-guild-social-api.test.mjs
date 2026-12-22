@@ -61,13 +61,14 @@ test("guild workshop contribution validates amount and request id before spendin
 test("guild workshop contribution replays return the original result without a second debit",async()=>{
  const member={guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:0,founder_user_id:"warden"};
  const statements=[];
- const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){statements.push({sql,args:q.args});if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=? AND user_id=?"))return {gold_amount:250};return null;},async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;}};
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){statements.push({sql,args:q.args});if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=?"))return {guild_id:"guild-1",user_id:"warden",gold_amount:250,experience_awarded:375};return null;},async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;}};
  const request=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:250,requestId:"workshop_replay_001"})});
  const response=await handleV3Guilds(request,{DB},new URL(request.url),user,headers);
  const data=await response.json();
  assert.equal(response.status,200);
  assert.equal(data.alreadyContributed,true);
  assert.equal(data.goldAmount,250);
+ assert.equal(data.workshopXpAwarded,375);
  assert.equal(statements.some(item=>item.sql.startsWith("UPDATE v3_player_wallets")),false);
 });
 
@@ -183,4 +184,34 @@ test("insufficient personal Gold cannot create a guild workshop contribution or 
  assert.match(statements[2].sql,/changes\(\)=1/);
  assert.match(statements[2].sql,/EXISTS\(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=\? AND guild_id=\? AND user_id=\?/);
  assert.equal(statements[1].args[4],1000);
+});
+
+
+test("guild workshop request keys reject reuse with a different amount",async()=>{
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=?"))return {guild_id:"guild-1",user_id:"warden",gold_amount:100,experience_awarded:100};return null;},async run(){return {meta:{changes:1}};}};return q;}};
+ const request=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:250,requestId:"workshop_replay_002"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),user,headers);
+ assert.equal(response.status,409);
+});
+
+test("a concurrent guild workshop retry replays the committed contribution",async()=>{
+ const prior={guild_id:"guild-1",user_id:"warden",gold_amount:250,experience_awarded:375};
+ const priorSequence=[null,prior];let reads=0;const calls=[];
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){calls.push({sql,args:q.args});if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=?"))return priorSequence[reads++]||null;if(sql.includes("FROM v3_guild_duty_effects"))return {bonus_percent:50};return null;},async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));return [{meta:{changes:0}},{meta:{changes:0}},{meta:{changes:0}}];}};
+ const request=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:250,requestId:"workshop_replay_003"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.alreadyContributed,true);
+ assert.equal(data.workshopXpAwarded,375);
+ const debit=calls.find(item=>item.sql.startsWith("UPDATE v3_player_wallets SET gold=gold-?"));
+ assert.match(debit.sql,/NOT EXISTS\(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=\?\)/);
+});
+
+
+test("guild workshop request keys cannot be replayed by a different guild",async()=>{
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return {guild_id:"guild-1",enlisted_rank:"Guild's Chief Sentinel",officer_rank:"Guild Warden",name:"Concord",level:3,experience:0,gold_balance:10000,founder_user_id:"warden"};if(sql.includes("FROM v3_guild_workshop_contributions WHERE request_id=?"))return {guild_id:"guild-2",user_id:"warden",gold_amount:250,experience_awarded:375};return null;},async run(){return {meta:{changes:1}};}};return q;}};
+ const request=new Request("https://game.test/api/v3/guilds/workshop/contribute",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goldAmount:250,requestId:"workshop_replay_004"})});
+ const response=await handleV3Guilds(request,{DB},new URL(request.url),user,headers);
+ assert.equal(response.status,409);
 });
