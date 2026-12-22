@@ -22,7 +22,7 @@ export function encodeBase32(input){
 }
 export function decodeBase32(value){
  const text=String(value||"").toUpperCase().replace(/[\s=-]/g,"");
- if(!text||!/^[A-Z2-7]+$/.test(text))throw new Error("Invalid Base32 secret.");
+ if(!text||!/^[A-Z2-7]+$/.test(text)||![0,2,4,5,7].includes(text.length%8))throw new Error("Invalid Base32 secret.");
  const output=[];let buffer=0,bits=0;
  for(const char of text){buffer=(buffer<<5)|BASE32_ALPHABET.indexOf(char);bits+=5;if(bits>=8){bits-=8;output.push((buffer>>bits)&255);}}
  if(bits&&((buffer&((1<<bits)-1))!==0))throw new Error("Invalid Base32 padding bits.");
