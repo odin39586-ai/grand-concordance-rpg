@@ -121,6 +121,22 @@ for item in manifest["lineages"]:
                 if position is not None:
                     vertex_counts.append(gltf["accessors"][position].get("count",0))
         assert vertex_counts and max(vertex_counts)>=48, f"Curved anatomy {token} is under-detailed for {item['id']}"
+    # Subdivided wing membranes must export as genuine surfaces, not single flat quads.
+    surface_landmarks={
+        "dragon":("-wing-membrane-",),
+        "faerie":("-spirit-wing-",)
+    }.get(item["id"],())
+    for token in surface_landmarks:
+        matching=[node for name,node in nodes_by_name.items() if token in name]
+        assert matching, f"Missing subdivided wing surface {token} for {item['id']}"
+        surface_vertices=[]
+        for node in matching:
+            mesh=gltf["meshes"][node["mesh"]]
+            for primitive in mesh.get("primitives",[]):
+                position=primitive.get("attributes",{}).get("POSITION")
+                if position is not None:
+                    surface_vertices.append(gltf["accessors"][position].get("count",0))
+        assert surface_vertices and min(surface_vertices)>=70, f"Wing membrane {token} is under-subdivided for {item['id']}: {surface_vertices}"
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
 print("Validated 38 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
