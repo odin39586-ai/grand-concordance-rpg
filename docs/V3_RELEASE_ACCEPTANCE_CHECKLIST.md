@@ -346,3 +346,10 @@ The 38 generated GLB packages remain prototypes and the production-approved coun
 - [x] Free/open-source Blender prototype build [#60](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51166049686) completed successfully on earlier head `39781ff12c25f36460f0f4c07ee882a290e0a902`. It produced the `grand-concordance-v3-procedural-3d-prototypes` artifact (54,396,798 bytes; SHA-256 `89d3a401b00d4bf6f9969dc857fc4106e972e13b8c9932cea6ba243d22b4d5c2`). This is a prototype package, not a production asset approval.
 - [ ] Re-run the free prototype build against PR #205's latest animation-channel validator (build run #61) before treating the newest validator and generated output as a jointly verified pair.
 - Production art review remains 0/38 approved. Each model still needs silhouette, topology, materials, deformation, animation, equipment and in-game scale review.
+
+
+### Character roster integration verification update — 2026-12-22
+
+- PR #209's browser suite passed on head `3b03362e2065866fe1b8a80306fb0fcf415f1749` in run [#1309](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51169211025), including the Version 1 and Version 2 browser fixtures updated for the 38-option creator. Worker/D1 and gathering also passed on that head. Its procedural 3D job was still running.
+- Latest PR #209 head `c5a8e7b7aea9485c88e78bb03f5d92a40a7fecee`, run [#1310](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51169822595): Worker/D1 and gathering passed; browser onboarding and procedural 3D were still running. This head additionally asserts that all 38 playable archetype IDs exactly match the 3D asset manifest.
+- PR #207 account-reset security boundary: browser onboarding, Worker/D1 and gathering passed; procedural 3D remained in progress. The reset-specific Worker integration regression passed, but the PR's full four-job check is not yet complete.
