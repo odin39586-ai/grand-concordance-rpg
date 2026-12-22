@@ -138,3 +138,8 @@ Because hosted text-to-3D generation is currently blocked by account billing/acc
 - GitHub Actions workflow `.github/workflows/v3-procedural-3d-prototypes.yml` installs open-source Blender on a hosted runner and uploads the generated package as a 30-day build artifact.
 
 **Important:** these are automatically generated low-poly prototypes, not individually sculpted final art. They are not added to the production manifest as completed deliverables, do not change the production-ready count (still 0/38), and must pass artistic review, anatomy/attachment validation, animation clipping checks and quality polish before being promoted.
+
+
+### 2D sprite atlas versus 3D lineage roster
+
+The existing 35-cell 2D character sprite atlas contains the five human variants and thirty magical creature sprites. The three elven starter archetypes are additional playable lineages and use the humanoid 3D preview path; they are not represented as separate cells in that legacy 2D atlas. The 3D production acceptance roster therefore remains 38 lineages (5 human + 3 elven + 30 magical creatures). The 35-cell sprite count must not be used to reduce the 3D art scope.
