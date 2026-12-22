@@ -287,3 +287,9 @@ All of the above remains development-only. No PR was merged by this update; prod
 - [ ] The 38 lineage GLBs remain technical blockouts, 0/38 production-approved. Automated procedural validation is not final art approval.
 
 No PR was merged by this refresh. Production `main`, production D1, Worker deployment and GitHub Pages backup remain unchanged.
+
+### CI poll — latest observed 2026-12-22
+
+- PR #204 run #1283 now has gathering, Worker/D1 integration and browser onboarding passed; procedural 3D generation is still running. The separate Cloudflare Workers Builds check remains failed at build ID `05df3d16-fe4b-4d07-9b13-b681c123f664`; its dashboard provides no failure detail in the GitHub check summary.
+- PR #201 latest head `55d5edd1d5794bd94ffe2b64fa861effaf68c192`, run [#1287](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51161816260): gathering passed; Worker/D1 and browser onboarding are still running; procedural 3D generation is queued/running. An earlier run failed due to a test-file syntax issue; the latest head removes the orphaned fragment and restores the full existing music regression test.
+- Do not treat either PR as fully verified until all four jobs complete successfully. The 3D job is still generating assets and has not reached GLB validation or artifact upload.
