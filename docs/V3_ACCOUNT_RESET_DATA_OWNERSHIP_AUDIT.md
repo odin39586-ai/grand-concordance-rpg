@@ -376,3 +376,28 @@ The permanent account-deletion route in `worker/src/index.js` is a separate life
 - Before implementing either lifecycle, separate the two workflows clearly: **character reset retains account/security identity and sanctions**; **permanent account deletion removes or irreversibly anonymizes eligible personal data while preserving only justified shared/history records**. Do not reuse a character-reset deletion list as an account-deletion policy.
 
 Required follow-up tests for permanent deletion include a founder with active guild members and treasury, an ordinary guild member, open marketplace escrow, pending treasury withdrawal, active PvP/mission participation, vehicle travel, a second account's shared records, and preserved security/audit records under the approved retention policy. No permanent-deletion behavior is changed by this audit.
+
+
+### Cross-system reset sequencing and retry contract
+
+The reset lifecycle spans D1, the authenticated session layer, and the shared-world Durable Object. These systems do not share one transaction, so the eventual implementation must behave as a small idempotent saga rather than pretending that a single D1 batch makes the whole reset atomic.
+
+Recommended contract for implementation and integration tests:
+
+1. **Create a reset operation identity.** Generate a server-side opaque operation ID and persist a pending reset record with the authenticated account ID, creation time, and lifecycle state. Repeated requests for the same active operation must return or resume that operation rather than starting a second cleanup.
+2. **Block new character mutations.** While reset is pending, reject new character-scoped writes and new mission joins for that account. Keep account authentication/security identity and sanctions intact; do not globally disable the account unless the separate account-deletion workflow is being used.
+3. **Reconcile active shared activity.** Ask the authoritative Durable Object to close this player's live connection and resolve their active participation using the same forfeit/disconnect semantics as ordinary gameplay. The operation must be idempotent: retrying it cannot forfeit twice, award duplicate rewards, or mutate another participant. Preserve the room, encounter, boss, and other players.
+4. **Perform guarded personal D1 cleanup.** Only after the live-world operation has acknowledged a terminal player state, run the explicit, reviewed personal-row cleanup and escrow/treasury/guild reconciliation. Use guarded state transitions and idempotency keys for refunds and payouts. Never use an unrestricted DELETE WHERE user_id sweep.
+5. **Finalize and unlock.** Mark the reset operation complete only after all required D1 cleanup and relationship reconciliation succeeds. Clear the pending-reset write block and require the client to rebuild its character presentation from the reset baseline; preserve the authenticated account/session only if that remains the approved reset policy.
+6. **Recover safely after partial failure.** Persist enough progress to resume after a Worker restart. If the Durable Object step succeeds but D1 cleanup fails, retry D1 cleanup without replaying the world forfeit. If the world step is unavailable, keep the reset pending and character writes blocked; do not claim success or silently proceed with D1-only deletion.
+
+Minimum failure-injection coverage before release:
+
+- Reset requested while the player has a live mission socket and another participant remains in the room.
+- Durable Object acknowledgement succeeds but the Worker fails before D1 cleanup; retry completes without a second forfeit or reward.
+- D1 cleanup fails after the world participant is terminal; retry resumes at D1 and preserves the shared encounter.
+- Two concurrent reset requests for the same account resolve to one operation and one cleanup.
+- A resetter's pending marketplace refund or guild treasury request is reconciled exactly once.
+- A second account's character, inventory, room membership, guild membership and shared history remain unchanged.
+
+This is an implementation contract proposal for review, not a claim that the reset workflow currently behaves this way. No route, schema, migration, Durable Object behavior or production data has been changed by adding this section.
