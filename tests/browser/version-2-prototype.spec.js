@@ -5,6 +5,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   const username = 'version2field_smoke';
   const user = { id: 'test-version2field_smoke', username, email: username + '@example.test', role: 'player', createdAt: '2026-01-01T00:00:00.000Z' };
   let v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
+  let openingProfile = null;
   let cloudSave = {inventory:[{name:'Terrafort Fieldblade',type:'Weapon',rarity:'Uncommon',icon:'⚔',desc:'A standard-issue Legion blade.'},{name:"Warden's Travel Mantle",type:'Armor',rarity:'Uncommon',icon:'◈',desc:'A weather-resistant mantle.'},{name:'Minor Mana Tonic',type:'Consumable',rarity:'Common',icon:'⚗',desc:'Restores mana after a difficult encounter.'}]};
   let activeExamType = null;
   let baseOutposts = [];
@@ -47,8 +48,19 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     let data = { ok: true };
     if (url.pathname === '/api/register' || url.pathname === '/api/login') data = { ok: true, token: 'mock-version2-token', user };
     else if (url.pathname === '/api/me') data = { ok: true, user };
+    else if (url.pathname === '/api/v3/onboarding/profile' && request.method()==='GET') data={profile:openingProfile};
+    else if (url.pathname === '/api/v3/onboarding/profile' && request.method()==='POST') {
+      const fields={'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
+      const [field,stage]=fields[body.step]||[];
+      openingProfile={...(openingProfile||{}),[field]:body.data,stage,nextStage:stage};data={ok:true,profile:openingProfile};
+    }
     else if (url.pathname === '/api/v3/identity') data = {ok:true,identity:v3Identity};
     else if (url.pathname === '/api/v3/identity/selection') {
+      if(openingProfile?.mainCharacter&&openingProfile?.starterCompanion){
+        const main=openingProfile.mainCharacter;
+        openingProfile.coMainCharacter={archetype:'human-bowman',archetypeLabel:'Human Bowman',lineage:'Human',role:'Marksman',gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
+        openingProfile.commanderPersonality='supportive';openingProfile.selectedCampaign=body.campaign;openingProfile.stage='branch-selection';
+      }
       v3Identity={selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
       data={ok:true,identity:v3Identity};
     } else if (url.pathname === '/api/v3/identity/stage') {
@@ -198,19 +210,27 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('#gc-email').fill(username + '@example.test');
   await page.locator('#gc-password').fill('TestPassword123!');
   await page.locator('#gc-submit').click();
-  await expect(page.locator('#gc-character-form')).toBeVisible();
-  await expect(page.locator('#gc-character-preview-art')).toHaveAttribute('data-sprite-id','human-hybrid');
-  await expect(page.locator('#gc-creature-species option')).toHaveCount(30);
-  await page.locator('#gc-human-variant').selectOption('Mage');
-  await expect(page.locator('#gc-character-preview-art')).toHaveAttribute('data-sprite-id','human-mage');
-  await page.locator('#gc-character-kind').selectOption('Creature');
-  await page.locator('#gc-creature-species').selectOption('dragon');
-  await expect(page.locator('#gc-character-preview-art')).toHaveAttribute('data-sprite-id','dragon');
-  await page.locator('#gc-character-form input[name="name"]').fill('Aster');
-  await page.getByRole('button', { name: 'Save character and continue' }).click();
+  await expect(page.locator('#gc-opening-step-form')).toBeVisible();
+  await expect(page.locator('select[name="archetype"] option')).toHaveCount(6);
+  await page.locator('#gc-opening-step-form input[name="name"]').fill('Aster');
+  await page.locator('select[name="archetype"]').selectOption('human-sorcerer');
+  await page.locator('select[name="gender"]').selectOption('male');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toContainText('Design Your Banner');
+  await page.locator('select[name="shape"]').selectOption('shield');
+  await page.locator('select[name="color"]').selectOption('#3475bd');
+  await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toContainText('Choose Your Companion');
+  await page.locator('select[name="type"]').selectOption('dog');
+  await page.locator('input[name="name"]').fill('AsterCompanion');
+  await page.locator('select[name="specialty"]').selectOption('Power');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="light"]').click();
   await page.locator('[data-selected-branch="terrafort"]').click();
+  await expect(page.locator('#gc-comain-introduction')).toBeVisible();
+  await page.locator('#gc-comain-continue').click();
   await expect(page.locator('#gc-commander-welcome')).toBeVisible();
   await page.locator('#gc-commander-continue').click();
   await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
