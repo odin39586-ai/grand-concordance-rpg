@@ -99,13 +99,13 @@ test('six-archetype creation, account banner, starter companion and Dark faction
   await page.locator('select[name="pattern"]').selectOption('leaf');
   await expect(page.locator('#gc-starter-stats')).toContainText('Vitality');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
-  await expect(page.locator('h1')).toContainText('Design Your Banner');
+  await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();
   await page.locator('select[name="shape"]').selectOption('cut');
   await page.locator('select[name="color"]').selectOption('#7754a5');
   await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');
   await expect(page.locator('#gc-onboarding-banner-preview')).toHaveAttribute('data-shape','cut');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
-  await expect(page.locator('h1')).toContainText('Choose Your Companion');
+  await expect(page.getByRole('heading',{name:'Choose Your Companion'})).toBeVisible();
   await page.locator('select[name="type"]').selectOption('bird');
   await page.locator('select[name="variant"]').selectOption('raven');
   await page.locator('input[name="name"]').fill('Nightwing');
