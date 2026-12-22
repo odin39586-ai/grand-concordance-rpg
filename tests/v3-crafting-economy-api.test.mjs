@@ -100,3 +100,47 @@ test("a market purchase batch uniqueness race replays the completed request when
  assert.equal(response.status,200);
  assert.equal(data.listingId,marketListing.id);
 });
+
+
+const refiner={id:"refiner-1",username:"Refiner"};
+function refineRequest(body){return new Request("https://game.test/api/v3/crafting/refine",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});}
+function makeRefineDb({priorSequence=[null],batchChanges=[2,1,1,1]}={}){
+ const calls=[];let priorReads=0;
+ return {calls,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){calls.push({sql,args:q.args});if(sql.includes("FROM v2_realm_exploration"))return {realm_id:"verdant"};if(sql.includes("FROM v3_crafting_station_visits"))return {ok:1};if(sql.includes("FROM v3_profession_progress"))return {profession_rank:1,xp:0};if(sql.includes("FROM v3_refining_requests WHERE user_id=? AND request_id=?"))return priorSequence[priorReads++]||null;return null;},async run(){calls.push({sql,args:q.args});return {meta:{changes:1}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));return batchChanges.map(changes=>({meta:{changes}}));}};
+}
+const refineBody={recipeId:"brew-herbal-concentrate",requestId:"refine_multi_001"};
+const priorRefine={recipe_id:"brew-herbal-concentrate",result_json:JSON.stringify({ok:true,requestId:refineBody.requestId,recipeId:refineBody.recipeId,output:{id:"herbal-concentrate",grade:"rare",quantity:1}})};
+
+test("multi-input refining gates the output on all consumed material rows",async()=>{
+ const DB=makeRefineDb();
+ const response=await handleV3CraftingEconomy(refineRequest(refineBody),{DB},new URL("https://game.test/api/v3/crafting/refine"),refiner,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.recipeId,"brew-herbal-concentrate");
+ const consume=DB.calls.find(call=>call.sql.startsWith("UPDATE v3_gathering_materials SET quantity=quantity-(CASE"));
+ assert.match(consume.sql,/NOT EXISTS\\(SELECT 1 FROM v3_refining_requests WHERE user_id=\\? AND request_id=\\?\\)/);
+ assert.deepEqual(consume.args.slice(-2),[refiner.id,refineBody.requestId]);
+ const output=DB.calls.find(call=>call.sql.startsWith("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at)"));
+ assert.match(output.sql,/WHERE changes\\(\\)=\\?/);
+ assert.equal(output.args.at(-1),2);
+});
+
+test("multi-input refining does not produce output when only one input row was consumed",async()=>{
+ const DB=makeRefineDb({batchChanges:[1,0,0,0]});
+ const response=await handleV3CraftingEconomy(refineRequest(refineBody),{DB},new URL("https://game.test/api/v3/crafting/refine"),refiner,headers);
+ assert.equal(response.status,409);
+});
+
+test("a concurrent refining retry replays the completed result",async()=>{
+ const DB=makeRefineDb({priorSequence:[null,priorRefine],batchChanges:[0,0,0,0]});
+ const response=await handleV3CraftingEconomy(refineRequest(refineBody),{DB},new URL("https://game.test/api/v3/crafting/refine"),refiner,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.recipeId,"brew-herbal-concentrate");
+});
+
+test("a refining request key cannot be reused for a different recipe",async()=>{
+ const DB=makeRefineDb({priorSequence:[{...priorRefine,recipe_id:"weave-sailcloth"}]});
+ const response=await handleV3CraftingEconomy(refineRequest(refineBody),{DB},new URL("https://game.test/api/v3/crafting/refine"),refiner,headers);
+ assert.equal(response.status,409);
+});
