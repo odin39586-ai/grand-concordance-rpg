@@ -58,10 +58,13 @@ export class WorldRoom {
     // profile, never accepted directly from the browser.
     try {
       const starter=JSON.parse(request.headers.get("X-Player-Starter-Specialty")||"null");
-      if(starter?.percent===5){
-        if(starter.specialty==="Power")companionBonuses.damage=(companionBonuses.damage||0)+0.05;
-        else if(starter.specialty==="Defence")companionBonuses.damageReduction=(companionBonuses.damageReduction||0)+0.05;
-        else if(starter.specialty==="Health")companionBonuses.maxHealth=(companionBonuses.maxHealth||0)+5;
+      if(starter&&typeof starter==="object"){
+        for(const key of ["damage","damageReduction"]){
+          const value=Number(starter[key]);
+          if(Number.isFinite(value)&&value>0&&value<=0.05)companionBonuses[key]=(companionBonuses[key]||0)+value;
+        }
+        const health=Number(starter.maxHealth);
+        if(Number.isFinite(health)&&health>0&&health<=5)companionBonuses.maxHealth=(companionBonuses.maxHealth||0)+health;
       }
     } catch {}
     if (!playerId) return new Response("Unauthorized.", { status: 401 });
