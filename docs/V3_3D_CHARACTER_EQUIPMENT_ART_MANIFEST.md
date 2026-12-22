@@ -144,3 +144,7 @@ The free Blender prototype generator now includes a tapered, smooth ring-loft cu
 ### Browser delivery budgets for prototype packages
 
 The procedural GLB validator now also enforces conservative per-lineage delivery limits: 4 MiB per GLB, 180 scene nodes, 25,000 vertices and 30,000 triangles. These checks are intended to catch oversized prototype exports before they enter browser review. They do not replace runtime profiling, texture/LOD optimization or Chromebook/mobile performance testing.
+
+### Subdivided wing membrane pass
+
+Dragon and faerie wing membranes now use subdivided, gently cambered surface meshes rather than single flat polygons. The grid adds real surface geometry for lighting and future deformation work, while remaining within the prototype's existing wing-bone weighting. CI checks that every dragon wing membrane and both faerie wing surfaces export with the expected minimum vertex density. This is still prototype geometry: articulated multi-bone skinning, feather-level deformation, clipping review and final sculpt quality remain separate acceptance gates.
