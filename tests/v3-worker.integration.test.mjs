@@ -358,6 +358,15 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(beforeReset.status,200);
   assert.equal(beforeReset.data.save.character.name,"Integration Test");
 
+  // A reset must remain scoped to its owner; another account's cloud save is shared only by its own session.
+  const otherRegistered=await api("/api/register",{method:"POST",auth:false,body:{username:unique+"other",email:"other-"+email,password}});
+  assert.equal(otherRegistered.status,201);
+  const otherPlayerToken=otherRegistered.data.token;
+  token=otherPlayerToken;
+  const otherSave=await api("/api/save",{method:"PUT",body:{save:{character:{name:"Other Account Must Survive"},presentation:{sound:true}}}});
+  assert.equal(otherSave.status,200);
+  token=firstPlayerToken;
+
   const reset = await api("/api/account/reset",{method:"POST",body:{}});
   assert.equal(reset.status,200);
   assert.equal(reset.data.characterCreationRequired,true);
@@ -375,6 +384,14 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const stillSignedIn = await api("/api/me");
   assert.equal(stillSignedIn.status,200);
   assert.equal(stillSignedIn.data.user.username,unique);
+  token=otherPlayerToken;
+  const otherSaveAfterReset=await api("/api/save");
+  assert.equal(otherSaveAfterReset.status,200);
+  assert.equal(otherSaveAfterReset.data.save.character.name,"Other Account Must Survive");
+  const otherAccountAfterReset=await api("/api/me");
+  assert.equal(otherAccountAfterReset.status,200);
+  assert.equal(otherAccountAfterReset.data.user.username,unique+"other");
+  token=firstPlayerToken;
 });
 
 test("local Worker enforces case-insensitive username uniqueness without email verification delivery", async () => {
