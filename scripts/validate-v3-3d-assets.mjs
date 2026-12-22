@@ -8,4 +8,4 @@ const manifestPath=resolve(here,"../assets/3d/manifest.json");
 const manifest=JSON.parse(readFileSync(manifestPath,"utf8"));
 const result=validateV3DAssetManifest(manifest,{fileExists:path=>existsSync(resolve(dirname(manifestPath),path))});
 console.log(JSON.stringify(result,null,2));
-if(!result.ok||(process.argv.includes("--strict")&&result.counts.productionReady!==35))process.exitCode=1;
+if(!result.ok||(process.argv.includes("--strict")&&result.counts.productionReady!==38))process.exitCode=1;
