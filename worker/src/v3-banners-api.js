@@ -268,7 +268,7 @@ export async function handleV3Banners(request,env,url,user,headers){
   let batch;
   try{
    batch=await env.DB.batch([
-    env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"-?,updated_at=? WHERE user_id=? AND "+gem+">=? AND NOT EXISTS(SELECT 1 FROM v3_banner_rolls WHERE request_id=?)").bind(check.cost,now,user.id,check.cost,requestId),
+    env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"-?,updated_at=? WHERE user_id=? AND "+gem+">=? AND NOT EXISTS(SELECT 1 FROM v3_banner_rolls WHERE request_id=?) AND COALESCE((SELECT pull_count FROM v3_banner_pity WHERE user_id=? AND tier=? AND category=?),0)=?").bind(check.cost,now,user.id,check.cost,requestId,user.id,tier,category,Number(pity?.pull_count)||0),
     env.DB.prepare("INSERT INTO v3_banner_rolls(request_id,user_id,tier,category,banner_id,reward_id,stars,created_at) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind(requestId,user.id,tier,category,bannerId,chosen.reward.id,chosen.reward.stars,now),
     env.DB.prepare("INSERT INTO v3_banner_duplicate_compensation(request_id,user_id,item_id,stars,shards_awarded,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM v3_collection_items WHERE user_id=? AND item_id=?)").bind(requestId,user.id,chosen.reward.id,chosen.reward.stars,duplicateShards,now,user.id,chosen.reward.id),
     env.DB.prepare("UPDATE v3_banner_wallet SET duplicate_shards=duplicate_shards+(SELECT shards_awarded FROM v3_banner_duplicate_compensation WHERE request_id=?),updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_banner_duplicate_compensation WHERE request_id=?)").bind(requestId,now,user.id,requestId),
@@ -284,7 +284,9 @@ export async function handleV3Banners(request,env,url,user,headers){
   if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes){
    const replay=replayRoll(await priorRoll());
    if(replay)return replay;
-   return json({error:"The roll could not be committed. Refresh the banner wallet."},409,headers);
+   const latestPity=await env.DB.prepare("SELECT pull_count FROM v3_banner_pity WHERE user_id=? AND tier=? AND category=?").bind(user.id,tier,category).first();
+   if((Number(latestPity?.pull_count)||0)!==(Number(pity?.pull_count)||0))return json({error:"Another roll updated this banner's pity counter. Retry the roll."},409,headers);
+   return json({error:"The roll could not be committed. Check your banner gems and retry."},409,headers);
   }
   const wallet=await env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first();
   return json({ok:true,bannerId,reward:chosen.reward,pityTriggered:chosen.pityTriggered,pityCount:next,duplicateCompensation:batch[2]?.meta?.changes?{shards:duplicateShards}:null,wallet},201,headers);
