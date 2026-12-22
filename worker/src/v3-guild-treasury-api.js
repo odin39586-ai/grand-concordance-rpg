@@ -23,7 +23,7 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
   if(amount<1||amount>1000000)return json({error:"Enter a whole-number deposit between 1 and 1,000,000 gold."},400,headers);
   if(!validRequestKey(requestKey))return json({error:"A valid unique request ID is required so a retried deposit cannot charge you twice."},400,headers);
   const existing=await env.DB.prepare("SELECT amount FROM v3_guild_treasury_log WHERE guild_id=? AND actor_user_id=? AND action='deposit' AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
-  if(existing)return json({ok:true,deposited:Number(existing.amount),alreadyDeposited:true},200,headers);
+  if(existing)return Number(existing.amount)!==amount?json({error:"This deposit request ID was already used for a different amount."},409,headers):json({ok:true,deposited:Number(existing.amount),alreadyDeposited:true},200,headers);
   const now=Date.now(),logId="treasury-"+crypto.randomUUID();
   const result=await env.DB.batch([
    env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,0,?)").bind(user.id,now),
@@ -33,7 +33,7 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
   ]);
   if(!result[1]?.meta?.changes){
    const replay=await env.DB.prepare("SELECT amount FROM v3_guild_treasury_log WHERE guild_id=? AND actor_user_id=? AND action='deposit' AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
-   if(replay)return json({ok:true,deposited:Number(replay.amount),alreadyDeposited:true},200,headers);
+   if(replay)return Number(replay.amount)!==amount?json({error:"This deposit request ID was already used for a different amount."},409,headers):json({ok:true,deposited:Number(replay.amount),alreadyDeposited:true},200,headers);
    return json({error:"You do not have enough personal gold to make that deposit."},409,headers);
   }
   if(!result[2]?.meta?.changes)return json({error:"The guild treasury could not be credited. No deposit was completed."},409,headers);
@@ -45,12 +45,12 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
   if(amount<1||amount>1000000)return json({error:"Enter a whole-number withdrawal between 1 and 1,000,000 gold."},400,headers);
   if(!validRequestKey(requestKey))return json({error:"A valid unique request ID is required so a retried withdrawal request cannot create duplicates."},400,headers);
   const existing=await env.DB.prepare("SELECT id,amount,status,required_approvals FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
-  if(existing)return json({ok:true,alreadyRequested:true,request:{id:existing.id,amount:Number(existing.amount),status:existing.status,requiredApprovals:Number(existing.required_approvals)}},200,headers);
+  if(existing)return Number(existing.amount)!==amount?json({error:"This withdrawal request ID was already used for a different amount."},409,headers):json({ok:true,alreadyRequested:true,request:{id:existing.id,amount:Number(existing.amount),status:existing.status,requiredApprovals:Number(existing.required_approvals)}},200,headers);
   const id="withdraw-"+crypto.randomUUID(),now=Date.now(),required=amount>=1000?2:1;
   const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_treasury_requests(id,guild_id,requested_by,amount,status,approval_count,required_approvals,created_at,request_key) SELECT ?,?,?,?,'pending',0,?,?,? WHERE EXISTS(SELECT 1 FROM v3_guild_members WHERE guild_id=? AND user_id=? AND officer_rank IN ('Commander Junior Grade','Commander','Commander Senior Grade','Chief Commander','Assistant Company Commander','Company Commander','Guild High Commander','Guild Nobel','Guild Archon','Guild Warden'))").bind(id,mine.guild_id,user.id,amount,required,now,requestKey,mine.guild_id,user.id).run();
   if(!inserted?.meta?.changes){
    const replay=await env.DB.prepare("SELECT id,amount,status,required_approvals FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
-   if(replay)return json({ok:true,alreadyRequested:true,request:{id:replay.id,amount:Number(replay.amount),status:replay.status,requiredApprovals:Number(replay.required_approvals)}},200,headers);
+   if(replay)return Number(replay.amount)!==amount?json({error:"This withdrawal request ID was already used for a different amount."},409,headers):json({ok:true,alreadyRequested:true,request:{id:replay.id,amount:Number(replay.amount),status:replay.status,requiredApprovals:Number(replay.required_approvals)}},200,headers);
    return json({error:"The withdrawal request could not be created. Refresh and try again."},409,headers);
   }
   return json({ok:true,request:{id,amount,status:"pending",requiredApprovals:required}},201,headers);
