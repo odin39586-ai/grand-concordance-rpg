@@ -44,7 +44,16 @@ export function normalizeV2CharacterIdentity(value, slot = 1, existing = null) {
     insignia: clean(bannerSource.insignia || "Dragon").slice(0, 24),
     pattern: clean(bannerSource.pattern || "Chevron").slice(0, 24)
   };
-  return { slot: safeSlot, name, kind, variant, branch, specialty, job, banner };
+  // Preserve the newer V3 opening identity when it passes through the legacy
+  // character-roster storage contract. Older saves simply keep safe defaults.
+  const archetype = clean(source.archetype || previous.archetype).slice(0, 40);
+  const proposedGender = clean(source.gender || previous.gender).toLowerCase();
+  const gender = ["male", "female"].includes(proposedGender) ? proposedGender : "male";
+  const proposedColor = clean(source.primaryColor || previous.primaryColor).toLowerCase();
+  const primaryColor = /^#[0-9a-f]{6}$/.test(proposedColor) ? proposedColor : "#3475bd";
+  const proposedPattern = clean(source.pattern || previous.pattern).toLowerCase();
+  const pattern = ["none", "stripe", "rune", "leaf", "chevron"].includes(proposedPattern) ? proposedPattern : "none";
+  return { slot: safeSlot, name, kind, variant, branch, specialty, job, banner, archetype, gender, primaryColor, pattern };
 }
 
 export function normalizeV2CharacterSnapshot(value, maxBytes = 60000) {
