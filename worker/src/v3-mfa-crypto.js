@@ -11,7 +11,9 @@ function base64UrlToBytes(value){
  if(!/^[A-Za-z0-9_-]+$/.test(text))throw new Error("Invalid base64url value.");
  const padded=text.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-text.length%4)%4);
  const binary=atob(padded);
- return Uint8Array.from(binary,char=>char.charCodeAt(0));
+ const bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
+ if(bytesToBase64Url(bytes)!==text)throw new Error("Non-canonical base64url value.");
+ return bytes;
 }
 export function encodeBase32(input){
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input||[]);
