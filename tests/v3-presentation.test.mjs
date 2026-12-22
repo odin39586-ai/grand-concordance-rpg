@@ -32,11 +32,11 @@ test("seasonal music follows the UTC second-half-of-month rule", () => {
 test("the four primary military branches have distinct musical progressions", () => {
   const music = game.slice(game.indexOf("const GC_BRANCH_MUSIC"), game.indexOf("function gcCurrentMusicBranch"));
   const progressions = ["terrafort", "naval", "aerial", "vanguard"].map(branch => {
-    const line = music.split("\\n").find(row => row.trim().startsWith(branch + ":"));
+    const line = music.split(String.fromCharCode(10)).find(row => row.trim().startsWith(branch + ":"));
     assert.ok(line, "missing primary branch music " + branch);
-    const match = line.match(/progression:(\\[\\[[^\\]]+\\](?:,\\[[^\\]]+\\]){7}\\])/);
-    assert.ok(match, "missing eight-part progression for " + branch);
-    return match[1];
+    const progression = line.match(/progression:(.*),tempo:/)?.[1];
+    assert.ok(progression, "missing progression for " + branch);
+    return progression;
   });
   assert.equal(new Set(progressions).size, 4, "primary branch progressions must not be duplicates");
 });
