@@ -170,7 +170,7 @@ All PRs remain draft/open and based on `version-3-development`. Production `main
 - [x] Run `51150383079` generated and validated 38 distinct lineage-specific GLB prototype packages, rig descriptions, seven animation tracks, PBR maps and four review renders per prototype.
 - [x] The 381-file artifact uploaded successfully: [grand-concordance-v3-procedural-3d-prototypes](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51150383079/artifacts/17586836244) (artifact ID `17586836244`, 54,506,081 bytes).
 - [ ] Production-ready lineage assets remain **0/38**. The successful automated geometry/rig/export validation is a technical prototype gate, not an art-direction or final-quality approval.
-- [ ] PR #198 run `51148125080` still has its procedural Blender job running at the latest poll; do not mark its full CI complete.
+- [ ] PR #198 head-specific run `51153632252` completed successfully across all four jobs (gathering, Worker/D1 integration, browser onboarding and procedural 3D prototypes). This validates the migration test head, not production deployment.
 
 ### Reset audit follow-up
 
@@ -182,7 +182,7 @@ All PRs remain draft/open and based on `version-3-development`. Production `main
 - [x] PR #196 now includes direct route-semantic review of guild invitations and Warden succession, treasury withdrawals/deposits, marketplace escrow, PvP queues/active matches/tournaments, seasonal rewards and shared event/world state.
 - [x] Reset test requirements now explicitly cover multi-account guild succession, pending treasury payout cancellation, one-time marketplace escrow return, PvP forfeit handling, and preservation of shared boss/invasion/world progress.
 - [ ] All of these remain audit/test-plan work. The existing reset endpoint still does not perform the required complete lifecycle cleanup.
-- [ ] PR #198's strengthened migration test was committed as `2e09d2352e91738a51cb11902790eecb5e29315a`. New full CI run `51153632252` is in progress; gathering passed, while Worker/D1 migration, browser onboarding and procedural 3D jobs were running at the latest poll. The previous run does not validate this newer test head.
+- [ ] PR #198's strengthened migration test was committed as `2e09d2352e91738a51cb11902790eecb5e29315a`. New full CI run `51153632252` completed successfully across all four jobs for the current PR head.
 - [x] Phase 17 roadmap review branch now records the established Terrafort Legion name, World Rank 47 specialist exam gate, and no-music-before-branch-selection rule. This branch is 104 commits behind development and is not merge-ready; the current PR #192 canon register already carries the important decisions.
 
 No merge to production `main`, production D1 migration, Worker deployment or Pages update occurred.
@@ -201,3 +201,12 @@ No merge to production `main`, production D1 migration, Worker deployment or Pag
 - [ ] PR #201 adds a reset-audio timing regression guard and passed its four-job workflow. It is test-only; it does not complete account-reset cleanup.
 
 Production boundary remains unchanged: no development PR is automatically merged to `main`; no production D1 migration, Worker deployment or GitHub Pages backup update is authorized. Free-only development remains mandatory.
+
+
+### Latest verification and live-room reset boundary — 2026-12-22
+
+- [x] PR #198 head `2e09d2352e91738a51cb11902790eecb5e29315a` completed run [#1268](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51153632252) successfully: all four jobs passed. Migration 0068 is still an open draft PR and has not been merged or deployed.
+- [x] PR #196 audit advanced to `649d6f8b44e1e284ae28f1901eab2e3c19d9d171`; the latest review traced Durable Object shared mission state, companion V2/V3 roster mirrors, transport travel reconciliation, and housing/farm indirect ownership.
+- [ ] New reset blocker: live mission state is stored in the `WorldRoom` Durable Object's shared-world object (mission participants, character records, player positions and combat state). Reset must coordinate a player-scoped removal/forfeit operation without erasing other players' shared mission/boss/turn-battle state. D1-only cleanup is insufficient.
+- [ ] The audit is still documentation-only. No reset SQL, Durable Object operation, migration or API behavior was changed.
+- [ ] Production art approval remains 0/38. Procedural pipeline success is not a production-quality art approval.
