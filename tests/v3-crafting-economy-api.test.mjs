@@ -118,10 +118,10 @@ test("multi-input refining gates the output on all consumed material rows",async
  assert.equal(response.status,201);
  assert.equal(data.recipeId,"brew-herbal-concentrate");
  const consume=DB.calls.find(call=>call.sql.startsWith("UPDATE v3_gathering_materials SET quantity=quantity-(CASE"));
- assert.match(consume.sql,/NOT EXISTS\\(SELECT 1 FROM v3_refining_requests WHERE user_id=\\? AND request_id=\\?\\)/);
+ assert.match(consume.sql,/NOT EXISTS\(SELECT 1 FROM v3_refining_requests WHERE user_id=\\? AND request_id=\\?\)/);
  assert.deepEqual(consume.args.slice(-2),[refiner.id,refineBody.requestId]);
  const output=DB.calls.find(call=>call.sql.startsWith("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at)"));
- assert.match(output.sql,/WHERE changes\\(\\)=\\?/);
+ assert.match(output.sql,/WHERE changes\(\)=\\?/);
  assert.equal(output.args.at(-1),2);
 });
 
