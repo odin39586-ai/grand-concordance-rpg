@@ -156,3 +156,7 @@ The dragon wing pass also adds three tapered structural finger ribs per wing, fa
 Each generated rig now includes a family-specific attachment-point map with a compatible rig-family declaration, bone reference, local position and mounting method. Humanoid hand/torso mounts are kept separate from dragon jaw, horn, wing, claw and tail mounts; winged, quadruped, serpentine, aquatic, spirit and golem rigs each receive their own attachment vocabulary. The GLB package validator checks every mount references a bone that exists in that lineage's rig. These are engineering attachment anchors for later authored equipment meshes, not a completed equipment catalogue.
 
 The prototype validator now inspects exported animation clips rather than checking names alone: each clip must contain channels, point to valid rig nodes and sampler accessors, and retain at least three authored time and pose keys. This is structural validation only; it does not replace visual deformation and equipment-clipping review in the actual gameplay animations.
+
+### Winged-lineage flight feather pass
+
+Phoenix, griffin, hippogriff, roc and pegasus-family prototypes now use a subdivided, cambered wing surface with individually tapered trailing-edge flight feathers and a curved leading-edge support. The strict GLB validator requires the feather landmarks, checks their curve density and verifies the wing membrane has sufficient exported vertices. This improves the shared winged rig family without treating the current low-poly forms as final art.
