@@ -44,6 +44,22 @@ for item in manifest["lineages"]:
     assert magic==b"glTF" and version==2 and length==glb.stat().st_size, f"Invalid GLB header: {glb}"
     assert chunk_type==0x4E4F534A, f"Missing GLB JSON chunk: {glb}"
     assert gltf.get("meshes"), f"GLB has no mesh geometry: {glb}"
+    # Keep each playable lineage within conservative browser/mobile delivery budgets.
+    assert glb.stat().st_size <= 4*1024*1024, f"GLB exceeds 4 MiB delivery budget: {glb}"
+    assert len(gltf.get("nodes",[])) <= 180, f"GLB exceeds 180-node scene budget: {glb}"
+    vertex_total=0
+    triangle_total=0
+    for mesh in gltf["meshes"]:
+        for primitive in mesh.get("primitives",[]):
+            position_index=primitive.get("attributes",{}).get("POSITION")
+            assert position_index is not None, f"Mesh primitive has no POSITION accessor: {glb}"
+            vertex_total += gltf["accessors"][position_index].get("count",0)
+            if primitive.get("mode",4)==4:
+                index=primitive.get("indices")
+                count=gltf["accessors"][index].get("count",0) if index is not None else gltf["accessors"][position_index].get("count",0)
+                triangle_total += count//3
+    assert vertex_total <= 25000, f"GLB exceeds 25,000-vertex budget: {glb} ({vertex_total})"
+    assert triangle_total <= 30000, f"GLB exceeds 30,000-triangle budget: {glb} ({triangle_total})"
     assert gltf.get("skins") and gltf["skins"][0].get("joints"), f"GLB has no weighted armature: {glb}"
     glb_animations={entry.get("name") for entry in gltf.get("animations",[])}
     assert required_animations.issubset(glb_animations), f"GLB is missing animation tracks: {glb}"
@@ -85,6 +101,26 @@ for item in manifest["lineages"]:
     }.get(item["id"],())
     missing_lineage=[token for token in lineage_landmarks if not any(token in name for name in mesh_nodes)]
     assert not missing_lineage, f"Missing lineage-specific anatomy for {item['id']}: {missing_lineage}"
+    # New tapered curves must export as real smooth geometry, not thin straight cylinders.
+    curved_landmarks={
+        "dragon":("-tail-link-0",),
+        "quadruped":("-tail-base",),
+        "moon-stag":("-antler-main--1","-antler-main-1"),
+        "crystal-elk":("-antler-main--1","-antler-main-1"),
+        "manticore":("-scorpion-tail-0",)
+    }.get(item["id"],())
+    nodes_by_name={node.get("name",""):node for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
+    for token in curved_landmarks:
+        matching=[node for name,node in nodes_by_name.items() if token in name]
+        assert matching, f"Missing curved anatomy mesh {token} for {item['id']}"
+        vertex_counts=[]
+        for node in matching:
+            mesh=gltf["meshes"][node["mesh"]]
+            for primitive in mesh.get("primitives",[]):
+                position=primitive.get("attributes",{}).get("POSITION")
+                if position is not None:
+                    vertex_counts.append(gltf["accessors"][position].get("count",0))
+        assert vertex_counts and max(vertex_counts)>=48, f"Curved anatomy {token} is under-detailed for {item['id']}"
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
 print("Validated 38 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")

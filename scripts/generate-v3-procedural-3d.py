@@ -181,6 +181,44 @@ def add_loft_part(name, rings, material, bone, objects, segments=16):
     faces.append(tuple(top+i for i in range(segments)))
     return add_mesh_part(name,vertices,faces,material,bone,objects)
 
+def add_tapered_curve(name, points, radii, material, bone, objects, sides=12):
+    """Build a smooth, tapered tube through 3D control points for tails, horns and tendrils."""
+    if len(points)<2 or len(points)!=len(radii):
+        raise ValueError("A tapered curve needs matching point and radius arrays")
+    centers=[Vector(point) for point in points]
+    vertices=[]
+    faces=[]
+    for index,center in enumerate(centers):
+        if index==0:
+            tangent=(centers[1]-center).normalized()
+        elif index==len(centers)-1:
+            tangent=(center-centers[index-1]).normalized()
+        else:
+            tangent=(centers[index+1]-centers[index-1]).normalized()
+        reference=Vector((0,1,0))
+        if abs(tangent.dot(reference))>.92:
+            reference=Vector((1,0,0))
+        axis_a=tangent.cross(reference).normalized()
+        axis_b=tangent.cross(axis_a).normalized()
+        radius=max(.008,float(radii[index]))
+        for side in range(sides):
+            angle=2*math.pi*side/sides
+            offset=axis_a*(math.cos(angle)*radius)+axis_b*(math.sin(angle)*radius)
+            vertices.append(tuple(center+offset))
+    for ring in range(len(centers)-1):
+        start=ring*sides
+        next_start=(ring+1)*sides
+        for side in range(sides):
+            nxt=(side+1)%sides
+            faces.append((start+side,start+nxt,next_start+nxt,next_start+side))
+    faces.append(tuple(range(sides-1,-1,-1)))
+    end=(len(centers)-1)*sides
+    faces.append(tuple(end+side for side in range(sides)))
+    obj=add_mesh_part(name,vertices,faces,material,bone,objects)
+    for polygon in obj.data.polygons:
+        polygon.use_smooth=True
+    return obj
+
 def add_eye_pair(name, center, material, bone, objects, spacing=.16, y_offset=-.28, z_offset=.05, size=.055):
     for side in (-1,1):
         add_part(name+"-eye-"+("L" if side<0 else "R"),(center[0]+side*spacing,center[1]+y_offset,center[2]+z_offset),(size,size*.55,size),material,bone,objects)
@@ -260,8 +298,7 @@ def add_quality_details(name,family,base,accent,objects):
                 limb_bone=("foreleg." if y<0 else "hindleg.")+suffix
                 add_segment(name+"-leg-"+suffix+str(y),(side*.38,y,.7),(side*.45,y-.08,.2),.13,base,limb_bone,objects)
                 add_part(name+"-talon-"+suffix+str(y),(side*.45,y-.15,.12),(.13,.2,.1),accent,limb_bone,objects,"cone")
-        for i in range(3):
-            add_segment(name+"-tail-link-"+str(i),(0,.62+i*.2,.9-i*.08),(0,.82+i*.2,.88-i*.1),.14-i*.025,base,"tail",objects)
+        add_tapered_curve(name+"-tail-link-0",[(0,.56,.94),(0,.82,.88),(.04,1.08,.79),(.12,1.34,.66),(.2,1.52,.52)],[.17,.145,.11,.075,.025],base,"tail",objects,sides=16)
     elif family=="quadruped":
         add_segment(name+"-neck",(0,-.22,1.02),(0,-.62,1.3),.22,base,"spine",objects)
         add_part(name+"-skull",(0,-.68,1.36),(.3,.32,.28),base,"head",objects)
@@ -274,8 +311,8 @@ def add_quality_details(name,family,base,accent,objects):
                 limb_bone=("foreleg." if y<0 else "hindleg.")+suffix
                 add_segment(name+"-leg-"+suffix+str(y),(side*.4,y,.82),(side*.43,y-.03,.12),.12,base,limb_bone,objects)
                 add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,limb_bone,objects)
-        add_segment(name+"-tail-base",(0,.62,1.02),(0,1.1,.85),.12,base,"tail",objects)
-        add_part(name+"-tail-tip",(0,1.15,.82),(.12,.18,.12),accent,"tail",objects,"cone")
+        add_tapered_curve(name+"-tail-base",[(0,.58,1.02),(0,.82,.96),(.05,1.08,.86),(.12,1.3,.77)],[.14,.115,.075,.018],base,"tail",objects,sides=14)
+        add_part(name+"-tail-tip",(.12,1.3,.77),(.07,.1,.07),accent,"tail",objects,"sphere")
         if "kitsune" in name.lower() or "fox" in name.lower():
             # Give spirit foxes distinct, readable tails rather than a single generic tail.
             count=9 if "kitsune" in name.lower() else 3
@@ -289,15 +326,14 @@ def add_quality_details(name,family,base,accent,objects):
                 add_part(name+"-spirit-tail-"+str(tail_index)+"-glow",end,(.065,.08,.065),accent,"tail",objects)
         if "stag" in name.lower() or "elk" in name.lower():
             for side in (-1,1):
-                add_segment(name+"-antler-main-"+str(side),(side*.12,-.68,1.55),(side*.2,-.62,1.98),.045,accent,"head",objects)
-                add_segment(name+"-antler-tine-"+str(side),(side*.2,-.62,1.82),(side*.38,-.62,1.96),.028,accent,"head",objects)
-                add_segment(name+"-antler-tip-"+str(side),(side*.2,-.62,1.9),(side*.12,-.62,2.08),.024,accent,"head",objects)
+                add_tapered_curve(name+"-antler-main-"+str(side),[(side*.12,-.68,1.55),(side*.17,-.66,1.72),(side*.2,-.62,1.98) ],[.065,.045,.012],accent,"head",objects,sides=16)
+                add_tapered_curve(name+"-antler-tine-"+str(side),[(side*.18,-.64,1.78),(side*.29,-.63,1.86),(side*.38,-.62,1.96) ],[.035,.025,.008],accent,"head",objects,sides=12)
+                add_tapered_curve(name+"-antler-tip-"+str(side),[(side*.2,-.62,1.88),(side*.16,-.62,1.98),(side*.12,-.62,2.08) ],[.03,.02,.006],accent,"head",objects,sides=12)
         if "unicorn" in name.lower():
             add_segment(name+"-spiral-horn",(0,-.72,1.55),(0,-.98,2.05),.065,accent,"head",objects)
         if "manticore" in name.lower():
-            for i in range(4):
-                add_segment(name+"-scorpion-tail-"+str(i),(0,.62+i*.16,.98+i*.1),(0,.78+i*.16,1.08+i*.1),.09-i*.012,base,"tail",objects)
-            add_part(name+"-scorpion-stinger",(0,1.38,1.5),(.1,.18,.12),accent,"tail",objects,"cone")
+            add_tapered_curve(name+"-scorpion-tail-0",[(0,.58,1.0),(0,.82,1.12),(.04,1.02,1.3),(.08,1.16,1.48),(.08,1.28,1.58)],[.13,.11,.085,.055,.025],base,"tail",objects,sides=12)
+            add_part(name+"-scorpion-stinger",(.08,1.28,1.58),(.11,.2,.1),accent,"tail",objects,"cone",(math.pi/2,0,0))
         add_part(name+"-saddle-armor",(0,.12,1.32),(.52,.38,.16),accent,"spine",objects,"cube")
     elif family=="serpentine":
         add_segment(name+"-raised-neck",(0,-.2,.8),(0,-.78,1.25),.2,base,"spine",objects)
