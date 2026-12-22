@@ -31,6 +31,21 @@ test("character identity accepts only supported human and magical creature appea
   assert.equal(character.job,"spellkeeper");
   assert.equal(normalizeV2CharacterIdentity({kind:"Human",variant:"invalid"},1).variant,"Hybrid");
 });
+test("V3 starter archetype and appearance survive legacy character-roster normalization",()=>{
+  const character=normalizeV2CharacterIdentity({
+    name:"Elowen",kind:"Human",variant:"Ranger",archetype:"elven-ranger",
+    gender:"female",primaryColor:"#39865d",pattern:"leaf"
+  },1);
+  assert.equal(character.archetype,"elven-ranger");
+  assert.equal(character.gender,"female");
+  assert.equal(character.primaryColor,"#39865d");
+  assert.equal(character.pattern,"leaf");
+  assert.equal(normalizeV2CharacterIdentity({archetype:"<bad>",gender:"other",primaryColor:"url(javascript:1)",pattern:"unknown"}).archetype,"bad");
+  const safe=normalizeV2CharacterIdentity({gender:"other",primaryColor:"url(javascript:1)",pattern:"unknown"});
+  assert.equal(safe.gender,"male");
+  assert.equal(safe.primaryColor,"#3475bd");
+  assert.equal(safe.pattern,"none");
+});
 test("character cloud snapshots reject arrays and oversized payloads",()=>{
   assert.deepEqual(normalizeV2CharacterSnapshot({selected:{Weapon:"fieldblade"}}),{selected:{Weapon:"fieldblade"}});
   assert.equal(normalizeV2CharacterSnapshot([]),null);
