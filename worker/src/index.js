@@ -127,6 +127,10 @@ async function getV2CharacterRoster(env,user){
     await env.DB.prepare("UPDATE v2_character_roster SET character_json=?,updated_at=? WHERE user_id=? AND slot=1 AND json_extract(character_json,'$.archetype') IS NULL")
       .bind(JSON.stringify(mainIdentity),now,user.id).run();
   }
+  if(selectedIdentity?.branch){
+    await env.DB.prepare("UPDATE v2_character_roster SET character_json=json_set(character_json,'$.branch',?),updated_at=? WHERE user_id=? AND slot=1")
+      .bind(selectedIdentity.branch,now,user.id).run();
+  }
   const rankState=await getV2WorldRank(env,user.id);
   const claims=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=?").bind(user.id).all();
   const unlocks=getV2CharacterUnlockStatus(rankState.rank,(claims.results||[]).map(row=>row.mission_id));
