@@ -4,7 +4,7 @@ const decoder=new TextDecoder();
 
 function bytesToBase64Url(bytes){
  let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);
- return btoa(binary).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+ return btoa(binary).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
 }
 function base64UrlToBytes(value){
  const text=String(value||"");
@@ -21,7 +21,7 @@ export function encodeBase32(input){
  return output;
 }
 export function decodeBase32(value){
- const text=String(value||"").toUpperCase().replace(/[\\s=-]/g,"");
+ const text=String(value||"").toUpperCase().replace(/[\s=-]/g,"");
  if(!text||!/^[A-Z2-7]+$/.test(text))throw new Error("Invalid Base32 secret.");
  const output=[];let buffer=0,bits=0;
  for(const char of text){buffer=(buffer<<5)|BASE32_ALPHABET.indexOf(char);bits+=5;if(bits>=8){bits-=8;output.push((buffer>>bits)&255);}}
