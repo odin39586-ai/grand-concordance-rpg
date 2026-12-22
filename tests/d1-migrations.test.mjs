@@ -379,7 +379,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0064_v3_market_listing_idempotency.sql",
       "0065_v3_banner_roll_context.sql",
       "0066_v3_onboarding_profiles.sql",
-      "0067_v3_login_unlock_requests.sql"
+      "0067_v3_login_unlock_requests.sql",
+      "0068_v3_branch_rank_cap.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -392,6 +393,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     assert.ok(tables.has("v3_guild_duty_effects"),"Guild duty effects must be persisted for their active duration");
     assert.ok(tables.has("v3_event_activity_claims"),"Seasonal event activities must be account-bound and replay-safe");
     assert.ok(tables.has("v3_companion_training_claims"),"Companion training must be tied to verified missions and replay-safe");
+    const branchProgressSql=db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='v3_branch_progress'").get().sql;
+    assert.match(branchProgressSql,/branch_rank BETWEEN 1 AND 100/,"Branch progression storage must support the full 100-rank ladder");
     const bannerRollColumns=new Set(db.prepare("PRAGMA table_info(v3_banner_rolls)").all().map(row=>row.name));
     assert.ok(bannerRollColumns.has("banner_id"),"Banner roll request records must retain their banner context for safe idempotent replay");
     const territoryColumns = db.prepare("PRAGMA table_info(v3_pvp_territory_contributions)").all().map(row=>row.name);
