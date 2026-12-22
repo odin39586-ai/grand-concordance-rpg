@@ -10,6 +10,7 @@ from pathlib import Path
 from mathutils import Vector
 
 HUMANS = ["Hybrid", "Mage", "Knight", "Ranger", "Scholar"]
+ELVES = ["Elven Ranger", "Elven Mage", "Elven Healer"]
 CREATURES = [
  "Aetherwing Dragon","Ember Dragon","Frost Dragon","Verdant Dragon","Storm Dragon",
  "Celestial Phoenix","Moon Phoenix","Griffin","Hippogriff","Kitsune","Celestial Fox",
@@ -172,11 +173,14 @@ def add_quality_details(name,family,base,accent,objects):
         add_part(name+"-helmet-dome",(0,-.01,2.29),(.29,.27,.2),accent,"head",objects)
         add_part(name+"-helmet-brow",(0,-.27,2.23),(.27,.045,.055),base,"head",objects,"cube")
         add_part(name+"-helmet-crest",(0,-.01,2.48),(.08,.1,.22),accent,"head",objects,"cone")
+        if "elven" in name.lower():
+            for side in (-1,1):
+                add_part(name+"-pointed-ear-"+str(side),(side*.31,-.01,2.16),(.1,.08,.24),base,"head",objects,"cone",(0,0,side*.35))
         add_eye_pair(name+"-helm",(0,-.01,2.13),dark,"head",objects,spacing=.105,y_offset=-.265,z_offset=.015,size=.032)
         add_part(name+"-nose",(0,-.29,2.07),(.035,.035,.05),accent,"head",objects)
         add_segment(name+"-mouth",( -.055,-.29,2.01),(.055,-.29,2.01),.012,dark,"head",objects)
         add_part(name+"-belt",(0,-.01,.98),(.48,.3,.12),accent,"spine",objects,"cube")
-        if name.lower() in ("mage","scholar"):
+        if name.lower() in ("mage","scholar") or name.lower().endswith(" mage") or name.lower().endswith(" healer"):
             add_segment(name+"-arcane-staff",(.78,-.12,.92),(.78,-.12,2.12),.045,accent,"arm.R",objects)
             add_part(name+"-staff-crystal",(.78,-.12,2.18),(.13,.13,.22),base,"arm.R",objects,"cone")
             add_part(name+"-robe-panel",(0,-.18,.72),(.42,.08,.56),base,"spine",objects,"cube")
@@ -186,7 +190,7 @@ def add_quality_details(name,family,base,accent,objects):
             else:
                 for side in (-1,1):
                     add_part(name+"-focus-orb-"+str(side),(side*.72,-.12,1.68),(.12,.12,.12),accent,"arm."+("L" if side<0 else "R"),objects)
-        elif name.lower()=="ranger":
+        elif name.lower()=="ranger" or name.lower().endswith(" ranger"):
             add_segment(name+"-bow-upper",(.84,-.12,.95),(1.08,-.12,1.55),.045,accent,"arm.R",objects)
             add_segment(name+"-bow-lower",(1.08,-.12,1.55),(.84,-.12,2.12),.045,accent,"arm.R",objects)
             add_segment(name+"-bowstring",(.84,-.18,.95),(.84,-.18,2.12),.012,base,"arm.R",objects)
@@ -301,7 +305,7 @@ def add_quality_details(name,family,base,accent,objects):
 
 def family_for(name, kind):
     n=name.lower()
-    if kind=="Human": return "humanoid"
+    if kind in ("Human","Elf"): return "humanoid"
     if any(x in n for x in ("dragon","wyvern","drake")): return "dragon"
     if any(x in n for x in ("phoenix","griffin","hippogriff","roc","pegasus")): return "winged"
     if any(x in n for x in ("siren","leviathan")): return "aquatic"
@@ -488,14 +492,18 @@ def main():
     output=Path(args[0] if args else "build/v3-procedural-prototypes").resolve()
     output.mkdir(parents=True,exist_ok=True)
     records=[]
+    total=len(HUMANS)+len(ELVES)+len(CREATURES)
     for i,name in enumerate(HUMANS):
-        print(f"Generating prototype {i+1}/35: {name}",flush=True)
+        print(f"Generating prototype {i+1}/{total}: {name}",flush=True)
         records.append(build_lineage(name,"Human",i,output))
+    for i,name in enumerate(ELVES):
+        print(f"Generating prototype {i+1+len(HUMANS)}/{total}: {name}",flush=True)
+        records.append(build_lineage(name,"Elf",i+len(HUMANS),output))
     for i,name in enumerate(CREATURES):
-        print(f"Generating prototype {i+1+len(HUMANS)}/35: {name}",flush=True)
-        records.append(build_lineage(name,"Magical Creature",i+len(HUMANS),output))
+        print(f"Generating prototype {i+1+len(HUMANS)+len(ELVES)}/{total}: {name}",flush=True)
+        records.append(build_lineage(name,"Magical Creature",i+len(HUMANS)+len(ELVES),output))
     manifest={"project":"The Grand Concordance RPG","assetClass":"procedural visual prototype","productionReady":False,"notice":"These are automatically generated low-poly blockouts for review. They are not approved final art and do not satisfy the final sculpt/animation/clipping acceptance gate.","lineageCount":len(records),"lineages":records}
     (output/"prototype-manifest.json").write_text(json.dumps(manifest,indent=2))
     print("Generated",len(records),"lineage-specific 3D prototype packages in",output)
-    print("Production-ready count remains 0/35 until individually approved final art is supplied.")
+    print("Production-ready count remains 0/38 until individually approved final art is supplied.")
 if __name__=="__main__": main()
