@@ -335,7 +335,7 @@ def add_quality_details(name,family,base,accent,objects):
             add_part(name+"-beak",(0,-1.0,1.32),(.15,.25,.22),accent,"head",objects,"cone")
             for side in (-1,1):
                 suffix="L" if side<0 else "R"
-                add_membrane_surface(name+"-feathered-wing-"+str(side),[(side*.25,.05,1.5),(side*1.5,.08,1.92),(side*1.1,.12,1.05),(side*.42,.08,1.12)],accent,"wing."+suffix,objects,span_segments=10,chord_segments=5,camber=.06)
+                add_membrane_surface(name+"-feathered-wing-"+str(side),[(side*.25,.05,1.5),(side*1.5,.08,1.92),(side*1.1,.12,1.05),(side*.42,.08,1.12)],accent,"wing."+suffix,objects,span_segments=10,chord_segments=6,camber=.06)
                 # Layer four individually tapered flight feathers along the trailing edge.
                 for feather in range(4):
                     start_x=.62+feather*.2
