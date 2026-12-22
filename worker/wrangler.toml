@@ -13,7 +13,7 @@ migrations_dir = "migrations"
 ALLOWED_ORIGIN = "https://gc-rpg.grandconcordance.workers.dev,https://odin39586-ai.github.io,https://gc-rpg.grandconcordance.com"
 
 [assets]
-directory = "../"
+directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
