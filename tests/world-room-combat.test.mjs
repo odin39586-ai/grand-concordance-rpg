@@ -179,6 +179,33 @@ test('server applies the selected companion job profile to movement and guardian
   assert.equal(values.get('shared-world').boss.hp,148);
 });
 
+test('starter Power specialty increases server-authoritative enemy damage',async()=>{
+  const world={version:2,mission:{id:'aether-01',stage:2,collectCount:0,completed:false,participants:['one'],targets:{}},enemies:[{id:'sentinel',x:.5,y:.5,hp:100,maxHp:100,defeated:false}],boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}};
+  const base=fixture({world,players:[{playerId:'one',username:'One',branch:'terrafort',job:'vanguard',x:.5,y:.5,hp:100,maxHp:100,downed:false}]});
+  const boosted=fixture({world,players:[{playerId:'one',username:'One',branch:'terrafort',job:'vanguard',x:.5,y:.5,hp:100,maxHp:100,downed:false,companionBonuses:{damage:.05}}]});
+  await base.room.webSocketMessage(base.sockets[0],JSON.stringify({type:'enemy_strike',enemyId:'sentinel'}));
+  await boosted.room.webSocketMessage(boosted.sockets[0],JSON.stringify({type:'enemy_strike',enemyId:'sentinel'}));
+  assert.ok(boosted.values.get('shared-world').enemies[0].hp<base.values.get('shared-world').enemies[0].hp);
+});
+
+test('starter Defence specialty reduces server-authoritative patrol damage',async()=>{
+  const world={version:2,mission:{id:'aether-01',stage:2,collectCount:0,completed:false,participants:['one'],targets:{}},enemies:[{id:'patrol',x:.51,y:.5,hp:100,maxHp:100,defeated:false,role:'striker',style:'melee',moveSpeed:0,attackRange:.12,attackDamage:18,attackCooldownMs:1800,nextAttackAt:0}],boss:{id:'aether-01-guardian',missionId:'aether-01',x:.5,y:.5,hp:190,maxHp:190,defeated:false}};
+  const base=fixture({world,players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false}]});
+  const guarded=fixture({world,players:[{playerId:'one',username:'One',branch:'terrafort',x:.5,y:.5,hp:100,maxHp:100,downed:false,companionBonuses:{damageReduction:.05}}]});
+  await base.room.alarm();
+  await guarded.room.alarm();
+  assert.ok(guarded.sockets[0].player.hp>base.sockets[0].player.hp);
+});
+
+test('starter Health specialty preserves a 105-point maximum through persisted combat state',async()=>{
+  const {room,values}=fixture();
+  const player={playerId:'one',x:.5,y:.5,hp:105,maxHp:105,downed:false,downedAt:0};
+  await room.persistPlayerPosition(player);
+  const saved=values.get('shared-world').playerStates.one;
+  assert.equal(saved.hp,105);
+  assert.equal(saved.maxHp,105);
+});
+
 test('Pathfinder reach is applied by the server when validating long-range strikes',async()=>{
   const {room,sockets,values}=fixture({players:[
     {playerId:'scout',username:'Scout',branch:'terrafort',job:'pathfinder',x:.58,y:.5,hp:100,maxHp:100,downed:false}
