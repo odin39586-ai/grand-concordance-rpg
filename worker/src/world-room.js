@@ -100,6 +100,9 @@ export class WorldRoom {
     const activeCombat = !!world.mission?.id && !world.mission.completed && Number(world.mission.stage)>=2;
     const expiredDowned = activeCombat && !!savedCombat.downed && Date.now()-Number(savedCombat.downedAt||Date.now())>=30000;
     const maxHp=100+Math.max(0,Math.min(5,Number(companionBonuses.maxHealth)||0));
+    characterRecord.damageBonus=Math.max(0,Math.min(.2,Number(companionBonuses.damage)||0));
+    characterRecord.damageReduction=Math.max(0,Math.min(.2,Number(companionBonuses.damageReduction)||0));
+    characterRecord.maxHp=maxHp;
     const player = {
       playerId,
       username: String(username).slice(0, 24),
