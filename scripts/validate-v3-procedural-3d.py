@@ -135,7 +135,9 @@ for item in manifest["lineages"]:
     # New tapered curves must export as real smooth geometry, not thin straight cylinders.
     if family=="dragon":
         curved_landmarks=("-tail-link-0","-wing-finger-")
-    elif family=="winged":\n        curved_landmarks=("-flight-feather-","-wing-leading-edge-")\n    elif family=="quadruped" and item["id"]=="manticore":
+    elif family=="winged":
+        curved_landmarks=("-flight-feather-","-wing-leading-edge-")
+    elif family=="quadruped" and item["id"]=="manticore":
         curved_landmarks=("-tail-base","-scorpion-tail-0")
     elif family=="quadruped":
         curved_landmarks=("-tail-base",)
