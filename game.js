@@ -916,10 +916,15 @@ async function beginCharacterCreation(){
  const character=profile.mainCharacter||{};
  const banner=profile.accountBanner||{};
  const companion=profile.starterCompanion||{};
- if(character.name&&banner.shape&&companion.name&&!state.character.characterCreated){
+ const restoreSavedMainCharacter=()=>{
   const restored=archetypes.find(x=>x.id===character.archetype)||archetypes[0];
   const creature=restored.kind==='Magical Creature';
-  state.character={...state.character,name:character.name,race:creature?restored.variant:restored.lineage,species:restored.speciesId||restored.lineage.toLowerCase(),kind:creature?'Creature':'Human',variant:restored.variant,humanVariant:creature?'':restored.variant,archetype:restored.id,gender:character.gender,primaryColor:character.primaryColor,pattern:character.pattern,banner:{...banner},starterCompanion:{...companion},branch:'',branchId:'',specialty:restored.role,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:true,branchChosen:false,appearance:{primaryColor:character.primaryColor,pattern:character.pattern,banner:{...banner}}};
+  state.character={...state.character,name:character.name,race:creature?restored.variant:restored.lineage,species:restored.speciesId||restored.lineage.toLowerCase(),kind:creature?'Creature':'Human',variant:restored.variant,humanVariant:creature?'':restored.variant,archetype:restored.id,gender:character.gender,primaryColor:character.primaryColor,pattern:character.pattern,banner:banner.shape?{...banner}:state.character.banner,starterCompanion:companion.name?{...companion}:state.character.starterCompanion,branch:state.character.branch||'',branchId:state.character.branchId||'',specialty:restored.role,rank:state.character.rank||50,merit:state.character.merit||0,missions:state.character.missions||0,successfulMissions:state.character.successfulMissions||0,characterCreated:Boolean(banner.shape&&companion.name)||Boolean(state.character.characterCreated),branchChosen:Boolean(state.character.branchChosen),appearance:{...(state.character.appearance||{}),primaryColor:character.primaryColor,pattern:character.pattern,banner:banner.shape?{...banner}:state.character.appearance?.banner}};
+ };
+ if(character.name&&!state.character.characterCreated)restoreSavedMainCharacter();
+ if(character.name&&banner.shape&&companion.name){
+  if(!state.character.characterCreated)restoreSavedMainCharacter();
+  state.character.characterCreated=true;state.character.banner={...banner};state.character.starterCompanion={...companion};
   state.starterCompanion={...companion};saveState();document.body.classList.remove('gc-character-creation-active');beginBranchSelection();return;
  }
  const render=()=>{
