@@ -376,7 +376,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0061_v3_pvp_guild_league.sql",
       "0062_v3_companion_progression.sql",
       "0063_v3_guild_treasury_idempotency.sql",
-      "0064_v3_market_listing_idempotency.sql"
+      "0064_v3_market_listing_idempotency.sql",
+      "0065_v3_banner_roll_context.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -389,6 +390,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     assert.ok(tables.has("v3_guild_duty_effects"),"Guild duty effects must be persisted for their active duration");
     assert.ok(tables.has("v3_event_activity_claims"),"Seasonal event activities must be account-bound and replay-safe");
     assert.ok(tables.has("v3_companion_training_claims"),"Companion training must be tied to verified missions and replay-safe");
+    const bannerRollColumns=new Set(db.prepare("PRAGMA table_info(v3_banner_rolls)").all().map(row=>row.name));
+    assert.ok(bannerRollColumns.has("banner_id"),"Banner roll request records must retain their banner context for safe idempotent replay");
     const territoryColumns = db.prepare("PRAGMA table_info(v3_pvp_territory_contributions)").all().map(row=>row.name);
     assert.ok(territoryColumns.includes("guild_id"),"Territory league points must retain guild membership at the time of the victory");
     const gatheringToolType = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='v3_gathering_tools'").get().sql;
