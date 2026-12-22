@@ -16,7 +16,7 @@ This plan does not declare V3 complete or turn prototypes into production-ready 
 The existing tracker records:
 - Phase 0: architecture, safety, readiness, backup/restore and accessibility foundations implemented; Cloudflare account-monitor verification and runtime profiling remain.
 - Phase 1: account identity/onboarding/faction entry tested and complete against the earlier design; this phase must be revised to match the new opening specification.
-- Phase 2: roster, lineage progression, character campaigns, bonds, equipment, skills and awakening tested/complete; integrate the six starter archetypes without deleting the larger lineage/creature systems.
+- Phase 2: roster, lineage progression, character campaigns, bonds, equipment, skills and awakening tested/complete; integrate the approved 38 playable lineages (five human, three elven and thirty magical-creature choices) without deleting existing progression, collection, creature or equipment systems.
 - Phase 3: core playable world, movement and battle engine merged and verified.
 - Phase 4: academy, campaigns, missions, rank progression and specialist paths merged/tested/development-deployed; redesign the academy presentation and ten-class flow while preserving its progression foundation.
 - Phase 5: Seven Realms exploration, secrets, archaeology, field camps and journal merged/tested/deployed.
@@ -85,17 +85,17 @@ Exit criteria:
 **Purpose:** Deliver the revised first-time character setup and connect it to the existing roster systems.
 
 Work:
-- Six starter archetypes: Human Berserker, Human Bowman, Human Sorcerer, Elven Ranger, Elven Mage, Elven Healer.
+- Canonical playable roster: five human archetypes (Hybrid, Mage, Knight, Ranger and Scholar), three elven archetypes, and thirty magical-creature archetypes. Ordinary real-world animals are not main-character archetypes.
 - Gender-aware 3D rotating preview; basic primary and optional pattern colors.
 - Archetype stats, three starting abilities, pre-7-star status and final confirmation.
 - Account banner shapes/colors and dynamic account name, faction and World Rank fields.
 - Starter dog/cat/bird/raven companion creator, optional pattern, name and Power/Defence/Health specialty.
 - Apply the selected +5% specialty bonus through server-authoritative, capped stat logic.
 - Enforce main-character appearance lock until World Rank 30, banner edit lock until World Rank 10 and companion edit/switch lock until World Rank 20.
-- Preserve the wider 35-lineage creature roster, existing collection, evolution, skills, equipment and awakening features.
+- Preserve the existing collection, evolution, skills, equipment and awakening systems while integrating all 38 playable lineages. Starter companion pets remain separate from the main-character lineage roster.
 
 Exit criteria:
-- All six archetypes and both genders render correctly.
+- All 38 playable archetypes render correctly across the supported character presentation options.
 - Preview and save values match server-owned character data.
 - Banner updates automatically after name/faction/rank changes.
 - Starter companion persists and bonus cannot be duplicated or stacked by replay.
@@ -109,6 +109,7 @@ Work:
 - Dark faction introduction, story context, environment, music and cinematic.
 - Permanent faction confirmation and reset-only change behavior.
 - Opposite-gender co-main character selection from the five other eligible archetypes at equal 20% odds.
+- Keep this separately defined six-archetype co-main selection pool and its five-other-options/equal-20% rule; it does not restrict the 38-option main-character creator.
 - Twelve co-main character presentation variants (six archetypes × two genders) with distinct voice direction, personality, trailer scenes, models, banners, descriptions and movesets, adapted to each faction's story context.
 - Six-star story support character; story-only eligibility, final-boss exclusion and server-authoritative 24-hour cooldown.
 - Dialogue, relationship and campaign hooks into existing character story systems.
@@ -202,7 +203,7 @@ Exit criteria:
 
 Work:
 - Reconcile PR #181's missing anatomy improvements with the current Phase 15 generator without regressing PR #184.
-- Improve six starter archetype rigs/models, starter pet models, co-main characters, teachers, commanders, faction environments, academy rooms, hub buildings and battle stages.
+- Improve all 38 playable lineage rigs/models, starter pet models, co-main characters, teachers, commanders, faction environments, academy rooms, hub buildings and battle stages.
 - Improve creature lineage models, attachments, deformations, materials, silhouettes and animation quality.
 - Use the existing Blender pipeline as a repeatable generation/validation tool; prototypes are not counted as production-ready until each art gate passes.
 - Create distinct Light/Dark and branch music, varied neutral fantasy onboarding score, account cinematic score, voice sets and sound effects.
@@ -223,7 +224,7 @@ Work:
 - Cross-system economy abuse/load audit across banners, crafting, marketplace, guild treasury/workshops, gathering, events, PvP and progression.
 - Concurrency, idempotency, replay, race-condition and account-isolation testing.
 - Runtime profiling, load tests, database query/index review, Worker CPU and storage budgets.
-- Browser tests for new-player and returning-player journeys in both factions and all starter archetypes.
+- Browser tests for new-player and returning-player journeys in both factions and all 38 playable archetypes.
 - Keyboard, touch, controller, reduced-motion, subtitles, readable contrast and screen-reader coverage.
 - Backup/restore, migration rollback, incident response, monitoring and alerting verification.
 
@@ -272,7 +273,7 @@ Confirmed direction to preserve during implementation:
 1. “Terrafort Legion” remains the branch's canonical display name; “Land Defence” describes its operational domain.
 2. Both specialist commissions — Concordant Vanguard Corps and Eclipse Directorate — unlock at World Rank 47 and require their own specialist examination. Do not substitute a Rank 30 unlock.
 3. Eclipse Directorate identity remains The Obsidian Citadel, the black sun with a thin silver eclipse ring, and “Where light ends, our vigilance begins.”
-4. The six starter archetypes are Human Berserker, Human Bowman, Human Sorcerer, Elven Ranger, Elven Mage and Elven Healer. Preserve the wider creature and lineage systems.
+4. The main-character creator uses five human archetypes (Hybrid, Mage, Knight, Ranger and Scholar), three elven archetypes, and thirty magical-creature archetypes. Ordinary real-world animals are excluded from the main-character roster; starter companion pets are a separate system.
 5. Preserve the rule that branch-specific music does not play before branch selection; preserve Sound On/Sound Off and immediate audio/preference reset behavior.
 
 The following details remain unresolved and must be implemented conservatively without inventing a user decision:
