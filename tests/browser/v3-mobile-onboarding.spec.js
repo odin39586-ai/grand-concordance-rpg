@@ -52,10 +52,14 @@ test('mobile 38-lineage character, banner, companion and branch onboarding fit a
   const roster=page.locator('select[name="archetype"]');
   await expect(roster.locator('option')).toHaveCount(38);
   await expect(roster.locator('optgroup[label="Magical creature lineages"] option')).toHaveCount(30);
-  await roster.selectOption('ranger');
+  await roster.selectOption('aetherwing-dragon');
   await page.locator('select[name="gender"]').selectOption('female');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
   await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();
+  const savedCharacter=await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}').character);
+  expect(savedCharacter.kind).toBe('Creature');
+  expect(savedCharacter.variant).toBe('Aetherwing Dragon');
+  expect(savedCharacter.species).toBe('dragon');
   await page.locator('select[name="shape"]').selectOption('classic');
   await page.locator('select[name="color"]').selectOption('#7754a5');
   await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');
