@@ -106,7 +106,7 @@ for item in manifest["lineages"]:
     required_landmarks={
         "humanoid":("-head","-torso","-helmet-dome","-chest-armor"),
         "dragon":("-skull","-wing-membrane-","-wing-finger-","-tail-link-"),
-        "winged":("-skull","-beak","-feathered-wing-"),
+        "winged":("-skull","-beak","-feathered-wing-","-flight-feather-"),
         "quadruped":("-skull","-paw-","-tail-base"),
         "serpentine":("-serpent-skull","-coil-","-fin-"),
         "aquatic":("-aquatic-skull","-gill-","-tail-fluke"),
@@ -131,7 +131,7 @@ for item in manifest["lineages"]:
     # New tapered curves must export as real smooth geometry, not thin straight cylinders.
     if family=="dragon":
         curved_landmarks=("-tail-link-0","-wing-finger-")
-    elif family=="quadruped" and item["id"]=="manticore":
+    elif family=="winged":\n        curved_landmarks=("-flight-feather-","-wing-leading-edge-")\n    elif family=="quadruped" and item["id"]=="manticore":
         curved_landmarks=("-tail-base","-scorpion-tail-0")
     elif family=="quadruped":
         curved_landmarks=("-tail-base",)
