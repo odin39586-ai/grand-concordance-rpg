@@ -272,12 +272,14 @@ test('Rank 47 Dark specialist commission displays Eclipse Directorate lore and i
 
 
 test('collection screen shows server-published odds and campaign restrictions', async ({page}) => {
-  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
+  // Install the API fixture before sign-in; onboarding can refresh banners during startup.
   await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/banners**', async route => {
     const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
     if(route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
-    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,campaign:'light',worldRank:8,wallet:{classic_gems:5,supreme_gems:15,master_gems:30,diamonds:0},pity:[],banners:[{banner_id:'light-classic-001',tier:'Classic',category:'Characters',campaign:'light',title:'Light Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},available:true},{banner_id:'dark-classic-001',tier:'Classic',category:'Characters',campaign:'dark',title:'Dark Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},available:true}],collection:[]})});
+    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,campaign:'light',worldRank:8,wallet:{classic_gems:5,supreme_gems:15,master_gems:30,diamonds:0},pity:[],banners:[{banner_id:'light-classic-001',tier:'Classic',category:'Characters',campaign:'light',title:'Light Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},rewardPool:[{item_id:'light-ally-1',stars:1,weight:5000}],available:true},{banner_id:'dark-classic-001',tier:'Classic',category:'Characters',campaign:'dark',title:'Dark Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},rewardPool:[{item_id:'dark-ally-1',stars:1,weight:5000}],available:true}],collection:[]})});
   });
+  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
+
   await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('collection')});
   await expect(page.locator('#view-collection')).toBeVisible();
   await expect(page.locator('#collectionStatus')).toContainText('Campaign: light');
@@ -285,6 +287,7 @@ test('collection screen shows server-published odds and campaign restrictions', 
   await expect(page.locator('#collectionBanners')).toContainText('50.00%');
   await expect(page.locator('#collectionBanners')).toContainText('Other campaign only');
   await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeVisible();
+  await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeEnabled();
   await expect(page.locator('#collectionBanners [data-banner-roll="dark-classic-001"]')).toHaveCount(0);
 });
 
