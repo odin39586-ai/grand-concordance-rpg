@@ -37,6 +37,9 @@ export async function handleV3OnboardingProfile(request, env, url, user, headers
   const step = String(body?.step || "");
   if (!STEP_ORDER.includes(step)) return json({ error: "That opening setup step is not available." }, 400, headers);
   const currentStage = row?.stage || "main-character";
+  if (!STEP_ORDER.includes(currentStage)) {
+    return json({ error: "Your first-time character setup is already complete and cannot be changed here." }, 409, headers);
+  }
   const currentIndex = STEP_ORDER.indexOf(currentStage);
   const targetIndex = STEP_ORDER.indexOf(step);
   if (row && targetIndex > currentIndex + 1) {
