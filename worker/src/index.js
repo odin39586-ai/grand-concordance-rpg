@@ -1230,6 +1230,13 @@ export default {
     const id=env.WORLD_ROOMS.idFromName(ticketRow.room_id);
     const stub=env.WORLD_ROOMS.get(id);
     const internalHeaders=new Headers(request.headers);
+    internalHeaders.delete("X-Player-Starter-Specialty");
+    if(activeCharacterRole==="main"){
+      const openingRow=await env.DB.prepare("SELECT profile_json FROM v3_onboarding_profiles WHERE user_id=?").bind(ticketRow.user_id).first();
+      let openingProfile={};try{openingProfile=JSON.parse(openingRow?.profile_json||"{}")}catch{}
+      const specialty=openingProfile.starterCompanion?.specialty;
+      if(["Power","Defence","Health"].includes(specialty))internalHeaders.set("X-Player-Starter-Specialty",JSON.stringify({specialty,percent:5}));
+    }
     internalHeaders.set("X-Player-Id",ticketRow.user_id);
     internalHeaders.set("X-World-Room-Id",ticketRow.room_id);
     internalHeaders.set("X-Player-Name",user?.username||"Commander");
