@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+ decodeBase32,encodeBase32,generateTotpCode,verifyTotpCode,
+ encryptMfaSecret,decryptMfaSecret,generateTotpSecret
+} from "../worker/src/v3-mfa-crypto.js";
+
+test("Base32 encodes and decodes authenticator secrets",()=>{
+ const source=new TextEncoder().encode("12345678901234567890");
+ const encoded=encodeBase32(source);
+ assert.equal(encoded,"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
+ assert.deepEqual(decodeBase32(encoded),source);
+ assert.throws(()=>decodeBase32("INVALID0"));
+});
+
+test("TOTP matches RFC 6238 SHA-1 reference vector",async()=>{
+ const secret=encodeBase32(new TextEncoder().encode("12345678901234567890"));
+ assert.equal(await generateTotpCode(secret,59000,{digits:8}),"94287082");
+ assert.equal(await generateTotpCode(secret,1111111109000,{digits:8}),"07081804");
+});
+
+test("TOTP verification accepts only the configured narrow window and rejects replayed steps",async()=>{
+ const secret=encodeBase32(new TextEncoder().encode("12345678901234567890"));
+ const now=300000;
+ const code=await generateTotpCode(secret,now);
+ assert.deepEqual(await verifyTotpCode(secret,code,now,-1),{ok:true,step:10});
+ assert.deepEqual(await verifyTotpCode(secret,code,now,10),{ok:false,step:null});
+ assert.deepEqual(await verifyTotpCode(secret,code,now+90000,-1),{ok:false,step:null});
+ assert.deepEqual(await verifyTotpCode(secret,"12x456",now,-1),{ok:false,step:null});
+});
+
+test("MFA secret encryption binds ciphertext to account and purpose",async()=>{
+ const keyBytes=crypto.getRandomValues(new Uint8Array(32));
+ let binary="";for(const byte of keyBytes)binary+=String.fromCharCode(byte);
+ const key=btoa(binary).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+ const encrypted=await encryptMfaSecret("JBSWY3DPEHPK3PXP",key,"user-a");
+ assert.equal(await decryptMfaSecret(encrypted,key,"user-a"),"JBSWY3DPEHPK3PXP");
+ await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-b"));
+ await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-a","pending-secret"));
+ const other=await encryptMfaSecret("second",key,"user-a");
+ assert.notEqual(encrypted.iv,other.iv);
+ await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-a"),"wrong-key");
+});
+
+test("TOTP secret generation uses 160 bits of random material",()=>{
+ const secret=generateTotpSecret(size=>new Uint8Array(size).fill(7));
+ assert.equal(decodeBase32(secret).length,20);
+});
