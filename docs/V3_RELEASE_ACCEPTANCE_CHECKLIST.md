@@ -175,3 +175,14 @@ All PRs remain draft/open and based on `version-3-development`. Production `main
 ### Reset audit follow-up
 
 - [x] PR #196 now records the exact existing reset handler deletion list and flags pending account-deletion requests and temporary login-throttle state for explicit policy. Reset remains incomplete; no SQL or API behavior changed.
+
+
+### Additional cross-system lifecycle audit — 2026-12-22
+
+- [x] PR #196 now includes direct route-semantic review of guild invitations and Warden succession, treasury withdrawals/deposits, marketplace escrow, PvP queues/active matches/tournaments, seasonal rewards and shared event/world state.
+- [x] Reset test requirements now explicitly cover multi-account guild succession, pending treasury payout cancellation, one-time marketplace escrow return, PvP forfeit handling, and preservation of shared boss/invasion/world progress.
+- [ ] All of these remain audit/test-plan work. The existing reset endpoint still does not perform the required complete lifecycle cleanup.
+- [ ] PR #198's strengthened migration test was committed as `2e09d2352e91738a51cb11902790eecb5e29315a`. New full CI run `51153632252` is in progress; gathering passed, while Worker/D1 migration, browser onboarding and procedural 3D jobs were running at the latest poll. The previous run does not validate this newer test head.
+- [x] Phase 17 roadmap review branch now records the established Terrafort Legion name, World Rank 47 specialist exam gate, and no-music-before-branch-selection rule. This branch is 104 commits behind development and is not merge-ready; the current PR #192 canon register already carries the important decisions.
+
+No merge to production `main`, production D1 migration, Worker deployment or Pages update occurred.
