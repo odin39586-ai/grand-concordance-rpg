@@ -86,12 +86,13 @@
     <p class="fine">Your email address is your account identifier. No verification emails or confirmation links are sent.</p>
     <div id="gc-auth-fields">
       <label for="gc-username">Username</label><input id="gc-username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9]+(_[A-Za-z0-9]+)?" placeholder="3–24 letters or numbers; optional underscore"><p class="fine" id="gc-username-help">Use 3–24 letters and numbers, with at most one underscore between characters.</p>
-      <label for="gc-email">Email address</label><input id="gc-email" type="email" autocomplete="email" placeholder="you@example.com">
+      <label for="gc-email">Email address</label><input id="gc-email" type="text" inputmode="email" autocomplete="email" placeholder="you@example.com">
       <label for="gc-password">Password</label><input id="gc-password" type="password" autocomplete="new-password" minlength="10" placeholder="At least 10 characters">
       <div id="gc-founder-code-wrap" hidden><label for="gc-founder-code">One-time Founder setup code</label><input id="gc-founder-code" type="password" autocomplete="off" maxlength="256" placeholder="Founder setup code"><p class="fine">Required only when creating the protected Founder account. Ordinary players never need this code.</p></div>
     </div>
     <div class="auth-actions"><button id="gc-submit">Create account</button><button class="secondary" id="gc-toggle">I already have an account</button></div>
     <div class="status" id="gc-status" role="status" aria-live="polite"></div>
+    <details id="gc-unlock-panel" class="gc-unlock-panel"><summary>Locked out? Request an account unlock</summary><p class="fine">Unlock requests are reviewed by game staff. Never include your password, authenticator code, recovery code or other secret.</p><label for="gc-unlock-identifier">Account email, username or account ID</label><input id="gc-unlock-identifier" autocomplete="username" maxlength="254"><label for="gc-unlock-reason">Why do you need an unlock?</label><textarea id="gc-unlock-reason" rows="3" maxlength="1000" placeholder="Explain what happened (10–1,000 characters)."></textarea><div class="auth-actions"><button class="secondary" id="gc-unlock-submit" type="button">Submit unlock request</button></div><div class="status" id="gc-unlock-status" role="status" aria-live="polite"></div></details>
     <p class="fine">Your password is sent securely to the game service and stored as a salted password hash, never as plain text. Do not reuse a password from another site.</p>
   </div>`;
   document.body.prepend(gate);
@@ -172,10 +173,24 @@
     username.closest("label")?.remove();
     username.style.display = mode === "register" ? "" : "none";
     username.previousElementSibling.style.display = mode === "register" ? "" : "none";
-    email.previousElementSibling.textContent = "Email address";
+    email.previousElementSibling.textContent = mode === "register" ? "Email address" : "Email, username or account ID";
+    email.type = mode === "register" ? "email" : "text";
+    email.inputMode = mode === "register" ? "email" : "text";
+    email.placeholder = mode === "register" ? "you@example.com" : "Enter your email, username or account ID";
     password.autocomplete = mode === "register" ? "new-password" : "current-password";
     updateFounderCodeVisibility();
     setStatus("");
+  });
+  const unlockSubmit=gate.querySelector("#gc-unlock-submit");
+  unlockSubmit?.addEventListener("click",async()=>{
+    const identifier=String(gate.querySelector("#gc-unlock-identifier")?.value||"").trim();
+    const reason=String(gate.querySelector("#gc-unlock-reason")?.value||"").trim();
+    const feedback=gate.querySelector("#gc-unlock-status");
+    if(identifier.length<3||reason.length<10){feedback.textContent="Enter your account identifier and a reason of at least 10 characters.";return}
+    unlockSubmit.disabled=true;feedback.textContent="Submitting your request for staff review…";
+    try{const result=await request("/api/account/unlock-request",{identifier,reason});feedback.textContent=result.message||"Your unlock request has been submitted for staff review.";gate.querySelector("#gc-unlock-reason").value="";}
+    catch(error){feedback.textContent=error.message||"The unlock request could not be submitted."}
+    finally{unlockSubmit.disabled=false}
   });
   submit.addEventListener("click", async () => {
     const mail = email.value.trim();
@@ -187,10 +202,14 @@
     setStatus("Connecting to the account service…");
     try {
       const data = await request(mode === "register" ? "/api/register" : "/api/login",
-        mode === "register" ? {username:username.value.trim(),email:mail,password:pass,...(username.value.trim()==="OJ_Founder"?{founderBootstrapCode:founderCode.value}:{})} : {email:mail,password:pass});
+        mode === "register" ? {username:username.value.trim(),email:mail,password:pass,...(username.value.trim()==="OJ_Founder"?{founderBootstrapCode:founderCode.value}:{})} : {identity:mail,password:pass});
       await enterGame(data.token);
     } catch (error) {
       setStatus(error.message + " If the service has not been deployed yet, the administrator must finish the Cloudflare setup.");
+      if(error.status===429||/temporarily locked|five unsuccessful/i.test(error.message||"")){
+        const panel=gate.querySelector("#gc-unlock-panel"),field=gate.querySelector("#gc-unlock-identifier");
+        if(panel)panel.open=true;if(field)field.value=mail;
+      }
     } finally { submit.disabled = false; }
   });
 })();
