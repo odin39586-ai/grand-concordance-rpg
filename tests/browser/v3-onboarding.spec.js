@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}) {
+async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}, {bannerResponse=null} = {}) {
   const user = {id:'v3-browser-test-user',username:'V3BrowserTest',email:'v3-browser-test@example.test',role:'player',staffRole:'',staffOnLeave:false};
   let identity = {...identityState};
   const calls = {selection:[],stages:[]};
@@ -24,6 +24,7 @@ async function signInWithMockAccount(page, identityState = {selected:false,campa
     else if(url.pathname==='/api/save'&&request.method()==='GET') data={ok:true,save:null};
     else if(url.pathname==='/api/save') data={ok:true};
     else if(url.pathname==='/api/v3/identity') data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
+    else if(url.pathname==='/api/v3/banners'&&bannerResponse) data=bannerResponse;
     else if(url.pathname==='/api/v3/identity/selection'){
       calls.selection.push(body);
       identity={selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
@@ -272,12 +273,8 @@ test('Rank 47 Dark specialist commission displays Eclipse Directorate lore and i
 
 
 test('collection screen shows server-published odds and campaign restrictions', async ({page}) => {
-  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
-  await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/banners**', async route => {
-    const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
-    if(route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
-    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,campaign:'light',worldRank:8,wallet:{classic_gems:5,supreme_gems:15,master_gems:30,diamonds:0},pity:[],banners:[{banner_id:'light-classic-001',tier:'Classic',category:'Characters',campaign:'light',title:'Light Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},rewardPool:[{item_id:'light-ally-1',stars:1,weight:5000}],available:true},{banner_id:'dark-classic-001',tier:'Classic',category:'Characters',campaign:'dark',title:'Dark Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},rewardPool:[{item_id:'dark-ally-1',stars:1,weight:5000}],available:true}],collection:[]})});
-  });
+  // Pass the banner response through the shared API mock so it cannot be shadowed by a later route.
+  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()}, {bannerResponse:{ok:true,campaign:'light',worldRank:8,wallet:{classic_gems:5,supreme_gems:15,master_gems:30,diamonds:0},pity:[],banners:[{banner_id:'light-classic-001',tier:'Classic',category:'Characters',campaign:'light',title:'Light Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},rewardPool:[{item_id:'light-ally-1',stars:1,weight:5000}],available:true},{banner_id:'dark-classic-001',tier:'Classic',category:'Characters',campaign:'dark',title:'Dark Companions',startsAt:Date.now()-60000,endsAt:Date.now()+86400000,publishedOdds:{'1':5000,'2':3000,'3':2000},rewardPool:[{item_id:'dark-ally-1',stars:1,weight:5000}],available:true}],collection:[]}});
   await page.evaluate(()=>{document.body.classList.remove('gc-character-creation-active');window.showView('collection')});
   await expect(page.locator('#view-collection')).toBeVisible();
   await expect(page.locator('#collectionStatus')).toContainText('Campaign: light');
@@ -285,6 +282,7 @@ test('collection screen shows server-published odds and campaign restrictions', 
   await expect(page.locator('#collectionBanners')).toContainText('50.00%');
   await expect(page.locator('#collectionBanners')).toContainText('Other campaign only');
   await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeVisible();
+  await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeEnabled();
   await expect(page.locator('#collectionBanners [data-banner-roll="dark-classic-001"]')).toHaveCount(0);
 });
 

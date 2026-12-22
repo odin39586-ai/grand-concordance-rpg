@@ -14,10 +14,23 @@ assert len(manifest.get("lineages",[]))==35, "Expected 35 lineage records"
 assert sum(item.get("kind")=="Human" for item in manifest["lineages"])==5, "Expected five human variants"
 assert sum(item.get("kind")=="Magical Creature" for item in manifest["lineages"])==30, "Expected thirty magical creature lineages"
 source_manifest=Path("assets/3d/manifest.json")
+expected_families={}
 if source_manifest.is_file():
-    expected_ids={item["id"] for item in json.loads(source_manifest.read_text())["lineages"]}
+    source_lineages=json.loads(source_manifest.read_text())["lineages"]
+    expected_ids={item["id"] for item in source_lineages}
+    expected_families={item["id"]:item["rigFamily"] for item in source_lineages}
     generated_ids={item["id"] for item in manifest["lineages"]}
     assert generated_ids==expected_ids, f"Generated lineage set differs from canonical manifest: missing={sorted(expected_ids-generated_ids)} extra={sorted(generated_ids-expected_ids)}"
+required_bones={
+    "humanoid":{"arm.L","arm.R","leg.L","leg.R"},
+    "dragon":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","wing.L","wing.R","tail"},
+    "winged":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","wing.L","wing.R"},
+    "quadruped":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","tail"},
+    "serpentine":{"coil","coil.01","tail"},
+    "aquatic":{"fin.L","fin.R","tail"},
+    "spirit":{"arm.L","arm.R"},
+    "golem":{"arm.L","arm.R","leg.L","leg.R"}
+}
 required_animations={"idle","move","attack","dodge","hit","cast","gather"}
 for item in manifest["lineages"]:
     assert item["status"]=="procedural-prototype", item["id"]
@@ -37,6 +50,11 @@ for item in manifest["lineages"]:
     assert mapped_materials and len(gltf.get("images",[]))>=3, f"GLB is missing embedded PBR textures: {glb}"
     rig=json.loads((root/item["rig"]).read_text())
     assert rig["rigFamily"]==item["rigFamily"]
+    if expected_families:
+        assert item["rigFamily"]==expected_families[item["id"]], f"Wrong canonical rig family for {item['id']}: {item['rigFamily']}"
+    assert required_bones[rig["rigFamily"]].issubset(set(rig["bones"])), f"Anatomy rig is missing family bones: {item['id']}"
+    if item["id"]=="faerie":
+        assert {"wing.L","wing.R"}.issubset(set(rig["bones"])), "Faerie requires articulated wing bones"
     assert required_animations.issubset(set(rig["animations"]))
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
