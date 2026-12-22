@@ -346,10 +346,12 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
 
   const save = await api("/api/save",{method:"PUT",body:{save:{character:{name:"Integration Test"},presentation:{sound:true}}}});
   assert.equal(save.status,200);
-  for(let attempt=0;attempt<5;attempt++){
+  for(let attempt=0;attempt<4;attempt++){
     const failedLogin=await api("/api/login",{method:"POST",auth:false,body:{email,password:"Incorrect-Password-42"}});
     assert.equal(failedLogin.status,401);
   }
+  const fifthFailure=await api("/api/login",{method:"POST",auth:false,body:{email,password:"Incorrect-Password-42"}});
+  assert.equal(fifthFailure.status,429);
   const lockedLogin=await api("/api/login",{method:"POST",auth:false,body:{email,password:"Incorrect-Password-42"}});
   assert.equal(lockedLogin.status,429);
   const beforeReset = await api("/api/save");
