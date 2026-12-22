@@ -9,15 +9,15 @@
 - [x] Specialist commission definitions formalize Concordant Vanguard Corps and Eclipse Directorate at World Rank 47, each with its own entrance examination.
 - [x] Eclipse Directorate canon is recorded: The Obsidian Citadel, black sun with a thin silver eclipse ring, and “Where light ends, our vigilance begins.”
 - [x] Specialist unlock constant is wired into the existing rank offer and progression threshold.
-- [x] Worker/D1 integration checks passed on PR #193 commit `c4186f2`.
-- [x] Gathering and specialist-branch tests passed on PR #193 commit `c4186f2`.
-- [x] Browser onboarding checks passed on PR #193 commit `c4186f2` after correcting a test fixture that incorrectly used the Rank 47 Eclipse Directorate as a starting branch.
+- [x] Worker/D1 integration checks passed on PR #193 run #1233.
+- [x] Gathering and specialist-branch tests passed on PR #193 run #1233, including the expanded specialist-exam integrity suite (91 tests, 0 failures).
+- [x] The earlier PR #193 run #1229 passed browser onboarding after correcting a test fixture that incorrectly used the Rank 47 Eclipse Directorate as a starting branch.
 - [x] Development roadmap now distinguishes confirmed canon from unresolved decisions and no longer says development is paused.
 
 ## In progress
 
-- [ ] PR #193 — specialist branch canon and Rank 47 integration: browser, Worker/D1 and gathering passed on the checked commit; procedural 3D check is still running. The separate Cloudflare Workers Builds check for the `grand-concordance-rpg` production service failed and requires dashboard investigation.
-- [ ] PR #194 — lineage anatomy and GLB validation: Blender is generating all 38 lineage packages. The run currently associated with this PR started before the latest per-lineage landmark assertions were committed; those latest assertions still need a fresh commit-specific run.
+- [ ] PR #193 — specialist branch canon and Rank 47 integration: latest run #1233 has passing gathering/specialist and Worker/D1 jobs; browser onboarding and the 35-lineage prototype job are still running. A separate Cloudflare Workers Builds status for the production service previously failed and still requires dashboard investigation.
+- [ ] PR #194 — lineage anatomy and GLB validation: earlier run #51123402484 generated and validated 38 packages, but predated the latest strict assertions. Run #1234 caught an indentation typo in a validator comment; it was corrected in commit `36e0f19`. Fresh full checks #1236 and strict 38-lineage build #48 are running. CI path filters now include `scripts/**`.
 - [ ] PR #181 — older anatomy refinement: leave open only until the newer PR #194 replacement is validated; do not merge the stale/conflicted branch over newer generator work.
 
 ## Remaining release blockers
