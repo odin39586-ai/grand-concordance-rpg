@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Validate the generated prototype bundle without calling it production art."""
-import json, struct, sys
+import json, math, struct, sys
 from pathlib import Path
 
 root=Path(sys.argv[1] if len(sys.argv)>1 else "build/v3-procedural-prototypes")
@@ -61,7 +61,7 @@ for item in manifest["lineages"]:
             bounds_min=positions.get("min")
             bounds_max=positions.get("max")
             assert isinstance(bounds_min,list) and isinstance(bounds_max,list) and len(bounds_min)==3 and len(bounds_max)==3, f"Mesh primitive has no 3D position bounds: {glb}"
-            assert all(isinstance(value,(int,float)) and __import__("math").isfinite(value) for value in bounds_min+bounds_max), f"Mesh primitive has non-finite position bounds: {glb}"
+            assert all(isinstance(value,(int,float)) and math.isfinite(value) for value in bounds_min+bounds_max), f"Mesh primitive has non-finite position bounds: {glb}"
             assert max(high-low for low,high in zip(bounds_min,bounds_max))>0.001, f"Mesh primitive is geometrically degenerate: {glb}"
             vertex_count+=int(positions["count"])
             joints_index=attributes.get("JOINTS_0")
@@ -119,5 +119,5 @@ for item in manifest["lineages"]:
     assert not missing_lineage, f"Missing lineage-specific anatomy for {item['id']}: {missing_lineage}"
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
-print("Validated 38 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
+print("Validated 38 distinct procedural GLB prototypes with non-degenerate vertex geometry, complete skin weights, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
 print("These remain prototypes; production-ready lineage count is still 0/38.")
