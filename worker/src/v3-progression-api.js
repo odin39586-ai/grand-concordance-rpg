@@ -1,4 +1,4 @@
-import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS, V3_DARK_SPECIALIST_BRANCH, V3_LIGHT_SPECIALIST_BRANCH, V3_SPECIALIST_BRANCH_LORE, getV3BranchRankProgress, getV3BranchAchievements } from "./v3-ranks.js";
+import { getV3RankProgress, createV3SpecialistOffer, resolveV3SpecialistOffer, V3_RANK_REWARDS, V3_DARK_SPECIALIST_BRANCH, V3_LIGHT_SPECIALIST_BRANCH, V3_SPECIALIST_BRANCH_LORE, V3_SPECIALIST_UNLOCK_WORLD_RANK, getV3BranchRankProgress, getV3BranchAchievements } from "./v3-ranks.js";
 import { gradeV3BranchExam, getV3BranchExamPublic, getV3BranchPromotionReward, gradeV3SpecialistExam, getV3SpecialistExamPublic } from "./v3-branch-exams.js";
 
 const json = (data, status, headers) => new Response(JSON.stringify(data), {
@@ -64,9 +64,9 @@ export async function handleV3Progression(request, env, url, user, headers) {
     ).bind(user.id).first();
 
     // Each campaign receives its own specialist branch at World Rank 47.
-    if (!offer && progress.rank >= 47) {
+    if (!offer && progress.rank >= V3_SPECIALIST_UNLOCK_WORLD_RANK) {
       const created = createV3SpecialistOffer({
-        worldRank: 47,
+        worldRank: V3_SPECIALIST_UNLOCK_WORLD_RANK,
         campaign: identity.campaign,
         offeredAt: now
       });
