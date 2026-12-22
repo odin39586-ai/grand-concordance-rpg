@@ -160,7 +160,7 @@ assert.ok(v2.includes('refreshBackdropSchedule') && v2.includes('window.setInter
 assert.ok(html.includes('id="view-character-creation"') && game.includes("showView('character-creation')"), 'Character creation must use a dedicated full-screen view');
 assert.ok(html.includes('id="playerBannerChip"') && game.includes('function updatePlayerBanner'), 'The personal banner must remain visible in the game header');
 assert.ok(game.includes('HUMAN_VARIANTS') && game.includes('gc-banner-preview') && game.includes('BANNER_INSIGNIA') && game.includes('BANNER_PATTERNS'), 'Character creation must offer human variants and personal banner customization');
-assert.ok(!game.includes('name="primaryColor"') && !game.includes('name="eyeColor"') && !game.includes('name="markings"'), 'Legacy appearance color and marking controls must be removed');
+assert.ok(game.includes('name="primaryColor"') && game.includes('name="pattern"') && !game.includes('name="eyeColor"') && !game.includes('name="markings"'), 'The revised starter creator must offer only a basic primary colour and optional pattern');
 const creatureOptions = game.slice(game.indexOf('const CREATURE_SPECIES='), game.indexOf('const CHARACTER_SPECIALTIES='));
 assert.equal((creatureOptions.match(/\{id:/g) || []).length, 30, 'Character creation must offer 30 magical creature variants');
 assert.equal((game.match(/const HUMAN_VARIANTS=\['Hybrid','Mage','Knight','Ranger','Scholar'\]/) || []).length, 1, 'Five human variants are required');
