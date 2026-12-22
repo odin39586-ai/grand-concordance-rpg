@@ -230,3 +230,23 @@ This pass inspected the current handlers in `v3-mission-telemetry-api.js`, `v3-w
 5. Pending guild treasury requests are handled by an explicit lifecycle rule; completed treasury ledger entries and balances are preserved.
 
 This is still an audit and test-plan update only. No executable reset SQL, migration, API behavior, production database, or deployment was changed. The final reset implementation remains blocked on completing the remaining route/schema cross-check and specifying atomic reconciliation for active guild, marketplace, PvP, mission, treasury and travel lifecycles.
+
+
+## Existing reset-handler behavior cross-check — 2026-12-22
+
+The current `POST /api/account/reset` handler in `worker/src/index.js` was re-read directly against the audit. It currently performs a single D1 batch deleting:
+- `player_saves` for the authenticated user;
+- `v3_player_identity` for the authenticated user;
+- `v3_onboarding_profiles` for the authenticated user;
+- `v3_login_attempts` matching the hash of `login-user:<user id>`;
+- `account_deletion_requests` for the authenticated user.
+
+It does not currently clear the broader V1/V2/V3 personal progression and inventory records listed elsewhere in this audit. Therefore the endpoint's success response must not be interpreted as a complete character reset.
+
+Two existing deletion choices need an explicit policy in the future implementation:
+1. `v3_login_attempts` is a temporary login-throttle record keyed by a derived identity hash. Clearing it on character reset may be intentional if reset is explicitly allowed to clear temporary lockout state, but it should not be described as erasing account-security history. Decide whether the throttle record should be retained, reset, or recreated with a cooldown.
+2. `account_deletion_requests` represents a separate account-deletion workflow. A character reset should not silently erase a pending account-deletion request unless the user explicitly confirms cancellation. Prefer an explicit cancellation transition with an audit event, or preserve the pending request and block reset until the user resolves it.
+
+The reset batch currently preserves the account row, password hash/salt and authenticated session. That is consistent with a character reset rather than account deletion. Keep this distinction explicit in API/UI copy and regression tests.
+
+No executable code, SQL, migration or production data was changed in this review. The reset implementation remains incomplete and must not be marked release-ready.
