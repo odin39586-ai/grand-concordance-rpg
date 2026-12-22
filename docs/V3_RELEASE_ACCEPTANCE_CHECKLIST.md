@@ -382,3 +382,14 @@ No PR was merged and no production deployment was performed.
 - [ ] PR #210 [keyboard-accessible 3D previews](https://github.com/odin39586-ai/grand-concordance-rpg/pull/210) now covers both the main 3D showcase and onboarding character preview. Latest head `f2922663f7d90e2528c79e52b88063c994f88a4a` has a fresh four-job CI run [#1318](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51182813962) in progress. Earlier runs caught two test assertion-location errors; those assertions were corrected. Do not mark this PR green until the latest exact head passes all four jobs.
 
 The 3D prototype generator remains a technical blockout pipeline. The next art milestone is one substantially redesigned representative per rig family, followed by deformation, motion, material, equipment and in-game review—not a bulk status promotion.
+
+
+### Latest verified accessibility CI — 2026-12-22
+
+- [x] PR #210 exact head `f2922663f7d90e2528c79e52b88063c994f88a4a`, Version 3 run [#1315](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51182813962): all four jobs passed (gathering, Worker/D1 integration, browser onboarding, and procedural 3D prototype validation). Keyboard camera rotation/zoom and focus indicators are covered by this PR's tests.
+- [x] PR #209 exact head `c5a8e7b7aea9485c88e78bb03f5d92a40a7fecee`, run [#1310](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51169822595): all four jobs passed, including 38-lineage procedural prototype generation/validation.
+- [x] PR #207 exact head `2def5fa5210ac913ef1b32176e9a6fdbe263f175`, run [#1295](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51166299707): all four jobs passed; character reset preserves account login throttling and pending deletion requests.
+- [ ] PRs #207, #209 and #210 remain open/draft. Green CI does not mean reviewed, merged, deployed or production-ready.
+- [ ] PR #211 and #212 remain documentation-only follow-ups awaiting review. The 3D approval count remains 0/38.
+
+Keyboard canvas controls are not a complete accessibility audit: screen-reader semantics, full keyboard/controller coverage, contrast, reduced-motion behavior and Chromebook/mobile performance still need end-to-end validation.
