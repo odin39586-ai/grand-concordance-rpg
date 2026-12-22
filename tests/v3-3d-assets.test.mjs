@@ -52,6 +52,11 @@ test("free Blender pipeline builds explicitly-labelled prototypes without changi
  assert.match(generator,/status":"procedural-prototype"/);
  assert.match(generator,/productionReady":False/);
  assert.match(generator,/export_nla_strips=True/);
+ assert.match(generator,/def create_armature\(name, family\)/);
+ assert.match(generator,/elif family=="aquatic"/);
+ assert.match(generator,/foreleg\.L/);
+ assert.match(validator,/expected_families/);
+ assert.match(validator,/required_bones/);
  assert.match(validator,/productionReady/);
  assert.match(validator,/magic==b"glTF"/);
  assert.match(workflow,/sudo apt-get install --yes blender/);
