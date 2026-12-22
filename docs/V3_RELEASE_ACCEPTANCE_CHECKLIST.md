@@ -186,3 +186,18 @@ All PRs remain draft/open and based on `version-3-development`. Production `main
 - [x] Phase 17 roadmap review branch now records the established Terrafort Legion name, World Rank 47 specialist exam gate, and no-music-before-branch-selection rule. This branch is 104 commits behind development and is not merge-ready; the current PR #192 canon register already carries the important decisions.
 
 No merge to production `main`, production D1 migration, Worker deployment or Pages update occurred.
+
+
+## Latest parallel-work reconciliation — 2026-12-22
+
+- [x] PR #193 is merged into `version-3-development`; specialist branch definitions, Rank 47 entrance exams and the missing Concordant Vanguard promotion reward were integrated and validated by the head-specific CI recorded above.
+- [x] PR #194 is merged into `version-3-development`; the procedural 3D generator and validation workflow passed. This verifies the pipeline, not final art quality: 38 lineage packages remain blockout/prototype assets and 0/38 are approved production art.
+- [ ] PR #198 replaces superseded PR #195 on the current development base. Its latest head is `2e09d2352e91738a51cb11902790eecb5e29315a`; run `51153632252` has gathering, Worker/D1 integration and browser onboarding passed, while procedural 3D remains in progress at the latest poll. Migration 0068 must not be considered fully verified until that fourth job passes and the diff is reviewed.
+- [ ] PR #196 remains an audit-only draft. Its latest audit commit `a1eccbebb7deaaaf5ee4a93e02dd2bedc9704c95` adds source-level tracing for character material/evolution/awakening claims, companion progression mirrors, skill wallets/unlocks, equipment loadouts, academy reward writes, campaign claims and endgame XP writes. The audit remains incomplete; no reset SQL, migration or endpoint behavior has changed.
+- [ ] PR #197 is the documentation-only checklist branch receiving this reconciliation; verify its own workflow run before treating the checklist update as CI-validated.
+- [ ] PR #198's branch-rank migration test covers multiple users, existing-row preservation, foreign-key integrity, rank 100 acceptance, rank 101 rejection, and account-delete cascade isolation. Review migration behavior and full workflow result before merge.
+- [ ] PR #199's duplicate-readiness-route fix remains separately verified by its four-job passing run; reconcile it with the latest development base before merge.
+- [ ] PR #200 is an MFA implementation specification only. TOTP enrollment, encrypted secret storage, recovery codes, challenge-before-session login, replay protection and browser settings remain unimplemented.
+- [ ] PR #201 adds a reset-audio timing regression guard and passed its four-job workflow. It is test-only; it does not complete account-reset cleanup.
+
+Production boundary remains unchanged: no development PR is automatically merged to `main`; no production D1 migration, Worker deployment or GitHub Pages backup update is authorized. Free-only development remains mandatory.
