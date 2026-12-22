@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
  decodeBase32,encodeBase32,generateTotpCode,verifyTotpCode,
- encryptMfaSecret,decryptMfaSecret,generateTotpSecret
+ encryptMfaSecret,decryptMfaSecret,generateTotpSecret,generateRecoveryCodes,hashRecoveryCode,verifyRecoveryCode
 } from "../worker/src/v3-mfa-crypto.js";
 
 test("Base32 encodes and decodes authenticator secrets",()=>{
@@ -50,4 +50,17 @@ test("MFA secret encryption binds ciphertext to account and purpose",async()=>{
 test("TOTP secret generation uses 160 bits of random material",()=>{
  const secret=generateTotpSecret(size=>new Uint8Array(size).fill(7));
  assert.equal(decodeBase32(secret).length,20);
+});
+
+test("recovery codes are high-entropy, readable once and stored only as salted hashes",async()=>{
+ const codes=generateRecoveryCodes(10);
+ assert.equal(codes.length,10);
+ assert.equal(new Set(codes).size,10);
+ assert.match(codes[0],/^[A-F0-9]{8}(?:-[A-F0-9]{8}){3}$/);
+ const record=await hashRecoveryCode(codes[0]);
+ assert.notEqual(record.hash,codes[0]);
+ assert.equal(await verifyRecoveryCode(codes[0],record),true);
+ assert.equal(await verifyRecoveryCode(codes[0].toLowerCase().replace(/-/g," "),record),true);
+ assert.equal(await verifyRecoveryCode(codes[1],record),false);
+ assert.equal(await verifyRecoveryCode("not-a-code",record),false);
 });
