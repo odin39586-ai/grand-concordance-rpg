@@ -148,3 +148,5 @@ The procedural GLB validator now also enforces conservative per-lineage delivery
 ### Subdivided wing membrane pass
 
 Dragon and faerie wing membranes now use subdivided, gently cambered surface meshes rather than single flat polygons. The grid adds real surface geometry for lighting and future deformation work, while remaining within the prototype's existing wing-bone weighting. CI checks that every dragon wing membrane and both faerie wing surfaces export with the expected minimum vertex density. This is still prototype geometry: articulated multi-bone skinning, feather-level deformation, clipping review and final sculpt quality remain separate acceptance gates.
+
+The dragon wing pass also adds three tapered structural finger ribs per wing, fanning from the leading edge toward the trailing membrane. The validator now checks these named support structures and applies curved-tail validation by rig family rather than by a generic species ID, so every dragon and quadruped is covered.
