@@ -31,3 +31,20 @@ test("core first-load source files remain inside the agreed uncompressed budgets
     assert.ok(bytes(path) <= limit, path+" exceeds its uncompressed source budget of "+limit+" bytes");
   }
 });
+
+test("the interactive 3D preview is keyboard focusable and documents camera controls", () => {
+  const html = read("index.html");
+  const world3d = read("world3d.js");
+  assert.match(html, /id=["']gc3d-canvas["'][^>]*aria-describedby=["']gc3d-controls-description["'][^>]*tabindex=["']0["']/i);
+  assert.match(html, /id=["']gc3d-controls-description["'][^>]*arrow keys to rotate, \+ \/ − to zoom/i);
+  assert.match(world3d, /canvas\.addEventListener\(['"]keydown['"]/);
+  assert.match(world3d, /camera\.lowerBetaLimit/);
+  assert.match(world3d, /camera\.upperBetaLimit/);
+  assert.match(world3d, /camera\.lowerRadiusLimit/);
+  assert.match(world3d, /camera\.upperRadiusLimit/);
+});
+
+test("the focused 3D canvas keeps a visible keyboard focus indicator", () => {
+  const css = read("styles.css");
+  assert.match(css, /#gc3d-canvas:focus-visible\s*\{[^}]*outline:\s*3px solid/i);
+});
