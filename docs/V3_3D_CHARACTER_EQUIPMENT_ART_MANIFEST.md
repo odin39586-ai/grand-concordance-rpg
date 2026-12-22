@@ -4,7 +4,7 @@
 
 This manifest defines the visual deliverable requested for the Version 3 character showcase: 3D-rendered character designs, tools, weapons and armor sets. It is an art-production specification, not a claim that final meshes or a 3D gameplay renderer already exist.
 
-The current approved playable-world direction remains the top-down 2D action RPG. The 3D models/renders are a separate character and equipment asset deliverable unless the project owner later approves a change to the gameplay camera/engine.
+The Version 3 targets a full 3D fantasy RPG. The current browser client still contains legacy 2D/3D-prototype presentation paths; the procedural GLBs are not yet production-ready playable-world assets.
 
 ## Non-negotiable anatomy rule
 
@@ -29,7 +29,7 @@ Equipment is designed around each lineage's anatomy, skeleton, attachment points
 
 Each human variant requires front, side, back and three-quarter views; neutral pose; branch uniform; unarmored base; one complete signature weapon/armor/tool set; and animation turnarounds.
 
-### Magical creature variants (30)
+### Elven starter archetypes (3)\n\nThe opening character creator offers three elven archetypes alongside three human archetypes: Elven Ranger, Elven Mage and Elven Healer. These have dedicated humanoid rigs and are included in the 3D prototype build.\n\n### Magical creature variants (30)
 
 | # | Lineage | Rig family | Distinctive anatomy / art direction |
 |---:|---|---|---|
@@ -100,7 +100,7 @@ Rarity and material quality may change efficiency and appearance, but never bypa
 
 ## Machine-readable production asset tracking
 
-The complete 35-lineage roster is tracked in `assets/3d/manifest.json`. Each entry records its rig family, required views, animation set and signature equipment deliverables. Run `node scripts/validate-v3-3d-assets.mjs` to validate the manifest and report current production readiness. Use `node scripts/validate-v3-3d-assets.mjs --strict` as the release gate; it must fail until all 35 lineages have real, existing GLB, rig, PBR, render, animation and equipment files. The current manifest intentionally marks all 35 as `not-produced`; procedural previews and concept descriptions are not accepted as final models.
+The complete 38-lineage roster is tracked in `assets/3d/manifest.json`. Each entry records its rig family, required views, animation set and signature equipment deliverables. Run `node scripts/validate-v3-3d-assets.mjs` to validate the manifest and report current production readiness. Use `node scripts/validate-v3-3d-assets.mjs --strict` as the release gate; it must fail until all 38 lineages have real, existing GLB, rig, PBR, render, animation and equipment files. The current manifest intentionally marks all 35 as `not-produced`; procedural previews and concept descriptions are not accepted as final models.
 
 ## Required 3D asset package per character/equipment set
 
@@ -128,9 +128,9 @@ The complete 35-lineage roster is tracked in `assets/3d/manifest.json`. Each ent
 
 Because hosted text-to-3D generation is currently blocked by account billing/access, the repository now includes a no-credit Blender pipeline:
 
-- `scripts/generate-v3-procedural-3d.py` builds one lineage-specific GLB prototype for each of the 5 human variants and 30 magical creature lineages.
+- `scripts/generate-v3-procedural-3d.py` builds one lineage-specific GLB prototype for each of the 5 legacy human variants, 3 elven starter archetypes and 30 magical creature lineages.
 - Each package includes a family-specific armature with rigid per-part vertex weights, seven named animation tracks, base-color/normal/roughness/metallic maps, four review renders and signature gear adapted to its anatomy family.
 - `scripts/validate-v3-procedural-3d.py` checks all 35 GLB headers, rig descriptions, animation names, texture maps and renders.
 - GitHub Actions workflow `.github/workflows/v3-procedural-3d-prototypes.yml` installs open-source Blender on a hosted runner and uploads the generated package as a 30-day build artifact.
 
-**Important:** these are automatically generated low-poly prototypes, not individually sculpted final art. They are not added to the production manifest as completed deliverables, do not change the production-ready count (still 0/35), and must pass artistic review, anatomy/attachment validation, animation clipping checks and quality polish before being promoted.
+**Important:** these are automatically generated low-poly prototypes, not individually sculpted final art. They are not added to the production manifest as completed deliverables, do not change the production-ready count (still 0/38), and must pass artistic review, anatomy/attachment validation, animation clipping checks and quality polish before being promoted.
