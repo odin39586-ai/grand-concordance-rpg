@@ -107,3 +107,21 @@ The generator's successful automated validation does not change the visual-art g
 - [ ] Account MFA, recovery codes, and step-up authentication; complete Light/Dark player journeys; production-quality art/audio; cross-system economy/security/load audit; Chromebook performance/accessibility; backup/restore/rollback rehearsal; and final release acceptance remain open.
 
 **Production safety reaffirmed:** `main` remains at `d85914d49ebae05029011b23658c17cdf07373b8`. No production Worker deployment, production D1 migration, or GitHub Pages update was performed. All work above remains on `version-3-development`.
+
+## Parallel development reconciliation — 2026-12-22 (latest pass)
+
+- [ ] **PR #198 — branch rank cap refresh:** refreshed migration 0068 and its tests onto the current development base. In run 51148125080, gathering, Worker/D1 integration and browser onboarding passed; procedural 3D validation was still running at the latest poll. The PR is open/draft and mergeable; no merge has been performed.
+- [ ] **PR #199 — readiness route deduplication:** removed the second duplicate /api/ready handler and added a one-handler regression test. The first run exposed a missing closing }); in the new test. That syntax error has been corrected in commit 6ebe6ec. In the fresh run 51149073035, gathering and Worker/D1 integration passed; browser onboarding and procedural 3D validation were still running. Do not mark the PR green until all jobs complete.
+- [ ] **PR #196 — account reset ownership audit:** extended the audit from migration structure into route-level review of guilds, treasury, marketplace/crafting, PvP/tournaments, events, transport, housing/settlement, banners, companions, exploration, campaigns, academy, skills, equipment, character stories and mission rooms. The audit remains partial; no reset SQL has been changed. Reset is still a release blocker.
+- [ ] **PR #200 — MFA specification:** the free-only TOTP design and security gates are documented; MFA is not implemented, enabled or tested as a complete flow. Secret configuration must be handled in Cloudflare settings, never in chat.
+- [ ] **PR #197 — this verification document:** status refresh only; it does not implement game systems.
+
+The previous PR #195 branch is superseded for active review by refreshed PR #198. Keep PR #195 out of the merge path. Do not merge any of these PRs automatically.
+
+### Reset audit conclusions
+
+The route audit confirms that a correct reset cannot be a generic DELETE WHERE user_id=? sweep. Guild leadership and history, pending marketplace escrow, active PvP/mission participation, shared events, indirect housing/farm rows and V2 roster mirrors require explicit lifecycle handling. The reset implementation must be a fixed reviewed table list, atomic, and tested with multiple accounts plus shared-world fixtures.
+
+### Current production boundary
+
+All these changes remain in development pull requests. Production main, the production Cloudflare Worker/D1 database, and the GitHub Pages backup remain unchanged. No paid services, paid credits or paid assets have been used.
