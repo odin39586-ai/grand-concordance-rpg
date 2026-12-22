@@ -63,6 +63,25 @@ for item in manifest["lineages"]:
     assert gltf.get("skins") and gltf["skins"][0].get("joints"), f"GLB has no weighted armature: {glb}"
     glb_animations={entry.get("name") for entry in gltf.get("animations",[])}
     assert required_animations.issubset(glb_animations), f"GLB is missing animation tracks: {glb}"
+    # A named animation is not enough: verify real channels and valid time/value accessors.
+    node_count=len(gltf.get("nodes",[]))
+    accessor_count=len(gltf.get("accessors",[]))
+    for animation in gltf.get("animations",[]):
+        samplers=animation.get("samplers",[])
+        channels=animation.get("channels",[])
+        assert samplers and channels, f"Animation has no usable channels: {animation.get('name')} in {glb}"
+        for channel in channels:
+            sampler_index=channel.get("sampler")
+            assert isinstance(sampler_index,int) and 0<=sampler_index<len(samplers), f"Animation references an invalid sampler: {animation.get('name')} in {glb}"
+            target_node=channel.get("target",{}).get("node")
+            assert isinstance(target_node,int) and 0<=target_node<node_count, f"Animation targets an invalid node: {animation.get('name')} in {glb}"
+        for sampler in samplers:
+            input_index=sampler.get("input")
+            output_index=sampler.get("output")
+            assert isinstance(input_index,int) and 0<=input_index<accessor_count, f"Animation has an invalid time accessor: {animation.get('name')} in {glb}"
+            assert isinstance(output_index,int) and 0<=output_index<accessor_count, f"Animation has an invalid pose accessor: {animation.get('name')} in {glb}"
+            assert gltf["accessors"][input_index].get("count",0)>=3, f"Animation lacks three authored time keys: {animation.get('name')} in {glb}"
+            assert gltf["accessors"][output_index].get("count",0)>=3, f"Animation lacks three authored pose keys: {animation.get('name')} in {glb}"
     mapped_materials=[material for material in gltf.get("materials",[]) if material.get("normalTexture") and material.get("pbrMetallicRoughness",{}).get("baseColorTexture") and material.get("pbrMetallicRoughness",{}).get("metallicRoughnessTexture")]
     assert mapped_materials and len(gltf.get("images",[]))>=3, f"GLB is missing embedded PBR textures: {glb}"
     rig=json.loads((root/item["rig"]).read_text())
