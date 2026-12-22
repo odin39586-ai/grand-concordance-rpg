@@ -115,3 +115,15 @@ This follow-up confirms the specialist-canon branch's CI also produces the compl
 - The loft mesh is weighted to the existing spine bone and uses the existing shared mesh/material pipeline, keeping the generator compatible with the current rig export path.
 - This is an intermediate silhouette improvement, not final anatomy or skinning approval. Shoulder/hip deformation, limb transitions, hands/feet, facial identity and animation review remain open.
 - The change is on the development PR and awaits its own complete CI and visual artifact review. Do not increase the production-approved count until the generated outputs are inspected individually.
+
+
+## Latest artifact inspection — PR #209 / run #1310
+
+- **Workflow run:** [51169822595](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51169822595) — all four Version 3 jobs passed on the 38-lineage onboarding head.
+- **Artifact:** `grand-concordance-v3-procedural-3d-prototypes`, artifact ID `17595046134`, 54,470,091 bytes.
+- **Downloaded review archive SHA-256:** `bf0b3055f6b171d14d54ef370b82cece6fb80398bdb43c5c45159d0dc2e8db26`.
+- **Inspection performed:** extracted all 38 packages and assembled a 38-model three-quarter-view contact sheet from the current artifact. All 38 renders were inspected together; representative close inspection included Aetherwing Dragon.
+- **Decision:** 0/38 production-approved. The newest artifact still reads as a primitive-based blockout: the dragon has a rounded ball-like head/body, simple muzzle, thin polygon wing membranes, cylindrical legs and limited silhouette hierarchy. Across the roster, several creature families remain visually generic or toy-like, and humanoids still read as mannequin/armor blockouts. Existing rig/animation/PBR package checks do not resolve those visual issues.
+- **Required next art pass:** redesign one hero-quality representative per rig family (humanoid, dragon, winged, quadruped, serpentine, aquatic, spirit and golem), then review proportions, facial anatomy, topology, material response, continuous deformation, equipment attachment and motion before applying the approved design language to the remaining lineages.
+
+The new artifact confirms reproducible technical generation and validation, not improved production art. The production-approved count remains 0/38; do not promote the current packages into the release build as final character assets.
