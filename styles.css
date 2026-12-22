@@ -849,3 +849,25 @@ body.gc-high-contrast a,body.gc-high-contrast .nav-item{color:#fff}
 .gc3d-preview-only .gc3d-hud,.gc3d-preview-only .gc3d-interaction,.gc3d-preview-only .gc3d-dialogue,.gc3d-preview-only .gc3d-completion{display:none!important}
 .gc3d-preview-only{cursor:grab}
 .gc3d-preview-only:active{cursor:grabbing}
+
+
+/* Version 3 revised first-time character, banner and companion journey */
+.gc-onboarding-stepper{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px auto 0}
+.gc-onboarding-stepper span{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid rgba(205,180,129,.22);border-radius:999px;color:#9eabb4;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.gc-onboarding-stepper span.is-active{border-color:rgba(218,190,128,.7);background:rgba(173,132,65,.15);color:#f0d69d}
+.gc-onboarding-stepper span.is-complete{border-color:rgba(93,164,132,.45);color:#a6d7bd}
+#gc-starter-preview{background-color:rgba(255,255,255,.035);border-radius:12px;transition:filter .2s ease,outline-color .2s ease}
+#gc-starter-preview[data-gender="female"]{transform:scaleX(.96)}
+#gc-starter-preview[data-gender="male"]{transform:scaleX(1)}
+#gc-onboarding-banner-preview{border:4px solid var(--banner-trim,#e6dfc9);box-shadow:0 12px 28px rgba(0,0,0,.28)}
+#gc-onboarding-banner-preview[data-shape="shield"]{clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);border-radius:0}
+#gc-onboarding-banner-preview[data-shape="classic"]{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);border-radius:4px}
+#gc-onboarding-banner-preview[data-shape="cut"]{clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%);border-radius:0}
+.gc-comain-intro{text-align:center;max-width:650px;margin:0 auto}
+.gc-comain-emblem{display:grid;place-items:center;width:92px;height:92px;margin:0 auto 18px;border:1px solid rgba(218,190,128,.55);border-radius:50%;background:radial-gradient(circle,rgba(186,151,90,.22),rgba(20,29,40,.82));font-size:42px;color:#f0d69d;box-shadow:0 0 38px rgba(198,158,88,.12)}
+.gc-comain-intro h3{margin:10px 0;color:#f1e5ca;font:600 26px Cinzel,serif}
+.gc-comain-intro>p{max-width:560px;margin:12px auto;color:#c4ced4;line-height:1.7}
+.gc-comain-stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0}
+.gc-comain-stats span{padding:7px 12px;border:1px solid rgba(205,180,129,.3);border-radius:999px;color:#ead7ad;font-size:11px}
+.gc-comain-intro blockquote{margin:18px 0;padding:13px 16px;border-left:2px solid #b99b66;background:rgba(255,255,255,.035);color:#c6cbd0;text-align:left;line-height:1.6}
+@media(prefers-reduced-motion:reduce){.gc-onboarding-stepper span,#gc-starter-preview{transition:none!important}}
