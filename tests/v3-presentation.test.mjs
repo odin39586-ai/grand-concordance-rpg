@@ -42,15 +42,17 @@ test("the four primary military branches have distinct musical progressions", ()
 });
 
 test("branch music develops across long 64-step phrases with eight-harmony cycles and a separate viola counterline", () => {
-  assert.match(game, /const phrase=\\[\\],count=64/);
-  assert.match(game, /const step=gcMusicStep%64/);
-  assert.match(game, /if\\(gcMusicStep%64===0\\)/);
-  assert.match(game, /if\\(step%8===3\\|\\|step%8===7\\)/);
+  assert.ok(game.includes("const phrase=[],count=64"));
+  assert.ok(game.includes("const step=gcMusicStep%64"));
+  assert.ok(game.includes("if(gcMusicStep%64===0)"));
+  assert.ok(game.includes("if(step%8===3||step%8===7)"));
   const music = game.slice(game.indexOf("const GC_BRANCH_MUSIC"), game.indexOf("function gcCurrentMusicBranch"));
   for (const branch of ["terrafort","naval","aerial","vanguard","dreadmarch","abyssal","ebonwing"]) {
-    const line = music.split("\\n").find(row => row.trim().startsWith(branch+":"));
+    const line = music.split(String.fromCharCode(10)).find(row => row.trim().startsWith(branch+":"));
     assert.ok(line, "missing branch music " + branch);
-    assert.match(line, /progression:\\[\\[[^\\]]+\\](,\\[[^\\]]+\\]){7}\\]/, branch + " should have eight chord changes");
+    const progression = line.slice(line.indexOf("progression:") + 12, line.indexOf(",tempo:"));
+    assert.ok(progression.startsWith("[[") && progression.endsWith("]]"), branch + " progression must be an array of chord arrays");
+    assert.equal([...progression].filter(char => char === "[").length, 9, branch + " should have eight chord changes");
   }
 });
 
