@@ -274,7 +274,7 @@ const bannerApiUser={id:"banner-player",username:"Banner Player"};
 const bannerApiHeaders={"content-type":"application/json"};
 const bannerApiNow=Date.now();
 const bannerApiId="supreme-light-idempotency-test";
-const bannerApiRow={banner_id:bannerApiId,tier:"Supreme",category:"Characters",campaign:"light",title:"Supreme Light Test",starts_at:bannerApiNow-1000,ends_at:bannerApiNow+60000,published_odds_json:JSON.stringify({"3":5000,"4":3500,"5":1500}),reward_pool_json:JSON.stringify([{id:"light-three",stars:3,campaign:"light"},{id:"light-four",stars:4,campaign:"light"},{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"}]),created_at:bannerApiNow};
+const bannerApiRow={banner_id:bannerApiId,tier:"Supreme",category:"Characters",campaign:"light",title:"Supreme Light Test",starts_at:bannerApiNow-1000,ends_at:bannerApiNow+3600000,published_odds_json:JSON.stringify({"3":5000,"4":3500,"5":1500}),reward_pool_json:JSON.stringify([{id:"light-three",stars:3,campaign:"light"},{id:"light-four",stars:4,campaign:"light"},{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"}]),created_at:bannerApiNow};
 function bannerApiRequest(path,body){return new Request("https://game.test"+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});}
 function makeBannerApiDb({rollPrior=[null],exchangePrior=[null],batchError=null,pitySequence=[{pull_count:0}],batchChanges=null}={}){
  const calls=[];let rollReads=0,exchangeReads=0,pityReads=0;
