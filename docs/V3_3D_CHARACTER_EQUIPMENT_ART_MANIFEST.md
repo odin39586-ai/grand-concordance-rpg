@@ -130,7 +130,7 @@ Because hosted text-to-3D generation is currently blocked by account billing/acc
 
 - `scripts/generate-v3-procedural-3d.py` builds one lineage-specific GLB prototype for each of the 5 legacy human variants, 3 elven starter archetypes and 30 magical creature lineages.
 - Each package includes a family-specific armature with rigid per-part vertex weights, seven named animation tracks, base-color/normal/roughness/metallic maps, four review renders and signature gear adapted to its anatomy family.
-- `scripts/validate-v3-procedural-3d.py` checks all 35 GLB headers, rig descriptions, animation names, texture maps and renders.
+- `scripts/validate-v3-procedural-3d.py` checks all 38 GLB headers, rig descriptions, animation names, texture maps and renders.
 - GitHub Actions workflow `.github/workflows/v3-procedural-3d-prototypes.yml` installs open-source Blender on a hosted runner and uploads the generated package as a 30-day build artifact.
 
 **Important:** these are automatically generated low-poly prototypes, not individually sculpted final art. They are not added to the production manifest as completed deliverables, do not change the production-ready count (still 0/38), and must pass artistic review, anatomy/attachment validation, animation clipping checks and quality polish before being promoted.
