@@ -150,6 +150,10 @@ test("guild workshop contribution records the capped bonus-adjusted XP actually 
  const contribution=statements.find(item=>item.sql.includes("INSERT INTO v3_guild_workshop_contributions"));
  assert.equal(contribution.args[3],1000);
  assert.equal(contribution.args[4],1500);
+ const debit=statements.find(item=>item.sql.includes("UPDATE v3_player_wallets SET gold=gold-?"));
+ assert.match(debit.sql,/NOT EXISTS\(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=\?/);
+ assert.match(debit.sql,/EXISTS\(SELECT 1 FROM v3_guild_members WHERE user_id=\? AND guild_id=\?/);
+ assert.deepEqual(debit.args.slice(4),["workshop_bonus_001","warden","guild-1"]);
 });
 
 
@@ -169,6 +173,8 @@ test("insufficient personal Gold cannot create a guild workshop contribution or 
  assert.equal(response.status,409);
  assert.match((await response.json()).error,/not have enough personal gold/);
  assert.match(statements[0].sql,/gold>=\?/);
+ assert.match(statements[0].sql,/NOT EXISTS\(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=\?/);
+ assert.match(statements[0].sql,/EXISTS\(SELECT 1 FROM v3_guild_members WHERE user_id=\? AND guild_id=\?/);
  assert.match(statements[1].sql,/WHERE changes\(\)=1/);
  assert.match(statements[2].sql,/EXISTS\(SELECT 1 FROM v3_guild_workshop_contributions/);
  assert.equal(statements[1].args[4],1000);
