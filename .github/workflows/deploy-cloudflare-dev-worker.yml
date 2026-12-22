@@ -87,6 +87,16 @@ jobs:
 
       - name: Build the Version 3 development Worker without deploying
         run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/gc-rpg-v3-dev-worker --config worker/wrangler.dev.toml
+      - name: Generate procedural 3D lineage prototypes for review
+        run: node scripts/generate-v3-procedural-3d.mjs "$RUNNER_TEMP/gc-rpg-v3-3d-prototypes"
+
+      - name: Upload procedural 3D prototype package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gc-rpg-v3-procedural-3d-prototypes-${{ github.run_id }}
+          path: ${{ runner.temp }}/gc-rpg-v3-3d-prototypes/
+          if-no-files-found: error
+          retention-days: 30
 
   deploy:
     needs: preflight
