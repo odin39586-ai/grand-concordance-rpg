@@ -121,6 +121,14 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(selected.status,201);
   assert.equal(selected.data.identity.campaign,"dark");
   assert.equal(selected.data.identity.branch,"Dreadmarch Covenant");
+  const openingProfile=await api("/api/v3/onboarding/profile");
+  assert.equal(openingProfile.data.profile.mainCharacter.archetype,"elven-healer");
+  assert.equal(openingProfile.data.profile.starterCompanion.name,"Ash");
+  assert.equal(openingProfile.data.profile.coMainCharacter.gender,"male");
+  assert.notEqual(openingProfile.data.profile.coMainCharacter.archetype,"elven-healer");
+  assert.equal(openingProfile.data.profile.coMainCharacter.stars,6);
+  assert.equal(openingProfile.data.profile.coMainCharacter.finalBossEligible,false);
+  assert.ok(["supportive","strict","excellence-focused"].includes(openingProfile.data.profile.commanderPersonality));
   const settlementState=await api("/api/v3/housing/settlement/state");
   assert.equal(settlementState.status,200);
   assert.equal(settlementState.data.commandPostBlueprint.id,"dreadmarch-ironhold");
