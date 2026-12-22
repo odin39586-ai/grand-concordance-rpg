@@ -6,6 +6,8 @@ test("development release schema gate includes Phase 12, 13 and 14 persistence",
   assert.ok(REQUIRED_V3_D1_TABLES.includes("v3_guild_duty_effects"));
   assert.ok(REQUIRED_V3_D1_TABLES.includes("v3_event_activity_claims"));
   assert.ok(REQUIRED_V3_D1_TABLES.includes("v3_pvp_territory_contributions"));
+  assert.ok(REQUIRED_V3_D1_TABLES.includes("v3_branch_progress"));
+  assert.ok(REQUIRED_V3_D1_TABLES.includes("v3_specialist_offers"));
   assert.match(getV3D1SchemaQuery(),/pragma_table_info\('v3_pvp_territory_contributions'\)/);
 });
 

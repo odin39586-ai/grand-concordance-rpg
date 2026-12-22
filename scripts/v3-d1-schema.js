@@ -1,5 +1,5 @@
 export const REQUIRED_V3_D1_TABLES = Object.freeze([
-  "users","v3_player_identity","v3_academy_progress","v3_branch_exam_attempts","v3_campaign_mission_claims","v3_endgame_contract_claims",
+  "users","v3_player_identity","v3_branch_progress","v3_specialist_offers","v3_academy_progress","v3_branch_exam_attempts","v3_campaign_mission_claims","v3_endgame_contract_claims",
   "v3_mission_movement","v3_mission_combat_actions","v3_archaeology_records","v3_field_camps","v3_gathering_tools","v3_gathering_materials",
   "v3_gathering_node_claims","v3_gathering_harvest_requests","v3_gathering_tool_operations","v3_gathering_node_ecology","v3_crafting_station_visits",
   "v3_refining_requests","v3_crafting_market_listings","v3_market_purchase_requests","v3_housing_modules","v3_housing_decorations",
