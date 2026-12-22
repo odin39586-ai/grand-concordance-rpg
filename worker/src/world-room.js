@@ -300,7 +300,10 @@ export class WorldRoom {
         world.turnBattle=null;
         world.mission = { id: missionId, stage: 0, collectCount: 0, trialSolved:false, completed: false, failed:false, outcome:null, tacticalMode:false, difficulty, campaign:player.campaign, campaignBranch:player.campaignBranch, campaignBriefing, campaignObjectives, campaignStoryObjectives:campaignBriefing?.objectives||[], maxPartySize: world.worldEvent?.missionId === missionId && !world.worldEvent.completed && Number(world.worldEvent.endsAt) > now ? 6 : 4, participants: [player.playerId], participantCharacters:[characterRecord], targets: this.missionTargets(missionId), relays: [false,false], partyRewards: null, seasonal, updatedAt: now };
         player.movementTelemetry={missionId,steps:0,distance:0,sprintSeconds:0,movingSeconds:0};
-        player.hp = 100; player.maxHp = 100; player.downed = false; player.downedAt = 0; player.recoveredAt = 0; player.guardUntil = 0; player.guardCooldownUntil = 0; player.evadeUntil = 0; player.evadeCooldownUntil = 0; player.lastReviveAt = 0; player.abilityCooldownUntil = 0;
+        player.maxHp=Math.max(100,Math.min(105,Number(player.maxHp)||100));
+        player.hp=player.maxHp;player.downed=false;player.downedAt=0;player.recoveredAt=0;player.guardUntil=0;player.guardCooldownUntil=0;player.evadeUntil=0;player.evadeCooldownUntil=0;player.lastReviveAt=0;player.abilityCooldownUntil=0;
+        world.playerStates=world.playerStates&&typeof world.playerStates==="object"?world.playerStates:{};
+        world.playerStates[player.playerId]={...(world.playerStates[player.playerId]||{}),hp:player.hp,maxHp:player.maxHp,downed:false,downedAt:0,recoveredAt:0,savedAt:now};
         socket.serializeAttachment(player);
         const realmId = missionId.split("-")[0];
         const missionIndex = Number(missionId.slice(-2)) - 1;
