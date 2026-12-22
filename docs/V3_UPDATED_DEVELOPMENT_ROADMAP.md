@@ -289,7 +289,9 @@ The following details remain unresolved and must be implemented conservatively w
 - This is an active Version 3 development program, not a new game version.
 - Existing Version 3 phases 0–16 and merged work remain in scope and must be preserved.
 - The specialist-branch canon and shared World Rank 47 threshold are now formalized in the active development PR; the shared constant is wired into the existing progression logic.
-- The latest verified Worker/D1 integration and gathering checks passed on the current development line. Browser onboarding and procedural 3D checks must be evaluated by their latest commit-specific workflow results; earlier results do not certify later commits.
+- On PR #193 commit `c4186f2`, Worker/D1 integration, gathering and browser onboarding checks passed. The procedural 3D job is still running; those results do not certify later code commits.
+- PR #194 carries the current 38-lineage anatomy refinement and stricter GLB landmark validation. Its Blender generation/validation run must complete against the final PR head before those changes can be treated as verified.
+- The separate Cloudflare Workers Builds check for the `grand-concordance-rpg` production service reported failure. Its dashboard build details are not exposed through the repository check output, so this remains an external deployment-pipeline investigation; no manual production deployment was issued.
 - PR #181 remains unmerged and must be reconciled against the current asset generator and PR #184, not blindly merged.
 - Production `main`, production Worker/D1 and GitHub Pages remain untouched. No production deployment is authorized by this roadmap update.
 - Continue implementation and testing on development branches. Resolve remaining questions only when their affected feature is reached.
