@@ -77,8 +77,36 @@ for item in manifest["lineages"]:
     mesh_nodes=[node for node in gltf.get("nodes",[]) if node.get("mesh") is not None]
     assert mesh_nodes and all(isinstance(node.get("skin"),int) for node in mesh_nodes), f"GLB mesh nodes are not attached to a skin: {glb}"
     assert gltf.get("skins") and gltf["skins"][0].get("joints"), f"GLB has no weighted armature: {glb}"
-    glb_animations={entry.get("name") for entry in gltf.get("animations",[])}
-    assert required_animations.issubset(glb_animations), f"GLB is missing animation tracks: {glb}"
+    animation_entries={entry.get("name"):entry for entry in gltf.get("animations",[])}
+    assert required_animations.issubset(animation_entries), f"GLB is missing animation tracks: {glb}"
+    joint_nodes=set(gltf["skins"][0]["joints"])
+    node_count=len(gltf.get("nodes",[]))
+    for animation_name in required_animations:
+        animation=animation_entries[animation_name]
+        samplers=animation.get("samplers",[])
+        channels=animation.get("channels",[])
+        assert samplers and channels, f"Animation {animation_name} is an empty named placeholder: {glb}"
+        animated_joint_count=0
+        for channel in channels:
+            sampler_index=channel.get("sampler")
+            target=channel.get("target",{})
+            node_index=target.get("node")
+            path=target.get("path")
+            assert isinstance(sampler_index,int) and 0<=sampler_index<len(samplers), f"Animation {animation_name} has an invalid sampler: {glb}"
+            assert isinstance(node_index,int) and 0<=node_index<node_count, f"Animation {animation_name} targets an invalid node: {glb}"
+            assert path in {"translation","rotation","scale","weights"}, f"Animation {animation_name} has an invalid target path: {glb}"
+            sampler=samplers[sampler_index]
+            input_index=sampler.get("input")
+            output_index=sampler.get("output")
+            assert isinstance(input_index,int) and 0<=input_index<len(accessors), f"Animation {animation_name} has an invalid time accessor: {glb}"
+            assert isinstance(output_index,int) and 0<=output_index<len(accessors), f"Animation {animation_name} has an invalid value accessor: {glb}"
+            time_accessor=accessors[input_index]
+            value_accessor=accessors[output_index]
+            assert time_accessor.get("type")=="SCALAR" and int(time_accessor.get("count",0))>=2, f"Animation {animation_name} has no usable keyframe times: {glb}"
+            assert int(value_accessor.get("count",0))>=2, f"Animation {animation_name} has no usable animated values: {glb}"
+            if node_index in joint_nodes:
+                animated_joint_count+=1
+        assert animated_joint_count>0, f"Animation {animation_name} does not animate any character rig joint: {glb}"
     mapped_materials=[material for material in gltf.get("materials",[]) if material.get("normalTexture") and material.get("pbrMetallicRoughness",{}).get("baseColorTexture") and material.get("pbrMetallicRoughness",{}).get("metallicRoughnessTexture")]
     assert mapped_materials and len(gltf.get("images",[]))>=3, f"GLB is missing embedded PBR textures: {glb}"
     rig=json.loads((root/item["rig"]).read_text())
