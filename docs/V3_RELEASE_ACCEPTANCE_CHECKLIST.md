@@ -364,3 +364,12 @@ The 38 generated GLB packages remain prototypes and the production-approved coun
 - [ ] PRs #205, #207 and #209 remain open/draft and require code review and deliberate integration. No merge or production deployment is implied by green CI.
 
 The full release blockers above remain active: production-quality 3D art, complete reset lifecycle, end-to-end MFA, complete player journeys and integrated endgame, accessibility/performance, backup/restore and release acceptance. No production `main`, Worker, D1 or GitHub Pages changes were made.
+
+
+### Accessibility and final roster documentation follow-up — 2026-12-22
+
+- [x] PR #208 corrects the 38-lineage asset manifest and 38-cell sprite atlas documentation. The PR is documentation-only; it does not change the generated models or their approval status.
+- [ ] PR #210 [keyboard-accessible 3D preview](https://github.com/odin39586-ai/grand-concordance-rpg/pull/210), exact head `6ca470fd7bb5f3610407cc87d1d2a6a7e11f24e3`, full Version 3 run [#1314](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51181979829) has been queued and started. It makes the 3D canvas focusable, documents arrow-key rotation and plus/minus zoom, clamps camera motion to existing bounds, and adds a visible focus ring plus regression tests. Do not mark it verified until all four jobs pass.
+- [ ] Keyboard accessibility for the 3D preview is a focused improvement only. Full keyboard/controller coverage, screen-reader testing, contrast review and reduced-motion acceptance remain release gates.
+
+No PR was merged and no production deployment was performed.
