@@ -11,6 +11,9 @@ test("Base32 encodes and decodes authenticator secrets",()=>{
  assert.equal(encoded,"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
  assert.deepEqual(decodeBase32(encoded),source);
  assert.throws(()=>decodeBase32("INVALID0"));
+ assert.throws(()=>decodeBase32("A"),"rejects impossible one-symbol Base32 payloads");
+ assert.throws(()=>decodeBase32("ABC"),"rejects impossible three-symbol Base32 payloads");
+ assert.throws(()=>decodeBase32("ABCDEF"),"rejects impossible six-symbol Base32 payloads");
 });
 
 test("TOTP matches RFC 6238 SHA-1 reference vector",async()=>{
