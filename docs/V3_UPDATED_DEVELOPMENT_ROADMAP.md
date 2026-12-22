@@ -1,6 +1,6 @@
 # Version 3 Updated Development Plan — Design Revision and Remaining Work
 
-**Status:** Draft for user review; no new gameplay implementation authorized yet.  
+**Status:** Active Version 3 development reference. The user has authorized continued implementation; production deployment remains gated by release acceptance.  
 **Game version:** Version 3 — revised opening and systems integration (not a new version).  
 **Base:** Existing `version-3-development` work, with the opening-design revision attached.  
 **Review branch:** `version-3-opening-design-review`
@@ -9,7 +9,7 @@
 
 This plan extends the existing Version 3 program. Phases 0–16 and all merged V3 work remain in scope and must be included in the eventual V3 release. The new phases below add the user's opening experience, resolve design conflicts, improve older systems, integrate the faction paths, and finish remaining production-quality and release work.
 
-This plan does not declare V3 complete. It does not turn prototypes into production-ready assets. It does not authorize production deployment. Development remains paused until the user reviews and approves this plan.
+This plan does not declare V3 complete or turn prototypes into production-ready assets. Development is authorized to continue on development branches. Production deployment remains blocked until the complete release candidate passes the documented acceptance, security, performance, migration, backup and rollback gates.
 
 ## 2. Existing Version 3 baseline — preserved
 
