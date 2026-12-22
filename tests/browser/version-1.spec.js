@@ -274,7 +274,7 @@ test('human account can enter the game, study, complete an event, use the shop, 
 });
 
 test('Vanguard Corps is hidden from ordinary branch selection and uses its separate qualification pathway', async ({ page }) => {
-  await mockAccountService(page, 'dragon_smoke');
+  await mockAccountService(page, 'human_vanguard_smoke');
   await createCharacterAndBranch(page,{name:'Ember',kind:'Human',branch:'terrafort'});
   await expect(page.locator('[data-branch="vanguard"]')).toHaveCount(0);
   await finishWelcomeAndTutorial(page);
@@ -299,7 +299,7 @@ test('Vanguard Corps is hidden from ordinary branch selection and uses its separ
   await page.locator('#v2-exam-area form button[type="submit"]').click();
   await expect(page.locator('#v2-exam-area .gc-v2-result')).toContainText('Assessment passed');
   const character = await page.evaluate(() => ({ race: state.character.race, species: state.character.species, branch: state.character.branchId }));
-  expect(character).toEqual({ race: 'Dragon', species: 'dragon', branch: 'terrafort' });
+  expect(character).toEqual({ race: 'Human', species: 'human', branch: 'terrafort' });
 });
 
 test('Vanguard Corps qualification disappears after two failed official attempts', async ({ page }) => {
