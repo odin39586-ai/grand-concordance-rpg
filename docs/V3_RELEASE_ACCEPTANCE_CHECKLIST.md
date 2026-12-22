@@ -1,0 +1,97 @@
+# Version 3 Release Acceptance Checklist
+
+**Status:** Development in progress — not a release candidate.
+**Production:** No production merge or deployment has been issued from this work.
+**Rule:** A feature is not marked verified until its relevant commit-specific check, integration test, and acceptance evidence are available.
+
+## Verified on the current development effort
+
+- [x] Specialist commission definitions formalize Concordant Vanguard Corps and Eclipse Directorate at World Rank 47, each with its own entrance examination.
+- [x] Eclipse Directorate canon is recorded: The Obsidian Citadel, black sun with a thin silver eclipse ring, and “Where light ends, our vigilance begins.”
+- [x] Specialist unlock constant is wired into the existing rank offer and progression threshold.
+- [x] Worker/D1 integration checks passed on PR #193 run #1233. The separate full run #1238 belongs to PR #194 and passed all four jobs, including the 3D prototype job.
+- [x] Gathering and specialist-branch tests passed on PR #193 run #1233 (91 tests, 0 failures). PR #194 run #1238 also passed its gathering job.
+- [x] The earlier PR #193 run #1229 passed browser onboarding after correcting a test fixture that incorrectly used the Rank 47 Eclipse Directorate as a starting branch.
+- [x] Development roadmap now distinguishes confirmed canon from unresolved decisions and no longer says development is paused.
+
+## In progress
+
+- [ ] PR #193 — specialist branch canon and Rank 47 integration: the latest full check on its current head has passed gathering/specialist tests, browser onboarding and Worker/D1 integration; the procedural 3D job remains in progress. The separate Cloudflare Workers Builds dashboard still requires review before any production release.
+- [ ] PR #194 — lineage anatomy and GLB validation: strict build run #49 passed generation and GLB/rig/animation/PBR/render validation for all 38 lineage prototype packages; full check run #1238 passed all four jobs. Visual inspection confirms the models remain low-poly blockouts, with 0/38 production-approved. The latest full run #1240 has passed gathering, browser onboarding and Worker/D1 integration; its 3D job is still running. Follow-up geometry/PBR and animation refinements in commit `5675389` are being rebuilt in asset run #52; do not count them as validated until that build passes. CI path filters include `scripts/**`.
+- [ ] PR #181 — older anatomy refinement: keep this stale/conflicted PR out of the merge path; close it as superseded after PR #194's newer refinements and checks are complete.
+- [ ] PR #195 — branch-rank schema alignment: migration 0068 expands saved branch ranks from 1–50 to 1–100 while preserving existing rows. The regression test and full numbered migration-stack test passed on the previous head; D1 schema-gate coverage now also requires `v3_branch_progress` and `v3_specialist_offers`. Fresh full checks for the newest head are queued/running.
+
+## Remaining release blockers
+
+### Player journey and progression
+- [ ] Complete and verify both Light and Dark first-player journeys from account creation through the first real mission.
+- [ ] Complete branch selection, commander introduction, personalized letters, and all specialist unlock/acceptance flows.
+- [ ] Finish specialist-commission progression beyond the entrance exam, including dedicated branch XP, promotion exams and rewards, without overwriting the player's core-branch identity.
+- [ ] Complete the faction-specific ten-class academy presentation and ensure lessons, report cards, retry rules and rewards persist correctly.
+- [ ] Connect the main hub, command centre, buildings, mission selection and staged battle presentation to saved player progress and server-authoritative rewards.
+- [ ] Verify the World Rank unlock matrix across all V3 systems.
+
+### Accounts and security
+- [ ] Implement and security-test genuine MFA, recovery codes, step-up authentication and sensitive-setting protection.
+- [ ] Complete rate-limited login lockouts, staff-reviewed unlocks, moderation appeals and restricted audit logging.
+- [ ] Finish the secure recovery-packet design and implementation without storing passwords/MFA secrets or bypassing authentication.
+- [ ] Verify reset and deletion behavior, including immediate music stop and clearing saved sound preference.
+
+### Art, animation and audio
+- [ ] Review every lineage prototype visually; the 38 front renders have now been inspected as a contact sheet and remain low-poly blockouts. See `docs/V3_PROCEDURAL_ASSET_REVIEW.md`; prototypes do not count as production-ready assets.
+- [ ] Produce and approve release-quality character, companion, commander, teacher, environment, hub, academy and battle assets.
+- [x] Zero-cost constraint confirmed by the user: all development, hosting, assets, music, tools and workflows must remain free. Do not use paid credits, paid tiers, paid assets or paid services. Build with open-source tools, procedural generation, original work and genuinely free resources only.
+- [ ] Validate rigs, deformation, animation, texture budgets, LODs, loading fallbacks and low-powered-device performance.
+- [ ] Complete distinct original branch music, onboarding/cinematic audio, voice direction and sound effects while preserving the no-music-before-branch-choice rule and Sound On/Sound Off controls.
+
+### Economy, reliability and accessibility
+- [ ] Complete cross-system economy and abuse review for banners, crafting, marketplace, guilds, gathering, events, PvP and progression.
+- [ ] Test concurrency, idempotency, replay protection, account isolation, migrations and data recovery.
+- [ ] Complete keyboard, touch, controller, reduced-motion, subtitles, contrast and screen-reader checks.
+- [ ] Profile runtime, Worker CPU, database queries, asset sizes and load behavior on supported Chromebook-class hardware.
+- [ ] Verify backups, restore, rollback rehearsal, monitoring and Cloudflare account alerts.
+
+### Release
+- [ ] Reconcile all development PRs against the latest `version-3-development` branch and merge only after review and passing checks.
+- [ ] Run all migrations and full acceptance tests from a clean checkout.
+- [ ] Produce release notes, known-issues list and deployment/rollback instructions.
+- [ ] Verify the release candidate and obtain explicit user approval before changing production `main`, the production Worker/D1 database or the GitHub Pages backup.
+
+## Production safety
+
+The development PRs do not authorize a production release. Keep the production Worker and GitHub Pages backup unchanged until every release gate above is satisfied and the user explicitly approves deployment.
+
+
+## Verification refresh — 2026-12-22
+
+- [x] PR #194 refined generator commit `5675389` passed full Version 3 check run #1240, including all four jobs: gathering, real-browser onboarding, Worker/D1 integration and procedural 3D generation/GLB validation.
+- [x] The strict 38-lineage build run #49 remains the current downloadable review artifact. A later CI job label incorrectly said 35; the workflow label has now been corrected to 38 in PR #194 commit `2049403`. That label-only commit is awaiting its own run.
+- [ ] PR #194 dedicated asset build run #52 is still pending at Blender installation; do not mark it passed until it completes.
+- [ ] PR #193 current full check run ID `51132791735` has gathering, browser onboarding and Worker/D1 integration passed; its procedural 3D job is still running.
+- [ ] PR #195 current full run ID `51132640610` has gathering and Worker/D1 integration passed; browser onboarding and procedural 3D are still running.
+- [ ] PR #195 migration 0068 remains development-only. It has passed the gathering/migration/D1 schema regression checks on its latest observed run, but must still pass the complete workflow and be reviewed before merge.
+
+The generator's successful automated validation does not change the visual-art gate: 0/38 lineage models are production-approved. No production merge, D1 migration, Worker deployment or Pages update has occurred.
+
+
+### Completed CI refresh
+
+- [x] PR #193 full Version 3 check run ID `51132791735` completed successfully across all four jobs: gathering/specialist tests, browser onboarding, Worker/D1 integration and procedural 3D generation/GLB validation. Its 38-lineage prototype artifact uploaded successfully (artifact ID `17579666752`; 29,999,841 bytes).
+- [ ] PR #194 follow-up CI run #1252 and dedicated asset build #53 are running for the workflow-label correction commit `2049403`.
+- [ ] PR #195 run ID `51132640610` has gathering and Worker/D1 integration passed; browser onboarding and procedural 3D remain in progress at the latest poll.
+
+
+### Latest follow-up state
+
+- [ ] PR #194 check run #1252 (ID `51133933121`) passed gathering and Worker/D1 integration but failed browser onboarding in the existing collection-screen visibility test (14 passed, 1 failed; the collection view remained hidden after the test's direct navigation call). Its 3D job was still running at the latest poll. Do not describe this run as fully green.
+- [ ] PR #194 check run #1256 (ID `51134486131`) is running against the lofted humanoid torso mesh refinement; all four jobs were in progress at the latest poll.
+- [ ] PR #194 dedicated asset build #55 (ID `51134486135`) is running; Blender setup/generation/validation have not yet completed.
+- [ ] PR #195 full run #1249 (ID `51132640610`) has gathering, browser onboarding and Worker/D1 integration passed; its procedural 3D job remains in progress.
+- [ ] The successful PR #193 run ID `51132791735` remains valid for its tested head. A subsequent documentation-only checklist commit has its own workflow run and must be checked separately before that newest head is called fully green.
+
+
+### Specialist promotion reward audit
+
+- [x] Found and corrected a specialist progression gap: the Concordant Vanguard Corps had an approved specialist exam and rank ladder but was missing from the branch-promotion reward table. Its promotion endpoint therefore could not issue the required branch supplies.
+- [x] Added a defined Vanguard reward package (6 wood, 6 stone, 6 essence at rank 2) and verified the existing rank-based scaling through a regression test; Eclipse Directorate reward behavior is also covered.
+- [ ] New commit `07a5bc4` requires a fresh full CI run before this fix is considered validated.
