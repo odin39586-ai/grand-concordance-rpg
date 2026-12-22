@@ -110,6 +110,11 @@ test("account reset stops music and clears the saved sound preference", () => {
   const resetEnd = game.indexOf("beginCharacterCreation();", resetStart);
   const resetFlow = game.slice(resetStart, resetEnd);
   assert.ok(resetStart >= 0 && resetEnd > resetStart);
+  const resetHandlerStart = game.lastIndexOf("if(reset)reset.onclick=async()=>{", resetStart);
+  const resetHandler = game.slice(resetHandlerStart, resetStart);
+  assert.ok(resetHandlerStart >= 0);
+  assert.match(resetHandler, /gcStopAmbientAudio\(\)/, "music must stop immediately when reset begins");
+  assert.ok(resetHandler.indexOf("gcStopAmbientAudio()") < resetHandler.indexOf("while(cloudSaveBusy)"), "music must stop before waiting for pending cloud saves");
   assert.match(resetFlow, /gcStopAmbientAudio\(\)/);
   assert.match(resetFlow, /state\.presentation=\{sound:false,effects:true,reducedMotion:false\}/);
 });
