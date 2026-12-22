@@ -108,10 +108,25 @@ async function getV2CharacterRoster(env,user){
   const saveRow=await env.DB.prepare("SELECT save_json FROM player_saves WHERE user_id=?").bind(user.id).first();
   let save={};
   try{save=JSON.parse(saveRow?.save_json||"{}")}catch{}
-  const v2=save?.version2||{},mainIdentity=normalizeV2CharacterIdentity(v2.character||save.character||{name:user.username,branch:"Unassigned"},1);
+  const v2=save?.version2||{};
+  const openingRow=await env.DB.prepare("SELECT profile_json FROM v3_onboarding_profiles WHERE user_id=?").bind(user.id).first();
+  let openingProfile={};try{openingProfile=JSON.parse(openingRow?.profile_json||"{}")}catch{}
+  const openingCharacter=openingProfile.mainCharacter&&typeof openingProfile.mainCharacter==="object"?openingProfile.mainCharacter:null;
+  const selectedIdentity=await env.DB.prepare("SELECT branch FROM v3_player_identity WHERE user_id=?").bind(user.id).first();
+  const starterVariants={"human-berserker":"Knight","human-bowman":"Ranger","human-sorcerer":"Mage","elven-ranger":"Ranger","elven-mage":"Mage","elven-healer":"Scholar"};
+  const openingSource=openingCharacter?{
+    name:openingCharacter.name,kind:"Human",variant:starterVariants[openingCharacter.archetype]||"Hybrid",
+    archetype:openingCharacter.archetype,gender:openingCharacter.gender,primaryColor:openingCharacter.primaryColor,
+    pattern:openingCharacter.pattern,branch:selectedIdentity?.branch||"Unassigned",specialty:openingCharacter.role||"Tactician"
+  }:null;
+  const mainIdentity=normalizeV2CharacterIdentity(openingSource||v2.character||save.character||{name:user.username,branch:"Unassigned"},1);
   const mainEquipment=normalizeV2CharacterSnapshot(v2.equipment||{selected:{Armor:null,Weapon:null,Tool:null},unlocked:[],upgrades:{},legacyItems:[]})||{};
   const mainLoadouts=normalizeV2CharacterLoadouts(v2.loadouts||[{name:"Field Loadout",items:{Armor:null,Weapon:null,Tool:null}}],30000)||[];
   await env.DB.prepare("INSERT OR IGNORE INTO v2_character_roster(user_id,slot,character_json,equipment_json,loadouts_json,updated_at) VALUES(?,1,?,?,?,?)").bind(user.id,JSON.stringify(mainIdentity),JSON.stringify(mainEquipment),JSON.stringify(mainLoadouts),now).run();
+  if(openingSource){
+    await env.DB.prepare("UPDATE v2_character_roster SET character_json=?,updated_at=? WHERE user_id=? AND slot=1 AND json_extract(character_json,'$.archetype') IS NULL")
+      .bind(JSON.stringify(mainIdentity),now,user.id).run();
+  }
   const rankState=await getV2WorldRank(env,user.id);
   const claims=await env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=?").bind(user.id).all();
   const unlocks=getV2CharacterUnlockStatus(rankState.rank,(claims.results||[]).map(row=>row.mission_id));
