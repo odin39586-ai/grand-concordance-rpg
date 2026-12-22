@@ -163,3 +163,15 @@ All these are development-branch/draft-PR activities. No merge to production `ma
 - [ ] PR #200 — MFA remains a design specification, not an implemented security feature.
 
 All PRs remain draft/open and based on `version-3-development`. Production `main`, Cloudflare Worker/D1 and GitHub Pages backup remain unchanged.
+
+
+### Procedural asset artifact verification — PR #201 head
+
+- [x] Run `51150383079` generated and validated 38 distinct lineage-specific GLB prototype packages, rig descriptions, seven animation tracks, PBR maps and four review renders per prototype.
+- [x] The 381-file artifact uploaded successfully: [grand-concordance-v3-procedural-3d-prototypes](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51150383079/artifacts/17586836244) (artifact ID `17586836244`, 54,506,081 bytes).
+- [ ] Production-ready lineage assets remain **0/38**. The successful automated geometry/rig/export validation is a technical prototype gate, not an art-direction or final-quality approval.
+- [ ] PR #198 run `51148125080` still has its procedural Blender job running at the latest poll; do not mark its full CI complete.
+
+### Reset audit follow-up
+
+- [x] PR #196 now records the exact existing reset handler deletion list and flags pending account-deletion requests and temporary login-throttle state for explicit policy. Reset remains incomplete; no SQL or API behavior changed.
