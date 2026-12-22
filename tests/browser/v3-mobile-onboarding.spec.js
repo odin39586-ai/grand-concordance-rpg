@@ -46,13 +46,13 @@ test('mobile six-archetype, banner, companion and branch onboarding fit a narrow
   await page.locator('select[name="archetype"]').selectOption('human-bowman');
   await page.locator('select[name="gender"]').selectOption('female');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
-  await expect(page.locator('h1')).toContainText('Design Your Banner');
+  await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();
   await page.locator('select[name="shape"]').selectOption('classic');
   await page.locator('select[name="color"]').selectOption('#7754a5');
   await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');
   expect(await noOverflow()).toBe(true);
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
-  await expect(page.locator('h1')).toContainText('Choose Your Companion');
+  await expect(page.getByRole('heading',{name:'Choose Your Companion'})).toBeVisible();
   await page.locator('select[name="type"]').selectOption('cat');
   await page.locator('input[name="name"]').fill('Mobile Pip');
   await page.locator('select[name="specialty"]').selectOption('Defence');
