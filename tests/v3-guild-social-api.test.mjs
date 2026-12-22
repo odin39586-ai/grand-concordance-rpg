@@ -205,5 +205,5 @@ test("a concurrent guild workshop retry replays the committed contribution",asyn
  assert.equal(data.alreadyContributed,true);
  assert.equal(data.workshopXpAwarded,375);
  const debit=calls.find(item=>item.sql.startsWith("UPDATE v3_player_wallets SET gold=gold-?"));
- assert.match(debit.sql,/NOT EXISTS\\(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=\\?\\)/);
+ assert.match(debit.sql,/NOT EXISTS\(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=\?\)/);
 });
