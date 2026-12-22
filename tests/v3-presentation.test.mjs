@@ -62,19 +62,23 @@ test("account onboarding keeps the original moving fantasy scene layers", () => 
   assert.match(css, /gc-auth-airship/);
 });
 
-test("character preview atlas contains five human and thirty creature silhouettes", () => {
+test("starter character creator uses the six archetypes and a live 3D preview with a safe fallback", () => {
   const ids = [...sprites.matchAll(/<g id="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, 35);
   assert.deepEqual(ids.slice(0,5), ["human-hybrid","human-mage","human-knight","human-ranger","human-scholar"]);
   assert.equal(new Set(ids).size, 35);
-  assert.match(css, /background-size:700% 500%/);
-  assert.match(game, /previewArt\.dataset\.spriteId/);
+  assert.match(game, /id="gc-onboarding-3d-canvas"/);
+  assert.match(game, /gc3dCreateCharacterPreview\(canvas/);
+  assert.match(game, /gc-starter-preview/);
+  assert.match(game, /human-berserker.*human-bowman.*human-sorcerer/s);
+  assert.match(game, /elven-ranger.*elven-mage.*elven-healer/s);
 });
 
-test("banner editor offers multiple rendered silhouettes", () => {
-  assert.match(game, /const BANNER_SHAPES=\['Standard','Pennant','Shield','Rounded','Swallowtail'\]/);
-  assert.match(game, /preview\.dataset\.shape=bannerShape\.value/);
-  for (const shape of ["Standard","Pennant","Shield","Rounded","Swallowtail"]) {
+test("account banner editor uses the three requested rendered silhouettes", () => {
+  assert.match(game, /const shapes=\['Shield','Classic','Cut'\]/);
+  assert.match(game, /gc-onboarding-banner-preview/);
+  assert.match(game, /preview\.dataset\.shape= formEl\.elements\.shape\.value|preview\.dataset\.shape=formEl\.elements\.shape\.value/);
+  for (const shape of ["shield","classic","cut"]) {
     assert.ok(css.includes('data-shape="' + shape + '"'), "missing rendered banner shape " + shape);
   }
 });
