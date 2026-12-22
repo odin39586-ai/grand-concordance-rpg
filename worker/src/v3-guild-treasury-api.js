@@ -65,16 +65,17 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
   const now=Date.now();
   const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_treasury_approvals(request_id,user_id,approved_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM v3_guild_members WHERE guild_id=? AND user_id=? AND officer_rank IN ('Commander Junior Grade','Commander','Commander Senior Grade','Chief Commander','Assistant Company Commander','Company Commander','Guild High Commander','Guild Nobel','Guild Archon','Guild Warden')) AND EXISTS(SELECT 1 FROM v3_guild_treasury_requests WHERE id=? AND guild_id=? AND status='pending' AND requested_by<>?)").bind(requestId,user.id,now,mine.guild_id,user.id,requestId,mine.guild_id,user.id).run();
   if(!inserted?.meta?.changes)return json({error:"You have already approved this request, or your officer eligibility/request status changed."},409,headers);
-  const approvals=await env.DB.prepare("SELECT user_id FROM v3_guild_treasury_approvals WHERE request_id=? ORDER BY approved_at,user_id").bind(requestId).all();
-  const approverIds=(approvals.results||[]).map(row=>row.user_id);
-  const count=approverIds.length;
-  await env.DB.prepare("UPDATE v3_guild_treasury_requests SET approval_count=? WHERE id=? AND status='pending'").bind(count,requestId).run();
-  if(count<Number(pending.required_approvals))return json({ok:true,status:"pending",approvalCount:count,requiredApprovals:Number(pending.required_approvals)},200,headers);
+  const countUpdate=await env.DB.prepare("UPDATE v3_guild_treasury_requests SET approval_count=(SELECT COUNT(*) FROM v3_guild_treasury_approvals WHERE request_id=?) WHERE id=? AND guild_id=? AND status='pending'").bind(requestId,requestId,mine.guild_id).run();
+  if(!countUpdate?.meta?.changes)return json({error:"The withdrawal request is no longer pending."},409,headers);
+  const current=await env.DB.prepare("SELECT approval_count,required_approvals,status FROM v3_guild_treasury_requests WHERE id=? AND guild_id=?").bind(requestId,mine.guild_id).first();
+  if(!current||current.status!=="pending")return json({error:"The withdrawal request is no longer pending."},409,headers);
+  const count=Number(current.approval_count)||0,requiredApprovals=Number(current.required_approvals)||Number(pending.required_approvals);
+  if(count<requiredApprovals)return json({ok:true,status:"pending",approvalCount:count,requiredApprovals},200,headers);
   const logId="treasury-"+crypto.randomUUID();
   const result=await env.DB.batch([
    env.DB.prepare("UPDATE v3_guild_treasury_requests SET status='approved',completed_at=? WHERE id=? AND status='pending' AND approval_count>=required_approvals").bind(now,requestId),
    env.DB.prepare("UPDATE v3_guilds SET gold_balance=gold_balance-? WHERE id=? AND gold_balance>=? AND changes()=1").bind(pending.amount,mine.guild_id,pending.amount),
-   env.DB.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) SELECT ?,?,?, 'withdrawal',?,?,? WHERE changes()=1").bind(logId,mine.guild_id,user.id,pending.amount,JSON.stringify(approverIds),now),
+   env.DB.prepare("INSERT INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at) SELECT ?,?,?, 'withdrawal',?,COALESCE((SELECT json_group_array(user_id) FROM v3_guild_treasury_approvals WHERE request_id=?),'[]'),? WHERE changes()=1").bind(logId,mine.guild_id,user.id,pending.amount,requestId,now),
    env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) SELECT ?,0,? WHERE EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE id=?)").bind(pending.requested_by,now,logId),
    env.DB.prepare("UPDATE v3_player_wallets SET gold=gold+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE id=?)").bind(pending.amount,now,pending.requested_by,logId)
   ]);
