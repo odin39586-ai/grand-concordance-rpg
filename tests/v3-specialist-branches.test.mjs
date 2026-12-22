@@ -7,6 +7,11 @@ import {
   getV3SpecialistBranch,
   getV3SpecialistEligibility
 } from "../worker/src/v3-specialist-branches.js";
+import {
+  getV3SpecialistExam,
+  getV3SpecialistExamPublic,
+  gradeV3SpecialistExam
+} from "../worker/src/v3-branch-exams.js";
 
 test("both specialist paths share the World Rank 47 unlock and require their own examination", () => {
   assert.equal(V3_SPECIALIST_UNLOCK_WORLD_RANK, 47);
@@ -45,4 +50,42 @@ test("server offer creation is restricted to World Rank 47 and maps each campaig
   assert.equal(dark.branch, "Eclipse Directorate");
   assert.equal(light.expiresAt, 1000 + V3_SPECIALIST_OFFER_MS);
   assert.equal(dark.expiresAt, 1000 + V3_SPECIALIST_OFFER_MS);
+});
+
+test("each specialist exam is distinct, five questions long and hides answer keys from the player payload", () => {
+  for (const branch of ["Concordant Vanguard Corps", "Eclipse Directorate"]) {
+    const internal = getV3SpecialistExam(branch);
+    const visible = getV3SpecialistExamPublic(branch);
+    assert.equal(internal.length, 5);
+    assert.equal(visible.length, 5);
+    assert.notEqual(visible[0].id, getV3SpecialistExamPublic(branch === "Concordant Vanguard Corps" ? "Eclipse Directorate" : "Concordant Vanguard Corps")[0].id);
+    for (const question of visible) {
+      assert.equal(Object.hasOwn(question, "correct"), false);
+      assert.deepEqual(Object.keys(question).sort(), ["id", "options", "prompt"]);
+    }
+  }
+});
+
+test("both specialist exams pass at four of five correct and fail below the required score", () => {
+  for (const branch of ["Concordant Vanguard Corps", "Eclipse Directorate"]) {
+    const questions = getV3SpecialistExam(branch);
+    const passing = Object.fromEntries(questions.map(question => [question.id, question.correct]));
+    assert.deepEqual(
+      { ...gradeV3SpecialistExam(passing, branch), correct: undefined },
+      { ok: true, correct: undefined, total: 5, passed: true }
+    );
+
+    const failing = { ...passing };
+    failing[questions[0].id] = (questions[0].correct + 1) % questions[0].options.length;
+    failing[questions[1].id] = (questions[1].correct + 1) % questions[1].options.length;
+    const result = gradeV3SpecialistExam(failing, branch);
+    assert.equal(result.ok, true);
+    assert.equal(result.correct, 3);
+    assert.equal(result.passed, false);
+  }
+});
+
+test("specialist exam rejects incomplete answers and unknown commissions", () => {
+  assert.equal(gradeV3SpecialistExam({}, "Eclipse Directorate").ok, false);
+  assert.equal(gradeV3SpecialistExam({ any: 0 }, "Unknown").ok, false);
 });
