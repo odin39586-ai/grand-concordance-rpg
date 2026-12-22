@@ -74,7 +74,7 @@ for item in manifest["lineages"]:
     assert family in required_landmarks, f"Unknown rig family {family}: {item['id']}"
     missing=[token for token in required_landmarks[family] if not any(token in name for name in mesh_nodes)]
     assert not missing, f"Missing {family} anatomy landmarks for {item['id']}: {missing}"
-    lineage_landmarks={
+    # Keep named landmark checks per lineage: a valid family rig alone can still hide a generic silhouette.\n    lineage_landmarks={
         "kitsune":("-spirit-tail-0-base","-spirit-tail-8-base"),
         "celestial-fox":("-spirit-tail-0-base","-spirit-tail-2-base"),
         "moon-stag":("-antler-main--1","-antler-main-1"),
