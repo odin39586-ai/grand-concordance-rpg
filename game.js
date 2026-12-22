@@ -947,6 +947,7 @@ async function beginCharacterCreation(){
     const index=HUMAN_VARIANTS.indexOf(archetype.variant),column=Math.max(0,index)%7,row=Math.floor(Math.max(0,index)/7);
     art.style.backgroundPosition=(column/6*100)+'% '+(row/4*100)+'%';
     art.style.filter='drop-shadow(0 8px 12px #0008) saturate(1.15)';
+    art.dataset.gender=formEl.elements.gender.value;
     art.style.setProperty('--character-accent',formEl.elements.primaryColor.value);
     art.style.outline='2px solid '+formEl.elements.primaryColor.value;
     art.style.outlineOffset='4px';
