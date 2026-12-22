@@ -401,3 +401,15 @@ Minimum failure-injection coverage before release:
 - A second account's character, inventory, room membership, guild membership and shared history remain unchanged.
 
 This is an implementation contract proposal for review, not a claim that the reset workflow currently behaves this way. No route, schema, migration, Durable Object behavior or production data has been changed by adding this section.
+
+
+### Character-reset security-state policy decision — 2026-12-22
+
+The character-reset boundary is now explicit in development PR [#207](https://github.com/odin39586-ai/grand-concordance-rpg/pull/207): character reset clears character save, V3 identity and onboarding profile only; it must preserve account-level security state.
+
+- Preserve the account's `v3_login_attempts` row. A character reset must not bypass a temporary failed-login lockout or erase the state that supports staff-reviewed unlock requests.
+- Preserve `account_deletion_requests` and `account_deletion_attempts`. A character reset is not an account-deletion cancellation and must not silently invalidate an email-verified deletion workflow or its password-attempt throttle.
+- Preserve the active session, password credentials, bans, restrictions, roles and security history as before.
+- PR #207 removes the two account-security deletes from the reset batch and adds a regression assertion that a locked account remains locked after its character is reset. Its CI result is pending; this is not yet merged behavior.
+
+This decision resolves the earlier policy questions in the route audit. It does not solve the larger missing cleanup of personal V1/V2/V3 progression and cross-system lifecycle reconciliation.
