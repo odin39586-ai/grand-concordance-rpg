@@ -89,6 +89,8 @@ test("new treasury deposits atomically guard and record the idempotency key",asy
  const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/deposit",{amount:500,requestId:"deposit_new_0001"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/deposit"),user,headers);
  assert.equal(response.status,201);
  assert.match(statements[1].sql,/NOT EXISTS\(SELECT 1 FROM v3_guild_treasury_log/);
+ assert.match(statements[1].sql,/EXISTS\(SELECT 1 FROM v3_guild_members WHERE user_id=\? AND guild_id=\?/);
+ assert.deepEqual(statements[1].args.slice(7),["officer-1","guild-1"]);
  assert.match(statements[3].sql,/request_key/);
  assert.equal(statements[3].args[5],"deposit_new_0001");
 });
@@ -117,7 +119,10 @@ test("new withdrawal requests persist their idempotency key",async()=>{
  assert.equal(response.status,201);
  assert.equal(data.request.requiredApprovals,2);
  assert.match(statements[0].sql,/request_key/);
+ assert.match(statements[0].sql,/INSERT OR IGNORE INTO v3_guild_treasury_requests.*SELECT/);
+ assert.match(statements[0].sql,/FROM v3_guild_members WHERE guild_id=\? AND user_id=\? AND officer_rank IN/);
  assert.equal(statements[0].args[6],"withdraw_new_001");
+ assert.deepEqual(statements[0].args.slice(7),["guild-1","officer-1"]);
 });
 
 
