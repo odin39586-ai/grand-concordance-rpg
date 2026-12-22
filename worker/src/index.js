@@ -424,19 +424,6 @@ export default {
       return json({ok:false,ready:false,checks:{database:"unavailable",schema:"unknown"}},503,headers);
     }
    }
-   if (url.pathname === "/api/ready" && request.method === "GET") {
-    try {
-      await env.DB.prepare("SELECT 1 AS ready").first();
-      const requiredTables = ["users","v3_player_identity","v3_banner_definitions","v3_guilds","v3_mount_collection","v3_event_spectacles","v3_pvp_tournaments","v3_guild_leadership_history"];
-      const tableRows = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','v3_player_identity','v3_banner_definitions','v3_guilds','v3_mount_collection','v3_event_spectacles','v3_pvp_tournaments','v3_guild_leadership_history')").all();
-      const available = new Set((tableRows.results || []).map(row => row.name));
-      const schemaReady = requiredTables.every(name => available.has(name));
-      if (!schemaReady) return json({ok:false,ready:false,checks:{database:"available",schema:"incomplete"}},503,headers);
-      return json({ok:true,ready:true,checks:{database:"available",schema:"ready"}},200,headers);
-    } catch {
-      return json({ok:false,ready:false,checks:{database:"unavailable",schema:"unknown"}},503,headers);
-    }
-   }
    if (url.pathname === "/api/register" && request.method === "POST") {
     const body = await request.json();
     const username = String(body.username||"").trim();
