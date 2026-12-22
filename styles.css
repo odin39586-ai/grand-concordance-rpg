@@ -871,3 +871,25 @@ body.gc-high-contrast a,body.gc-high-contrast .nav-item{color:#fff}
 .gc-comain-stats span{padding:7px 12px;border:1px solid rgba(205,180,129,.3);border-radius:999px;color:#ead7ad;font-size:11px}
 .gc-comain-intro blockquote{margin:18px 0;padding:13px 16px;border-left:2px solid #b99b66;background:rgba(255,255,255,.035);color:#c6cbd0;text-align:left;line-height:1.6}
 @media(prefers-reduced-motion:reduce){.gc-onboarding-stepper span,#gc-starter-preview{transition:none!important}}
+
+
+/* Version 3 Academy assessment and report-card presentation */
+.academy-grade{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:4px 9px;border:1px solid rgba(208,185,135,.42);border-radius:999px;color:#ead7ad;font-size:10px;font-weight:700;letter-spacing:.08em}
+.academy-grade.grade-s{border-color:rgba(223,190,102,.8);background:rgba(190,146,54,.16);color:#f5d98e}
+.academy-grade.grade-a{border-color:rgba(113,174,146,.65);color:#a8ddbf}
+.academy-grade.grade-b{border-color:rgba(108,157,190,.65);color:#b4d8ee}
+.academy-grade.grade-c{border-color:rgba(157,159,170,.55);color:#c8cbd4}
+.academy-grade.grade-d,.academy-grade.grade-f{border-color:rgba(185,113,103,.55);color:#e0aaa2}
+.academy-report-inventory{margin-top:16px}
+.academy-report-inventory h3{margin:6px 0 4px}
+.academy-report-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid rgba(195,205,213,.12)}
+.academy-report-card>div{display:grid;gap:4px}
+.academy-report-card small,.academy-principal-ceremony small{color:#aebbc4;font-size:11px}
+.academy-principal-ceremony{margin:14px 0;border-color:rgba(213,181,111,.42);background:linear-gradient(135deg,rgba(78,59,31,.28),rgba(20,30,42,.94))}
+.academy-principal-ceremony h3{margin:7px 0;color:#f0dfb7}
+.academy-principal-ceremony strong{display:block;margin:10px 0;color:#ead09a}
+.academy-principal-ceremony small{display:block;margin-top:8px}
+.academy-commander-evaluation{margin-top:18px;padding:14px;border:1px solid rgba(205,180,129,.3);border-radius:10px;background:rgba(255,255,255,.035)}
+.academy-commander-evaluation>strong{display:block;margin:8px 0;color:#f0d69d}
+.academy-commander-evaluation p{line-height:1.6;color:#c4ced4}
+@media(max-width:520px){.academy-report-card{align-items:flex-start;flex-direction:column;gap:6px}}
