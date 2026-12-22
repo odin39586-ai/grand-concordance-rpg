@@ -21,6 +21,33 @@ async function api(path, {method="GET",body,auth=true,ip}={}) {
   return {status:response.status,data};
 }
 
+
+test("login accepts username and account ID and locks after five failed attempts", async () => {
+  const username=unique+"lock";
+  const accountEmail="lock-"+email;
+  const registered=await api("/api/register",{method:"POST",auth:false,body:{username,email:accountEmail,password}});
+  assert.equal(registered.status,201);
+  const usernameLogin=await api("/api/login",{method:"POST",auth:false,body:{identity:username,password}});
+  assert.equal(usernameLogin.status,200);
+  assert.ok(usernameLogin.data.token);
+  const accountIdLogin=await api("/api/login",{method:"POST",auth:false,body:{identity:registered.data.user.id,password}});
+  assert.equal(accountIdLogin.status,200);
+  for(let attempt=1;attempt<=5;attempt++){
+    const failed=await api("/api/login",{method:"POST",auth:false,body:{identity:accountEmail,password:"WrongPassword!42"}});
+    assert.equal(failed.status,attempt===5?429:401);
+  }
+  const blocked=await api("/api/login",{method:"POST",auth:false,body:{identity:accountEmail,password}});
+  assert.equal(blocked.status,429);
+  assert.equal(blocked.data.unlockRequestAvailable,true);
+  const unlock=await api("/api/account/unlock-request",{method:"POST",auth:false,body:{identifier:accountEmail,reason:"I entered the wrong password several times and need help regaining access."}});
+  assert.equal(unlock.status,202);
+  assert.match(unlock.data.message,/staff review/i);
+  token=registered.data.token;
+  const notStaff=await api("/api/staff/account-unlock-requests");
+  assert.equal(notStaff.status,403);
+  token="";
+});
+
 test("local Worker supports secure registration, one-time campaign choice, onboarding progression and reset", async () => {
   const health = await api("/api/health",{auth:false});
   assert.equal(health.status,200);
