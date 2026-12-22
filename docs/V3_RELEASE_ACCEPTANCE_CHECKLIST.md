@@ -60,3 +60,15 @@
 ## Production safety
 
 The development PRs do not authorize a production release. Keep the production Worker and GitHub Pages backup unchanged until every release gate above is satisfied and the user explicitly approves deployment.
+
+
+## Verification refresh — 2026-12-22
+
+- [x] PR #194 refined generator commit `5675389` passed full Version 3 check run #1240, including all four jobs: gathering, real-browser onboarding, Worker/D1 integration and procedural 3D generation/GLB validation.
+- [x] The strict 38-lineage build run #49 remains the current downloadable review artifact. A later CI job label incorrectly said 35; the workflow label has now been corrected to 38 in PR #194 commit `2049403`. That label-only commit is awaiting its own run.
+- [ ] PR #194 dedicated asset build run #52 is still pending at Blender installation; do not mark it passed until it completes.
+- [ ] PR #193 current full check run #? has gathering, browser onboarding and Worker/D1 integration passed; its procedural 3D job is still running.
+- [ ] PR #195 current full run #? has gathering and Worker/D1 integration passed; browser onboarding and procedural 3D are still running.
+- [ ] PR #195 migration 0068 remains development-only. It has passed the gathering/migration/D1 schema regression checks on its latest observed run, but must still pass the complete workflow and be reviewed before merge.
+
+The generator's successful automated validation does not change the visual-art gate: 0/38 lineage models are production-approved. No production merge, D1 migration, Worker deployment or Pages update has occurred.
