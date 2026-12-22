@@ -25,11 +25,11 @@ const idPattern=/^[A-Za-z0-9_-]{12,80}$/;
 const integer=(v,min,max)=>Number.isSafeInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
 const currentRealm=async(env,userId)=>{const row=await env.DB.prepare("SELECT realm_id FROM v2_realm_exploration WHERE user_id=? AND is_current=1").bind(userId).first();return row?.realm_id||"aether";};
 const professionRank=async(env,userId,profession)=>{const row=await env.DB.prepare("SELECT profession_rank FROM v3_profession_progress WHERE user_id=? AND profession=?").bind(userId,profession).first();return Number(row?.profession_rank)||1;};
-function materialParts(inputs,userId,now){
+function materialParts(inputs,userId,now,requestId){
  const entries=Object.entries(inputs),cases=entries.map(()=>"WHEN material_id=? AND grade=? THEN ?"),where=entries.map(()=>"((material_id=? AND grade=?) AND quantity>=?)");
  const caseArgs=entries.flatMap(([key,q])=>{const [id,grade]=key.split(":");return [id,grade,q];});
  const whereArgs=entries.flatMap(([key,q])=>{const [id,grade]=key.split(":");return [id,grade,q];});
- return {sql:"UPDATE v3_gathering_materials SET quantity=quantity-(CASE "+cases.join(" ")+" ELSE 0 END),updated_at=? WHERE user_id=? AND ("+where.join(" OR ")+") AND (SELECT COUNT(*) FROM v3_gathering_materials WHERE user_id=? AND ("+where.join(" OR ")+"))=?",args:[...caseArgs,now,userId,...whereArgs,userId,...whereArgs,entries.length]};
+ return {expectedChanges:entries.length,sql:"UPDATE v3_gathering_materials SET quantity=quantity-(CASE "+cases.join(" ")+" ELSE 0 END),updated_at=? WHERE user_id=? AND ("+where.join(" OR ")+") AND (SELECT COUNT(*) FROM v3_gathering_materials WHERE user_id=? AND ("+where.join(" OR ")+"))=? AND NOT EXISTS(SELECT 1 FROM v3_refining_requests WHERE user_id=? AND request_id=?)",args:[...caseArgs,now,userId,...whereArgs,userId,...whereArgs,entries.length,userId,requestId]};
 }
 function materialKey(id,grade){return id+":"+grade;}
 export async function handleV3CraftingEconomy(request,env,url,user,headers){
@@ -55,22 +55,36 @@ export async function handleV3CraftingEconomy(request,env,url,user,headers){
   const body=await request.json().catch(()=>({})),recipe=REFINE.find(r=>r.id===String(body.recipeId||"")),requestId=String(body.requestId||"");
   if(!recipe)return json({error:"Unknown refining recipe."},404,headers);
   if(!idPattern.test(requestId))return json({error:"A unique refining request ID is required."},400,headers);
-  const prior=await env.DB.prepare("SELECT result_json FROM v3_refining_requests WHERE user_id=? AND request_id=?").bind(user.id,requestId).first();
-  if(prior)return new Response(prior.result_json,{status:200,headers});
+  const priorRefine=async()=>env.DB.prepare("SELECT recipe_id,result_json FROM v3_refining_requests WHERE user_id=? AND request_id=?").bind(user.id,requestId).first();
+  const replayRefine=prior=>!prior?null:prior.recipe_id!==recipe.id?json({error:"This refining request ID was already used for a different recipe."},409,headers):new Response(prior.result_json,{status:200,headers});
+  const prior=replayRefine(await priorRefine());
+  if(prior)return prior;
   const realm=await currentRealm(env,user.id);
   if(realm!==recipe.realm)return json({error:"Travel to the correct realm before refining."},403,headers);
   const visited=await env.DB.prepare("SELECT 1 AS ok FROM v3_crafting_station_visits WHERE user_id=? AND station_id=?").bind(user.id,recipe.station).first();
   if(!visited)return json({error:"Visit the required station before refining.",requiredStation:recipe.station},403,headers);
   const rank=await professionRank(env,user.id,recipe.profession);
   if(rank<recipe.rank)return json({error:"Your profession rank is too low.",requiredRank:recipe.rank},403,headers);
-  const now=Date.now(),consume=materialParts(recipe.inputs,user.id,now),resultData={ok:true,requestId,recipeId:recipe.id,output:recipe.output,profession:recipe.profession,xpAwarded:recipe.xp,refinedAt:now};
-  const batch=await env.DB.batch([
-   env.DB.prepare(consume.sql).bind(...consume.args),
-   env.DB.prepare("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").bind(user.id,recipe.output.id,recipe.output.grade,recipe.output.quantity,now),
-   env.DB.prepare("INSERT INTO v3_profession_progress(user_id,profession,xp,profession_rank,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,profession) DO UPDATE SET xp=xp+excluded.xp,profession_rank=MIN(100,1+CAST((xp+excluded.xp)/100 AS INTEGER)),updated_at=excluded.updated_at").bind(user.id,recipe.profession,recipe.xp,Math.min(100,1+Math.floor(((rank-1)*100+recipe.xp)/100)),now),
-   env.DB.prepare("INSERT INTO v3_refining_requests(user_id,request_id,recipe_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,recipe.id,JSON.stringify(resultData),now)
-  ]);
-  if(!batch[0]?.meta?.changes)return json({error:"You do not have enough matching materials to refine this recipe."},409,headers);
+  const now=Date.now(),consume=materialParts(recipe.inputs,user.id,now,requestId),resultData={ok:true,requestId,recipeId:recipe.id,output:recipe.output,profession:recipe.profession,xpAwarded:recipe.xp,refinedAt:now};
+  let batch;
+  try{
+   batch=await env.DB.batch([
+    env.DB.prepare(consume.sql).bind(...consume.args),
+    env.DB.prepare("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,?,?,?,? WHERE changes()=? ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").bind(user.id,recipe.output.id,recipe.output.grade,recipe.output.quantity,now,consume.expectedChanges),
+    env.DB.prepare("INSERT INTO v3_profession_progress(user_id,profession,xp,profession_rank,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,profession) DO UPDATE SET xp=xp+excluded.xp,profession_rank=MIN(100,1+CAST((xp+excluded.xp)/100 AS INTEGER)),updated_at=excluded.updated_at").bind(user.id,recipe.profession,recipe.xp,Math.min(100,1+Math.floor(((rank-1)*100+recipe.xp)/100)),now),
+    env.DB.prepare("INSERT INTO v3_refining_requests(user_id,request_id,recipe_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,recipe.id,JSON.stringify(resultData),now)
+   ]);
+  }catch(error){
+   const replay=replayRefine(await priorRefine());
+   if(replay)return replay;
+   throw error;
+  }
+  if(Number(batch[0]?.meta?.changes)!==consume.expectedChanges){
+   const replay=replayRefine(await priorRefine());
+   if(replay)return replay;
+   return json({error:"You do not have enough matching materials to refine this recipe."},409,headers);
+  }
+  if(!batch[1]?.meta?.changes||!batch[2]?.meta?.changes||!batch[3]?.meta?.changes)return json({error:"The refining transaction could not be completed. No result was recorded."},500,headers);
   return json(resultData,201,headers);
  }
  if(request.method==="GET"&&path==="/api/v3/crafting/market"){
