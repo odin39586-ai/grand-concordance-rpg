@@ -39,7 +39,7 @@
 ### Art, animation and audio
 - [ ] Review every lineage prototype visually; prototypes do not count as production-ready assets.
 - [ ] Produce and approve release-quality character, companion, commander, teacher, environment, hub, academy and battle assets.
-- [ ] Paid AI 3D generation is not authorized: live Fal routing found no text-to-3D model covered by the connected account's $0 free allowance; continue with procedural prototypes until a budget is explicitly approved.
+- [x] Zero-cost constraint confirmed by the user: all development, hosting, assets, music, tools and workflows must remain free. Do not use paid credits, paid tiers, paid assets or paid services. Build with open-source tools, procedural generation, original work and genuinely free resources only.
 - [ ] Validate rigs, deformation, animation, texture budgets, LODs, loading fallbacks and low-powered-device performance.
 - [ ] Complete distinct original branch music, onboarding/cinematic audio, voice direction and sound effects while preserving the no-music-before-branch-choice rule and Sound On/Sound Off controls.
 
