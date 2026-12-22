@@ -170,20 +170,33 @@ export async function handleV3Guilds(request,env,url,user,headers){
  if(path==="/api/v3/guilds/workshop/contribute"){
   const amount=Number(body?.goldAmount),requestId=String(body?.requestId||"");
   if(!Number.isSafeInteger(amount)||amount<1||amount>100000||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId))return json({error:"Enter 1–100,000 gold and a unique contribution request ID."},400,headers);
-  const prior=await env.DB.prepare("SELECT gold_amount FROM v3_guild_workshop_contributions WHERE request_id=? AND user_id=?").bind(requestId,user.id).first();
-  if(prior)return json({ok:true,alreadyContributed:true,goldAmount:Number(prior.gold_amount)},200,headers);
+  const priorContribution=async()=>env.DB.prepare("SELECT guild_id,user_id,gold_amount,experience_awarded FROM v3_guild_workshop_contributions WHERE request_id=?").bind(requestId).first();
+  const replayContribution=prior=>!prior?null:prior.user_id!==user.id||prior.guild_id!==mine.guild_id||Number(prior.gold_amount)!==amount?json({error:"This workshop request ID was already used for a different account, guild or amount."},409,headers):json({ok:true,alreadyContributed:true,goldAmount:Number(prior.gold_amount),workshopXpAwarded:Number(prior.experience_awarded)},200,headers);
+  const prior=replayContribution(await priorContribution());
+  if(prior)return prior;
   const now=Date.now();
   const activeWorkshopBonus=await env.DB.prepare("SELECT COALESCE(SUM(effect_value),0) AS bonus_percent FROM v3_guild_duty_effects WHERE guild_id=? AND effect_type='workshop_xp_bonus' AND expires_at>?").bind(mine.guild_id,now).first();
   const workshopBonusPercent=Math.min(50,Math.max(0,Number(activeWorkshopBonus?.bonus_percent)||0));
   const workshopXpAwarded=amount+Math.floor(amount*workshopBonusPercent/100);
   await env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,0,?)").bind(user.id,now).run();
   await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_workshops(guild_id,updated_at) VALUES(?,?)").bind(mine.guild_id,now).run();
-  const result=await env.DB.batch([
-   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=?) AND EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=? AND guild_id=?)").bind(amount,now,user.id,amount,requestId,user.id,mine.guild_id),
-   env.DB.prepare("INSERT INTO v3_guild_workshop_contributions(request_id,guild_id,user_id,gold_amount,experience_awarded,created_at) SELECT ?,?,?,?, ?,? WHERE changes()=1").bind(requestId,mine.guild_id,user.id,amount,workshopXpAwarded,now),
-   env.DB.prepare("UPDATE v3_guild_workshops SET experience=experience+?,level=MIN(10,1+CAST((experience+?)/1000 AS INTEGER)),updated_at=? WHERE guild_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=? AND guild_id=? AND user_id=?)").bind(workshopXpAwarded,workshopXpAwarded,now,mine.guild_id,requestId,mine.guild_id,user.id)
-  ]);
-  if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes)return json({error:"You do not have enough personal gold or the contribution could not be recorded."},409,headers);
+  let result;
+  try{
+   result=await env.DB.batch([
+    env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=?) AND EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=? AND guild_id=?)").bind(amount,now,user.id,amount,requestId,user.id,mine.guild_id),
+    env.DB.prepare("INSERT INTO v3_guild_workshop_contributions(request_id,guild_id,user_id,gold_amount,experience_awarded,created_at) SELECT ?,?,?,?, ?,? WHERE changes()=1").bind(requestId,mine.guild_id,user.id,amount,workshopXpAwarded,now),
+    env.DB.prepare("UPDATE v3_guild_workshops SET experience=experience+?,level=MIN(10,1+CAST((experience+?)/1000 AS INTEGER)),updated_at=? WHERE guild_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM v3_guild_workshop_contributions WHERE request_id=? AND guild_id=? AND user_id=?)").bind(workshopXpAwarded,workshopXpAwarded,now,mine.guild_id,requestId,mine.guild_id,user.id)
+   ]);
+  }catch(error){
+   const replay=replayContribution(await priorContribution());
+   if(replay)return replay;
+   throw error;
+  }
+  if(!result[0]?.meta?.changes||!result[1]?.meta?.changes||!result[2]?.meta?.changes){
+   const replay=replayContribution(await priorContribution());
+   if(replay)return replay;
+   return json({error:"You do not have enough personal gold or the contribution could not be recorded."},409,headers);
+  }
   const workshop=await env.DB.prepare("SELECT level,experience FROM v3_guild_workshops WHERE guild_id=?").bind(mine.guild_id).first();
   return json({ok:true,goldContributed:amount,workshopXpAwarded,workshopBonusPercent,workshop:{level:Number(workshop?.level)||1,experience:Number(workshop?.experience)||0}},201,headers);
  }

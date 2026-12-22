@@ -149,3 +149,42 @@ test("treasury approval atomically rechecks current officer membership and pendi
  assert.deepEqual(approval.args.slice(0,2),["withdraw-1","officer-1"]);
  assert.deepEqual(approval.args.slice(3),["guild-1","officer-1","withdraw-1","guild-1","officer-1"]);
 });
+
+
+test("treasury deposit request keys reject reuse with a different amount",async()=>{
+ let batches=0;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;if(sql.includes("FROM v3_guild_treasury_log")&&sql.includes("request_key=?"))return {amount:500};return null;},async run(){return {meta:{changes:1}};}};return q;},async batch(){batches++;return [];}};
+ const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/deposit",{amount:250,requestId:"deposit_amount_001"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/deposit"),user,headers);
+ assert.equal(response.status,409);
+ assert.equal(batches,0);
+});
+
+test("concurrent treasury deposit retries replay the stored amount",async()=>{
+ const priorSequence=[null,{amount:500}];let reads=0;let batches=0;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;if(sql.includes("FROM v3_guild_treasury_log")&&sql.includes("request_key=?"))return priorSequence[reads++]||null;return null;},async run(){return {meta:{changes:1}};}};return q;},async batch(){batches++;return [{meta:{changes:1}},{meta:{changes:0}},{meta:{changes:0}},{meta:{changes:0}}];}};
+ const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/deposit",{amount:500,requestId:"deposit_race_001"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/deposit"),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.alreadyDeposited,true);
+ assert.equal(data.deposited,500);
+ assert.equal(batches,1);
+});
+
+test("treasury withdrawal request keys reject reuse with a different amount",async()=>{
+ let inserts=0;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;if(sql.includes("FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?"))return {id:"withdraw-original",amount:750,status:"pending",required_approvals:1};return null;},async run(){inserts++;return {meta:{changes:1}};}};return q;}};
+ const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/withdraw-request",{amount:500,requestId:"withdraw_amount_001"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/withdraw-request"),user,headers);
+ assert.equal(response.status,409);
+ assert.equal(inserts,0);
+});
+
+test("concurrent treasury withdrawal retries replay the original request",async()=>{
+ const priorSequence=[null,{id:"withdraw-original",amount:750,status:"pending",required_approvals:1}];let reads=0;let inserts=0;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;if(sql.includes("FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?"))return priorSequence[reads++]||null;return null;},async run(){inserts++;return {meta:{changes:0}};}};return q;}};
+ const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/withdraw-request",{amount:750,requestId:"withdraw_race_001"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/withdraw-request"),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.alreadyRequested,true);
+ assert.equal(data.request.id,"withdraw-original");
+ assert.equal(inserts,1);
+});
