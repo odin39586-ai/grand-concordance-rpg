@@ -396,6 +396,10 @@ def build_lineage(name, kind, index, root):
     elif family=="serpentine":
         for i in range(4):
             add_part(name+"-coil-"+str(i),(0,.05+i*.22,.58-i*.025),(.42,.34,.24),base,"spine" if i<2 else "tail",objects,"torus")
+    elif family=="aquatic":
+        add_part(name+"-aquatic-body",(0,.05,.92),(.42,.72,.3),base,"spine",objects)
+        add_part(name+"-aquatic-belly",(0,-.02,.72),(.34,.56,.14),accent,"spine",objects)
+        add_part(name+"-aquatic-tail-base",(0,.58,.86),(.22,.36,.18),base,"tail",objects)
     elif family=="spirit":
         add_part(name+"-core",(0,0,1.15),(.34,.25,.58),base,"spine",objects)
         for side in (-1,1):
