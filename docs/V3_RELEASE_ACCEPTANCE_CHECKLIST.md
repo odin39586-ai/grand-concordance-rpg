@@ -19,6 +19,7 @@
 - [ ] PR #193 — specialist branch canon and Rank 47 integration: run #1233 passed gathering/specialist tests, browser onboarding and Worker/D1 integration. PR #193 remains open and requires a fresh check on its current head before merge. The separate Cloudflare Workers Builds failure still requires dashboard investigation.
 - [ ] PR #194 — lineage anatomy and GLB validation: strict build run #49 passed generation and GLB/rig/animation/PBR/render validation for all 38 lineage prototype packages; full check run #1238 passed all four jobs. Visual inspection confirms the models remain low-poly blockouts, with 0/38 production-approved. A follow-up geometry/PBR refinement commit `f43daa2` is being tested in build run #51; do not count those refinements as validated until that run passes. CI path filters include `scripts/**`.
 - [ ] PR #181 — older anatomy refinement: keep this stale/conflicted PR out of the merge path; close it as superseded after PR #194's newer refinements and checks are complete.
+- [ ] PR #195 — branch-rank schema alignment: migration 0068 expands saved branch ranks from 1–50 to 1–100 while preserving existing rows. The regression test and full numbered migration-stack test passed on the previous head; D1 schema-gate coverage now also requires `v3_branch_progress` and `v3_specialist_offers`. Fresh full checks for the newest head are queued/running.
 
 ## Remaining release blockers
 
