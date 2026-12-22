@@ -74,6 +74,7 @@ test("co-main character is opposite gender and never duplicates the main archety
   const samples = Array.from({ length: 5 }, (_, index) => createV3CoMainCharacter(main, () => index / 5).character);
   assert.equal(new Set(samples.map(item => item.archetype)).size, 5);
   assert.ok(samples.every(item => item.gender === "female" && item.stars === 6 && item.finalBossEligible === false));
+  assert.ok(samples.every(item => item.kind && item.variant && item.rigFamily));
   const female = createV3CoMainCharacter({ ...main, gender: "female" }, () => 0.5);
   assert.equal(female.character.gender, "male");
 });
