@@ -293,3 +293,15 @@ No PR was merged by this refresh. Production `main`, production D1, Worker deplo
 - PR #204 run #1283 now has gathering, Worker/D1 integration and browser onboarding passed; procedural 3D generation is still running. The separate Cloudflare Workers Builds check remains failed at build ID `05df3d16-fe4b-4d07-9b13-b681c123f664`; its dashboard provides no failure detail in the GitHub check summary.
 - PR #201 latest head `55d5edd1d5794bd94ffe2b64fa861effaf68c192`, run [#1287](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51161816260): gathering passed; Worker/D1 and browser onboarding are still running; procedural 3D generation is queued/running. An earlier run failed due to a test-file syntax issue; the latest head removes the orphaned fragment and restores the full existing music regression test.
 - Do not treat either PR as fully verified until all four jobs complete successfully. The 3D job is still generating assets and has not reached GLB validation or artifact upload.
+
+### Completed CI poll and 3D validator expansion — 2026-12-22
+
+- [x] PR #204 exact head `acb6c23cead30ff9c3d426635616a723deb8c034`, run [#1283](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51161105222): all four repository CI jobs passed, including browser onboarding and procedural 3D generation.
+- [x] PR #201 exact head `55d5edd1d5794bd94ffe2b64fa861effaf68c192`, run [#1287](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51161816260): all four repository CI jobs passed. The four primary branch music progression checks and immediate reset-stop guard are green.
+- [x] PR #204 generated and validated 38 procedural prototype packages; artifact [17590104071](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51161105222/artifacts/17590104071), 54,418,454 bytes. The validator reports distinct GLBs, rigs, seven animation tracks, PBR maps and four review renders per lineage. This remains prototype output, 0/38 production-approved.
+- [ ] PR #205 adds stricter checks for real vertex geometry, non-degenerate bounds, per-vertex four-influence skin weights and mesh-to-skin binding. Its run [#1290](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51162854190) is still running; gathering passed and the other three jobs are in progress.
+- [ ] The separate Cloudflare Workers Builds check on PR #204 remains failed for build `05df3d16-fe4b-4d07-9b13-b681c123f664`. GitHub exposes no diagnostic annotations or failure text; this is not the repository's four-job CI workflow and requires Cloudflare dashboard access to diagnose. No production deployment was triggered by these PRs.
+- [ ] MFA remains a crypto-only foundation. End-to-end enrollment, persistent MFA schema, login challenge/session integration, recovery lifecycle, UI, throttling and enforcement are not implemented. MFA remains disabled.
+- [ ] Account reset remains incomplete at implementation level; PR #196 is an ownership/lifecycle audit, not a reset cleanup implementation.
+
+No PR merged to production. `main`, production D1, the Cloudflare Worker and GitHub Pages backup remain unchanged.
