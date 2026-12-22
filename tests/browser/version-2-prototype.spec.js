@@ -216,12 +216,12 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('select[name="archetype"]').selectOption('human-sorcerer');
   await page.locator('select[name="gender"]').selectOption('male');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
-  await expect(page.locator('h1')).toContainText('Design Your Banner');
+  await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();
   await page.locator('select[name="shape"]').selectOption('shield');
   await page.locator('select[name="color"]').selectOption('#3475bd');
   await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
-  await expect(page.locator('h1')).toContainText('Choose Your Companion');
+  await expect(page.getByRole('heading',{name:'Choose Your Companion'})).toBeVisible();
   await page.locator('select[name="type"]').selectOption('dog');
   await page.locator('input[name="name"]').fill('AsterCompanion');
   await page.locator('select[name="specialty"]').selectOption('Power');
