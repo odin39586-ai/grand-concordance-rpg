@@ -42,6 +42,8 @@ import { buildV3BattleSummary } from './v3-skills.js';
 import { getV3SpeciesFamily } from './v3-equipment.js';
 import { getV3SpeciesTyping } from './v3-affinities.js';
 import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition } from './v3-identity.js';
+import { handleV3OnboardingProfile } from './v3-onboarding-api.js';
+import { createV3CoMainCharacter, chooseV3CommanderPersonality } from './v3-onboarding.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -256,6 +258,12 @@ export default {
     if (!user) return json({error:"Please sign in again."},401,headers);
     const academyResponse = await handleV3Academy(request,env,url,user,headers);
     if (academyResponse) return academyResponse;
+   }
+   if (url.pathname === "/api/v3/onboarding/profile") {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const onboardingResponse = await handleV3OnboardingProfile(request,env,url,user,headers);
+    if (onboardingResponse) return onboardingResponse;
    }
    if (url.pathname === "/api/v3/mission/movement" || url.pathname === "/api/v3/mission/combat") {
     const user=await sessionUser(request,env);
@@ -496,6 +504,23 @@ export default {
       if (current) return json({error:"Your campaign and branch have already been selected. Use account reset to begin again.",identity:buildV3IdentityState(current)},409,headers);
       throw error;
     }
+    const onboardingRow = await env.DB.prepare("SELECT profile_json FROM v3_onboarding_profiles WHERE user_id=?").bind(user.id).first();
+    if (onboardingRow?.profile_json) {
+      let openingProfile = {};
+      try { openingProfile = JSON.parse(onboardingRow.profile_json) || {}; } catch {}
+      if (openingProfile.mainCharacter && openingProfile.starterCompanion) {
+        const secureSample = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+        const coMain = createV3CoMainCharacter(openingProfile.mainCharacter, secureSample);
+        if (coMain.valid) {
+          openingProfile.coMainCharacter = coMain.character;
+          openingProfile.commanderPersonality = chooseV3CommanderPersonality(secureSample);
+          openingProfile.supportLastUsedAt = null;
+          openingProfile.selectedCampaign = selection.campaign;
+          await env.DB.prepare("UPDATE v3_onboarding_profiles SET profile_json=?,stage='branch-selection',updated_at=? WHERE user_id=?")
+            .bind(JSON.stringify(openingProfile),now,user.id).run();
+        }
+      }
+    }
     return json({ok:true,identity:buildV3IdentityState({campaign:selection.campaign,branch:selection.branch,onboarding_stage:"commander-introduction",selected_at:now})},201,headers);
    }
    if (url.pathname === "/api/v3/identity/stage" && request.method === "POST") {
@@ -547,6 +572,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM player_saves WHERE user_id=?").bind(user.id),
       env.DB.prepare("DELETE FROM v3_player_identity WHERE user_id=?").bind(user.id),
+      env.DB.prepare("DELETE FROM v3_onboarding_profiles WHERE user_id=?").bind(user.id),
       env.DB.prepare("DELETE FROM account_deletion_requests WHERE user_id=?").bind(user.id)
     ]);
     return json({ok:true,characterCreationRequired:true,resetAt:Date.now()},200,headers);
