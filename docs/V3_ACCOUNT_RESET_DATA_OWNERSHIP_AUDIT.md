@@ -185,3 +185,48 @@ No executable reset SQL was added. This inventory is still subject to a final cr
 - The shared realm/settlement changes caused by a completed action are already part of the persistent world simulation. Reset must not reverse those metrics or delete the corresponding shared simulation log, because doing so would undo history that may have affected other players.
 - Shared gathering node ecology is likewise not personal inventory; preserve its stock/regeneration state. Remove only the resetting player's node claims, harvest receipts, tools, materials and tool-operation idempotency rows.
 - The same distinction applies to shared event spectacle/boss state and guild treasury/world influence: personal claims may reset, but completed shared effects and historical logs remain.
+
+
+## Route-level ownership review — mission telemetry, shared-world operations, housing and transport — 2026-12-22
+
+This pass inspected the current handlers in `v3-mission-telemetry-api.js`, `v3-world-state-api.js`, `v3-housing-api.js`, and `v3-transport-api.js`. It confirms the following reset boundaries and adds several concrete lifecycle checks to the implementation plan.
+
+### Mission combat and movement telemetry
+
+- `v3_mission_combat_actions` is keyed by `user_id` and `attempt_id`; event de-duplication is scoped to the user. These are personal telemetry/idempotency records and should be removed with the matching player's mission attempt.
+- `v3_mission_movement` is keyed by `user_id` and `attempt_id`, and stores the player's position/input timing and movement totals. Remove only the resetting user's movement rows.
+- Both handlers validate the attempt against `v2_mission_attempts.id` and `user_id`, and reject completed/inactive attempts. Reset must first close or forfeit any active attempt using the mission lifecycle, then remove its telemetry. Do not delete room-wide state or another participant's telemetry.
+
+### Shared realm simulation and operation receipts
+
+- The world-state GET handler reads the user's current realm from `v2_realm_exploration`, while returning global `v3_realm_state`, `v3_realm_influence` and `v3_settlement_state`. The first is personal exploration state; the latter three are shared simulation state.
+- Verified mission contribution requires the player's personal `v2_mission_claims` receipt and writes a personal `v3_realm_action_claims` idempotency row, then updates shared realm metrics and appends `v3_world_simulation_log`.
+- Realm operations consume the player's `v2_world_resources`, record a personal `v3_realm_operation_claims` receipt, and update shared realm metrics, settlement metrics, faction influence/control and the shared simulation log.
+- On reset, clear personal realm exploration, mission claim/progression and action/operation receipts. Preserve the resulting shared metrics, influence, control, settlement state and world simulation log. Reversing a completed contribution would rewrite persistent world history and could undo effects experienced by other players.
+
+### Housing and farms
+
+- A plot's ownership is established by `v3_housing_plots.user_id`; its farm row is attached through `v3_farm_state.plot_id`. The API uses a compound plot instance ID derived from the plot definition and user ID.
+- Farm collection updates the plot's farm state and credits `v3_gathering_materials` only after a guarded successful update. House/farm upgrades consume the player's `v2_world_resources` and write user-scoped `v3_housing_project_requests` receipts.
+- Reset must delete farm state only through the exact plot IDs owned by the resetting user, then delete those housing plots and personal project requests. Do not delete shared plot definitions, settlement catalogues or another player's farm state. Any pending project request must be checked against whether its resource debit/upgrade committed, so cleanup does not refund or charge twice.
+
+### Transport and mounts
+
+- Vehicle ownership, travel requests, operation requests and crew assignments are user-scoped. The transport handler settles completed travel before presenting current state; an active `traveling` vehicle must be resolved through the same travel lifecycle before ownership is cleared.
+- Vehicle operation request IDs are user-scoped idempotency records. Vehicle ownership rows contain the vehicle state JSON, so reset must clear both ownership and all related request/crew rows after active travel is reconciled.
+- Mount collection is personal, but eligibility is derived from shared spectacle status plus the player's personal event claim and contribution. Remove the player's mount collection and personal event participation/claims while preserving the defeated spectacle and shared boss/world state.
+
+### Treasury and guild-linked reset caution
+
+- Guild treasury requests and ledger entries are shared guild records with personal requester/actor/approver references. Pending requests involving the resetting player need explicit cancellation/reassignment according to the approval lifecycle; completed ledger entries and guild balances must remain intact.
+- This pass does not authorize deleting treasury rows or altering balances. A separate test must prove that a resetter's pending request is safely resolved while guild treasury state and other members' requests remain unchanged.
+
+### Added integration assertions required before implementation
+
+1. Resetting one player removes only their combat and movement telemetry, and closes their active attempt without disturbing another party member or shared room.
+2. A completed realm contribution/operation remains reflected in shared realm and settlement state after reset; the personal receipt is cleared and cannot be used to replay a reward or debit.
+3. A reset removes only farms/housing rows whose plot belongs to the resetter; a second account's plot/farm and shared plot definitions survive.
+4. An in-flight vehicle trip is reconciled before vehicle ownership is removed; another player's transport and shared event spectacle state survive.
+5. Pending guild treasury requests are handled by an explicit lifecycle rule; completed treasury ledger entries and balances are preserved.
+
+This is still an audit and test-plan update only. No executable reset SQL, migration, API behavior, production database, or deployment was changed. The final reset implementation remains blocked on completing the remaining route/schema cross-check and specifying atomic reconciliation for active guild, marketplace, PvP, mission, treasury and travel lifecycles.
