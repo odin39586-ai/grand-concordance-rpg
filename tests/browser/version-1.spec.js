@@ -6,6 +6,7 @@ const apiOrigin = 'https://gc-rpg.grandconcordance.workers.dev';
 async function mockAccountService(page, username, role = 'player', staffUsers = []) {
   let cloudSave = null;
   let v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
+  let openingProfile = null;
   await page.addInitScript(() => {
     window.__GC_V2_TEST_MODE__ = true;
     if (!sessionStorage.getItem('__gcTestSessionBootstrapped')) {
@@ -49,9 +50,21 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
       data = { ok: true, token: 'mock-session-token', user };
     } else if (url.pathname === '/api/me') {
       data = { ok: true, user };
+    } else if (url.pathname === '/api/v3/onboarding/profile' && request.method() === 'GET') {
+      data = { profile:openingProfile };
+    } else if (url.pathname === '/api/v3/onboarding/profile' && request.method() === 'POST') {
+      const fields = {'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
+      const [field,stage] = fields[body.step] || [];
+      openingProfile = {...(openingProfile||{}),[field]:body.data,stage,nextStage:stage};
+      data = {ok:true,profile:openingProfile};
     } else if (url.pathname === '/api/v3/identity') {
       data = { ok: true, identity:v3Identity };
     } else if (url.pathname === '/api/v3/identity/selection') {
+      if(openingProfile?.mainCharacter&&openingProfile?.starterCompanion){
+        const main=openingProfile.mainCharacter;
+        openingProfile.coMainCharacter={archetype:'human-bowman',archetypeLabel:'Human Bowman',lineage:'Human',role:'Marksman',gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
+        openingProfile.commanderPersonality='supportive';openingProfile.selectedCampaign=body.campaign;openingProfile.stage='branch-selection';
+      }
       v3Identity = {selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
       data = { ok:true,identity:v3Identity };
     } else if (url.pathname === '/api/v3/identity/stage') {
@@ -94,6 +107,7 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
     } else if (url.pathname === '/api/account/reset') {
       cloudSave = null;
       v3Identity = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
+      openingProfile = null;
       data = { ok: true };
     } else if (url.pathname === '/api/account/delete') {
       data = { ok: true, deleted: true };
@@ -106,30 +120,37 @@ async function mockAccountService(page, username, role = 'player', staffUsers = 
   // Registration and identity security are covered by the dedicated V3 Worker/D1 integration suite.
   await page.goto('/');
   await expect(page.locator('#view-character-creation')).toHaveClass(/active/);
-  await expect(page.locator('#gc-character-form')).toBeVisible();
+  await expect(page.locator('#gc-opening-step-form')).toBeVisible();
 }
 
 async function createCharacterAndBranch(page, { name, kind = 'Human', species = 'dragon', branch = 'terrafort' }) {
   await expect(page.locator('#view-character-creation')).toHaveClass(/active/);
-  await expect(page.locator('#gc-human-variant option')).toHaveCount(5);
-  await expect(page.locator('#gc-creature-species option')).toHaveCount(30);
-  await expect(page.locator('#gc-banner-preview')).toBeVisible();
-  await expect(page.locator('#gc-character-form [name="primaryColor"]')).toHaveCount(0);
-  await expect(page.locator('#gc-character-form [name="eyeColor"]')).toHaveCount(0);
-  await expect(page.locator('#gc-character-form [name="markings"]')).toHaveCount(0);
-  await page.locator('#gc-character-form input[name="name"]').fill(name);
-  await page.locator('#gc-character-kind').selectOption(kind);
-  if (kind === 'Creature') {
-    await expect(page.locator('#gc-creature-fields')).toBeVisible();
-    await page.locator('#gc-creature-species').selectOption(species);
-  }
-  await page.getByRole('button', { name: 'Save character and continue' }).click();
+  await expect(page.locator('#gc-opening-step-form')).toBeVisible();
+  await expect(page.locator('select[name="archetype"] option')).toHaveCount(6);
+  await page.locator('#gc-opening-step-form input[name="name"]').fill(name);
+  await page.locator('select[name="archetype"]').selectOption(kind === 'Creature' ? 'elven-ranger' : 'human-berserker');
+  await page.locator('select[name="gender"]').selectOption('male');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toContainText('Design Your Banner');
+  await page.locator('select[name="shape"]').selectOption('shield');
+  await page.locator('select[name="color"]').selectOption('#3475bd');
+  await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toContainText('Choose Your Companion');
+  await page.locator('select[name="type"]').selectOption('dog');
+  await page.locator('input[name="name"]').fill(name+'Companion');
+  await page.locator('select[name="specialty"]').selectOption('Power');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="light"]').click();
   await page.locator('[data-selected-branch="' + branch + '"]').click();
 }
 
 async function finishWelcomeAndTutorial(page) {
+  if(await page.locator('#gc-comain-introduction').count()) {
+    await expect(page.locator('#gc-comain-introduction')).toBeVisible();
+    await page.locator('#gc-comain-continue').click();
+  }
   await expect(page.locator('#gc-commander-welcome')).toBeVisible();
   await expect(page.locator('#gc-commander-welcome')).toContainText('OFFICIAL BRANCH LETTER');
   await page.locator('#gc-commander-continue').click();
@@ -236,7 +257,7 @@ test('human account can enter the game, study, complete an event, use the shop, 
 
   await page.evaluate(() => { window.confirm = () => true; showView('profile'); });
   await page.locator('#profileResetButton').click();
-  await expect(page.locator('#gc-character-form')).toBeVisible();
+  await expect(page.locator('#gc-opening-step-form')).toBeVisible();
   expect(await page.evaluate(() => !!localStorage.getItem('gcSessionToken'))).toBe(true);
   expect(await page.evaluate(() => state.character.characterCreated)).toBe(false);
   await createCharacterAndBranch(page, { name: 'AsterAgain', kind: 'Human', branch: 'terrafort' });
@@ -252,15 +273,8 @@ test('human account can enter the game, study, complete an event, use the shop, 
 
 test('Vanguard Corps is hidden from ordinary branch selection and uses its separate qualification pathway', async ({ page }) => {
   await mockAccountService(page, 'dragon_smoke');
-  await page.locator('#gc-character-form input[name="name"]').fill('Ember');
-  await page.locator('#gc-character-kind').selectOption('Creature');
-  await expect(page.locator('#gc-creature-fields')).toBeVisible();
-  await page.locator('#gc-creature-species').selectOption('dragon');
-  await page.getByRole('button', { name: 'Save character and continue' }).click();
-  await expect(page.locator('#gc-branch-choice')).toBeVisible();
+  await createCharacterAndBranch(page,{name:'Ember',kind:'Human',branch:'terrafort'});
   await expect(page.locator('[data-branch="vanguard"]')).toHaveCount(0);
-  await page.locator('[data-campaign="light"]').click();
-  await page.locator('[data-selected-branch="terrafort"]').click();
   await finishWelcomeAndTutorial(page);
   await page.locator('#mainNav [data-view="v2systems"]').click();
   await expect(page.locator('#view-v2systems')).toHaveClass(/active/);
