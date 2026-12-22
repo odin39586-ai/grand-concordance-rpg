@@ -24,7 +24,7 @@ export async function handleV3OnboardingProfile(request, env, url, user, headers
       profile: row ? {
         ...profile,
         stage: row.stage,
-        nextStage: nextStage(row.stage),
+        nextStage: row.stage,
         createdAt: Number(row.created_at),
         updatedAt: Number(row.updated_at)
       } : null
@@ -43,7 +43,7 @@ export async function handleV3OnboardingProfile(request, env, url, user, headers
   const currentIndex = STEP_ORDER.indexOf(currentStage);
   const targetIndex = STEP_ORDER.indexOf(step);
   if (row && targetIndex > currentIndex + 1) {
-    return json({ error: "Complete the previous character setup step first.", profile: { ...profile, stage: currentStage, nextStage: nextStage(currentStage) } }, 409, headers);
+    return json({ error: "Complete the previous character setup step first.", profile: { ...profile, stage: currentStage, nextStage: currentStage } }, 409, headers);
   }
   if (row && targetIndex < currentIndex) {
     return json({ error: "Earlier character setup steps are locked after you continue.", profile: { ...profile, stage: currentStage, nextStage: nextStage(currentStage) } }, 409, headers);
@@ -85,6 +85,6 @@ export async function handleV3OnboardingProfile(request, env, url, user, headers
   return json({
     ok: true,
     savedStep: step,
-    profile: { ...updated, stage, nextStage: nextStage(stage), updatedAt: now }
+    profile: { ...updated, stage, nextStage: stage, updatedAt: now }
   }, 200, headers);
 }
