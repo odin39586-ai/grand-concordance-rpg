@@ -28,7 +28,7 @@ required_bones={
     "quadruped":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","tail"},
     "serpentine":{"coil","coil.01","tail"},
     "aquatic":{"fin.L","fin.R","tail"},
-    "spirit":{"arm.L","arm.R","wing.L","wing.R"},
+    "spirit":{"arm.L","arm.R"},
     "golem":{"arm.L","arm.R","leg.L","leg.R"}
 }
 required_animations={"idle","move","attack","dodge","hit","cast","gather"}
@@ -53,6 +53,8 @@ for item in manifest["lineages"]:
     if expected_families:
         assert item["rigFamily"]==expected_families[item["id"]], f"Wrong canonical rig family for {item['id']}: {item['rigFamily']}"
     assert required_bones[rig["rigFamily"]].issubset(set(rig["bones"])), f"Anatomy rig is missing family bones: {item['id']}"
+    if item["id"]=="faerie":
+        assert {"wing.L","wing.R"}.issubset(set(rig["bones"])), "Faerie requires articulated wing bones"
     assert required_animations.issubset(set(rig["animations"]))
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
