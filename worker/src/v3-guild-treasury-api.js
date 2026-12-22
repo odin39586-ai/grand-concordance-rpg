@@ -27,7 +27,7 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
   const now=Date.now(),logId="treasury-"+crypto.randomUUID();
   const result=await env.DB.batch([
    env.DB.prepare("INSERT OR IGNORE INTO v3_player_wallets(user_id,gold,updated_at) VALUES(?,0,?)").bind(user.id,now),
-   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE guild_id=? AND actor_user_id=? AND action='deposit' AND request_key=?)").bind(amount,now,user.id,amount,mine.guild_id,user.id,requestKey),
+   env.DB.prepare("UPDATE v3_player_wallets SET gold=gold-?,updated_at=? WHERE user_id=? AND gold>=? AND NOT EXISTS(SELECT 1 FROM v3_guild_treasury_log WHERE guild_id=? AND actor_user_id=? AND action='deposit' AND request_key=?) AND EXISTS(SELECT 1 FROM v3_guild_members WHERE user_id=? AND guild_id=?)").bind(amount,now,user.id,amount,mine.guild_id,user.id,requestKey,user.id,mine.guild_id),
    env.DB.prepare("UPDATE v3_guilds SET gold_balance=gold_balance+? WHERE id=? AND changes()=1").bind(amount,mine.guild_id),
    env.DB.prepare("INSERT OR IGNORE INTO v3_guild_treasury_log(id,guild_id,actor_user_id,action,amount,approvals_json,created_at,request_key) SELECT ?,?,?, 'deposit',?,'[]',?,? WHERE changes()=1").bind(logId,mine.guild_id,user.id,amount,now,requestKey)
   ]);
@@ -47,7 +47,7 @@ export async function handleV3GuildTreasury(request,env,url,user,headers){
   const existing=await env.DB.prepare("SELECT id,amount,status,required_approvals FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
   if(existing)return json({ok:true,alreadyRequested:true,request:{id:existing.id,amount:Number(existing.amount),status:existing.status,requiredApprovals:Number(existing.required_approvals)}},200,headers);
   const id="withdraw-"+crypto.randomUUID(),now=Date.now(),required=amount>=1000?2:1;
-  const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_treasury_requests(id,guild_id,requested_by,amount,status,approval_count,required_approvals,created_at,request_key) VALUES(?,?,?,?,'pending',0,?,?,?)").bind(id,mine.guild_id,user.id,amount,required,now,requestKey).run();
+  const inserted=await env.DB.prepare("INSERT OR IGNORE INTO v3_guild_treasury_requests(id,guild_id,requested_by,amount,status,approval_count,required_approvals,created_at,request_key) SELECT ?,?,?,?,'pending',0,?,?,? WHERE EXISTS(SELECT 1 FROM v3_guild_members WHERE guild_id=? AND user_id=? AND officer_rank IN ('Commander Junior Grade','Commander','Commander Senior Grade','Chief Commander','Assistant Company Commander','Company Commander','Guild High Commander','Guild Nobel','Guild Archon','Guild Warden'))").bind(id,mine.guild_id,user.id,amount,required,now,requestKey,mine.guild_id,user.id).run();
   if(!inserted?.meta?.changes){
    const replay=await env.DB.prepare("SELECT id,amount,status,required_approvals FROM v3_guild_treasury_requests WHERE guild_id=? AND requested_by=? AND request_key=?").bind(mine.guild_id,user.id,requestKey).first();
    if(replay)return json({ok:true,alreadyRequested:true,request:{id:replay.id,amount:Number(replay.amount),status:replay.status,requiredApprovals:Number(replay.required_approvals)}},200,headers);
