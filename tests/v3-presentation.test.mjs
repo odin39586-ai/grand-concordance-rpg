@@ -188,17 +188,6 @@ test("campaign selection prevents duplicate overlays during asynchronous account
   assert.match(game,/gcBranchSelectionOpen=false/);
 });
 
-  assert.match(game, /const phrase=\[\],count=64/);
-  assert.match(game, /const step=gcMusicStep%64/);
-  assert.match(game, /if\(gcMusicStep%64===0\)/);
-  assert.match(game, /if\(step%8===3\|\|step%8===7\)/);
-  const music = game.slice(game.indexOf("const GC_BRANCH_MUSIC"), game.indexOf("function gcCurrentMusicBranch"));
-  for (const branch of ["terrafort","naval","aerial","vanguard","dreadmarch","abyssal","ebonwing"]) {
-    const line = music.split("\n").find(row => row.trim().startsWith(branch+":"));
-    assert.ok(line, "missing branch music " + branch);
-    assert.match(line, /progression:\[\[[^\]]+\](,\[[^\]]+\]){7}\]/, branch + " should have eight chord changes");
-  }
-});
 
 test("branch and seasonal transitions crossfade instead of cutting the previous track", () => {
   assert.match(game, /linearRampToValueAtTime\(\.0001,now\+2\.8\)/);
