@@ -37,7 +37,7 @@ export async function createV3MfaLoginChallenge(DB, {
       !Number.isSafeInteger(lifetime) || lifetime < 60_000 || lifetime > 10 * 60_000) {
     throw new Error("Invalid MFA challenge parameters.");
   }
-  if (ipHash !== null && (typeof ipHash !== "string" || ipHash.length > 128)) {
+  if (ipHash !== null && (typeof ipHash !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(ipHash))) {
     throw new Error("Invalid MFA challenge network context.");
   }
   const token = toBase64Url(random(new Uint8Array(CHALLENGE_BYTES)));
@@ -83,5 +83,17 @@ export async function consumeV3MfaLoginChallenge(DB, token, now = Date.now()) {
   const result = await DB.prepare(
     "UPDATE v3_mfa_login_challenges SET consumed_at=? WHERE challenge_hash=? AND consumed_at IS NULL AND expires_at>? AND attempts<?"
   ).bind(timestamp, hash, timestamp, MAX_ATTEMPTS).run();
+  return Number(result?.meta?.changes || 0) === 1;
+}
+
+export async function advanceV3MfaTotpStep(DB, userId, acceptedStep, now = Date.now()) {
+  const account = String(userId || "");
+  const step = Number(acceptedStep);
+  const timestamp = Number(now);
+  if (!account || account.length > 128 || !Number.isSafeInteger(step) || step < 0 ||
+      !Number.isSafeInteger(timestamp) || timestamp < 0) return false;
+  const result = await DB.prepare(
+    "UPDATE v3_user_mfa SET last_totp_step=?,updated_at=? WHERE user_id=? AND enabled_at IS NOT NULL AND last_totp_step<?"
+  ).bind(step, timestamp, account, step).run();
   return Number(result?.meta?.changes || 0) === 1;
 }
