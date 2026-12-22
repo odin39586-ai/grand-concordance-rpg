@@ -1,0 +1,1 @@
+ALTER TABLE v3_banner_rolls ADD COLUMN banner_id TEXT NOT NULL DEFAULT '';
