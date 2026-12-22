@@ -95,6 +95,14 @@ export function createV3CoMainCharacter(mainCharacter, random = Math.random) {
   };
 }
 
+export function getV3StarterCompanionBonus(companion = {}) {
+  const specialty = String(companion?.specialty || "");
+  if (!V3_STARTER_COMPANION_SPECIALTIES.includes(specialty) || Number(companion?.specialtyBonusPercent) !== 5) return null;
+  if (specialty === "Power") return Object.freeze({ damage: 0.05, damageReduction: 0, maxHealth: 0 });
+  if (specialty === "Defence") return Object.freeze({ damage: 0, damageReduction: 0.05, maxHealth: 0 });
+  return Object.freeze({ damage: 0, damageReduction: 0, maxHealth: 5 });
+}
+
 export function chooseV3CommanderPersonality(random = Math.random) {
   const sample = Math.max(0, Math.min(0.999999999, Number(random()) || 0));
   return V3_COMMANDER_PERSONALITIES[Math.floor(sample * V3_COMMANDER_PERSONALITIES.length)];
