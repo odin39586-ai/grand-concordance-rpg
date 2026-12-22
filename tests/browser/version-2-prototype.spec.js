@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { V3_STARTER_ARCHETYPES } from '../../worker/src/v3-onboarding.js';
 
 test('Version 2 2D adventure screen is reachable after signing in and entering the game', async ({ page, browser }) => {
   test.setTimeout(120000);
@@ -48,7 +49,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     let data = { ok: true };
     if (url.pathname === '/api/register' || url.pathname === '/api/login') data = { ok: true, token: 'mock-version2-token', user };
     else if (url.pathname === '/api/me') data = { ok: true, user };
-    else if (url.pathname === '/api/v3/onboarding/profile' && request.method()==='GET') data={profile:openingProfile};
+    else if (url.pathname === '/api/v3/onboarding/profile' && request.method()==='GET') data={profile:openingProfile,archetypes:V3_STARTER_ARCHETYPES};
     else if (url.pathname === '/api/v3/onboarding/profile' && request.method()==='POST') {
       const fields={'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
       const [field,stage]=fields[body.step]||[];
@@ -58,7 +59,7 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
     else if (url.pathname === '/api/v3/identity/selection') {
       if(openingProfile?.mainCharacter&&openingProfile?.starterCompanion){
         const main=openingProfile.mainCharacter;
-        openingProfile.coMainCharacter={archetype:'human-bowman',archetypeLabel:'Human Bowman',lineage:'Human',role:'Marksman',gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
+        openingProfile.coMainCharacter={archetype:'hybrid',archetypeLabel:'Human Hybrid',kind:'Human',lineage:'Human',variant:'Hybrid',role:'Concordant',gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
         openingProfile.commanderPersonality='supportive';openingProfile.selectedCampaign=body.campaign;openingProfile.stage='branch-selection';
       }
       v3Identity={selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
@@ -211,9 +212,9 @@ test('Version 2 2D adventure screen is reachable after signing in and entering t
   await page.locator('#gc-password').fill('TestPassword123!');
   await page.locator('#gc-submit').click();
   await expect(page.locator('#gc-opening-step-form')).toBeVisible();
-  await expect(page.locator('select[name="archetype"] option')).toHaveCount(6);
+  await expect(page.locator('select[name="archetype"] option')).toHaveCount(38);
   await page.locator('#gc-opening-step-form input[name="name"]').fill('Aster');
-  await page.locator('select[name="archetype"]').selectOption('human-sorcerer');
+  await page.locator('select[name="archetype"]').selectOption('mage');
   await page.locator('select[name="gender"]').selectOption('male');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
   await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();

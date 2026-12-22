@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { V3_STARTER_ARCHETYPES } from '../../worker/src/v3-onboarding.js';
 
 // Keep the onboarding layout, banner editor and commander welcome usable at phone width.
-test('mobile six-archetype, banner, companion and branch onboarding fit a narrow screen', async ({page}) => {
+test('mobile 38-lineage character, banner, companion and branch onboarding fit a narrow screen', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   page.on('pageerror',error=>console.log('V3_MOBILE_PAGE_ERROR '+error.stack));
   page.on('console',message=>{if(message.type()==='error')console.log('V3_MOBILE_CONSOLE_ERROR '+message.text());});
@@ -22,12 +23,12 @@ test('mobile six-archetype, banner, companion and branch onboarding fit a narrow
     else if(url.pathname==='/api/profile')data={ok:true,profile:{},stats:{}};
     else if(url.pathname==='/api/save'&&request.method()==='GET')data={ok:true,save:null};
     else if(url.pathname==='/api/save')data={ok:true};
-    else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='GET')data={profile:openingProfile};
+    else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='GET')data={profile:openingProfile,archetypes:V3_STARTER_ARCHETYPES};
     else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='POST'){
       const fields={'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
       const [field,stage]=fields[body.step]||[];
-      const archetypes={'human-berserker':{lineage:'Human',role:'Vanguard'},'human-bowman':{lineage:'Human',role:'Pathfinder'},'human-sorcerer':{lineage:'Human',role:'Arcanist'},'elven-ranger':{lineage:'Elf',role:'Pathfinder'},'elven-mage':{lineage:'Elf',role:'Arcanist'},'elven-healer':{lineage:'Elf',role:'Healer'}};
-      const savedData=body.step==='main-character'?{...body.data,...archetypes[body.data.archetype]}:body.step==='starter-companion'?{...body.data,stars:0,potentialStars:7,specialtyBonusPercent:5}:body.data;
+      const archetype=V3_STARTER_ARCHETYPES.find(item=>item.id===body.data?.archetype);
+      const savedData=body.step==='main-character'&&archetype?{...body.data,kind:archetype.kind,lineage:archetype.lineage,variant:archetype.variant,speciesId:archetype.speciesId||null,rigFamily:archetype.rigFamily,role:archetype.role,stats:[...archetype.stats]}:body.step==='starter-companion'?{...body.data,stars:0,potentialStars:7,specialtyBonusPercent:5}:body.data;
       openingProfile={...(openingProfile||{}),[field]:savedData,stage,nextStage:stage};
       return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,profile:openingProfile})});
     }else if(url.pathname==='/api/v3/identity')data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
@@ -48,10 +49,17 @@ test('mobile six-archetype, banner, companion and branch onboarding fit a narrow
   expect(await noOverflow()).toBe(true);
   await expect(page.locator('#gc-onboarding-3d-canvas')).toHaveCount(1);
   await page.locator('input[name="name"]').fill('Mobile Aster');
-  await page.locator('select[name="archetype"]').selectOption('human-bowman');
+  const roster=page.locator('select[name="archetype"]');
+  await expect(roster.locator('option')).toHaveCount(38);
+  await expect(roster.locator('optgroup[label="Magical creature lineages"] option')).toHaveCount(30);
+  await roster.selectOption('aetherwing-dragon');
   await page.locator('select[name="gender"]').selectOption('female');
   await page.locator('#gc-opening-step-form button[type="submit"]').click();
   await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();
+  const savedCharacter=await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}').character);
+  expect(savedCharacter.kind).toBe('Creature');
+  expect(savedCharacter.variant).toBe('Aetherwing Dragon');
+  expect(savedCharacter.species).toBe('dragon');
   await page.locator('select[name="shape"]').selectOption('classic');
   await page.locator('select[name="color"]').selectOption('#7754a5');
   await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');

@@ -1,5 +1,5 @@
 import {
-  V3_ONBOARDING_STAGES, validateV3StarterCharacter,
+  V3_ONBOARDING_STAGES, V3_STARTER_ARCHETYPES, getV3StarterArchetype, validateV3StarterCharacter,
   validateV3AccountBanner, validateV3StarterCompanion
 } from "./v3-onboarding.js";
 
@@ -20,14 +20,32 @@ export async function handleV3OnboardingProfile(request, env, url, user, headers
   ).bind(user.id).first();
   const profile = parse(row?.profile_json);
   if (request.method === "GET") {
+    const main = profile.mainCharacter;
+    const archetype = main?.archetype ? getV3StarterArchetype(main.archetype) : null;
+    const normalizedProfile = archetype ? {
+      ...profile,
+      mainCharacter: {
+        ...main,
+        archetype: archetype.id,
+        archetypeLabel: archetype.label,
+        kind: archetype.kind,
+        lineage: archetype.lineage,
+        variant: archetype.variant,
+        speciesId: archetype.speciesId || null,
+        rigFamily: archetype.rigFamily,
+        role: archetype.role,
+        stats: [...archetype.stats]
+      }
+    } : profile;
     return json({
       profile: row ? {
-        ...profile,
+        ...normalizedProfile,
         stage: row.stage,
         nextStage: row.stage,
         createdAt: Number(row.created_at),
         updatedAt: Number(row.updated_at)
-      } : null
+      } : null,
+      archetypes: V3_STARTER_ARCHETYPES
     }, 200, headers);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, headers);

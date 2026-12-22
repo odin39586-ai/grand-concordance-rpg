@@ -899,17 +899,14 @@ async function beginCharacterCreation(){
  if(!view){toast('Character creation screen is unavailable.');return}
  document.body.classList.add('gc-character-creation-active');
  window.showView('character-creation');
- let savedProfile={};
- try{savedProfile=(await cloudRequest('/api/v3/onboarding/profile')).profile||{}}
- catch(error){toast(error.message||'Your saved character setup could not be loaded. Please retry.');return}
- const archetypes=[
-  {id:'human-berserker',label:'Human Berserker',lineage:'Human',role:'Vanguard',variant:'Knight',stats:[125,125,110,80,85],desc:'A relentless close-combat fighter who breaks enemy formations.'},
-  {id:'human-bowman',label:'Human Bowman',lineage:'Human',role:'Marksman',variant:'Ranger',stats:[95,105,95,130,100],desc:'A precise ranged specialist who controls the field from a distance.'},
-  {id:'human-sorcerer',label:'Human Sorcerer',lineage:'Human',role:'Arcanist',variant:'Mage',stats:[90,130,90,90,125],desc:'A versatile spellcaster who channels elemental forces.'},
-  {id:'elven-ranger',label:'Elven Ranger',lineage:'Elf',role:'Pathfinder',variant:'Ranger',stats:[100,110,95,125,95],desc:'An agile woodland scout skilled in ranged combat and exploration.'},
-  {id:'elven-mage',label:'Elven Mage',lineage:'Elf',role:'Spellweaver',variant:'Mage',stats:[90,115,95,100,125],desc:'An elven scholar who shapes precise and powerful magic.'},
-  {id:'elven-healer',label:'Elven Healer',lineage:'Elf',role:'Restorer',variant:'Scholar',stats:[105,95,105,95,125],desc:'A life-attuned protector who restores allies and counters harmful effects.'}
- ];
+ let savedProfile={},archetypes=[];
+ try{
+  const onboarding=await cloudRequest('/api/v3/onboarding/profile');
+  savedProfile=onboarding.profile||{};
+  archetypes=Array.isArray(onboarding.archetypes)?onboarding.archetypes:[];
+  if(archetypes.length!==38)throw new Error('The complete 38-lineage character roster is unavailable. Please retry after the game service updates.');
+ }catch(error){toast(error.message||'Your saved character setup could not be loaded. Please retry.');return}
+ const archetypeGroups=[{label:'Human archetypes',kind:'Human'},{label:'Elven archetypes',kind:'Elf'},{label:'Magical creature lineages',kind:'Magical Creature'}];
  const colors=[['Red','#b53c42'],['Blue','#3475bd'],['Green','#39865d'],['Gold','#c39a36'],['Purple','#7754a5'],['Silver','#aeb9c7'],['Black','#303641'],['Ivory','#e6dfc9'],['Rose','#c36e8d'],['Teal','#328f91']];
  const patterns=['None','Stripe','Rune','Leaf','Chevron'];
  const shapes=['Shield','Classic','Cut'];
@@ -919,9 +916,16 @@ async function beginCharacterCreation(){
  const character=profile.mainCharacter||{};
  const banner=profile.accountBanner||{};
  const companion=profile.starterCompanion||{};
- if(character.name&&banner.shape&&companion.name&&!state.character.characterCreated){
+ const restoreSavedMainCharacter=()=>{
   const restored=archetypes.find(x=>x.id===character.archetype)||archetypes[0];
-  state.character={...state.character,name:character.name,race:character.lineage,species:character.lineage.toLowerCase(),kind:'Human',variant:restored.variant,humanVariant:restored.variant,archetype:character.archetype,gender:character.gender,primaryColor:character.primaryColor,pattern:character.pattern,banner:{...banner},starterCompanion:{...companion},branch:'',branchId:'',specialty:restored.role,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:true,branchChosen:false,appearance:{primaryColor:character.primaryColor,pattern:character.pattern,banner:{...banner}}};
+  const creature=restored.kind==='Magical Creature';
+  state.character={...state.character,name:character.name,race:creature?restored.variant:restored.lineage,species:restored.speciesId||restored.lineage.toLowerCase(),kind:creature?'Creature':'Human',variant:restored.variant,humanVariant:creature?'':restored.variant,archetype:restored.id,gender:character.gender,primaryColor:character.primaryColor,pattern:character.pattern,banner:banner.shape?{...banner}:state.character.banner,starterCompanion:companion.name?{...companion}:state.character.starterCompanion,branch:state.character.branch||'',branchId:state.character.branchId||'',specialty:restored.role,rank:state.character.rank||50,merit:state.character.merit||0,missions:state.character.missions||0,successfulMissions:state.character.successfulMissions||0,characterCreated:Boolean(banner.shape&&companion.name)||Boolean(state.character.characterCreated),branchChosen:Boolean(state.character.branchChosen),appearance:{...(state.character.appearance||{}),primaryColor:character.primaryColor,pattern:character.pattern,banner:banner.shape?{...banner}:state.character.appearance?.banner}};
+  saveState();
+ };
+ if(character.name&&!state.character.characterCreated)restoreSavedMainCharacter();
+ if(character.name&&banner.shape&&companion.name){
+  if(!state.character.characterCreated)restoreSavedMainCharacter();
+  state.character.characterCreated=true;state.character.banner={...banner};state.character.starterCompanion={...companion};
   state.starterCompanion={...companion};saveState();document.body.classList.remove('gc-character-creation-active');beginBranchSelection();return;
  }
  const render=()=>{
@@ -934,9 +938,9 @@ async function beginCharacterCreation(){
   const heading=headings[step];
   let form='';
   if(step==='main-character'){
-   const selected=character.archetype||'human-berserker';
+   const selected=character.archetype||'hybrid';
    const selectedArchetype=archetypes.find(x=>x.id===selected)||archetypes[0];
-   form='<section class="gc-character-create-panel"><div class="eyebrow">CHARACTER IDENTITY</div><label class="gc-field">Character name<input name="name" minlength="2" maxlength="24" required value="'+escapeHtml(character.name||'')+'" placeholder="Enter your character name"></label><label class="gc-field">Archetype<select name="archetype">'+archetypes.map(x=>'<option value="'+x.id+'" '+(x.id===selected?'selected':'')+'>'+x.label+'</option>').join('')+'</select></label><label class="gc-field">Character presentation<select name="gender"><option value="male" '+((character.gender||'male')==='male'?'selected':'')+'>Male</option><option value="female" '+(character.gender==='female'?'selected':'')+'>Female</option></select></label><label class="gc-field">Primary colour<select name="primaryColor">'+optionList(colors,character.primaryColor||'#3475bd')+'</select></label><label class="gc-field">Optional pattern<select name="pattern">'+patterns.map(x=>'<option value="'+x.toLowerCase()+'" '+((character.pattern||'none')===x.toLowerCase()?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-character-preview-card"><canvas id="gc-onboarding-3d-canvas" class="gc-onboarding-3d-canvas" aria-label="Rotating 3D character preview"></canvas><div class="gc-character-preview-art" id="gc-starter-preview" role="img" aria-label="'+selectedArchetype.label+' preview" hidden></div><div class="gc-character-preview-copy"><strong id="gc-starter-preview-name">'+selectedArchetype.label+'</strong><p id="gc-starter-preview-description">'+selectedArchetype.desc+'</p><small id="gc-starter-preview-meta">'+selectedArchetype.lineage+' · '+selectedArchetype.role+'</small></div></div><div id="gc-starter-stats" class="gc-starter-stats" aria-label="Starting character attributes"></div><p class="gc-exp-note">Six starter archetypes are available. Other magical creature lineages remain part of the wider world and collection systems; they are not removed.</p></section>';
+   form='<section class="gc-character-create-panel"><div class="eyebrow">CHARACTER IDENTITY</div><label class="gc-field">Character name<input name="name" minlength="2" maxlength="24" required value="'+escapeHtml(character.name||'')+'" placeholder="Enter your character name"></label><label class="gc-field">Archetype<select name="archetype">'+archetypeGroups.map(group=>'<optgroup label="'+group.label+'">'+archetypes.filter(x=>x.kind===group.kind).map(x=>'<option value="'+x.id+'" '+(x.id===selected?'selected':'')+'>'+x.label+'</option>').join('')+'</optgroup>').join('')+'</select></label><label class="gc-field">Character presentation<select name="gender"><option value="male" '+((character.gender||'male')==='male'?'selected':'')+'>Male</option><option value="female" '+(character.gender==='female'?'selected':'')+'>Female</option></select></label><label class="gc-field">Primary colour<select name="primaryColor">'+optionList(colors,character.primaryColor||'#3475bd')+'</select></label><label class="gc-field">Optional pattern<select name="pattern">'+patterns.map(x=>'<option value="'+x.toLowerCase()+'" '+((character.pattern||'none')===x.toLowerCase()?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-character-preview-card"><canvas id="gc-onboarding-3d-canvas" class="gc-onboarding-3d-canvas" aria-label="Rotating 3D character preview"></canvas><div class="gc-character-preview-art" id="gc-starter-preview" role="img" aria-label="'+selectedArchetype.label+' preview" hidden></div><div class="gc-character-preview-copy"><strong id="gc-starter-preview-name">'+selectedArchetype.label+'</strong><p id="gc-starter-preview-description">'+selectedArchetype.description+'</p><small id="gc-starter-preview-meta">'+selectedArchetype.lineage+' · '+selectedArchetype.role+'</small></div></div><div id="gc-starter-stats" class="gc-starter-stats" aria-label="Starting character attributes"></div><p class="gc-exp-note">Choose from 5 human archetypes, 3 elven archetypes or 30 magical creature lineages. Every creature choice uses its own species family and anatomy.</p></section>';
   }else if(step==='account-banner'){
    form='<section class="gc-character-create-panel"><div class="eyebrow">ACCOUNT INSIGNIA</div><div class="gc-banner-preview" id="gc-onboarding-banner-preview" data-pattern="Chevron" data-shape="'+(banner.shape||'shield')+'" style="--banner:'+(banner.color||'#3475bd')+'"><span>✦</span></div><label class="gc-field">Banner shape<select name="shape">'+shapes.map(x=>'<option value="'+x.toLowerCase()+'" '+((banner.shape||'shield')===x.toLowerCase()?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label class="gc-field">Main colour<select name="color">'+optionList(colors,banner.color||'#3475bd')+'</select></label><label class="gc-field">Trim colour<select name="trimColor">'+optionList(colors,banner.trimColor||'#e6dfc9')+'</select></label><p class="gc-exp-note">Your banner automatically displays your account identity, faction and World Rank. Editing unlocks again at World Rank 10.</p></section>';
   }else{
@@ -948,9 +952,13 @@ async function beginCharacterCreation(){
    const updatePreview=()=>{
     const archetype=archetypes.find(x=>x.id===formEl.elements.archetype.value)||archetypes[0];
     const art=view.querySelector('#gc-starter-preview'),name=view.querySelector('#gc-starter-preview-name'),description=view.querySelector('#gc-starter-preview-description'),meta=view.querySelector('#gc-starter-preview-meta');
-    name.textContent=archetype.label;description.textContent=archetype.desc;meta.textContent=archetype.lineage+' · '+archetype.role;
-    const index=HUMAN_VARIANTS.indexOf(archetype.variant),column=Math.max(0,index)%7,row=Math.floor(Math.max(0,index)/7);
-    art.style.backgroundPosition=(column/6*100)+'% '+(row/4*100)+'%';
+    name.textContent=archetype.label;description.textContent=archetype.description;meta.textContent=(archetype.kind==='Magical Creature'?archetype.variant:archetype.lineage)+' · '+archetype.role;
+    const creatureIndex=archetype.kind==='Magical Creature'?CREATURE_SPECIES.findIndex(item=>item.id===archetype.speciesId):-1;
+    const elfIndex=archetype.kind==='Elf'?['elven-ranger','elven-mage','elven-healer'].indexOf(archetype.id):-1;
+    const previewIndex=creatureIndex>=0?HUMAN_VARIANTS.length+creatureIndex:elfIndex>=0?35+elfIndex:Math.max(0,HUMAN_VARIANTS.indexOf(archetype.variant));
+    const column=previewIndex%7,row=Math.floor(previewIndex/7);
+    art.style.backgroundPosition=(column/6*100)+'% '+(row/5*100)+'%';
+    art.dataset.kind=archetype.kind;art.dataset.rigFamily=archetype.rigFamily;
     const rawProfile=archetype.stats,profile=gcBalanceLineageProfile(rawProfile);
     const statRoot=view.querySelector('#gc-starter-stats');
     if(statRoot)statRoot.innerHTML=LINEAGE_STAT_LABELS.map((label,index)=>'<div class="gc-starter-stat"><span>'+label+'</span><b>'+profile[index]+'</b></div>').join('')+'<div class="gc-starter-stat-total"><span>Balanced starting stat budget</span><b>'+profile.reduce((sum,value)=>sum+value,0)+'</b></div>';
@@ -962,7 +970,7 @@ async function beginCharacterCreation(){
     art.setAttribute('aria-label',archetype.label+' '+formEl.elements.gender.value+' preview');
     const canvas=view.querySelector('#gc-onboarding-3d-canvas');
     if(canvas&&window.gc3dCreateCharacterPreview){
-     window.gc3dCreateCharacterPreview(canvas,{archetype:archetype.id,gender:formEl.elements.gender.value,primaryColor:formEl.elements.primaryColor.value}).then(ok=>{canvas.hidden=!ok;art.hidden=!!ok});
+     window.gc3dCreateCharacterPreview(canvas,{archetype:archetype.id,kind:archetype.kind,rigFamily:archetype.rigFamily,variant:archetype.variant,speciesId:archetype.speciesId,gender:formEl.elements.gender.value,primaryColor:formEl.elements.primaryColor.value}).then(ok=>{canvas.hidden=!ok;art.hidden=!!ok});
     }else if(canvas){canvas.hidden=true;art.hidden=false}
    };
    ['archetype','gender','primaryColor'].forEach(name=>formEl.elements[name].addEventListener('change',updatePreview));
@@ -996,8 +1004,8 @@ async function beginCharacterCreation(){
     if(step==='main-character'){
      const saved=profile.mainCharacter;
      const archetype=archetypes.find(x=>x.id===saved.archetype)||archetypes[0];
-     const lineage=saved.lineage||archetype.lineage;
-     state.character={...state.character,name:saved.name,race:lineage,species:lineage.toLowerCase(),kind:'Human',variant:archetype.variant,humanVariant:archetype.variant,archetype:saved.archetype,gender:saved.gender,primaryColor:saved.primaryColor,pattern:saved.pattern,branch:'',branchId:'',specialty:archetype.role,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:false,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{...(state.character.appearance||{}),primaryColor:saved.primaryColor,pattern:saved.pattern}};
+     const creature=archetype.kind==='Magical Creature';
+     state.character={...state.character,name:saved.name,race:creature?archetype.variant:archetype.lineage,species:archetype.speciesId||archetype.lineage.toLowerCase(),kind:creature?'Creature':'Human',variant:archetype.variant,humanVariant:creature?'':archetype.variant,archetype:archetype.id,gender:saved.gender,primaryColor:saved.primaryColor,pattern:saved.pattern,branch:'',branchId:'',specialty:archetype.role,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:false,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{...(state.character.appearance||{}),primaryColor:saved.primaryColor,pattern:saved.pattern}};
      state.discovered=['aether'];state.completed=[];state.accepted=['q1'];state.inventory=[];state.stats={battles:0,wins:0,explored:1};state.activity=['Character '+saved.name+' was created and registered with Grand Military Command.'];
      step='account-banner';
     }else if(step==='account-banner'){

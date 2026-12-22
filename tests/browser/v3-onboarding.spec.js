@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { V3_STARTER_ARCHETYPES } from '../../worker/src/v3-onboarding.js';
 
 const world3dSource = readFileSync(new URL('../../world3d.js', import.meta.url), 'utf8');
 
-async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}, {bannerResponse=null} = {}) {
+async function signInWithMockAccount(page, identityState = {selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null}, {bannerResponse=null,openingProfileSeed=null} = {}) {
   const user = {id:'v3-browser-test-user',username:'V3BrowserTest',email:'v3-browser-test@example.test',role:'player',staffRole:'',staffOnLeave:false};
   let identity = {...identityState};
-  let openingProfile = null;
+  let openingProfile = openingProfileSeed ? structuredClone(openingProfileSeed) : null;
   const calls = {selection:[],stages:[],openingSteps:[]};
   await page.addInitScript(() => {
     localStorage.setItem('gcSessionToken','mock-v3-session-token');
@@ -27,7 +28,7 @@ async function signInWithMockAccount(page, identityState = {selected:false,campa
     else if(url.pathname==='/api/profile') data={ok:true,user,profile:{},stats:{}};
     else if(url.pathname==='/api/save'&&request.method()==='GET') data={ok:true,save:null};
     else if(url.pathname==='/api/save') data={ok:true};
-    else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='GET') data={profile:openingProfile};
+    else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='GET') data={profile:openingProfile,archetypes:V3_STARTER_ARCHETYPES};
     else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='POST'){
       calls.openingSteps.push(body.step);
       const fields={'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
@@ -40,8 +41,9 @@ async function signInWithMockAccount(page, identityState = {selected:false,campa
       calls.selection.push(body);
       const main=openingProfile?.mainCharacter;
       if(main&&openingProfile?.starterCompanion){
-        const eligible=['human-berserker','human-bowman','human-sorcerer','elven-ranger','elven-mage','elven-healer'].filter(id=>id!==main.archetype);
-        openingProfile.coMainCharacter={archetype:eligible[0],archetypeLabel:'Human Bowman',lineage:'Human',role:'Marksman',gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
+        const eligible=V3_STARTER_ARCHETYPES.filter(item=>item.id!==main.archetype);
+        const support=eligible[0];
+        openingProfile.coMainCharacter={archetype:support.id,archetypeLabel:support.label,lineage:support.lineage,kind:support.kind,role:support.role,gender:main.gender==='male'?'female':'male',stars:6,isStorySupport:true,finalBossEligible:false,cooldownHours:24};
         openingProfile.commanderPersonality='supportive';
         openingProfile.selectedCampaign=body.campaign;
         openingProfile.stage='branch-selection';
@@ -197,12 +199,12 @@ test('seasonal character-creation ambience is visible before branch choice while
 });
 
 
-test('character workshop remains usable on a narrow mobile viewport with reduced-motion support', async ({page}) => {
+test('38-lineage character workshop remains usable on a narrow mobile viewport with reduced-motion support', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await signInWithMockAccount(page);
   await expect(page.locator('#view-character-creation')).toBeVisible();
   await expect(page.locator('#gc-opening-step-form')).toBeVisible();
-  await expect(page.locator('select[name="archetype"] option')).toHaveCount(6);
+  await expect(page.locator('select[name="archetype"] option')).toHaveCount(38);
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
   expect(overflow).toBe(false);
   await page.locator('select[name="archetype"]').selectOption('elven-mage');
@@ -215,22 +217,42 @@ test('character workshop remains usable on a narrow mobile viewport with reduced
   expect(['0.01ms','1e-05s','0s']).toContain(reducedAnimation);
 });
 
-test('six starter archetypes are balanced while the broader creature lineage catalogue remains in the 3D collection', async ({page}) => {
+test('opening setup resumes a saved character before the banner and companion steps', async ({page}) => {
+  await page.setViewportSize({width:1280,height:900});
+  await signInWithMockAccount(page,undefined,{openingProfileSeed:{
+    mainCharacter:{name:'Aster',archetype:'aetherwing-dragon',gender:'female',primaryColor:'#3475bd',pattern:'none'},
+    stage:'account-banner'
+  }});
+  await expect(page.getByRole('heading',{name:'Design Your Banner'})).toBeVisible();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('grandConcordanceSave')||'{}').character);
+  expect(saved.name).toBe('Aster');
+  expect(saved.kind).toBe('Creature');
+  expect(saved.species).toBe('dragon');
+});
+
+test('character creator offers five humans, three elves and all thirty magical creature lineages', async ({page}) => {
   await page.setViewportSize({width:1280,height:900});
   await signInWithMockAccount(page);
-  const archetypes=page.locator('select[name="archetype"]');
+  const selector=page.locator('select[name="archetype"]');
   const total=page.locator('#gc-starter-stats .gc-starter-stat-total b');
-  const options=await archetypes.locator('option').evaluateAll(items=>items.map(item=>item.value));
-  expect(options).toEqual(['human-berserker','human-bowman','human-sorcerer','elven-ranger','elven-mage','elven-healer']);
-  for(const archetype of options){
-    await archetypes.selectOption(archetype);
+  const options=await selector.locator('option').evaluateAll(items=>items.map(item=>item.value));
+  expect(options).toEqual(V3_STARTER_ARCHETYPES.map(item=>item.id));
+  await expect(selector.locator('optgroup[label="Human archetypes"] option')).toHaveCount(5);
+  await expect(selector.locator('optgroup[label="Elven archetypes"] option')).toHaveCount(3);
+  await expect(selector.locator('optgroup[label="Magical creature lineages"] option')).toHaveCount(30);
+  const sample=['hybrid','mage','knight','ranger','scholar','elven-ranger','elven-mage','elven-healer','aetherwing-dragon','celestial-phoenix','kitsune','basilisk','leviathan','faerie','golem','pegasus'];
+  for(const archetype of sample){
+    await selector.selectOption(archetype);
     await expect(total).toHaveText('525');
     await expect(page.locator('#gc-starter-preview-name')).not.toBeEmpty();
   }
-  expect(world3dSource).toContain('GC3D_PREVIEW_ROSTER');
-  expect(world3dSource).toContain('Leviathan');
-  expect(world3dSource).toContain('Kitsune');
-  expect(world3dSource).toContain('Dragon');
+  expect(world3dSource).toContain('createDragonAvatar');
+  expect(world3dSource).toContain('createWingedAvatar');
+  expect(world3dSource).toContain('createBeastAvatar');
+  expect(world3dSource).toContain('createSerpentAvatar');
+  expect(world3dSource).toContain('createAquaticAvatar');
+  expect(world3dSource).toContain('createSpiritAvatar');
+  expect(world3dSource).toContain('createGolemAvatar');
   await expect(page.locator('#gc-character-kind')).toHaveCount(0);
   await expect(page.locator('#gc-creature-species')).toHaveCount(0);
 });

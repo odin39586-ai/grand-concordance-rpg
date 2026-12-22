@@ -18,7 +18,7 @@ class D1Database {
   prepare(sql) { return new D1Statement(this.db, sql); }
 }
 
-test("onboarding profile persists the six-archetype opening in order and rejects tampering", async () => {
+test("onboarding profile publishes all 38 archetypes and persists the opening in order", async () => {
   const sqlite = new DatabaseSync(":memory:");
   try {
     sqlite.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES ('player-a');");
@@ -38,6 +38,10 @@ test("onboarding profile persists the six-archetype opening in order and rejects
     const empty = await call("GET");
     assert.equal(empty.status, 200);
     assert.equal(empty.data.profile, null);
+    assert.equal(empty.data.archetypes.length, 38);
+    assert.equal(empty.data.archetypes.filter(item=>item.kind==="Human").length, 5);
+    assert.equal(empty.data.archetypes.filter(item=>item.kind==="Elf").length, 3);
+    assert.equal(empty.data.archetypes.filter(item=>item.kind==="Magical Creature").length, 30);
 
     const skipped = await call("POST", {
       step: "starter-companion",
@@ -47,10 +51,12 @@ test("onboarding profile persists the six-archetype opening in order and rejects
 
     const main = await call("POST", {
       step: "main-character",
-      data: { name: "Arielle", archetype: "elven-healer", gender: "female", primaryColor: "#39865d", pattern: "leaf" }
+      data: { name: "Arielle", archetype: "aetherwing-dragon", gender: "female", primaryColor: "#39865d", pattern: "leaf" }
     });
     assert.equal(main.status, 200);
-    assert.equal(main.data.profile.mainCharacter.lineage, "Elf");
+    assert.equal(main.data.profile.mainCharacter.lineage, "Magical Creature");
+    assert.equal(main.data.profile.mainCharacter.kind, "Magical Creature");
+    assert.equal(main.data.profile.mainCharacter.speciesId, "dragon");
     assert.equal(main.data.profile.nextStage, "account-banner");
 
     const banner = await call("POST", {
@@ -70,9 +76,15 @@ test("onboarding profile persists the six-archetype opening in order and rejects
     assert.equal(companion.data.profile.nextStage, "faction-selection");
 
     const persisted = await call("GET");
-    assert.equal(persisted.data.profile.mainCharacter.archetype, "elven-healer");
+    assert.equal(persisted.data.profile.mainCharacter.archetype, "aetherwing-dragon");
     assert.equal(persisted.data.profile.accountBanner.shape, "shield");
     assert.equal(persisted.data.profile.starterCompanion.name, "Ash");
+
+    const legacyProfile={...persisted.data.profile,mainCharacter:{...persisted.data.profile.mainCharacter,archetype:"human-berserker"}};
+    sqlite.prepare("UPDATE v3_onboarding_profiles SET profile_json=? WHERE user_id=?").run(JSON.stringify(legacyProfile),user.id);
+    const normalizedLegacy=await call("GET");
+    assert.equal(normalizedLegacy.data.profile.mainCharacter.archetype,"knight");
+    assert.equal(normalizedLegacy.data.profile.mainCharacter.variant,"Knight");
 
     const lateEdit = await call("POST", {
       step: "main-character",

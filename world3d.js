@@ -793,24 +793,43 @@
       }
       if(onboardingPreviewRoot){onboardingPreviewRoot.dispose(false,true);onboardingPreviewRoot=null;}
       const oldScene=scene;scene=onboardingPreviewScene;
+      try{
       const palette={skin:options.gender==='female'?'#d8b7a0':'#bd9478',cloth:String(options.primaryColor||'#3475bd'),trim:'#d7bb82'};
-      const variants={'human-berserker':'Knight','human-bowman':'Ranger','human-sorcerer':'Mage','elven-ranger':'Ranger','elven-mage':'Mage','elven-healer':'Scholar'};
-      const variant=variants[String(options.archetype||'human-berserker')]||'Knight';
-      const root=createHumanoid('OpeningCharacter_'+variant,new BABYLON.Vector3(0,0,0),palette,1.12);
-      addHumanSignature(root,variant,palette);
-      if(String(options.archetype||'').startsWith('elven-')){
-        const earMat=material('OpeningElfEarMaterial',palette.skin,.85,0);
-        for(const side of [-1,1]){
-          const ear=BABYLON.MeshBuilder.CreateCylinder('OpeningElfEar',{height:.42,diameterTop:0,diameterBottom:.22,tessellation:8},onboardingPreviewScene);
-          ear.parent=root;ear.position.set(side*.34,2.22,.01);ear.rotation.z=side*.42;ear.material=earMat;
+      const archetype=String(options.archetype||'hybrid');
+      const variant=String(options.variant||({hybrid:'Hybrid',mage:'Mage',knight:'Knight',ranger:'Ranger',scholar:'Scholar','human-berserker':'Knight','human-bowman':'Ranger','human-sorcerer':'Mage','elven-ranger':'Ranger','elven-mage':'Mage','elven-healer':'Scholar'}[archetype]||'Hybrid'));
+      let root;
+      if(options.kind==='Magical Creature'){
+        const position=new BABYLON.Vector3(0,0,0);
+        const family=String(options.rigFamily||'quadruped');
+        if(family==='dragon')root=createDragonAvatar('OpeningCreature_'+archetype,position,palette,null);
+        else if(family==='winged')root=createWingedAvatar('OpeningCreature_'+archetype,position,palette,null);
+        else if(family==='quadruped')root=createBeastAvatar('OpeningCreature_'+archetype,position,palette,null);
+        else if(family==='serpentine')root=createSerpentAvatar('OpeningCreature_'+archetype,position,palette,null);
+        else if(family==='aquatic')root=createAquaticAvatar('OpeningCreature_'+archetype,position,palette,null);
+        else if(family==='spirit')root=createSpiritAvatar('OpeningCreature_'+archetype,position,palette,null,variant);
+        else if(family==='golem')root=createGolemAvatar('OpeningCreature_'+archetype,position,palette,null,variant==='Stoneborn Giant');
+        else throw new Error('Unsupported magical creature rig family: '+family);
+        if(variant==='Faerie')root.scaling.setAll(.72);
+        if(variant==='Leviathan'||variant==='Stoneborn Giant')root.scaling.scaleInPlace(1.12);
+      }else{
+        root=createHumanoid('OpeningCharacter_'+variant,new BABYLON.Vector3(0,0,0),palette,1.12);
+        addHumanSignature(root,variant,palette);
+        if(options.kind==='Elf'){
+          const earMat=material('OpeningElfEarMaterial',palette.skin,.85,0);
+          for(const side of [-1,1]){
+            const ear=BABYLON.MeshBuilder.CreateCylinder('OpeningElfEar',{height:.42,diameterTop:0,diameterBottom:.22,tessellation:8},onboardingPreviewScene);
+            ear.parent=root;ear.position.set(side*.34,2.22,.01);ear.rotation.z=side*.42;ear.material=earMat;
+          }
         }
+        root.scaling.x*=options.gender==='female'?.96:1;
       }
-      root.scaling.x*=options.gender==='female'?.96:1;
-      root.metadata.previewArchetype=String(options.archetype||'human-berserker');
+      root.metadata.previewArchetype=archetype;
+      root.metadata.previewKind=String(options.kind||'Human');
+      root.metadata.previewRigFamily=String(options.rigFamily||'humanoid');
       root.metadata.previewGender=String(options.gender||'male');
       root.metadata.previewColor=String(options.primaryColor||'#3475bd');
       onboardingPreviewRoot=root;
-      scene=oldScene;
+      }finally{scene=oldScene;}
       onboardingPreviewEngine.resize();
       return true;
     }catch(error){

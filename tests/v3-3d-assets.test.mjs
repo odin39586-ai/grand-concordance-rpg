@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validateV3DAssetManifest } from "../scripts/v3-3d-assets.js";
+import { V3_STARTER_ARCHETYPES } from "../worker/src/v3-onboarding.js";
 
 const manifest=JSON.parse(readFileSync(new URL("../assets/3d/manifest.json",import.meta.url),"utf8"));
 
@@ -12,6 +13,10 @@ test("3D showcase manifest covers five legacy humans, three elven starters and t
  assert.equal(result.counts.elf,3);
  assert.equal(result.counts.creature,30);
  assert.equal(result.total,38);
+});
+
+test("the playable onboarding roster and 3D art manifest use the same 38 canonical lineage IDs",()=>{
+ assert.deepEqual(V3_STARTER_ARCHETYPES.map(item=>item.id),manifest.lineages.map(item=>item.id));
 });
 
 test("unproduced assets are clearly counted and cannot be mistaken for final models",()=>{
