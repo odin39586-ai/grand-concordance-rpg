@@ -126,7 +126,11 @@ export function createV3CoMainCharacter(mainCharacter, random = Math.random) {
     character: {
       archetype: archetype.id,
       archetypeLabel: archetype.label,
+      kind: archetype.kind,
       lineage: archetype.lineage,
+      variant: archetype.variant,
+      speciesId: archetype.speciesId || null,
+      rigFamily: archetype.rigFamily,
       role: archetype.role,
       gender: main.character.gender === "male" ? "female" : "male",
       stars: 6,
