@@ -210,3 +210,15 @@ Production boundary remains unchanged: no development PR is automatically merged
 - [ ] New reset blocker: live mission state is stored in the `WorldRoom` Durable Object's shared-world object (mission participants, character records, player positions and combat state). Reset must coordinate a player-scoped removal/forfeit operation without erasing other players' shared mission/boss/turn-battle state. D1-only cleanup is insufficient.
 - [ ] The audit is still documentation-only. No reset SQL, Durable Object operation, migration or API behavior was changed.
 - [ ] Production art approval remains 0/38. Procedural pipeline success is not a production-quality art approval.
+
+
+## Verification refresh — 2026-12-22 (latest development pass)
+
+- [x] PR #198 run [#1268](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51153632252) passed all four CI jobs for head `2e09d2352e91738a51cb11902790eecb5e29315a`. Its 1–100 branch-rank migration and multi-account preservation test are verified in CI; PR remains open/draft and is not merged.
+- [x] PR #196 audit now includes the Durable Object shared mission-room boundary and companion/roster, vehicle travel and housing/farm indirect ownership. Latest recorded audit head before this checklist refresh: `649d6f8b44e1e284ae28f1901eab2e3c19d9d171`. Still audit-only; no executable reset behavior.
+- [x] PR #200 MFA specification now includes the actual login/session integration points in `worker/src/index.js`: password-login's only session-creation point, registration's initial session, shared `sessionUser()` guard, and policy rechecks required before MFA challenge session issuance.
+- [ ] PR #202 introduces isolated TOTP, AES-256-GCM secret encryption, account/purpose AAD, and salted recovery-code hashing primitives. It is not a complete MFA implementation. An early CI run caught test/validation defects; those were corrected, and the latest head `af26997fc275e1e4352411fa0cb2c2b037c0b8a3` is undergoing a fresh four-job CI run. Do not mark the PR verified until that exact head passes.
+- [ ] PR #202 does not add MFA schema, enrollment/login endpoints, challenge issuance/consumption, recovery-code lifecycle, browser UI, rate limits or enforcement. MFA remains disabled.
+- [ ] Production art remains 0/38 approved. Prototype pipeline validation is not final art approval.
+
+All work remains on development branches. No production `main` merge, production D1 migration, Worker deployment or GitHub Pages update occurred. Free-only constraint remains in force.
