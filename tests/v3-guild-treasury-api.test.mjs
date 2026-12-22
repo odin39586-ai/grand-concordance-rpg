@@ -42,8 +42,14 @@ test("treasury rejects an approved request when the guild cannot cover it and ne
  const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/approve",{requestId:"withdraw-1"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/approve"),user,headers);
  assert.equal(response.status,409);
  assert.match((await response.json()).error,/does not have enough gold/);
- assert.equal(DB.calls.some(call=>call.sql.includes("UPDATE v3_player_wallets SET gold=gold+?")),true);
- assert.equal(DB.calls.some(call=>call.sql.includes("UPDATE v3_guild_treasury_requests SET status='rejected'")),true);
+ const statusUpdate=DB.calls.find(call=>call.sql.includes("UPDATE v3_guild_treasury_requests SET status=CASE"));
+ assert.ok(statusUpdate);
+ assert.match(statusUpdate.sql,/EXISTS\(SELECT 1 FROM v3_guilds WHERE id=\? AND gold_balance>=\?\)/);
+ const treasuryDebit=DB.calls.find(call=>call.sql.includes("UPDATE v3_guilds SET gold_balance=gold_balance-?"));
+ assert.match(treasuryDebit.sql,/EXISTS\(SELECT 1 FROM v3_guild_treasury_requests WHERE id=\? AND status='approved'\)/);
+ const credit=DB.calls.find(call=>call.sql.includes("UPDATE v3_player_wallets SET gold=gold+?"));
+ assert.match(credit.sql,/EXISTS\(SELECT 1 FROM v3_guild_treasury_log/);
+ assert.equal(DB.calls.some(call=>call.sql.includes("UPDATE v3_guild_treasury_requests SET status='rejected'")),false);
 });
 
 test("treasury withdrawal settlement credits only the original requester after the required approvals",async()=>{
