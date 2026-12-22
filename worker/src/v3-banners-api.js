@@ -205,8 +205,10 @@ export async function handleV3Banners(request,env,url,user,headers){
  if(url.pathname==="/api/v3/banners/exchange"&&request.method==="POST"){
   const body=await request.json().catch(()=>({})),tier=String(body.tier||""),amount=Number(body.amount),requestId=String(body.requestId||"");
   if(!V3_BANNER_TIERS[tier]||!Number.isSafeInteger(amount)||amount<1||amount>100||!requestIdOk(requestId))return json({error:"Choose a valid banner tier, 1–100 gems, and a unique exchange request ID."},400,headers);
-  const prior=await env.DB.prepare("SELECT tier,gem_amount,diamonds_spent FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?").bind(requestId,user.id).first();
-  if(prior)return json({ok:true,alreadyExchanged:true,tier:prior.tier,gemAmount:Number(prior.gem_amount),diamondsSpent:Number(prior.diamonds_spent)},200,headers);
+  const priorExchange=async()=>env.DB.prepare("SELECT user_id,tier,gem_amount,diamonds_spent FROM v3_banner_exchange_requests WHERE request_id=?").bind(requestId).first();
+  const replayExchange=prior=>!prior?null:prior.user_id!==user.id?json({error:"This exchange request identifier has already been used."},409,headers):prior.tier!==tier||Number(prior.gem_amount)!==amount?json({error:"This exchange request ID was already used for a different tier or amount."},409,headers):json({ok:true,alreadyExchanged:true,tier:prior.tier,gemAmount:Number(prior.gem_amount),diamondsSpent:Number(prior.diamonds_spent)},200,headers);
+  const prior=replayExchange(await priorExchange());
+  if(prior)return prior;
   const [world,identity]=await Promise.all([
    env.DB.prepare("SELECT xp FROM v2_world_progress WHERE user_id=?").bind(user.id).first(),
    env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(user.id).first()
@@ -216,12 +218,23 @@ export async function handleV3Banners(request,env,url,user,headers){
   if(!exchange.ok)return json({error:exchange.error},403,headers);
   await env.DB.prepare("INSERT OR IGNORE INTO v3_banner_wallet(user_id,updated_at) VALUES(?,?)").bind(user.id,Date.now()).run();
   const gem=tier==="Classic"?"classic_gems":tier==="Supreme"?"supreme_gems":"master_gems",now=Date.now();
-  const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v3_banner_wallet SET diamonds=diamonds-?,updated_at=? WHERE user_id=? AND diamonds>=?").bind(exchange.diamondsSpent,now,user.id,exchange.diamondsSpent),
-   env.DB.prepare("INSERT INTO v3_banner_exchange_requests(request_id,user_id,tier,gem_amount,diamonds_spent,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(requestId,user.id,tier,amount,exchange.diamondsSpent,now),
-   env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?)").bind(amount,now,user.id,requestId,user.id)
-  ]);
-  if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes)return json({error:"You do not have enough Diamonds to complete this exchange."},409,headers);
+  let batch;
+  try{
+   batch=await env.DB.batch([
+    env.DB.prepare("UPDATE v3_banner_wallet SET diamonds=diamonds-?,updated_at=? WHERE user_id=? AND diamonds>=? AND NOT EXISTS(SELECT 1 FROM v3_banner_exchange_requests WHERE request_id=?)").bind(exchange.diamondsSpent,now,user.id,exchange.diamondsSpent,requestId),
+    env.DB.prepare("INSERT INTO v3_banner_exchange_requests(request_id,user_id,tier,gem_amount,diamonds_spent,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(requestId,user.id,tier,amount,exchange.diamondsSpent,now),
+    env.DB.prepare("UPDATE v3_banner_wallet SET "+gem+"="+gem+"+?,updated_at=? WHERE user_id=? AND EXISTS(SELECT 1 FROM v3_banner_exchange_requests WHERE request_id=? AND user_id=?)").bind(amount,now,user.id,requestId,user.id)
+   ]);
+  }catch(error){
+   const replay=replayExchange(await priorExchange());
+   if(replay)return replay;
+   throw error;
+  }
+  if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes||!batch[2]?.meta?.changes){
+   const replay=replayExchange(await priorExchange());
+   if(replay)return replay;
+   return json({error:"You do not have enough Diamonds to complete this exchange."},409,headers);
+  }
   const wallet=await env.DB.prepare("SELECT classic_gems,supreme_gems,master_gems,diamonds,duplicate_shards FROM v3_banner_wallet WHERE user_id=?").bind(user.id).first();
   return json({ok:true,tier,gemAmount:amount,diamondsPerGem:exchange.diamondsPerGem,diamondsSpent:exchange.diamondsSpent,wallet},201,headers);
  }
