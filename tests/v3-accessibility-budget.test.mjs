@@ -35,6 +35,7 @@ test("core first-load source files remain inside the agreed uncompressed budgets
 test("the interactive 3D preview is keyboard focusable and documents camera controls", () => {
   const html = read("index.html");
   const world3d = read("world3d.js");
+  const onboarding = read("game.js");
   assert.match(html, /id=["']gc3d-canvas["'][^>]*aria-describedby=["']gc3d-controls-description["'][^>]*tabindex=["']0["']/i);
   assert.match(html, /id=["']gc3d-controls-description["'][\s\S]*?arrow keys to rotate, \+ \/ − to zoom/i);
   assert.match(world3d, /canvas\.addEventListener\(['"]keydown['"]/);
@@ -42,8 +43,8 @@ test("the interactive 3D preview is keyboard focusable and documents camera cont
   assert.match(world3d, /camera\.upperBetaLimit/);
   assert.match(world3d, /camera\.lowerRadiusLimit/);
   assert.match(world3d, /camera\.upperRadiusLimit/);
-  assert.match(html, /id=["']gc-onboarding-3d-canvas["'][^>]*aria-describedby=["']gc-onboarding-3d-controls["'][^>]*tabindex=["']0["']/i);
-  assert.match(html, /id=["']gc-onboarding-3d-controls["'][\s\S]*?arrow keys to rotate and plus or minus to zoom/i);
+  assert.match(onboarding, /id=["']gc-onboarding-3d-canvas["'][^>]*aria-describedby=["']gc-onboarding-3d-controls["'][^>]*tabindex=["']0["']/i);
+  assert.match(onboarding, /id=["']gc-onboarding-3d-controls["'][\s\S]*?arrow keys to rotate and plus or minus to zoom/i);
   assert.match(world3d, /canvas\.addEventListener\(['"]keydown['"]/);
 });
 
