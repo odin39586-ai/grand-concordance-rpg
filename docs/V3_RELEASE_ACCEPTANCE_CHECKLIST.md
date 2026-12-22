@@ -79,3 +79,12 @@ The generator's successful automated validation does not change the visual-art g
 - [x] PR #193 full Version 3 check run ID `51132791735` completed successfully across all four jobs: gathering/specialist tests, browser onboarding, Worker/D1 integration and procedural 3D generation/GLB validation. Its 38-lineage prototype artifact uploaded successfully (artifact ID `17579666752`; 29,999,841 bytes).
 - [ ] PR #194 follow-up CI run #1252 and dedicated asset build #53 are running for the workflow-label correction commit `2049403`.
 - [ ] PR #195 run ID `51132640610` has gathering and Worker/D1 integration passed; browser onboarding and procedural 3D remain in progress at the latest poll.
+
+
+### Latest follow-up state
+
+- [ ] PR #194 check run #1252 (ID `51133933121`) passed gathering and Worker/D1 integration but failed browser onboarding in the existing collection-screen visibility test (14 passed, 1 failed; the collection view remained hidden after the test's direct navigation call). Its 3D job was still running at the latest poll. Do not describe this run as fully green.
+- [ ] PR #194 check run #1256 (ID `51134486131`) is running against the lofted humanoid torso mesh refinement; all four jobs were in progress at the latest poll.
+- [ ] PR #194 dedicated asset build #55 (ID `51134486135`) is running; Blender setup/generation/validation have not yet completed.
+- [ ] PR #195 full run #1249 (ID `51132640610`) has gathering, browser onboarding and Worker/D1 integration passed; its procedural 3D job remains in progress.
+- [ ] The successful PR #193 run ID `51132791735` remains valid for its tested head. A subsequent documentation-only checklist commit has its own workflow run and must be checked separately before that newest head is called fully green.
