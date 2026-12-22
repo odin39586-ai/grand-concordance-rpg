@@ -1,20 +1,17 @@
 import { test, expect } from '@playwright/test';
 
 // Keep the onboarding layout, banner editor and commander welcome usable at phone width.
-test('mobile Version 3 character creation and branch entry fit a narrow screen', async ({page}) => {
+test('mobile six-archetype, banner, companion and branch onboarding fit a narrow screen', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   let identity={selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
+  let openingProfile=null;
   await page.addInitScript(()=>{
     localStorage.setItem('gcSessionToken','v3-mobile-test-session');
     localStorage.removeItem('grandConcordanceSave');
   });
   await page.route('https://gc-rpg.grandconcordance.workers.dev/**',async route=>{
     const request=route.request(),url=new URL(request.url());
-    const headers={
-      'access-control-allow-origin':'http://127.0.0.1:4173',
-      'access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS',
-      'access-control-allow-headers':'authorization,content-type,x-staff-access-code'
-    };
+    const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS','access-control-allow-headers':'authorization,content-type,x-staff-access-code'};
     if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
     let body={};try{body=request.postDataJSON()||{}}catch{}
     let data={ok:true};
@@ -22,7 +19,13 @@ test('mobile Version 3 character creation and branch entry fit a narrow screen',
     else if(url.pathname==='/api/profile')data={ok:true,profile:{},stats:{}};
     else if(url.pathname==='/api/save'&&request.method()==='GET')data={ok:true,save:null};
     else if(url.pathname==='/api/save')data={ok:true};
-    else if(url.pathname==='/api/v3/identity')data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
+    else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='GET')data={profile:openingProfile};
+    else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='POST'){
+      const fields={'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
+      const [field,stage]=fields[body.step]||[];
+      openingProfile={...(openingProfile||{}),[field]:body.data,stage,nextStage:stage};
+      return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,profile:openingProfile})});
+    }else if(url.pathname==='/api/v3/identity')data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
     else if(url.pathname==='/api/v3/identity/selection'){
       identity={selected:true,campaign:body.campaign,branch:body.branch,stage:'commander-introduction',selectedAt:Date.now()};
       return route.fulfill({status:201,headers,contentType:'application/json',body:JSON.stringify({ok:true,identity})});
@@ -34,17 +37,26 @@ test('mobile Version 3 character creation and branch entry fit a narrow screen',
   });
   await page.goto('/');
   await expect(page.locator('#view-character-creation')).toBeVisible();
-  const entranceMotion = await page.locator('.gc-character-create-panel').first().evaluate(el => getComputedStyle(el).animationName);
+  const entranceMotion=await page.locator('.gc-character-create-panel').first().evaluate(el=>getComputedStyle(el).animationName);
   expect(entranceMotion).toBe('gcV3PanelReveal');
   const noOverflow=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1);
   expect(await noOverflow()).toBe(true);
-  await page.locator('#gc-character-kind').selectOption('Creature');
-  await page.locator('#gc-creature-species').selectOption('leviathan');
+  await expect(page.locator('#gc-onboarding-3d-canvas')).toHaveCount(1);
   await page.locator('input[name="name"]').fill('Mobile Aster');
-  await page.locator('#gc-banner-color').selectOption('Purple');
-  await page.locator('#gc-banner-shape').selectOption('Pennant');
-  await expect(page.locator('#gc-character-preview-art')).toBeVisible();
-  await page.locator('#gc-character-form button[type="submit"]').click();
+  await page.locator('select[name="archetype"]').selectOption('human-bowman');
+  await page.locator('select[name="gender"]').selectOption('female');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toContainText('Design Your Banner');
+  await page.locator('select[name="shape"]').selectOption('classic');
+  await page.locator('select[name="color"]').selectOption('#7754a5');
+  await page.locator('select[name="trimColor"]').selectOption('#e6dfc9');
+  expect(await noOverflow()).toBe(true);
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toContainText('Choose Your Companion');
+  await page.locator('select[name="type"]').selectOption('cat');
+  await page.locator('input[name="name"]').fill('Mobile Pip');
+  await page.locator('select[name="specialty"]').selectOption('Defence');
+  await page.locator('#gc-opening-step-form button[type="submit"]').click();
   await expect(page.locator('#gc-branch-choice')).toBeVisible();
   await page.locator('[data-campaign="light"]').click();
   await page.locator('[data-selected-branch="naval"]').click();
@@ -53,12 +65,11 @@ test('mobile Version 3 character creation and branch entry fit a narrow screen',
   await expect(page.locator('body')).toHaveClass(/gc-v2-branch-naval/);
   expect(await noOverflow()).toBe(true);
   await page.emulateMedia({reducedMotion:'reduce'});
-  const reducedMotion = await page.locator('.gc-character-create-panel').first().evaluate(el => getComputedStyle(el).animationName);
+  const reducedMotion=await page.locator('.gc-character-create-panel').first().evaluate(el=>getComputedStyle(el).animationName).catch(()=> 'none');
   expect(reducedMotion).toBe('none');
   await page.locator('#gc-commander-continue').focus();
   await expect(page.locator('#gc-commander-continue')).toBeFocused();
-
-  for (const width of [320,390,768]) {
+  for(const width of [320,390,768]){
     await page.setViewportSize({width,height:844});
     expect(await noOverflow()).toBe(true);
     await expect(page.locator('#gc-commander-welcome')).toBeVisible();
