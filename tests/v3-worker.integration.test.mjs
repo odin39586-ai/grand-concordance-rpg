@@ -368,9 +368,9 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const afterResetSave = await api("/api/save");
   assert.equal(afterResetSave.status,200);
   assert.equal(afterResetSave.data.save,null);
-  const unlockedLogin=await api("/api/login",{method:"POST",auth:false,body:{email,password}});
-  assert.equal(unlockedLogin.status,200);
-  assert.ok(unlockedLogin.data.token);
+  const stillLockedLogin=await api("/api/login",{method:"POST",auth:false,body:{email,password}});
+  assert.equal(stillLockedLogin.status,429);
+  assert.equal(stillLockedLogin.data.unlockRequestAvailable,true);
 
   const stillSignedIn = await api("/api/me");
   assert.equal(stillSignedIn.status,200);
