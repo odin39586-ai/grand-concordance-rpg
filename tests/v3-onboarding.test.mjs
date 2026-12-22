@@ -75,6 +75,9 @@ test("co-main character is opposite gender and never duplicates the main archety
   assert.equal(new Set(samples.map(item => item.archetype)).size, 5);
   assert.ok(samples.every(item => item.gender === "female" && item.stars === 6 && item.finalBossEligible === false));
   assert.ok(samples.every(item => item.kind && item.variant && item.rigFamily));
+  const creatureSupport=createV3CoMainCharacter(main,()=>0.999999).character;
+  assert.equal(creatureSupport.kind,"Magical Creature");
+  assert.ok(creatureSupport.speciesId);
   const female = createV3CoMainCharacter({ ...main, gender: "female" }, () => 0.5);
   assert.equal(female.character.gender, "male");
 });
