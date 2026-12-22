@@ -88,3 +88,10 @@ The generator's successful automated validation does not change the visual-art g
 - [ ] PR #194 dedicated asset build #55 (ID `51134486135`) is running; Blender setup/generation/validation have not yet completed.
 - [ ] PR #195 full run #1249 (ID `51132640610`) has gathering, browser onboarding and Worker/D1 integration passed; its procedural 3D job remains in progress.
 - [ ] The successful PR #193 run ID `51132791735` remains valid for its tested head. A subsequent documentation-only checklist commit has its own workflow run and must be checked separately before that newest head is called fully green.
+
+
+### Specialist promotion reward audit
+
+- [x] Found and corrected a specialist progression gap: the Concordant Vanguard Corps had an approved specialist exam and rank ladder but was missing from the branch-promotion reward table. Its promotion endpoint therefore could not issue the required branch supplies.
+- [x] Added a defined Vanguard reward package (6 wood, 6 stone, 6 essence at rank 2) and verified the existing rank-based scaling through a regression test; Eclipse Directorate reward behavior is also covered.
+- [ ] New commit `07a5bc4` requires a fresh full CI run before this fix is considered validated.
