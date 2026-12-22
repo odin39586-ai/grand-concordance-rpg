@@ -142,4 +142,4 @@ Because hosted text-to-3D generation is currently blocked by account billing/acc
 
 ### 2D sprite atlas versus 3D lineage roster
 
-The existing 35-cell 2D character sprite atlas contains the five human variants and thirty magical creature sprites. The three elven starter archetypes are additional playable lineages and use the humanoid 3D preview path; they are not represented as separate cells in that legacy 2D atlas. The 3D production acceptance roster therefore remains 38 lineages (5 human + 3 elven + 30 magical creatures). The 35-cell sprite count must not be used to reduce the 3D art scope.
+The 38-cell 2D character sprite atlas contains the five human variants, thirty magical creature sprites and three elven starter silhouettes. The elven silhouettes are grouped after the original human/creature sprite sequence for backward-compatible creature sprite indexing; the 3D production acceptance roster remains 38 lineages (5 human + 3 elven + 30 magical creatures). The 2D fallback roster and 3D acceptance roster now cover the same playable lineage count.
