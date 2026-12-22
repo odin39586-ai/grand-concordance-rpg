@@ -72,6 +72,7 @@ const PROMOTION_REWARDS=Object.freeze({
  "Dreadmarch Covenant":{wood:7,stone:6,essence:2},
  "Abyssal Dominion":{wood:2,stone:5,essence:8},
  "Ebonwing Host":{wood:5,stone:3,essence:7},
+ "Concordant Vanguard Corps":{wood:6,stone:6,essence:6},
  "Eclipse Directorate":{wood:4,stone:4,essence:9}
 });
 export function getV3BranchPromotionReward(branch,rank){
