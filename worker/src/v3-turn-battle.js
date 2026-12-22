@@ -50,7 +50,7 @@ function enemyTurn(state,enemy,now){
   const damageBase=clamp(enemy.damage||enemy.attackDamage||14,6,28);
   const damageScale=state.difficulty==="endgame"?1.5:state.difficulty==="hard"?1.25:state.difficulty==="easy"?.75:1;
   const marked=status(target,"marked"),guarded=status(target,"guarded"),evading=status(target,"evading");
-  const damage=evading?0:Math.max(1,Math.round(damageBase*damageScale*(marked?1.2:1)*(guarded?.5:1)));
+  const damage=evading?0:Math.max(1,Math.round(damageBase*damageScale*(marked?1.2:1)*(guarded?.5:1)*(1-Math.min(.2,Number(target.damageReduction)||0))));
   pushEvent(state,{type:"enemy-telegraph",actorId:enemy.id,targetId:target.id,attack:enemy.isBoss?"guardian technique":"enemy formation strike",text:enemy.name+" telegraphs an attack against "+target.name+". Counterplay: guard, cleanse a mark, or defeat the attacker."});
   target.hp=Math.max(0,target.hp-damage);
   removeStatus(target,"guarded");removeStatus(target,"marked");removeStatus(target,"evading");
@@ -86,7 +86,7 @@ export function createV3TurnBattle({missionId,difficulty="medium",participants=[
   const actors=[];
   for(const participant of participants){
     const playerId=String(participant.playerId||"");if(!playerId||actors.some(actor=>actor.playerId===playerId))continue;
-    actors.push({id:playerId,playerId,characterId:String(participant.characterId||playerId),characterSlot:clamp(participant.characterSlot||1,1,3),name:String(participant.name||"Commander").slice(0,32),kind:participant.kind==="Magical Creature"?"Magical Creature":"Human",variant:String(participant.variant||"Hybrid").slice(0,40),characterRole:participant.role==="main"||Number(participant.characterSlot||1)===1?"main":"companion",team:"party",initiative:16,hp:100,maxHp:100,statusEffects:[],cooldowns:{},buffs:[]});
+    actors.push({id:playerId,playerId,characterId:String(participant.characterId||playerId),characterSlot:clamp(participant.characterSlot||1,1,3),name:String(participant.name||"Commander").slice(0,32),kind:participant.kind==="Magical Creature"?"Magical Creature":"Human",variant:String(participant.variant||"Hybrid").slice(0,40),characterRole:participant.role==="main"||Number(participant.characterSlot||1)===1?"main":"companion",team:"party",initiative:16,hp:clamp(participant.maxHp||100,100,105),maxHp:clamp(participant.maxHp||100,100,105),damageBonus:clamp(participant.damageBonus||0,0,.2),damageReduction:clamp(participant.damageReduction||0,0,.2),statusEffects:[],cooldowns:{},buffs:[]});
   }
   for(const enemy of enemies){
     if(!enemy?.id)continue;
@@ -102,10 +102,10 @@ export function addV3TurnParticipant(value,participant,connectedPlayerIds=[],now
   if(!playerId)return {ok:false,error:"An authenticated party member is required."};
   let actor=state.actors.find(item=>item.playerId===playerId);
   if(!actor){
-    actor={id:playerId,playerId,characterId:String(participant.characterId||playerId),characterSlot:clamp(participant.characterSlot||1,1,3),name:String(participant.name||"Commander").slice(0,32),kind:participant.kind==="Magical Creature"?"Magical Creature":"Human",variant:String(participant.variant||"Hybrid").slice(0,40),characterRole:participant.role==="main"||Number(participant.characterSlot||1)===1?"main":"companion",team:"party",initiative:16,hp:100,maxHp:100,statusEffects:[],cooldowns:{},buffs:[]};
+    actor={id:playerId,playerId,characterId:String(participant.characterId||playerId),characterSlot:clamp(participant.characterSlot||1,1,3),name:String(participant.name||"Commander").slice(0,32),kind:participant.kind==="Magical Creature"?"Magical Creature":"Human",variant:String(participant.variant||"Hybrid").slice(0,40),characterRole:participant.role==="main"||Number(participant.characterSlot||1)===1?"main":"companion",team:"party",initiative:16,hp:clamp(participant.maxHp||100,100,105),maxHp:clamp(participant.maxHp||100,100,105),damageBonus:clamp(participant.damageBonus||0,0,.2),damageReduction:clamp(participant.damageReduction||0,0,.2),statusEffects:[],cooldowns:{},buffs:[]};
     state.actors.push(actor);pushEvent(state,{type:"party-joined",actorId:playerId,text:actor.name+" joins the tactical lineup."});
   }else{
-    actor.characterId=String(participant.characterId||actor.characterId);actor.characterSlot=clamp(participant.characterSlot||actor.characterSlot||1,1,3);actor.name=String(participant.name||actor.name).slice(0,32);actor.kind=participant.kind==="Magical Creature"?"Magical Creature":"Human";actor.variant=String(participant.variant||actor.variant||"Hybrid").slice(0,40);actor.characterRole=participant.role==="main"||Number(participant.characterSlot||actor.characterSlot||1)===1?"main":"companion";
+    actor.characterId=String(participant.characterId||actor.characterId);actor.characterSlot=clamp(participant.characterSlot||actor.characterSlot||1,1,3);actor.name=String(participant.name||actor.name).slice(0,32);actor.kind=participant.kind==="Magical Creature"?"Magical Creature":"Human";actor.variant=String(participant.variant||actor.variant||"Hybrid").slice(0,40);actor.characterRole=participant.role==="main"||Number(participant.characterSlot||actor.characterSlot||1)===1?"main":"companion";actor.maxHp=clamp(participant.maxHp||actor.maxHp||100,100,105);actor.hp=Math.min(actor.hp,actor.maxHp);actor.damageBonus=clamp(participant.damageBonus??actor.damageBonus??0,0,.2);actor.damageReduction=clamp(participant.damageReduction??actor.damageReduction??0,0,.2);
   }
   state.turnOrder=actorOrder(state);const previousIndex=state.turnOrder.indexOf(previousActiveId);if(previousIndex>=0)state.turnIndex=previousIndex;else state.turnIndex=Math.max(0,Math.min(Number(state.turnIndex)||0,state.turnOrder.length-1));
   state.updatedAt=now;advance(state,connectedPlayerIds,now);return {ok:true,state};
@@ -122,7 +122,7 @@ export function resolveV3TurnAction(value,{actorId,action,targetId="",connectedP
     if(action==="ability"&&Number(actor.cooldowns.ability)>0)return fail("This signature ability is still recharging.");
     const rally=actor.buffs?.includes("rally"),exposed=status(target,"exposed");
     const base=action==="ability"?30:18,slowed=status(actor,"slowed");
-    const damage=Math.max(1,Math.round(base*(rally?1.3:1)*(exposed?1.4:1)*(slowed?.8:1)));
+    const damage=Math.max(1,Math.round(base*(1+Math.min(.2,Number(actor.damageBonus)||0))*(rally?1.3:1)*(exposed?1.4:1)*(slowed?.8:1)));
     target.hp=Math.max(0,target.hp-damage);if(rally)actor.buffs=actor.buffs.filter(item=>item!=="rally");if(exposed)removeStatus(target,"exposed");if(slowed)removeStatus(actor,"slowed");
     if(action==="ability"){actor.cooldowns.ability=2;if(target.hp>0)addStatus(target,"exposed",1,1);}
     pushEvent(state,{type:"party-"+action,actorId:actor.id,targetId:target.id,amount:damage,text:actor.name+" uses "+(action==="ability"?"a signature technique":"a focused strike")+" against "+target.name+" for "+damage+" damage."});
