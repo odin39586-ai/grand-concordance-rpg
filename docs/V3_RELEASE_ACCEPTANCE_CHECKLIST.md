@@ -1,0 +1,60 @@
+# Version 3 Release Acceptance Checklist
+
+**Status:** Development in progress — not a release candidate.
+**Production:** No production merge or deployment has been issued from this work.
+**Rule:** A feature is not marked verified until its relevant commit-specific check, integration test, and acceptance evidence are available.
+
+## Verified on the current development effort
+
+- [x] Specialist commission definitions formalize Concordant Vanguard Corps and Eclipse Directorate at World Rank 47, each with its own entrance examination.
+- [x] Eclipse Directorate canon is recorded: The Obsidian Citadel, black sun with a thin silver eclipse ring, and “Where light ends, our vigilance begins.”
+- [x] Specialist unlock constant is wired into the existing rank offer and progression threshold.
+- [x] Worker/D1 integration checks passed on PR #193 commit `c4186f2`.
+- [x] Gathering and specialist-branch tests passed on PR #193 commit `c4186f2`.
+- [x] Browser onboarding checks passed on PR #193 commit `c4186f2` after correcting a test fixture that incorrectly used the Rank 47 Eclipse Directorate as a starting branch.
+- [x] Development roadmap now distinguishes confirmed canon from unresolved decisions and no longer says development is paused.
+
+## In progress
+
+- [ ] PR #193 — specialist branch canon and Rank 47 integration: browser, Worker/D1 and gathering passed on the checked commit; procedural 3D check is still running. The separate Cloudflare Workers Builds check for the `grand-concordance-rpg` production service failed and requires dashboard investigation.
+- [ ] PR #194 — lineage anatomy and GLB validation: Blender is generating all 38 lineage packages. The run currently associated with this PR started before the latest per-lineage landmark assertions were committed; those latest assertions still need a fresh commit-specific run.
+- [ ] PR #181 — older anatomy refinement: leave open only until the newer PR #194 replacement is validated; do not merge the stale/conflicted branch over newer generator work.
+
+## Remaining release blockers
+
+### Player journey and progression
+- [ ] Complete and verify both Light and Dark first-player journeys from account creation through the first real mission.
+- [ ] Complete branch selection, commander introduction, personalized letters, and all specialist unlock/acceptance flows.
+- [ ] Finish specialist-commission progression beyond the entrance exam, including dedicated branch XP, promotion exams and rewards, without overwriting the player's core-branch identity.
+- [ ] Complete the faction-specific ten-class academy presentation and ensure lessons, report cards, retry rules and rewards persist correctly.
+- [ ] Connect the main hub, command centre, buildings, mission selection and staged battle presentation to saved player progress and server-authoritative rewards.
+- [ ] Verify the World Rank unlock matrix across all V3 systems.
+
+### Accounts and security
+- [ ] Implement and security-test genuine MFA, recovery codes, step-up authentication and sensitive-setting protection.
+- [ ] Complete rate-limited login lockouts, staff-reviewed unlocks, moderation appeals and restricted audit logging.
+- [ ] Finish the secure recovery-packet design and implementation without storing passwords/MFA secrets or bypassing authentication.
+- [ ] Verify reset and deletion behavior, including immediate music stop and clearing saved sound preference.
+
+### Art, animation and audio
+- [ ] Review every lineage prototype visually; prototypes do not count as production-ready assets.
+- [ ] Produce and approve release-quality character, companion, commander, teacher, environment, hub, academy and battle assets.
+- [ ] Validate rigs, deformation, animation, texture budgets, LODs, loading fallbacks and low-powered-device performance.
+- [ ] Complete distinct original branch music, onboarding/cinematic audio, voice direction and sound effects while preserving the no-music-before-branch-choice rule and Sound On/Sound Off controls.
+
+### Economy, reliability and accessibility
+- [ ] Complete cross-system economy and abuse review for banners, crafting, marketplace, guilds, gathering, events, PvP and progression.
+- [ ] Test concurrency, idempotency, replay protection, account isolation, migrations and data recovery.
+- [ ] Complete keyboard, touch, controller, reduced-motion, subtitles, contrast and screen-reader checks.
+- [ ] Profile runtime, Worker CPU, database queries, asset sizes and load behavior on supported Chromebook-class hardware.
+- [ ] Verify backups, restore, rollback rehearsal, monitoring and Cloudflare account alerts.
+
+### Release
+- [ ] Reconcile all development PRs against the latest `version-3-development` branch and merge only after review and passing checks.
+- [ ] Run all migrations and full acceptance tests from a clean checkout.
+- [ ] Produce release notes, known-issues list and deployment/rollback instructions.
+- [ ] Verify the release candidate and obtain explicit user approval before changing production `main`, the production Worker/D1 database or the GitHub Pages backup.
+
+## Production safety
+
+The development PRs do not authorize a production release. Keep the production Worker and GitHub Pages backup unchanged until every release gate above is satisfied and the user explicitly approves deployment.
