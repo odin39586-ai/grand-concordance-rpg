@@ -224,8 +224,9 @@ def add_quality_details(name,family,base,accent,objects):
         for side in (-1,1):
             suffix="L" if side<0 else "R"
             for y in (-.38,.42):
-                add_segment(name+"-leg-"+suffix+str(y),(side*.38,y,.7),(side*.45,y-.08,.2),.13,base,"leg."+suffix,objects)
-                add_part(name+"-talon-"+suffix+str(y),(side*.45,y-.15,.12),(.13,.2,.1),accent,"leg."+suffix,objects,"cone")
+                limb_bone=("foreleg." if y<0 else "hindleg.")+suffix
+                add_segment(name+"-leg-"+suffix+str(y),(side*.38,y,.7),(side*.45,y-.08,.2),.13,base,limb_bone,objects)
+                add_part(name+"-talon-"+suffix+str(y),(side*.45,y-.15,.12),(.13,.2,.1),accent,limb_bone,objects,"cone")
         for i in range(3):
             add_segment(name+"-tail-link-"+str(i),(0,.62+i*.2,.9-i*.08),(0,.82+i*.2,.88-i*.1),.14-i*.025,base,"tail",objects)
     elif family=="quadruped":
@@ -237,8 +238,9 @@ def add_quality_details(name,family,base,accent,objects):
             suffix="L" if side<0 else "R"
             add_part(name+"-ear-"+suffix,(side*.22,-.55,1.58),(.09,.11,.2),accent,"head",objects,"cone")
             for y in (-.38,.4):
-                add_segment(name+"-leg-"+suffix+str(y),(side*.4,y,.82),(side*.43,y-.03,.12),.12,base,"leg."+suffix,objects)
-                add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,"leg."+suffix,objects)
+                limb_bone=("foreleg." if y<0 else "hindleg.")+suffix
+                add_segment(name+"-leg-"+suffix+str(y),(side*.4,y,.82),(side*.43,y-.03,.12),.12,base,limb_bone,objects)
+                add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,limb_bone,objects)
         add_segment(name+"-tail-base",(0,.62,1.02),(0,1.1,.85),.12,base,"tail",objects)
         add_part(name+"-tail-tip",(0,1.15,.82),(.12,.18,.12),accent,"tail",objects,"cone")
         add_part(name+"-saddle-armor",(0,.12,1.32),(.52,.38,.16),accent,"spine",objects,"cube")
@@ -251,13 +253,41 @@ def add_quality_details(name,family,base,accent,objects):
             add_part(name+"-crown-horn-"+str(side),(side*.22,-.7,1.55),(.09,.12,.24),accent,"head",objects,"cone")
             add_part(name+"-fin-"+str(side),(side*.42,-.35,1.02),(.28,.08,.24),accent,"spine",objects,"cube")
         for i in range(4):
-            add_part(name+"-scale-plate-"+str(i),(0,.0+i*.22,.88-i*.03),(.42,.24,.1),accent,"spine",objects,"cube")
+            add_part(name+"-scale-plate-"+str(i),(0,.0+i*.22,.88-i*.03),(.42,.24,.1),accent,"coil" if i<2 else "coil.01",objects,"cube")
+        if name.lower()=="naga":
+            add_part(name+"-upper-torso",(0,0,1.42),(.34,.24,.42),base,"spine",objects)
+            for side in (-1,1):
+                suffix="L" if side<0 else "R"
+                add_segment(name+"-arm-"+suffix,(side*.28,0,1.55),(side*.68,-.05,1.18),.11,base,"arm."+suffix,objects)
+                add_part(name+"-hand-"+suffix,(side*.72,-.08,1.13),(.12,.1,.12),accent,"arm."+suffix,objects)
+    elif family=="aquatic":
+        add_part(name+"-aquatic-skull",(0,-.68,1.34),(.31,.34,.25),base,"head",objects)
+        add_part(name+"-aquatic-snout",(0,-.94,1.23),(.2,.24,.14),accent,"head",objects)
+        add_eye_pair(name+"-aquatic-eyes",(0,-.7,1.36),dark,"head",objects,spacing=.2,y_offset=-.27,z_offset=.03,size=.04)
+        for side in (-1,1):
+            suffix="L" if side<0 else "R"
+            add_part(name+"-gill-"+suffix,(side*.29,-.42,1.08),(.08,.12,.2),accent,"spine",objects,"cube")
+            add_mesh_part(name+"-fin-"+suffix,[(side*.3,.0,1.18),(side*.82,.12,1.5),(side*.68,.16,.82)],[(0,1,2)],accent,"fin."+suffix,objects)
+        add_segment(name+"-tail-stem",(0,.62,.9),(0,1.18,.82),.12,base,"tail",objects)
+        add_part(name+"-tail-fluke",(0,1.2,.82),(.28,.12,.22),accent,"tail",objects,"cube")
+        if name.lower()=="siren":
+            add_part(name+"-upper-torso",(0,0,1.42),(.3,.22,.42),base,"spine",objects)
+            for side in (-1,1):
+                suffix="L" if side<0 else "R"
+                add_segment(name+"-arm-"+suffix,(side*.28,0,1.48),(side*.65,-.04,1.12),.1,base,"arm."+suffix,objects)
+                add_part(name+"-hand-"+suffix,(side*.7,-.06,1.08),(.12,.1,.12),accent,"arm."+suffix,objects)
     elif family=="spirit":
         add_part(name+"-hood",(0,-.03,1.98),(.35,.3,.34),accent,"head",objects)
         add_eye_pair(name+"-face",(0,-.04,2.0),dark,"head",objects,spacing=.13,y_offset=-.28,z_offset=.0,size=.04)
         add_mesh_part(name+"-flowing-mantle",[(-.32,.1,1.72),(.32,.1,1.72),(.62,.25,.08),(-.62,.25,.08)],[(0,1,2,3)],base,"spine",objects)
         for side in (-1,1):
-            add_part(name+"-floating-crystal-"+str(side),(side*.78,-.05,1.15),(.12,.12,.24),accent,"arm."+("L" if side<0 else "R"),objects,"cone")
+            suffix="L" if side<0 else "R"
+            add_part(name+"-floating-crystal-"+str(side),(side*.78,-.05,1.15),(.12,.12,.24),accent,"arm."+suffix,objects,"cone")
+            if name.lower()=="faerie":
+                add_mesh_part(name+"-spirit-wing-"+suffix,[(side*.18,.08,1.5),(side*1.05,.12,1.9),(side*.82,.16,1.05)],[(0,1,2)],base,"wing."+suffix,objects)
+        if name.lower()=="dryad":
+            for side in (-1,1):
+                add_part(name+"-branch-antler-"+str(side),(side*.24,.02,2.25),(.08,.12,.42),accent,"head",objects,"cone")
     else:
         add_part(name+"-stone-face",(0,-.32,2.08),(.3,.08,.16),accent,"head",objects,"cube")
         add_eye_pair(name+"-rune-eyes",(0,-.05,2.08),dark,"head",objects,spacing=.15,y_offset=-.4,z_offset=.02,size=.05)
@@ -389,7 +419,13 @@ def build_lineage(name, kind, index, root):
         add_part(name+"-belly-armor",(0,-.02,.8),(.46,.58,.14),accent,"spine",objects,"cube")
     elif family=="serpentine":
         for i in range(4):
-            add_part(name+"-coil-"+str(i),(0,.05+i*.22,.58-i*.025),(.42,.34,.24),base,"spine" if i<2 else "tail",objects,"torus")
+            add_part(name+"-coil-"+str(i),(0,.05+i*.22,.58-i*.025),(.42,.34,.24),base,"coil" if i<2 else "coil.01",objects,"torus")
+        if name.lower()=="naga":
+            add_part(name+"-upper-body",(0,0,1.35),(.34,.25,.42),base,"spine",objects)
+    elif family=="aquatic":
+        add_part(name+"-aquatic-body",(0,.08,1.0),(.48,.72,.32),base,"spine",objects)
+        add_part(name+"-belly",(0,-.02,.78),(.38,.55,.16),accent,"spine",objects)
+        add_part(name+"-tail",(0,.78,.88),(.2,.42,.16),base,"tail",objects)
     elif family=="spirit":
         add_part(name+"-core",(0,0,1.15),(.34,.25,.58),base,"spine",objects)
         for side in (-1,1):
