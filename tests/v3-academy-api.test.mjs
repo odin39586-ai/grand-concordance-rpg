@@ -52,6 +52,24 @@ test("Academy validates answers, saves progress and rejects stale steps",async()
  }finally{raw.close();}
 });
 
+test("Academy report cards score retry performance and preserve the best earned grade",async()=>{
+ const {DB,raw}=fixture();
+ try{
+  const quest=V3_ACADEMY_QUESTS[0];
+  const wrong=await call(DB,"/api/v3/academy/answer","POST",{requestId:"academy-grade-wrong-01",mode:"quest",questId:quest.id,stepIndex:0,answerIndex:1});
+  assert.equal(wrong.data.correct,false);
+  const replay=await call(DB,"/api/v3/academy/answer","POST",{requestId:"academy-grade-wrong-01",mode:"quest",questId:quest.id,stepIndex:0,answerIndex:1});
+  assert.equal(replay.data.academy.activeQuest.attempts,1);
+  await call(DB,"/api/v3/academy/answer","POST",{requestId:"academy-grade-right-01",mode:"quest",questId:quest.id,stepIndex:0,answerIndex:quest.steps[0].correct});
+  const completed=await call(DB,"/api/v3/academy/answer","POST",{requestId:"academy-grade-right-02",mode:"quest",questId:quest.id,stepIndex:1,answerIndex:quest.steps[1].correct});
+  const card=completed.data.academy.reportCards[0];
+  assert.equal(card.score,90);
+  assert.equal(card.grade,"A");
+  assert.equal(card.attempts[0],2);
+  assert.equal(card.attempts[1],1);
+ }finally{raw.close();}
+});
+
 test("ten quests and final practical exam award XP exactly once",async()=>{
  const {DB,raw}=fixture();
  try{
@@ -65,6 +83,9 @@ test("ten quests and final practical exam award XP exactly once",async()=>{
   }
   let state=(await call(DB,"/api/v3/academy")).data.academy;
   assert.equal(state.completedCount,10);
+  assert.equal(state.reportCards.length,10);
+  assert.ok(state.reportCards.every(card=>card.grade==="S"&&card.score===100));
+  assert.equal(state.principalAward.title,"Academy Completion Crest");
   assert.equal(state.exam.unlocked,true);
   for(let step=0;step<V3_ACADEMY_FINAL_EXAM.length;step++){
    const result=await call(DB,"/api/v3/academy/answer","POST",{requestId:"academy-exam-"+step+"-request",mode:"exam",stepIndex:step,answerIndex:V3_ACADEMY_FINAL_EXAM[step].correct});
@@ -73,6 +94,8 @@ test("ten quests and final practical exam award XP exactly once",async()=>{
   state=(await call(DB,"/api/v3/academy")).data.academy;
   assert.equal(state.complete,true);
   assert.equal(state.exam.passed,true);
+  assert.equal(state.commanderEvaluation.grade,"S");
+  assert.equal(state.commanderEvaluation.relationship,65);
   assert.equal(raw.prepare("SELECT xp,completed_count FROM v2_world_progress WHERE user_id='commander'").get().xp,1700);
   assert.equal(raw.prepare("SELECT xp,branch_rank FROM v3_branch_progress WHERE user_id='commander'").get().xp,1700);
   const replay=await call(DB,"/api/v3/academy/answer","POST",{requestId:"academy-exam-4-request",mode:"exam",stepIndex:4,answerIndex:V3_ACADEMY_FINAL_EXAM[4].correct});
