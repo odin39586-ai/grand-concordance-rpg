@@ -1,4 +1,5 @@
 import { V3_SPECIALIST_UNLOCK_WORLD_RANK } from "./v3-specialist-branches.js";
+export { V3_SPECIALIST_UNLOCK_WORLD_RANK };
 import { xpRequiredForWorldRank as v2XpRequired } from "./v2-ranks.js";
 
 export const V3_MAX_WORLD_RANK = 100;
