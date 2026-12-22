@@ -305,3 +305,10 @@ No PR was merged by this refresh. Production `main`, production D1, Worker deplo
 - [ ] Account reset remains incomplete at implementation level; PR #196 is an ownership/lifecycle audit, not a reset cleanup implementation.
 
 No PR merged to production. `main`, production D1, the Cloudflare Worker and GitHub Pages backup remain unchanged.
+
+### New parallel regression work — 2026-12-22
+
+- [ ] PR #205 [3D geometry and rig validation](https://github.com/odin39586-ai/grand-concordance-rpg/pull/205), run [#1290](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51162854190): gathering passed; Worker/D1 passed; browser onboarding and procedural 3D generation remain in progress. The validator now checks real POSITION geometry, finite non-degenerate bounds, JOINTS_0/WEIGHTS_0 coverage and skin-bound mesh nodes.
+- [ ] PR #206 [cross-account reset isolation](https://github.com/odin39586-ai/grand-concordance-rpg/pull/206), run [#1291](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51163127520): all four jobs are running. Adds a second account to the Worker integration scenario and verifies resetting the first account does not remove the second account's save or session.
+- [x] PR #201 branch music/reset regression and PR #204 MFA crypto negative cases both have all four repository CI jobs green.
+- [ ] PR #205 and #206 remain test/validation-only proposals until their full CI runs pass and code review is complete. No merges or production changes.
