@@ -321,6 +321,15 @@ def add_quality_details(name,family,base,accent,objects):
                 add_segment(name+"-wing-strut-"+str(side),(side*.22,.0,1.42),(side*1.42,.08,1.92),.045,accent,"wing."+("L" if side<0 else "R"),objects)
                 add_segment(name+"-wing-claw-"+str(side),(side*1.42,.08,1.92),(side*1.18,.1,.92),.035,accent,"wing."+("L" if side<0 else "R"),objects)
                 add_membrane_surface(name+"-wing-membrane-"+str(side),[(side*.22,.08,1.42),(side*1.42,.08,1.92),(side*1.18,.1,.92),(side*.58,.1,1.05)],base,"wing."+("L" if side<0 else "R"),objects,span_segments=12,chord_segments=8,camber=.075)
+                # Three tapered support fingers fan across each membrane to break up the wing silhouette.
+                for finger in range(3):
+                    start_x=.42+finger*.2
+                    start_z=1.58-finger*.12
+                    mid_x=.58+finger*.2
+                    mid_z=1.48-finger*.16
+                    end_x=.72+finger*.2
+                    end_z=1.28-finger*.17
+                    add_tapered_curve(name+"-wing-finger-"+str(side)+"-"+str(finger),[(side*start_x,.075,start_z),(side*mid_x,.085,mid_z),(side*end_x,.095,end_z)],[.032,.019,.006],accent,"wing."+("L" if side<0 else "R"),objects,sides=16)
                 add_part(name+"-back-spine-"+str(side),(side*.16,.18,1.62),(.08,.22,.17),accent,"spine",objects,"cone")
         else:
             add_part(name+"-beak",(0,-1.0,1.32),(.15,.25,.22),accent,"head",objects,"cone")
