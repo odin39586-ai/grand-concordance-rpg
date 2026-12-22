@@ -67,3 +67,33 @@ test("recovery codes are high-entropy, readable once and stored only as salted h
  assert.equal(await verifyRecoveryCode(codes[1],record),false);
  assert.equal(await verifyRecoveryCode("not-a-code",record),false);
 });
+
+
+test("TOTP rejects unsafe parameters and timestamps instead of generating misleading codes",async()=>{
+ const secret=encodeBase32(new TextEncoder().encode("12345678901234567890"));
+ await assert.rejects(()=>generateTotpCode(secret,-1));
+ await assert.rejects(()=>generateTotpCode(secret,Number.NaN));
+ await assert.rejects(()=>generateTotpCode(secret,30000,{digits:5}));
+ await assert.rejects(()=>generateTotpCode(secret,30000,{digits:9}));
+ await assert.rejects(()=>generateTotpCode(secret,30000,{stepSeconds:0}));
+ assert.deepEqual(await verifyTotpCode(secret,"123456",Number.NaN,-1),{ok:false,step:null});
+});
+
+test("MFA encryption rejects malformed keys, invalid account context and truncated ciphertext",async()=>{
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);
+ const key=btoa(binary).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+ await assert.rejects(()=>encryptMfaSecret("secret",key,""));
+ await assert.rejects(()=>encryptMfaSecret("secret",key,"user-a",""));
+ await assert.rejects(()=>encryptMfaSecret("secret","short-key","user-a"));
+ await assert.rejects(()=>decryptMfaSecret({iv:"AA",ciphertext:"AA"},key,"user-a"));
+ await assert.rejects(()=>decryptMfaSecret({iv:"!!!!!!!!!!!!",ciphertext:"AAAAAAAAAAAAAAAAAAAAAA"},key,"user-a"));
+});
+
+test("recovery-code generation enforces its bounded issuance count and malformed records fail closed",async()=>{
+ assert.throws(()=>generateRecoveryCodes(0));
+ assert.throws(()=>generateRecoveryCodes(21));
+ assert.throws(()=>generateRecoveryCodes(1.5));
+ assert.equal(await verifyRecoveryCode("A".repeat(32),null),false);
+ assert.equal(await verifyRecoveryCode("A".repeat(32),{salt:"AA",hash:"AA"}),false);
+});
