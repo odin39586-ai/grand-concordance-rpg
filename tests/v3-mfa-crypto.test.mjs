@@ -37,7 +37,7 @@ test("MFA secret encryption binds ciphertext to account and purpose",async()=>{
  assert.equal(await decryptMfaSecret(encrypted,key,"user-a"),"JBSWY3DPEHPK3PXP");
  await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-b"));
  await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-a","pending-secret"));
- const other=await encryptMfaSecret("second",key,"user-a");
+ const wrongBytes=crypto.getRandomValues(new Uint8Array(32));\n let wrongBinary="";for(const byte of wrongBytes)wrongBinary+=String.fromCharCode(byte);\n const wrongKey=btoa(wrongBinary).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");\n await assert.rejects(()=>decryptMfaSecret(encrypted,wrongKey,"user-a"));\n const other=await encryptMfaSecret("second",key,"user-a");
  assert.notEqual(encrypted.iv,other.iv);
  await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-a"));
 });
