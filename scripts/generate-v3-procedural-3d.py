@@ -219,6 +219,41 @@ def add_tapered_curve(name, points, radii, material, bone, objects, sides=12):
         polygon.use_smooth=True
     return obj
 
+def add_membrane_surface(name, corners, material, bone, objects, span_segments=10, chord_segments=6, camber=.055):
+    """Create a gently cambered, UV-mapped wing membrane as a subdivided surface.
+
+    The span and chord grid gives the wing enough real geometry to hold its shape
+    in browser lighting and makes the surface suitable for later deformation work.
+    It remains rigidly weighted to its current wing bone in this prototype pass.
+    """
+    if len(corners)!=4:
+        raise ValueError("A membrane surface requires four ordered corner points")
+    p0,p1,p2,p3=[Vector(point) for point in corners]
+    vertices=[]
+    faces=[]
+    for span in range(span_segments+1):
+        u=span/span_segments
+        leading=p0.lerp(p1,u)
+        trailing=p3.lerp(p2,u)
+        for chord in range(chord_segments+1):
+            v=chord/chord_segments
+            point=leading.lerp(trailing,v)
+            point.y -= camber*math.sin(math.pi*u)*math.sin(math.pi*v)
+            vertices.append(tuple(point))
+    stride=chord_segments+1
+    for span in range(span_segments):
+        for chord in range(chord_segments):
+            a=span*stride+chord
+            b=a+1
+            d=(span+1)*stride+chord
+            e=d+1
+            faces.append((a,b,e,d))
+    obj=add_mesh_part(name,vertices,faces,material,bone,objects)
+    for polygon in obj.data.polygons:
+        polygon.use_smooth=True
+    return obj
+
+
 def add_eye_pair(name, center, material, bone, objects, spacing=.16, y_offset=-.28, z_offset=.05, size=.055):
     for side in (-1,1):
         add_part(name+"-eye-"+("L" if side<0 else "R"),(center[0]+side*spacing,center[1]+y_offset,center[2]+z_offset),(size,size*.55,size),material,bone,objects)
@@ -283,7 +318,7 @@ def add_quality_details(name,family,base,accent,objects):
                 add_part(name+"-horn-"+str(side),(side*.23,-.55,1.76),(.1,.12,.28),accent,"head",objects,"cone",(0,side*.22,0))
                 add_segment(name+"-wing-strut-"+str(side),(side*.22,.0,1.42),(side*1.42,.08,1.92),.045,accent,"wing."+("L" if side<0 else "R"),objects)
                 add_segment(name+"-wing-claw-"+str(side),(side*1.42,.08,1.92),(side*1.18,.1,.92),.035,accent,"wing."+("L" if side<0 else "R"),objects)
-                add_mesh_part(name+"-wing-membrane-"+str(side),[(side*.22,.08,1.42),(side*1.42,.08,1.92),(side*1.18,.1,.92),(side*.58,.1,1.05)],[(0,1,2,3)],base,"wing."+("L" if side<0 else "R"),objects)
+                add_membrane_surface(name+"-wing-membrane-"+str(side),[(side*.22,.08,1.42),(side*1.42,.08,1.92),(side*1.18,.1,.92),(side*.58,.1,1.05)],base,"wing."+("L" if side<0 else "R"),objects,span_segments=12,chord_segments=8,camber=.075)
                 add_part(name+"-back-spine-"+str(side),(side*.16,.18,1.62),(.08,.22,.17),accent,"spine",objects,"cone")
         else:
             add_part(name+"-beak",(0,-1.0,1.32),(.15,.25,.22),accent,"head",objects,"cone")
@@ -375,7 +410,7 @@ def add_quality_details(name,family,base,accent,objects):
             suffix="L" if side<0 else "R"
             add_part(name+"-floating-crystal-"+str(side),(side*.78,-.05,1.15),(.12,.12,.24),accent,"arm."+suffix,objects,"cone")
             if name.lower()=="faerie":
-                add_mesh_part(name+"-spirit-wing-"+suffix,[(side*.18,.08,1.5),(side*1.05,.12,1.9),(side*.82,.16,1.05)],[(0,1,2)],base,"wing."+suffix,objects)
+                add_membrane_surface(name+"-spirit-wing-"+suffix,[(side*.18,.08,1.5),(side*1.05,.12,1.9),(side*.82,.16,1.05),(side*.3,.1,1.15)],base,"wing."+suffix,objects,span_segments=10,chord_segments=6,camber=.045)
         if name.lower()=="dryad":
             for side in (-1,1):
                 add_part(name+"-branch-antler-"+str(side),(side*.24,.02,2.25),(.08,.12,.42),accent,"head",objects,"cone")
