@@ -12,6 +12,7 @@
   let engine = null, scene = null, player = null, camera = null, enemy = null, enemyTell = null, shadows = null, enemyHealth = 100;
   const PREVIEW_ONLY=true;
   let previewVisual=null,previewGear="branch",previewWorld="realm",previewAnimation="idle",photoMode=false,weatherMeshes=[],babylonLoading=null;
+  let onboardingPreviewEngine=null,onboardingPreviewScene=null,onboardingPreviewRoot=null,onboardingPreviewCanvas=null,onboardingPreviewResize=null;
   const GC3D_PREVIEW_ROSTER=[
    ["Hybrid","Human"],["Mage","Human"],["Knight","Human"],["Ranger","Human"],["Scholar","Human"],
    ["Aetherwing Dragon","Creature"],["Ember Dragon","Creature"],["Frost Dragon","Creature"],["Verdant Dragon","Creature"],["Storm Dragon","Creature"],
@@ -765,6 +766,58 @@
       catch(error){say('Capture unavailable: '+error.message);}
     });
   }
+  window.gc3dDisposeOnboardingPreview=function(){
+    onboardingPreviewEngine?.stopRenderLoop();
+    onboardingPreviewResize&&window.removeEventListener('resize',onboardingPreviewResize);
+    onboardingPreviewScene?.dispose();onboardingPreviewEngine?.dispose();
+    onboardingPreviewEngine=null;onboardingPreviewScene=null;onboardingPreviewRoot=null;onboardingPreviewCanvas=null;onboardingPreviewResize=null;
+  };
+  window.gc3dCreateCharacterPreview=async function(canvas,options={}){
+    if(!canvas)return false;
+    try{
+      await ensureBabylon();
+      if(onboardingPreviewCanvas!==canvas||!onboardingPreviewEngine){
+        window.gc3dDisposeOnboardingPreview();
+        onboardingPreviewCanvas=canvas;
+        onboardingPreviewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true,antialias:true});
+        onboardingPreviewScene=new BABYLON.Scene(onboardingPreviewEngine);
+        onboardingPreviewScene.clearColor=new BABYLON.Color4(.025,.035,.052,0);
+        const camera=new BABYLON.ArcRotateCamera('openingCharacterCamera',-Math.PI/2,1.18,5.8,new BABYLON.Vector3(0,1.25,0),onboardingPreviewScene);
+        camera.lowerRadiusLimit=4.6;camera.upperRadiusLimit=7.2;camera.lowerBetaLimit=.85;camera.upperBetaLimit=1.45;camera.wheelPrecision=80;camera.panningSensibility=0;camera.attachControl(canvas,true);
+        const hemi=new BABYLON.HemisphericLight('openingCharacterHemi',new BABYLON.Vector3(0,1,0),onboardingPreviewScene);hemi.intensity=.9;
+        const key=new BABYLON.DirectionalLight('openingCharacterKey',new BABYLON.Vector3(-.4,-1,.5),onboardingPreviewScene);key.position=new BABYLON.Vector3(3,6,-3);key.intensity=1.15;
+        const ground=BABYLON.MeshBuilder.CreateDisc('openingCharacterGround',{radius:1.6,tessellation:48},onboardingPreviewScene);ground.rotation.x=Math.PI/2;ground.position.y=-.06;
+        const groundMat=new BABYLON.StandardMaterial('openingCharacterGroundMaterial',onboardingPreviewScene);groundMat.diffuseColor=BABYLON.Color3.FromHexString('#172635');groundMat.specularColor=new BABYLON.Color3(.12,.12,.12);ground.material=groundMat;
+        onboardingPreviewResize=()=>onboardingPreviewEngine?.resize();window.addEventListener('resize',onboardingPreviewResize);
+        onboardingPreviewEngine.runRenderLoop(()=>{if(!onboardingPreviewCanvas?.isConnected)return;const dt=Math.min(.05,Math.max(0,onboardingPreviewEngine.getDeltaTime()/1000));if(onboardingPreviewRoot)onboardingPreviewRoot.rotation.y+=dt*.28;onboardingPreviewScene?.render();});
+      }
+      if(onboardingPreviewRoot){onboardingPreviewRoot.dispose(false,true);onboardingPreviewRoot=null;}
+      const oldScene=scene;scene=onboardingPreviewScene;
+      const palette={skin:options.gender==='female'?'#d8b7a0':'#bd9478',cloth:String(options.primaryColor||'#3475bd'),trim:'#d7bb82'};
+      const variants={'human-berserker':'Knight','human-bowman':'Ranger','human-sorcerer':'Mage','elven-ranger':'Ranger','elven-mage':'Mage','elven-healer':'Scholar'};
+      const variant=variants[String(options.archetype||'human-berserker')]||'Knight';
+      const root=createHumanoid('OpeningCharacter_'+variant,new BABYLON.Vector3(0,0,0),palette,1.12);
+      addHumanSignature(root,variant,palette);
+      if(String(options.archetype||'').startsWith('elven-')){
+        const earMat=material('OpeningElfEarMaterial',palette.skin,.85,0);
+        for(const side of [-1,1]){
+          const ear=BABYLON.MeshBuilder.CreateCylinder('OpeningElfEar',{height:.42,diameterTop:0,diameterBottom:.22,tessellation:8},onboardingPreviewScene);
+          ear.parent=root;ear.position.set(side*.34,2.22,.01);ear.rotation.z=side*.42;ear.material=earMat;
+        }
+      }
+      root.scaling.x*=options.gender==='female'?.96:1;
+      root.metadata.previewArchetype=String(options.archetype||'human-berserker');
+      root.metadata.previewGender=String(options.gender||'male');
+      root.metadata.previewColor=String(options.primaryColor||'#3475bd');
+      onboardingPreviewRoot=root;
+      scene=oldScene;
+      onboardingPreviewEngine.resize();
+      return true;
+    }catch(error){
+      console.warn('3D opening character preview unavailable:',error);
+      return false;
+    }
+  };
   function watchNavigation(){
     document.getElementById('mainNav')?.addEventListener('click',event=>{
       const button=event.target.closest('[data-view="field3d"]');
