@@ -457,24 +457,79 @@ export default {
     return json({token,user:{id,username,email}},201,headers);
    }
    if (url.pathname === "/api/login" && request.method === "POST") {
-    const body = await request.json();
-    const email = String(body.email||"").trim().toLowerCase();
+    const body = await request.json().catch(()=>({}));
+    const identifier = String(body.identity||body.email||body.username||body.accountId||"").normalize("NFKC").trim();
+    const normalized = identifier.toLowerCase();
     const password = String(body.password||"");
-    const emailBan = await env.DB.prepare("SELECT reason FROM email_bans WHERE email=?").bind(email).first();
-    if (emailBan) return json({error:"This email address is not permitted to access the game. Reason: "+emailBan.reason},403,headers);
-    const user = await env.DB.prepare("SELECT id,username,email,password_hash,password_salt FROM users WHERE email=?").bind(email).first();
-    if (!user || await passwordHash(password,user.password_salt) !== user.password_hash) return json({error:"Email or password is incorrect."},401,headers);
+    if(identifier.length<3||identifier.length>254||password.length>128)return json({error:"Account identifier or password is incorrect."},401,headers);
+    const identityHash=await hashToken("login-identity:"+normalized);
+    const now=Date.now();
+    const attempt=await env.DB.prepare("SELECT attempts,window_started,locked_until FROM v3_login_attempts WHERE identity_hash=?").bind(identityHash).first();
+    if(Number(attempt?.locked_until||0)>now)return json({error:"This account is temporarily locked after repeated unsuccessful sign-in attempts. You can request a staff-reviewed unlock.",unlockRequestAvailable:true,retryAfterSeconds:Math.ceil((Number(attempt.locked_until)-now)/1000)},429,headers);
     const loginIp=await clientIpAddress(request);
+    const ipHash=loginIp?await hashToken("login-ip:"+loginIp):null;
+    const emailBan=identifier.includes("@")?await env.DB.prepare("SELECT reason FROM email_bans WHERE email=?").bind(normalized).first():null;
+    if(emailBan)return json({error:"This email address is not permitted to access the game. Reason: "+emailBan.reason},403,headers);
+    const user=await env.DB.prepare("SELECT id,username,email,password_hash,password_salt FROM users WHERE email=? OR username=? COLLATE NOCASE OR id=? LIMIT 1").bind(normalized,identifier,identifier).first();
+    const submittedHash=await passwordHash(password,user?.password_salt||"invalid-grand-concordance-login-salt");
+    if(!user||!constantTimeEqual(submittedHash,user.password_hash)){
+      await env.DB.prepare("INSERT OR IGNORE INTO v3_login_attempts(identity_hash,attempts,window_started,locked_until,last_ip_hash,updated_at) VALUES(?,0,?,0,?,?)").bind(identityHash,now,ipHash,now).run();
+      await env.DB.prepare("UPDATE v3_login_attempts SET attempts=CASE WHEN ?-window_started>=900000 THEN 1 ELSE attempts+1 END,window_started=CASE WHEN ?-window_started>=900000 THEN ? ELSE window_started END,locked_until=CASE WHEN (CASE WHEN ?-window_started>=900000 THEN 1 ELSE attempts+1 END)>=5 THEN ?+900000 ELSE 0 END,last_ip_hash=?,updated_at=? WHERE identity_hash=?").bind(now,now,now,now,now,ipHash,now,identityHash).run();
+      const latest=await env.DB.prepare("SELECT attempts,locked_until FROM v3_login_attempts WHERE identity_hash=?").bind(identityHash).first();
+      const locked=Number(latest?.locked_until||0)>now;
+      return json({error:locked?"This account is temporarily locked after five unsuccessful sign-in attempts. You can request a staff-reviewed unlock.":"Account identifier or password is incorrect.",unlockRequestAvailable:locked},locked?429:401,headers);
+    }
     const ipBan=loginIp?await env.DB.prepare("SELECT reason FROM ip_bans WHERE ip_address=?").bind(loginIp).first():null;
     if(ipBan&&!isFounderIdentity(user,env.ADMIN_EMAIL))return json({error:"This network address is not permitted to access the game. Reason: "+ipBan.reason},403,headers);
     const permanentBan=await env.DB.prepare("SELECT reason FROM account_bans WHERE user_id=?").bind(user.id).first();
     if(permanentBan)return json({error:"This account is banned. Reason: "+permanentBan.reason},403,headers);
-    const restriction=await env.DB.prepare("SELECT restriction_type,reason,expires_at FROM account_restrictions WHERE user_id=? AND expires_at>?").bind(user.id,Date.now()).first();
+    const restriction=await env.DB.prepare("SELECT restriction_type,reason,expires_at FROM account_restrictions WHERE user_id=? AND expires_at>?").bind(user.id,now).first();
     if(restriction)return json({error:"This account is under a "+restriction.restriction_type+" until "+new Date(restriction.expires_at).toISOString()+". Reason: "+restriction.reason},403,headers);
+    await env.DB.prepare("DELETE FROM v3_login_attempts WHERE identity_hash=?").bind(identityHash).run();
     await recordClientIp(env,user.id,loginIp);
-    const token = randomToken();
-    await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)").bind(await hashToken(token),user.id,Date.now()+604800000).run();
+    const token=randomToken();
+    await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)").bind(await hashToken(token),user.id,now+604800000).run();
     return json({token,user:{id:user.id,username:user.username,email:user.email}},200,headers);
+   }
+   if(url.pathname==="/api/account/unlock-request"&&request.method==="POST"){
+    const body=await request.json().catch(()=>({}));
+    const identifier=String(body.identifier||"").normalize("NFKC").trim();
+    const reason=String(body.reason||"").trim();
+    if(identifier.length<3||identifier.length>254||reason.length<10||reason.length>1000)return json({error:"Enter your account email, username or account ID and a reason between 10 and 1,000 characters."},400,headers);
+    const identityHash=await hashToken("login-identity:"+identifier.toLowerCase());
+    const now=Date.now();
+    const recent=await env.DB.prepare("SELECT request_id FROM v3_account_unlock_requests WHERE identity_hash=? AND created_at>? ORDER BY created_at DESC LIMIT 1").bind(identityHash,now-600000).first();
+    if(!recent){
+      await env.DB.prepare("INSERT INTO v3_account_unlock_requests(request_id,identity_hash,identifier,reason,status,created_at,updated_at) VALUES(?,?,?,?,'open',?,?)").bind(crypto.randomUUID(),identityHash,identifier,reason,now,now).run();
+    }
+    return json({ok:true,message:"If your account can be located, your unlock request has been submitted for staff review. Do not include your password or authentication codes."},202,headers);
+   }
+   if(url.pathname==="/api/staff/account-unlock-requests"&&request.method==="GET"){
+    const staffUser=await sessionUser(request,env);
+    if(!staffUser)return json({error:"Please sign in again."},401,headers);
+    const badge=await staffBadgeStatus(staffUser,env);
+    if(!badge.role||badge.role==="none")return json({error:"Staff access is required."},403,headers);
+    const rows=await env.DB.prepare("SELECT request_id,identifier,reason,status,created_at,updated_at FROM v3_account_unlock_requests WHERE status='open' ORDER BY created_at ASC LIMIT 100").all();
+    return json({requests:rows.results||[]},200,headers);
+   }
+   if(url.pathname==="/api/staff/account-unlock-requests/review"&&request.method==="POST"){
+    const staffUser=await sessionUser(request,env);
+    if(!staffUser)return json({error:"Please sign in again."},401,headers);
+    const badge=await staffBadgeStatus(staffUser,env);
+    if(!badge.role||badge.role==="none")return json({error:"Staff access is required."},403,headers);
+    const body=await request.json().catch(()=>({}));
+    const requestId=String(body.requestId||"");
+    const decision=String(body.decision||"");
+    const note=String(body.note||"").trim().slice(0,500);
+    if(!/^[0-9a-f-]{36}$/i.test(requestId)||!["approve","reject"].includes(decision))return json({error:"Choose a valid unlock request and review decision."},400,headers);
+    const item=await env.DB.prepare("SELECT identity_hash,status FROM v3_account_unlock_requests WHERE request_id=?").bind(requestId).first();
+    if(!item||item.status!=="open")return json({error:"That unlock request is no longer awaiting review."},409,headers);
+    const now=Date.now();
+    const status=decision==="approve"?"approved":"rejected";
+    if(decision==="approve")await env.DB.prepare("DELETE FROM v3_login_attempts WHERE identity_hash=?").bind(item.identity_hash).run();
+    const updated=await env.DB.prepare("UPDATE v3_account_unlock_requests SET status=?,updated_at=?,reviewed_by=?,review_note=? WHERE request_id=? AND status='open'").bind(status,now,staffUser.id,note,requestId).run();
+    if(!updated?.meta?.changes)return json({error:"That unlock request changed during review. Refresh and try again."},409,headers);
+    return json({ok:true,status},200,headers);
    }
    if (url.pathname === "/api/me" && request.method === "GET") {
     const user = await sessionUser(request,env);
