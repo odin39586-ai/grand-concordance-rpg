@@ -85,3 +85,37 @@ export async function decryptMfaSecret(encrypted,encryptionKey,userId,purpose="t
  const plaintext=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:additionalData(userId,purpose),tagLength:128},key,ciphertext);
  return decoder.decode(plaintext);
 }
+
+export function generateRecoveryCodes(count=10,random=crypto.getRandomValues.bind(crypto)){
+ const amount=Number(count);
+ if(!Number.isInteger(amount)||amount<1||amount>20)throw new Error("Recovery code count must be between 1 and 20.");
+ return Array.from({length:amount},()=>{
+  const bytes=random(new Uint8Array(16));
+  const hex=Array.from(bytes,byte=>byte.toString(16).padStart(2,"0")).join("").toUpperCase();
+  return hex.match(/.{8}/g).join("-");
+ });
+}
+function normalizeRecoveryCode(value){
+ const normalized=String(value||"").replace(/[\\s-]/g,"").toUpperCase();
+ if(!/^[A-F0-9]{32}$/.test(normalized))throw new Error("Invalid recovery code.");
+ return normalized;
+}
+async function deriveRecoveryCodeHash(code,salt){
+ const material=await crypto.subtle.importKey("raw",encoder.encode(normalizeRecoveryCode(code)),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},material,256);
+ return new Uint8Array(bits);
+}
+export async function hashRecoveryCode(code,random=crypto.getRandomValues.bind(crypto)){
+ const salt=random(new Uint8Array(16));
+ const hash=await deriveRecoveryCodeHash(code,salt);
+ return {salt:bytesToBase64Url(salt),hash:bytesToBase64Url(hash)};
+}
+export async function verifyRecoveryCode(code,record){
+ try{
+  const salt=base64UrlToBytes(record?.salt),expected=base64UrlToBytes(record?.hash);
+  if(salt.length!==16||expected.length!==32)return false;
+  const actual=await deriveRecoveryCodeHash(code,salt);
+  let difference=0;for(let i=0;i<expected.length;i++)difference|=expected[i]^actual[i];
+  return difference===0;
+ }catch{return false;}
+}
