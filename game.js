@@ -995,8 +995,9 @@ async function beginCharacterCreation(){
     Object.assign(profile,request.profile||{});
     if(step==='main-character'){
      const saved=profile.mainCharacter;
-     const archetype=archetypes.find(x=>x.id===saved.archetype);
-     state.character={...state.character,name:saved.name,race:saved.lineage,species:saved.lineage.toLowerCase(),kind:'Human',variant:archetype.variant,humanVariant:archetype.variant,archetype:saved.archetype,gender:saved.gender,primaryColor:saved.primaryColor,pattern:saved.pattern,branch:'',branchId:'',specialty:archetype.role,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:false,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{...(state.character.appearance||{}),primaryColor:saved.primaryColor,pattern:saved.pattern}};
+     const archetype=archetypes.find(x=>x.id===saved.archetype)||archetypes[0];
+     const lineage=saved.lineage||archetype.lineage;
+     state.character={...state.character,name:saved.name,race:lineage,species:lineage.toLowerCase(),kind:'Human',variant:archetype.variant,humanVariant:archetype.variant,archetype:saved.archetype,gender:saved.gender,primaryColor:saved.primaryColor,pattern:saved.pattern,branch:'',branchId:'',specialty:archetype.role,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:false,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{...(state.character.appearance||{}),primaryColor:saved.primaryColor,pattern:saved.pattern}};
      state.discovered=['aether'];state.completed=[];state.accepted=['q1'];state.inventory=[];state.stats={battles:0,wins:0,explored:1};state.activity=['Character '+saved.name+' was created and registered with Grand Military Command.'];
      step='account-banner';
     }else if(step==='account-banner'){
