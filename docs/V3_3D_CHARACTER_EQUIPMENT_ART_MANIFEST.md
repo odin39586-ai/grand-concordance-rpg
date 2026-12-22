@@ -29,7 +29,11 @@ Equipment is designed around each lineage's anatomy, skeleton, attachment points
 
 Each human variant requires front, side, back and three-quarter views; neutral pose; branch uniform; unarmored base; one complete signature weapon/armor/tool set; and animation turnarounds.
 
-### Elven starter archetypes (3)\n\nThe opening character creator offers three elven archetypes alongside three human archetypes: Elven Ranger, Elven Mage and Elven Healer. These have dedicated humanoid rigs and are included in the 3D prototype build.\n\n### Magical creature variants (30)
+### Elven starter archetypes (3)
+
+The opening character creator offers three elven archetypes alongside five human archetypes: Elven Ranger, Elven Mage and Elven Healer. These have dedicated humanoid rigs and are included in the 3D prototype build.
+
+### Magical creature variants (30)
 
 | # | Lineage | Rig family | Distinctive anatomy / art direction |
 |---:|---|---|---|
@@ -100,7 +104,7 @@ Rarity and material quality may change efficiency and appearance, but never bypa
 
 ## Machine-readable production asset tracking
 
-The complete 38-lineage roster is tracked in `assets/3d/manifest.json`. Each entry records its rig family, required views, animation set and signature equipment deliverables. Run `node scripts/validate-v3-3d-assets.mjs` to validate the manifest and report current production readiness. Use `node scripts/validate-v3-3d-assets.mjs --strict` as the release gate; it must fail until all 38 lineages have real, existing GLB, rig, PBR, render, animation and equipment files. The current manifest intentionally marks all 35 as `not-produced`; procedural previews and concept descriptions are not accepted as final models.
+The complete 38-lineage roster is tracked in `assets/3d/manifest.json`. Each entry records its rig family, required views, animation set and signature equipment deliverables. Run `node scripts/validate-v3-3d-assets.mjs` to validate the manifest and report current production readiness. Use `node scripts/validate-v3-3d-assets.mjs --strict` as the release gate; it must fail until all 38 lineages have real, existing GLB, rig, PBR, render, animation and equipment files. The current manifest intentionally marks all 38 as `not-produced`; procedural previews and concept descriptions are not accepted as final models.
 
 ## Required 3D asset package per character/equipment set
 
@@ -116,7 +120,7 @@ The complete 38-lineage roster is tracked in `assets/3d/manifest.json`. Each ent
 
 ## Acceptance gates
 
-1. All 5 human variants and all 30 creature lineages have distinct approved silhouettes.
+1. All 5 human variants, all 3 elven starter archetypes and all 30 magical creature lineages have distinct approved silhouettes.
 2. Every lineage has a documented rig family and valid attachment points.
 3. Every lineage has at least one unique signature weapon, armor set and gathering tool concept.
 4. The complete catalog rejects incompatible equipment in server-side validation.
@@ -134,3 +138,8 @@ Because hosted text-to-3D generation is currently blocked by account billing/acc
 - GitHub Actions workflow `.github/workflows/v3-procedural-3d-prototypes.yml` installs open-source Blender on a hosted runner and uploads the generated package as a 30-day build artifact.
 
 **Important:** these are automatically generated low-poly prototypes, not individually sculpted final art. They are not added to the production manifest as completed deliverables, do not change the production-ready count (still 0/38), and must pass artistic review, anatomy/attachment validation, animation clipping checks and quality polish before being promoted.
+
+
+### 2D sprite atlas versus 3D lineage roster
+
+The 38-cell 2D character sprite atlas contains the five human variants, thirty magical creature sprites and three elven starter silhouettes. The elven silhouettes are grouped after the original human/creature sprite sequence for backward-compatible creature sprite indexing; the 3D production acceptance roster remains 38 lineages (5 human + 3 elven + 30 magical creatures). The 2D fallback roster and 3D acceptance roster now cover the same playable lineage count.
