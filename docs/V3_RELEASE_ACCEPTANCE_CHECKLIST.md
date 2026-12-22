@@ -253,3 +253,12 @@ All work remains on development branches. No production `main` merge, production
 - [ ] The 38 generated lineage assets remain blockouts; automated export success does not count as production-art approval.
 
 No merge, production migration, Worker deployment or Pages update was performed.
+
+
+### Parallel development refresh — 2026-12-22
+
+- [ ] PR #202 run #1279 remains active. Gathering, Worker/D1 integration and browser onboarding passed; the 3D prototype job is still generating its 38 lineage packages. MFA remains crypto primitives only.
+- [ ] PR #203 adds branch-rank progress boundary and invalid-input regression tests. Run #1280: gathering and Worker/D1 integration passed; browser onboarding and procedural 3D checks were still running at the latest poll.
+- [ ] PR #204 adds negative-case tests for invalid TOTP parameters/timestamps, malformed AES-GCM context/ciphertext, and bounded recovery-code issuance. It is a stacked draft containing PR #202's primitives; review #202 before #204. CI has not yet appeared for the updated head/base.
+- [ ] PR #196 audit now specifies a recoverable cross-system reset sequence spanning D1 and the shared-world Durable Object, including idempotent retry and failure-injection requirements. Documentation only; no reset implementation has changed.
+- [ ] PR #203 and PR #204 remain unmerged drafts. No production deployment or migration has been performed.
