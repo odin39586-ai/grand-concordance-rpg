@@ -111,6 +111,12 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const invalidBranch = await api("/api/v3/identity/selection",{method:"POST",body:{campaign:"dark",branch:"Terrafort Legion"}});
   assert.equal(invalidBranch.status,400);
 
+  const openingCharacter=await api("/api/v3/onboarding/profile",{method:"POST",body:{step:"main-character",data:{name:"Arielle",archetype:"elven-healer",gender:"female",primaryColor:"#39865d",pattern:"leaf"}}});
+  assert.equal(openingCharacter.status,200);
+  const openingBanner=await api("/api/v3/onboarding/profile",{method:"POST",body:{step:"account-banner",data:{shape:"shield",color:"#3475bd",trimColor:"#e6dfc9"}}});
+  assert.equal(openingBanner.status,200);
+  const openingCompanion=await api("/api/v3/onboarding/profile",{method:"POST",body:{step:"starter-companion",data:{type:"bird",variant:"raven",name:"Ash",specialty:"Health",primaryColor:"#303641",pattern:"none"}}});
+  assert.equal(openingCompanion.status,200);
   const selected = await api("/api/v3/identity/selection",{method:"POST",body:{campaign:"dark",branch:"Dreadmarch Covenant"}});
   assert.equal(selected.status,201);
   assert.equal(selected.data.identity.campaign,"dark");
