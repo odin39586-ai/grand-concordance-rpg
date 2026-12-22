@@ -107,7 +107,7 @@ for item in manifest["lineages"]:
         "humanoid":("-head","-torso","-helmet-dome","-chest-armor"),
         "dragon":("-skull","-wing-membrane-","-wing-finger-","-tail-link-"),
         "winged":("-skull","-beak","-feathered-wing-","-flight-feather-"),
-        "quadruped":("-skull","-paw-","-tail-base"),
+        "quadruped":("-skull","-paw-","-paw-toe-","-paw-claw-","-tail-base"),
         "serpentine":("-serpent-skull","-coil-","-fin-"),
         "aquatic":("-aquatic-skull","-gill-","-tail-fluke"),
         "spirit":("-hood","-floating-crystal-","-flowing-mantle"),
@@ -117,6 +117,10 @@ for item in manifest["lineages"]:
     assert family in required_landmarks, f"Unknown rig family {family}: {item['id']}"
     missing=[token for token in required_landmarks[family] if not any(token in name for name in mesh_nodes)]
     assert not missing, f"Missing {family} anatomy landmarks for {item['id']}: {missing}"
+    if family=="quadruped":
+        toe_count=sum("-paw-toe-" in name for name in mesh_nodes)
+        claw_count=sum("-paw-claw-" in name for name in mesh_nodes)
+        assert toe_count>=12 and claw_count>=12, f"Quadruped paws need three toes and claws on all four feet: {item['id']} ({toe_count} toes, {claw_count} claws)"
     # Keep named landmark checks per lineage: a valid family rig alone can still hide a generic silhouette.
     lineage_landmarks={
         "kitsune":("-spirit-tail-0-base","-spirit-tail-8-base"),
