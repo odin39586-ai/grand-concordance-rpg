@@ -70,13 +70,13 @@ test("first-quest skill award requires a newly claimed server mission",()=>{
   assert.equal(calls.length,0);
 });
 
-test("all 35 character lineages have distinct base techniques and a lineage-locked signature skill",()=>{
+test("all 38 character lineages have distinct base techniques and a lineage-locked signature skill",()=>{
  const entries=Object.entries(V3_LINEAGE_SKILL_KITS);
- assert.equal(entries.length,35);
+ assert.equal(entries.length,38);
  const uniqueBaseMoves=entries.flatMap(([,kit])=>kit.moves);
- assert.equal(new Set(uniqueBaseMoves).size,70);
+ assert.equal(new Set(uniqueBaseMoves).size,76);
  for(const [lineage,kit] of entries){
-  const family=lineage.startsWith("human-")?"humanoid":lineage.includes("dragon")?"dragon":lineage==="phoenix"||lineage.includes("phoenix")||["griffon","hippogriff","thunder-roc","pegasus"].includes(lineage)?"winged":["kitsune","fox","wolf","dire-wolf","moon-stag","crystal-elk","unicorn","manticore"].includes(lineage)?"quadruped":["leviathan","siren"].includes(lineage)?"aquatic":["basilisk","serpent-wyrm","naga"].includes(lineage)?"serpentine":["faerie","dryad"].includes(lineage)?"spirit":["golem","stoneborn-giant"].includes(lineage)?"golem":"dragon";
+  const family=lineage.startsWith("human-")||lineage.startsWith("elven-")?"humanoid":lineage.includes("dragon")?"dragon":lineage==="phoenix"||lineage.includes("phoenix")||["griffon","hippogriff","thunder-roc","pegasus"].includes(lineage)?"winged":["kitsune","fox","wolf","dire-wolf","moon-stag","crystal-elk","unicorn","manticore"].includes(lineage)?"quadruped":["leviathan","siren"].includes(lineage)?"aquatic":["basilisk","serpent-wyrm","naga"].includes(lineage)?"serpentine":["faerie","dryad"].includes(lineage)?"spirit":["golem","stoneborn-giant"].includes(lineage)?"golem":"dragon";
   const moves=getV3BaseMoves({speciesFamily:family,lineage});
   assert.ok(moves.includes(kit.moves[0]),lineage+" missing its signature base move");
   assert.equal(validateV3SkillUnlock({moveId:kit.skill.id,availablePoints:3,characterMoves:moves,lineage}).ok,true,lineage+" cannot unlock its own skill");
