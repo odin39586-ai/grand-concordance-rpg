@@ -139,3 +139,16 @@ All these changes remain in development pull requests. Production main, the prod
 - [ ] PR #198 — full check run `51148125080` still has only the procedural 3D prototype job outstanding; the other three jobs remain successful.
 - [x] PR #199 — all four jobs in run `51149073035` completed successfully. The duplicate readiness handler fix and its one-route regression assertion are verified on that PR head.
 - [ ] The expanded account reset audit now also covers the initial V1/V2 migration stack and distinguishes personal world-action receipts from persistent shared realm simulation. The audit is not yet a complete reset implementation.
+
+
+### Verification refresh — latest poll, 2026-12-22
+
+- [x] PR #199 run `51149073035`: all four jobs completed successfully. The readiness route deduplication and one-route regression test are verified on PR #199's head.
+- [ ] PR #198 run `51148125080`: gathering, Worker/D1 integration and browser onboarding completed successfully. Procedural 3D job `157961114657` remains in progress at this poll, currently installing the free open-source Blender environment. Do not call the full run complete yet.
+- [ ] PR #201 run `51150383079`: gathering, Worker/D1 integration and browser onboarding completed successfully. Procedural 3D job `157969018237` remains in progress, generating the 38 lineage-specific prototype assets. Do not call the full run complete yet.
+- [x] PR #201's test-only change asserts branch audio stops immediately when reset begins, before waiting for pending cloud saves; successful reset still clears the sound preference. No reset implementation was changed.
+- [x] PR #196 route-level audit extended to mission combat/movement telemetry, persistent shared-world effects, housing/farm ownership, transport and mount lifecycle. The audit remains partial and documentation-only; no reset SQL or migration has been written.
+- [ ] The next reset work remains a complete route/schema cross-check followed by an explicit atomic lifecycle plan and multi-account/shared-world integration tests. Generic user_id deletion remains prohibited.
+- [ ] PR #200 still documents MFA only; the TOTP/recovery-code flow is not implemented or enabled.
+
+All these are development-branch/draft-PR activities. No merge to production `main`, Worker deployment, production D1 migration or Pages update occurred.
