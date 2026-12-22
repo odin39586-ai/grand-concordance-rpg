@@ -29,22 +29,28 @@ def hexrgb(value):
     return tuple(int(value[i:i+2],16)/255 for i in (1,3,5))
 
 def image_map(name, rgba, path, noncolor=False):
-    size=128
+    # 256px maps preserve lightweight browser delivery while making material breakup visible at gameplay distance.
+    size=256
     image=bpy.data.images.new(name,width=size,height=size,alpha=True)
     key=name.rsplit("-",1)[-1]
     pixels=[]
     for y in range(size):
         for x in range(size):
-            pattern=.5+.5*math.sin(x*.13+math.sin(y*.075))*math.cos(y*.11+x*.025)
+            broad=.5+.5*math.sin(x*.13+math.sin(y*.075))*math.cos(y*.11+x*.025)
+            grain=.5+.5*math.sin(x*.47+math.cos(y*.31))*math.cos(y*.39+x*.07)
+            scale=.5+.5*math.cos(x*.34+math.cos(y*.16))*math.cos(y*.29)
             if key=="baseColor":
-                variation=.9+.1*pattern
+                # Layer broad mottling with fine grain and a subtle scale/cloth repeat.
+                variation=.76+.13*broad+.07*grain+.04*scale
                 value=(rgba[0]*variation,rgba[1]*variation,rgba[2]*variation,1)
             elif key=="normal":
-                value=(.5+.035*(pattern-.5),.5+.035*(.5-pattern),.995,1)
+                nx=.5+.075*math.sin(x*.34+math.cos(y*.16))
+                ny=.5+.075*math.cos(y*.29+x*.03)
+                value=(nx,ny,.985,1)
             elif key=="roughness":
-                shade=rgba[0]*(.86+.22*pattern);value=(shade,shade,shade,1)
+                shade=max(.12,min(.95,.48+.30*grain+.14*(1-scale)));value=(shade,shade,shade,1)
             elif key=="metallic":
-                shade=rgba[0]*(.92+.16*pattern);value=(shade,shade,shade,1)
+                shade=max(.05,min(.95,.22+.52*scale+.12*broad));value=(shade,shade,shade,1)
             else:value=rgba
             pixels.extend(value)
     image.pixels=pixels
@@ -112,27 +118,27 @@ def add_part(name, location, scale, material, bone, objects, shape="sphere", rot
     if shape=="cube":
         bpy.ops.mesh.primitive_cube_add(size=1, location=location)
     elif shape=="cone":
-        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.22, radius2=0.0, depth=1, location=location)
+        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.22, radius2=0.0, depth=1, location=location)
     elif shape=="cylinder":
-        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.18, depth=1, location=location)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.18, depth=1, location=location)
     elif shape=="torus":
         bpy.ops.mesh.primitive_torus_add(major_segments=24, minor_segments=8, location=location)
     else:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=location)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, location=location)
     obj=bpy.context.object;obj.name=name;obj.scale=scale
     if rotation: obj.rotation_euler=rotation
     obj.data.materials.append(material)
     if shape!="cube":
         for poly in obj.data.polygons: poly.use_smooth=True
     else:
-        bevel=obj.modifiers.new("Soft armor edges","BEVEL");bevel.width=.06;bevel.segments=2
+        bevel=obj.modifiers.new("Soft armor edges","BEVEL");bevel.width=.075;bevel.segments=3
     objects.append((obj,bone))
     return obj
 
 def add_segment(name, start, end, radius, material, bone, objects):
     a,b=Vector(start),Vector(end)
     direction=b-a
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=radius,depth=max(.05,direction.length),location=(a+b)*.5)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=radius,depth=max(.05,direction.length),location=(a+b)*.5)
     obj=bpy.context.object;obj.name=name
     obj.rotation_euler=direction.to_track_quat("Z","Y").to_euler()
     obj.data.materials.append(material)
@@ -151,6 +157,29 @@ def add_mesh_part(name, vertices, faces, material, bone, objects):
     obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj)
     obj.data.materials.append(material);objects.append((obj,bone))
     return obj
+
+def add_loft_part(name, rings, material, bone, objects, segments=16):
+    """Create a shaped ring-loft mesh for a more anatomical continuous silhouette.
+
+    Each ring is (z, radius_x, radius_y, center_y). The mesh is still a lightweight
+    prototype and is weighted to one body bone until deformation work is approved.
+    """
+    vertices=[]
+    faces=[]
+    for z,rx,ry,cy in rings:
+        for i in range(segments):
+            angle=(2*math.pi*i)/segments
+            vertices.append((rx*math.cos(angle),cy+ry*math.sin(angle),z))
+    for ring in range(len(rings)-1):
+        start=ring*segments
+        next_start=(ring+1)*segments
+        for i in range(segments):
+            j=(i+1)%segments
+            faces.append((start+i,start+j,next_start+j,next_start+i))
+    faces.append(tuple(range(segments-1,-1,-1)))
+    top=(len(rings)-1)*segments
+    faces.append(tuple(top+i for i in range(segments)))
+    return add_mesh_part(name,vertices,faces,material,bone,objects)
 
 def add_eye_pair(name, center, material, bone, objects, spacing=.16, y_offset=-.28, z_offset=.05, size=.055):
     for side in (-1,1):
@@ -247,6 +276,28 @@ def add_quality_details(name,family,base,accent,objects):
                 add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,limb_bone,objects)
         add_segment(name+"-tail-base",(0,.62,1.02),(0,1.1,.85),.12,base,"tail",objects)
         add_part(name+"-tail-tip",(0,1.15,.82),(.12,.18,.12),accent,"tail",objects,"cone")
+        if "kitsune" in name.lower() or "fox" in name.lower():
+            # Give spirit foxes distinct, readable tails rather than a single generic tail.
+            count=9 if "kitsune" in name.lower() else 3
+            for tail_index in range(count):
+                spread=(tail_index-(count-1)/2)*.105
+                start=(spread*.25,.58,1.02)
+                mid=(spread*.8,.95,1.08+abs(spread)*.35)
+                end=(spread*1.65,1.3,1.18+abs(spread)*.55)
+                add_segment(name+"-spirit-tail-"+str(tail_index)+"-base",start,mid,.055,accent,"tail",objects)
+                add_segment(name+"-spirit-tail-"+str(tail_index)+"-tip",mid,end,.035,base,"tail",objects)
+                add_part(name+"-spirit-tail-"+str(tail_index)+"-glow",end,(.065,.08,.065),accent,"tail",objects)
+        if "stag" in name.lower() or "elk" in name.lower():
+            for side in (-1,1):
+                add_segment(name+"-antler-main-"+str(side),(side*.12,-.68,1.55),(side*.2,-.62,1.98),.045,accent,"head",objects)
+                add_segment(name+"-antler-tine-"+str(side),(side*.2,-.62,1.82),(side*.38,-.62,1.96),.028,accent,"head",objects)
+                add_segment(name+"-antler-tip-"+str(side),(side*.2,-.62,1.9),(side*.12,-.62,2.08),.024,accent,"head",objects)
+        if "unicorn" in name.lower():
+            add_segment(name+"-spiral-horn",(0,-.72,1.55),(0,-.98,2.05),.065,accent,"head",objects)
+        if "manticore" in name.lower():
+            for i in range(4):
+                add_segment(name+"-scorpion-tail-"+str(i),(0,.62+i*.16,.98+i*.1),(0,.78+i*.16,1.08+i*.1),.09-i*.012,base,"tail",objects)
+            add_part(name+"-scorpion-stinger",(0,1.38,1.5),(.1,.18,.12),accent,"tail",objects,"cone")
         add_part(name+"-saddle-armor",(0,.12,1.32),(.52,.38,.16),accent,"spine",objects,"cube")
     elif family=="serpentine":
         add_segment(name+"-raised-neck",(0,-.2,.8),(0,-.78,1.25),.2,base,"spine",objects)
@@ -394,6 +445,13 @@ def animate_rig(arm, names):
                 pb=arm.pose.bones[bone_name];pb.rotation_mode="XYZ"
                 pb.rotation_euler=[v*factor for v in rotation]
                 pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone_name)
+        # Smooth transitions between the authored pose keys. Idle and locomotion
+        # loop seamlessly; one-shot combat actions remain finite for gameplay control.
+        for curve in action.fcurves:
+            for key in curve.keyframe_points:
+                key.interpolation="BEZIER"
+            if action_name in ("idle","move"):
+                curve.modifiers.new(type="CYCLES")
         track=arm.animation_data.nla_tracks.new()
         track.name=action_name
         strip=track.strips.new(action_name,1,action)
@@ -412,9 +470,11 @@ def build_lineage(name, kind, index, root):
     objects=[]
     family=family_for(name,kind)
     if family=="humanoid":
-        add_part(name+"-torso",(0,0,1.28),(.43,.28,.64),base,"spine",objects)
+        add_loft_part(name+"-torso",[(.62,.22,.16,0),(.78,.29,.2,0),(1.02,.34,.22,0),(1.28,.43,.24,0),(1.48,.47,.23,0),(1.62,.34,.18,0),(1.76,.16,.14,0)],base,"spine",objects,segments=20)
         add_part(name+"-pelvis",(0,.01,.82),(.32,.25,.24),accent,"root",objects)
         add_part(name+"-neck",(0,0,1.78),(.16,.16,.18),base,"spine",objects)
+        # Keep the head core beneath the helmet and facial features for a connected silhouette.
+        add_part(name+"-head",(0,-.015,2.04),(.245,.225,.285),base,"head",objects)
     elif family in ("dragon","winged"):
         add_part(name+"-body",(0,.12,1.05),(.56,.78,.42),base,"spine",objects)
         add_part(name+"-underbelly",(0,-.02,.78),(.42,.62,.18),accent,"spine",objects)
@@ -455,7 +515,7 @@ def build_lineage(name, kind, index, root):
     world=scene.world or bpy.data.worlds.new("StudioWorld");scene.world=world
     world.color=(.055,.065,.085)
     bpy.ops.object.camera_add(location=(4,-6,2.0));camera=bpy.context.object;camera.name="ReviewCamera"
-    camera.data.type="ORTHO";camera.data.ortho_scale=3.8;scene.camera=camera
+    camera.data.type="ORTHO";camera.data.ortho_scale=3.1;scene.camera=camera
     def aim(obj,point):
         obj.rotation_euler=(Vector(point)-obj.location).to_track_quat("-Z","Y").to_euler()
     aim(camera,(0,0,1.1))
