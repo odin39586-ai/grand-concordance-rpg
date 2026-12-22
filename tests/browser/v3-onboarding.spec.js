@@ -304,7 +304,18 @@ test('collection screen shows server-published odds and campaign restrictions', 
   await expect(page.locator('#collectionBanners')).toContainText('Light Companions');
   await expect(page.locator('#collectionBanners')).toContainText('50.00%');
   await expect(page.locator('#collectionBanners')).toContainText('Other campaign only');
-  await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeVisible();
+  const lightRecruitButton = page.locator('#collectionBanners [data-banner-roll="light-classic-001"]');
+  console.log('Collection CTA visibility diagnostics:', await lightRecruitButton.evaluate(element => {
+    const chain = [];
+    for (let node = element; node && node instanceof HTMLElement; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      chain.push({tag:node.tagName,id:node.id,className:node.className,display:style.display,visibility:style.visibility,opacity:style.opacity,width:rect.width,height:rect.height,hidden:node.hidden});
+      if (node.id === 'view-collection') break;
+    }
+    return chain;
+  }));
+  await expect(lightRecruitButton).toBeVisible();
   await expect(page.locator('#collectionBanners [data-banner-roll="light-classic-001"]')).toBeEnabled();
   await expect(page.locator('#collectionBanners [data-banner-roll="dark-classic-001"]')).toHaveCount(0);
 });
