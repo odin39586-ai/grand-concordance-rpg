@@ -109,6 +109,7 @@ Work:
 - Dark faction introduction, story context, environment, music and cinematic.
 - Permanent faction confirmation and reset-only change behavior.
 - Opposite-gender co-main character selection from the five other eligible archetypes at equal 20% odds.
+- Keep this separately defined six-archetype co-main selection pool and its five-other-options/equal-20% rule; it does not restrict the 38-option main-character creator.
 - Twelve co-main character presentation variants (six archetypes × two genders) with distinct voice direction, personality, trailer scenes, models, banners, descriptions and movesets, adapted to each faction's story context.
 - Six-star story support character; story-only eligibility, final-boss exclusion and server-authoritative 24-hour cooldown.
 - Dialogue, relationship and campaign hooks into existing character story systems.
