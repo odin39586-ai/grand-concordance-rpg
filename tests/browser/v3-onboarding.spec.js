@@ -199,12 +199,12 @@ test('seasonal character-creation ambience is visible before branch choice while
 });
 
 
-test('character workshop remains usable on a narrow mobile viewport with reduced-motion support', async ({page}) => {
+test('38-lineage character workshop remains usable on a narrow mobile viewport with reduced-motion support', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await signInWithMockAccount(page);
   await expect(page.locator('#view-character-creation')).toBeVisible();
   await expect(page.locator('#gc-opening-step-form')).toBeVisible();
-  await expect(page.locator('select[name="archetype"] option')).toHaveCount(6);
+  await expect(page.locator('select[name="archetype"] option')).toHaveCount(38);
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
   expect(overflow).toBe(false);
   await page.locator('select[name="archetype"]').selectOption('elven-mage');
