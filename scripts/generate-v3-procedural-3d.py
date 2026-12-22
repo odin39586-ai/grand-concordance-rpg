@@ -559,6 +559,8 @@ def create_armature(name, family):
         add("coil",(0,.0,.72),(0,.48,.62),"root")
         add("coil.01",(0,.48,.62),(0,.92,.52),"coil")
         add("tail",(0,.92,.52),(0,1.48,.42),"coil.01")
+        for side,suffix in ((-1,"L"),(1,"R")):
+            add("fin."+suffix,(side*.3,-.3,1.02),(side*.78,-.35,1.15),"spine")
         if name.lower()=="naga":
             for side,suffix in ((-1,"L"),(1,"R")):
                 add("arm."+suffix,(side*.28,0,1.45),(side*.72,-.04,1.12),"spine")
