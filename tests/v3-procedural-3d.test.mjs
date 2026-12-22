@@ -24,8 +24,8 @@ test('procedural fallback builds 35 valid GLB rig/animation prototypes without c
    const g=parseGlb(file);assert.equal(g.asset.version,'2.0');assert.equal(g.skins.length,1);
    assert.ok(g.skins[0].joints.length>=15);assert.equal(g.accessors[g.skins[0].inverseBindMatrices].count,g.skins[0].joints.length);
    assert.deepEqual(g.animations.map(x=>x.name),['Idle','Move','Attack','Dodge','Hit','Cast','Gather']);
-   for(const p of g.meshes[0].primitives){assert.ok(Number.isInteger(p.attributes.JOINTS_0));assert.ok(Number.isInteger(p.attributes.WEIGHTS_0));}
-   for(const a of g.animations)for(const c of a.channels)assert.ok(c.target.node<g.nodes.length);
+   for(const p of g.meshes[0].primitives){assert.ok(Number.isInteger(p.attributes.JOINTS_0));assert.ok(Number.isInteger(p.attributes.WEIGHTS_0));const bounds=g.accessors[p.attributes.POSITION];assert.equal(bounds.min.length,3);assert.equal(bounds.max.length,3);}
+   for(const a of g.animations){for(const s of a.samplers){assert.deepEqual(g.accessors[s.input].min,[0]);assert.deepEqual(g.accessors[s.input].max,[1]);}for(const c of a.channels)assert.ok(c.target.node<g.nodes.length);}
   }
  }finally{rmSync(out,{recursive:true,force:true});}
 });
