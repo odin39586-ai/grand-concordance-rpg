@@ -147,11 +147,13 @@ async function createCharacterAndBranch(page, { name, kind = 'Human', species = 
 }
 
 async function finishWelcomeAndTutorial(page) {
-  if(await page.locator('#gc-comain-introduction').count()) {
-    await expect(page.locator('#gc-comain-introduction')).toBeVisible();
-    await page.locator('#gc-comain-continue').click();
+  const supportIntro=page.locator('#gc-comain-introduction');
+  const commanderWelcome=page.locator('#gc-commander-welcome');
+  await expect.poll(async()=>await supportIntro.count()+await commanderWelcome.count()).toBeGreaterThan(0);
+  if(await supportIntro.isVisible()) {
+    await supportIntro.locator('#gc-comain-continue').click();
   }
-  await expect(page.locator('#gc-commander-welcome')).toBeVisible();
+  await expect(commanderWelcome).toBeVisible();
   await expect(page.locator('#gc-commander-welcome')).toContainText('OFFICIAL BRANCH LETTER');
   await page.locator('#gc-commander-continue').click();
   await expect(page.locator('#gc-tutorial-choice')).toBeVisible();
