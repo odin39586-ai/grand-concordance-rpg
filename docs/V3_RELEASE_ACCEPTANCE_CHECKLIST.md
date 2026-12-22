@@ -321,3 +321,10 @@ No PR merged to production. `main`, production D1, the Cloudflare Worker and Git
 - [ ] PR #205's browser failure is not yet classified as a code regression or a test-environment issue. The failure occurred at `tests/browser/v3-onboarding.spec.js:307`; the test expects the Light Classic CTA to be visible after loading a mocked light-campaign profile with World Rank 8 and five Classic Gems. Fourteen earlier browser tests passed.
 
 No merge or deployment was performed. Production `main`, D1, Worker and Pages remain untouched.
+
+
+### Account-reset security boundary follow-up — 2026-12-22
+
+- [ ] PR #207 [preserve account security state during character reset](https://github.com/odin39586-ai/grand-concordance-rpg/pull/207), head `2def5fa5210ac913ef1b32176e9a6fdbe263f175`: Worker/D1 integration job passed, including the regression that a character reset does not clear the failed-login lockout. Browser onboarding and procedural 3D CI were still running at checklist update time. Full PR verification remains pending.
+- PR #207 keeps pending account-deletion requests and account-deletion attempt throttles outside the character-reset deletion batch. This preserves the distinction between resetting a character and cancelling/deleting an account.
+- PR #196's audit document now records this policy decision. The broader account-reset implementation remains incomplete: cross-system ownership cleanup and Durable Object reconciliation are still required.
