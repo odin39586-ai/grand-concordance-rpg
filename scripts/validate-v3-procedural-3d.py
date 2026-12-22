@@ -9,9 +9,10 @@ if not manifest_path.is_file():
     raise SystemExit("Missing prototype-manifest.json")
 manifest=json.loads(manifest_path.read_text())
 assert manifest.get("productionReady") is False, "Prototype bundle must never self-label as production ready"
-assert manifest.get("lineageCount")==35, "Expected 35 lineage prototypes"
-assert len(manifest.get("lineages",[]))==35, "Expected 35 lineage records"
-assert sum(item.get("kind")=="Human" for item in manifest["lineages"])==5, "Expected five human variants"
+assert manifest.get("lineageCount")==38, "Expected 38 lineage prototypes"
+assert len(manifest.get("lineages",[]))==38, "Expected 38 lineage records"
+assert sum(item.get("kind")=="Human" for item in manifest["lineages"])==5, "Expected five legacy human variants"
+assert sum(item.get("kind")=="Elf" for item in manifest["lineages"])==3, "Expected three new elven starter archetypes"
 assert sum(item.get("kind")=="Magical Creature" for item in manifest["lineages"])==30, "Expected thirty magical creature lineages"
 source_manifest=Path("assets/3d/manifest.json")
 expected_families={}
@@ -58,5 +59,5 @@ for item in manifest["lineages"]:
     assert required_animations.issubset(set(rig["animations"]))
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
-print("Validated 35 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
-print("These remain prototypes; production-ready lineage count is still 0/35.")
+print("Validated 38 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
+print("These remain prototypes; production-ready lineage count is still 0/38.")
