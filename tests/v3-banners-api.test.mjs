@@ -321,7 +321,8 @@ test("a concurrent banner roll retry replays the committed result after a unique
  assert.equal(data.bannerId,bannerApiId);
  const debit=DB.calls.find(call=>call.sql.startsWith("UPDATE v3_banner_wallet SET supreme_gems="));
  assert.match(debit.sql,/NOT EXISTS\(SELECT 1 FROM v3_banner_rolls WHERE request_id=\?\)/);
- assert.equal(debit.args.at(-1),bannerRollBody.requestId);
+ assert.equal(debit.args[4],bannerRollBody.requestId);
+ assert.equal(debit.args.at(-1),0);
  const rollInsert=DB.calls.find(call=>call.sql.startsWith("INSERT INTO v3_banner_rolls"));
  assert.match(rollInsert.sql,/banner_id/);
 });
