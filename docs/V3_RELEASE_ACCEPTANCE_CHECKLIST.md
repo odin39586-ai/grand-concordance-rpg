@@ -9,16 +9,16 @@
 - [x] Specialist commission definitions formalize Concordant Vanguard Corps and Eclipse Directorate at World Rank 47, each with its own entrance examination.
 - [x] Eclipse Directorate canon is recorded: The Obsidian Citadel, black sun with a thin silver eclipse ring, and “Where light ends, our vigilance begins.”
 - [x] Specialist unlock constant is wired into the existing rank offer and progression threshold.
-- [x] Worker/D1 integration checks passed on PR #193 run #1233 and the newer run #1238 (commit `51adca0`).
-- [x] Gathering and specialist-branch tests passed on PR #193 run #1233 (91 tests, 0 failures) and the newer run #1238.
+- [x] Worker/D1 integration checks passed on PR #193 run #1233. The separate full run #1238 belongs to PR #194 and passed all four jobs, including the 3D prototype job.
+- [x] Gathering and specialist-branch tests passed on PR #193 run #1233 (91 tests, 0 failures). PR #194 run #1238 also passed its gathering job.
 - [x] The earlier PR #193 run #1229 passed browser onboarding after correcting a test fixture that incorrectly used the Rank 47 Eclipse Directorate as a starting branch.
 - [x] Development roadmap now distinguishes confirmed canon from unresolved decisions and no longer says development is paused.
 
 ## In progress
 
-- [ ] PR #193 — specialist branch canon and Rank 47 integration: latest full run #1238 has passing gathering, browser onboarding and Worker/D1 jobs; only the procedural 3D prototype job remains in progress. The separate Cloudflare Workers Builds failure still requires dashboard investigation.
-- [ ] PR #194 — lineage anatomy and GLB validation: earlier run #51123402484 validated 38 packages using the previous validator. The latest strict-validator commit is `c670b0e`; fresh build run #49 is generating all 38 lineage packages, with GLB validation still pending. CI path filters include `scripts/**`.
-- [ ] PR #181 — older anatomy refinement: keep this stale/conflicted PR out of the merge path; close it as superseded after PR #194's stricter replacement is validated.
+- [ ] PR #193 — specialist branch canon and Rank 47 integration: run #1233 passed gathering/specialist tests, browser onboarding and Worker/D1 integration. PR #193 remains open and requires a fresh check on its current head before merge. The separate Cloudflare Workers Builds failure still requires dashboard investigation.
+- [ ] PR #194 — lineage anatomy and GLB validation: strict build run #49 passed generation and GLB/rig/animation/PBR/render validation for all 38 lineage prototype packages; full check run #1238 passed all four jobs. Visual inspection confirms the models remain low-poly blockouts, with 0/38 production-approved. A follow-up geometry/PBR refinement commit `f43daa2` is being tested in build run #51; do not count those refinements as validated until that run passes. CI path filters include `scripts/**`.
+- [ ] PR #181 — older anatomy refinement: keep this stale/conflicted PR out of the merge path; close it as superseded after PR #194's newer refinements and checks are complete.
 
 ## Remaining release blockers
 
@@ -37,7 +37,7 @@
 - [ ] Verify reset and deletion behavior, including immediate music stop and clearing saved sound preference.
 
 ### Art, animation and audio
-- [ ] Review every lineage prototype visually; prototypes do not count as production-ready assets.
+- [ ] Review every lineage prototype visually; the 38 front renders have now been inspected as a contact sheet and remain low-poly blockouts. See `docs/V3_PROCEDURAL_ASSET_REVIEW.md`; prototypes do not count as production-ready assets.
 - [ ] Produce and approve release-quality character, companion, commander, teacher, environment, hub, academy and battle assets.
 - [x] Zero-cost constraint confirmed by the user: all development, hosting, assets, music, tools and workflows must remain free. Do not use paid credits, paid tiers, paid assets or paid services. Build with open-source tools, procedural generation, original work and genuinely free resources only.
 - [ ] Validate rigs, deformation, animation, texture budgets, LODs, loading fallbacks and low-powered-device performance.
