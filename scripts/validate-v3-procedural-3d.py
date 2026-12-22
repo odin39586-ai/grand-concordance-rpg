@@ -27,7 +27,7 @@ required_bones={
     "dragon":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","wing.L","wing.R","tail"},
     "winged":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","wing.L","wing.R"},
     "quadruped":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","tail"},
-    "serpentine":{"coil","coil.01","tail"},
+    "serpentine":{"coil","coil.01","tail","fin.L","fin.R"},
     "aquatic":{"fin.L","fin.R","tail"},
     "spirit":{"arm.L","arm.R"},
     "golem":{"arm.L","arm.R","leg.L","leg.R"}
