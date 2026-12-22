@@ -262,3 +262,15 @@ No merge, production migration, Worker deployment or Pages update was performed.
 - [ ] PR #204 adds negative-case tests for invalid TOTP parameters/timestamps, malformed AES-GCM context/ciphertext, and bounded recovery-code issuance. It is a stacked draft containing PR #202's primitives; review #202 before #204. CI has not yet appeared for the updated head/base.
 - [ ] PR #196 audit now specifies a recoverable cross-system reset sequence spanning D1 and the shared-world Durable Object, including idempotent retry and failure-injection requirements. Documentation only; no reset implementation has changed.
 - [ ] PR #203 and PR #204 remain unmerged drafts. No production deployment or migration has been performed.
+
+### Verified parallel checks and MFA hardening — 2026-12-22
+
+- [x] PR #202 exact head `b8c16d754115b1d9f9d474b85b9c5d7b957273e6` passed all four CI jobs in run [#1279](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51157671492): gathering, Worker/D1 integration, browser onboarding and procedural 3D validation.
+- [x] PR #203 exact head `1fcb78daf3b770b24cd08d9a846de190746d86d0` passed all four CI jobs in run [#1280](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51158694988).
+- [x] PR #204's MFA crypto branch now rejects non-canonical base64url encodings before key/recovery material is accepted. The negative-case test helper's over-escaped base64 replacement regex was corrected, and a non-canonical key encoding case was added.
+- [ ] PR #204 latest head `056b6653769728c2c3b7ce76a8459eb4a42d8289` has no GitHub Actions workflow run recorded yet. The branch compares cleanly against `version-3-development` (21 commits ahead, 0 behind); its checks must still be triggered and pass before it can be considered verified. It remains a stacked draft dependent on PR #202.
+- [ ] PR #202 remains isolated MFA cryptography only; enrollment, schema, login challenge/session integration, recovery-code consumption, UI, throttling and enforcement are not implemented. MFA remains disabled.
+- [ ] PR #203 is test coverage only; it does not implement additional rank progression behavior.
+- [ ] 3D lineage assets remain 0/38 production-approved. The procedural job validates technical packages, not final art quality.
+
+All of the above remains development-only. No PR was merged by this update; production `main`, D1, Worker and GitHub Pages remain untouched.
