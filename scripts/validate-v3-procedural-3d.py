@@ -67,6 +67,14 @@ for item in manifest["lineages"]:
     assert mapped_materials and len(gltf.get("images",[]))>=3, f"GLB is missing embedded PBR textures: {glb}"
     rig=json.loads((root/item["rig"]).read_text())
     assert rig["rigFamily"]==item["rigFamily"]
+    # Every prototype must expose usable mounts that reference bones in its own rig family.
+    assert rig.get("equipmentCompatibility")==[rig["rigFamily"]], f"Equipment family mismatch: {item['id']}"
+    attachment_points=rig.get("attachmentPoints",{})
+    assert attachment_points, f"Missing anatomy-specific equipment mounts: {item['id']}"
+    for mount_name,mount in attachment_points.items():
+        assert mount.get("bone") in rig["bones"], f"Equipment mount {mount_name} references missing bone for {item['id']}"
+        assert len(mount.get("position",[]))==3, f"Equipment mount {mount_name} has invalid position for {item['id']}"
+        assert mount.get("mount") and mount.get("slot") in ("weapon","armor","relic","tool"), f"Equipment mount {mount_name} is incomplete for {item['id']}"
     if expected_families:
         assert item["rigFamily"]==expected_families[item["id"]], f"Wrong canonical rig family for {item['id']}: {item['rigFamily']}"
     assert required_bones[rig["rigFamily"]].issubset(set(rig["bones"])), f"Anatomy rig is missing family bones: {item['id']}"
