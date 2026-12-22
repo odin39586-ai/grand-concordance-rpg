@@ -3,7 +3,7 @@
   "project": "The Grand Concordance RPG",
   "deliverable": "Production 3D character and species-specific equipment showcase assets",
   "status": "blocked-on-production-art",
-  "gameplayNote": "The current approved playable-world direction remains the top-down 2D action RPG; this manifest tracks the separate 3D character/equipment showcase.",
+  "gameplayNote": "Version 3 targets a full 3D fantasy RPG. The generated GLB files remain procedural prototypes and are not yet production-ready playable-world assets.",
   "acceptance": {
     "humanVariants": 5,
     "creatureLineages": 30,
