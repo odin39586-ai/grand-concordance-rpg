@@ -102,6 +102,7 @@
   const toggle = gate.querySelector("#gc-toggle");
   const username = gate.querySelector("#gc-username");
   const email = gate.querySelector("#gc-email");
+  email.type = "email"; email.inputMode = "email";
   const password = gate.querySelector("#gc-password");
   const founderCodeWrap = gate.querySelector("#gc-founder-code-wrap");
   const founderCode = gate.querySelector("#gc-founder-code");
