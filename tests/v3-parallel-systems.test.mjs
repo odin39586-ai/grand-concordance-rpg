@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getV3RankProgress, xpRequiredForV3Rank, createV3SpecialistOffer, resolveV3SpecialistOffer, acceptV3SpecialistOffer } from "../worker/src/v3-ranks.js";
+import { getV3RankProgress, xpRequiredForV3Rank, createV3SpecialistOffer, resolveV3SpecialistOffer, acceptV3SpecialistOffer, V3_LIGHT_SPECIALIST_BRANCH, V3_DARK_SPECIALIST_BRANCH } from "../worker/src/v3-ranks.js";
 import { validateV3Evolution, validateV3Awakening, validateV3MainCharacterRoster, validateV3BattleParty } from "../worker/src/v3-character-progression.js";
 import { getV3Discoveries, validateV3Discovery, buildV3ExplorerCodex } from "../worker/src/v3-exploration.js";
 import { advanceV3OfflineWorldState, applyV3RealmContribution, V3_OFFLINE_CATCHUP_CAP_MS } from "../worker/src/v3-world-simulation.js";
@@ -27,6 +27,19 @@ test("specialist offer opens only at rank 47 and expires after 442 UTC hours", (
   assert.equal(resolveV3SpecialistOffer(offer, offer.expiresAt - 1).status, "offered");
   assert.equal(resolveV3SpecialistOffer(offer, offer.expiresAt).status, "locked");
   assert.equal(acceptV3SpecialistOffer(offer, offer.offeredAt + 100).ok, true);
+});
+
+test("both campaign specialist commissions unlock at World Rank 47 without swapping campaign identity", () => {
+  const light = createV3SpecialistOffer({ worldRank: 47, campaign: "light", offeredAt: 5000, branch: "Terrafort Legion" });
+  const dark = createV3SpecialistOffer({ worldRank: 47, campaign: "dark", offeredAt: 5000, branch: "Dreadmarch Covenant" });
+  assert.equal(light.branch, V3_LIGHT_SPECIALIST_BRANCH);
+  assert.equal(dark.branch, V3_DARK_SPECIALIST_BRANCH);
+  assert.equal(light.campaign, "light");
+  assert.equal(dark.campaign, "dark");
+  assert.equal(acceptV3SpecialistOffer(light, 6000).offer.branch, V3_LIGHT_SPECIALIST_BRANCH);
+  assert.equal(acceptV3SpecialistOffer(dark, 6000).offer.branch, V3_DARK_SPECIALIST_BRANCH);
+  assert.equal(createV3SpecialistOffer({ worldRank: 46, campaign: "dark", offeredAt: 5000 }), null);
+  assert.equal(createV3SpecialistOffer({ worldRank: 47, campaign: "neutral", offeredAt: 5000 }), null);
 });
 
 test("character evolution requires the next stage, quest, guardian and materials", () => {
