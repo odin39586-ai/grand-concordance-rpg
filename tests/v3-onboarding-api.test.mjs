@@ -80,6 +80,12 @@ test("onboarding profile publishes all 38 archetypes and persists the opening in
     assert.equal(persisted.data.profile.accountBanner.shape, "shield");
     assert.equal(persisted.data.profile.starterCompanion.name, "Ash");
 
+    const legacyProfile={...persisted.data.profile,mainCharacter:{...persisted.data.profile.mainCharacter,archetype:"human-berserker"}};
+    sqlite.prepare("UPDATE v3_onboarding_profiles SET profile_json=? WHERE user_id=?").run(JSON.stringify(legacyProfile),user.id);
+    const normalizedLegacy=await call("GET");
+    assert.equal(normalizedLegacy.data.profile.mainCharacter.archetype,"knight");
+    assert.equal(normalizedLegacy.data.profile.mainCharacter.variant,"Knight");
+
     const lateEdit = await call("POST", {
       step: "main-character",
       data: { name: "Changed", archetype: "human-berserker", gender: "male", primaryColor: "#3475bd" }
