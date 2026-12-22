@@ -66,14 +66,18 @@ function create(lineage){
  };
  const primitives=[];
  for(let mi=0;mi<2;mi++){const g=groups[mi];if(!g.idx.length)continue;
-  const pos=put(new Float32Array(g.p),5126,'VEC3',g.p.length/3,34962),nor=put(new Float32Array(g.n),5126,'VEC3',g.n.length/3,34962),uv=put(new Float32Array(g.uv),5126,'VEC2',g.uv.length/2,34962);
+  const pos=put(new Float32Array(g.p),5126,'VEC3',g.p.length/3,34962);
+  const bounds=[[Infinity,Infinity,Infinity],[-Infinity,-Infinity,-Infinity]];
+  for(let i=0;i<g.p.length;i+=3)for(let k=0;k<3;k++){bounds[0][k]=Math.min(bounds[0][k],g.p[i+k]);bounds[1][k]=Math.max(bounds[1][k],g.p[i+k]);}
+  accessors[pos].min=bounds[0];accessors[pos].max=bounds[1];
+  const nor=put(new Float32Array(g.n),5126,'VEC3',g.n.length/3,34962),uv=put(new Float32Array(g.uv),5126,'VEC2',g.uv.length/2,34962);
   const joints=put(new Uint16Array(g.j),5123,'VEC4',g.j.length/4,34962),weights=put(new Float32Array(g.w),5126,'VEC4',g.w.length/4,34962),max=g.p.length/3-1,Arr=max>65535?Uint32Array:Uint16Array;
   const indices=put(new Arr(g.idx),max>65535?5125:5123,'SCALAR',g.idx.length,34963);
   primitives.push({attributes:{POSITION:pos,NORMAL:nor,TEXCOORD_0:uv,JOINTS_0:joints,WEIGHTS_0:weights},indices,material:mi,mode:4});
  }
  const ibm=[];global.forEach(([x,y,z])=>ibm.push(1,0,0,0,0,1,0,0,0,0,1,0,-x,-y,-z,1));
  const ibmAccessor=put(new Float32Array(ibm),5126,'MAT4',bones.length);
- const time=put(new Float32Array([0,.5,1]),5126,'SCALAR',3);
+ const time=put(new Float32Array([0,.5,1]),5126,'SCALAR',3);accessors[time].min=[0];accessors[time].max=[1];
  const definitions=[['Idle',[[3,[0,0,1],.04],[12,[0,1,0],.05]]],['Move',[[8,[1,0,0],.35],[10,[1,0,0],-.35],[4,[1,0,0],-.25],[6,[1,0,0],.25]]],['Attack',[[2,[1,0,0],.22],[6,[1,0,0],-.8]]],['Dodge',[[2,[1,0,0],.4],[8,[1,0,0],.25]]],['Hit',[[2,[1,0,0],-.25],[3,[1,0,0],.18]]],['Cast',[[4,[1,0,0],-.6],[6,[1,0,0],.6],[3,[0,1,0],.14]]],['Gather',[[2,[1,0,0],.25],[6,[1,0,0],-.7]]]];
  const animations=definitions.map(([name,tracks])=>{const samplers=[],channels=[];for(const [bone,axis,angle] of tracks){const output=put(new Float32Array([0,0,0,1,...q(axis,angle),0,0,0,1]),5126,'VEC4',3);const s=samplers.push({input:time,output,interpolation:'LINEAR'})-1;channels.push({sampler:s,target:{node:bone+1,path:'rotation'}});}return {name,samplers,channels};});
  const h=hash(lineage.id),body=rgb(palettes[h%palettes.length]),accent=rgb(palettes[(h+3)%palettes.length]);
