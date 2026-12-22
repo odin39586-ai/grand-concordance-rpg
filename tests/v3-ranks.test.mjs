@@ -52,3 +52,23 @@ test("Light and Dark specialist commissions unlock at the same World Rank 47", a
   assert.equal(createV3SpecialistOffer({worldRank:46,campaign,offeredAt:1000}),null);
  }
 });
+
+
+test("branch-rank progress remains bounded at the first and final milestones",()=>{
+ const first=getV3BranchRankProgress("Terrafort Legion",1);
+ assert.equal(first.rank,1);
+ assert.equal(first.nextRank,10);
+ assert.equal(first.progressPercent,0);
+ const final=getV3BranchRankProgress("Eclipse Directorate",100);
+ assert.equal(final.rank,100);
+ assert.equal(final.nextRank,null);
+ assert.equal(final.nextTitle,null);
+ assert.equal(final.progressPercent,100);
+});
+
+test("branch-rank progress safely clamps out-of-range and invalid rank inputs",()=>{
+ assert.equal(getV3BranchRankProgress("Terrafort Legion",0).rank,1);
+ assert.equal(getV3BranchRankProgress("Terrafort Legion",-50).rank,1);
+ assert.equal(getV3BranchRankProgress("Terrafort Legion",101).rank,100);
+ assert.equal(getV3BranchRankProgress("Terrafort Legion",Number.NaN).rank,1);
+});
