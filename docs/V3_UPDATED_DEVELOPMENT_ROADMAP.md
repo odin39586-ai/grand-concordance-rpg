@@ -265,6 +265,18 @@ After Phase 17 design decisions are approved, independent work may proceed in pa
 
 Phases 26 and 27 depend on integration of the feature work. Phase 17 is the design gate for all streams. Any database or progression change must preserve existing accounts and existing V3 systems.
 
+
+
+### Decisions already established by the project's canonical history
+
+These points should no longer be treated as open questions:
+
+1. **Terrafort Legion remains the canonical branch name.** Do not replace it with “Land Defence” in saved data, APIs, or player-facing branch identity. A descriptive subtitle may explain its land/territorial role, but the established name remains.
+2. **Specialist branch access remains World Rank 47 plus the required exam.** This applies to the Concordant Vanguard Corps and Eclipse Directorate. Do not lower the specialist unlock to World Rank 30 or conflate the specialist exam with initial core-branch selection.
+3. **Branch-specific music remains locked until a player chooses a branch.** The existing Sound On/Sound Off control is retained, and account reset immediately stops playback and clears the sound preference. A neutral pre-branch onboarding score is not authorized by the current canon and must not be introduced unless the user explicitly changes this rule.
+
+These decisions preserve the established branch identity, rank gate, and audio behavior. They do not resolve the remaining design questions below.
+
 ## 5. Review decisions required from the user
 
 Before feature implementation begins, review these specific conflicts and proposals:
