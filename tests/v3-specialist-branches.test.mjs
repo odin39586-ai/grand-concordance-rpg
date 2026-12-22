@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createV3SpecialistOffer, V3_SPECIALIST_OFFER_MS } from "../worker/src/v3-ranks.js";
 import {
   V3_SPECIALIST_BRANCHES,
   V3_SPECIALIST_UNLOCK_WORLD_RANK,
@@ -32,8 +33,6 @@ test("unknown specialist commissions never become eligible", () => {
   assert.equal(getV3SpecialistBranch("Unknown"), null);
   assert.equal(getV3SpecialistEligibility("Unknown", 100, true).eligible, false);
 });
-
-import { createV3SpecialistOffer, V3_SPECIALIST_OFFER_MS } from "../worker/src/v3-ranks.js";
 
 test("server offer creation is restricted to World Rank 47 and maps each campaign to its specialist", () => {
   assert.equal(createV3SpecialistOffer({ worldRank: 46, campaign: "light", offeredAt: 1000 }), null);
