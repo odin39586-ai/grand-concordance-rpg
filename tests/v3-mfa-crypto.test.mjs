@@ -82,10 +82,11 @@ test("TOTP rejects unsafe parameters and timestamps instead of generating mislea
 test("MFA encryption rejects malformed keys, invalid account context and truncated ciphertext",async()=>{
  const bytes=crypto.getRandomValues(new Uint8Array(32));
  let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);
- const key=btoa(binary).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+ const key=btoa(binary).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
  await assert.rejects(()=>encryptMfaSecret("secret",key,""));
  await assert.rejects(()=>encryptMfaSecret("secret",key,"user-a",""));
  await assert.rejects(()=>encryptMfaSecret("secret","short-key","user-a"));
+ await assert.rejects(()=>encryptMfaSecret("secret","AB","user-a"),"rejects non-canonical base64url key data");
  await assert.rejects(()=>decryptMfaSecret({iv:"AA",ciphertext:"AA"},key,"user-a"));
  await assert.rejects(()=>decryptMfaSecret({iv:"!!!!!!!!!!!!",ciphertext:"AAAAAAAAAAAAAAAAAAAAAA"},key,"user-a"));
 });
