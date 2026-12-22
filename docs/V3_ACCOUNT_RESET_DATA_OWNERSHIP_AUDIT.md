@@ -85,3 +85,37 @@ The schema scan identified ownership columns beyond a simple `user_id`. These mu
 The presence of a user identifier in a shared/history table does not mean the row should be deleted. In particular, guild history, tournament results, completed PvP matches, staff audit history and completed marketplace transactions need an explicit retention/anonymization policy. Active queue entries, pending purchases, open invitations and assigned duties need safe cancellation or reassignment before personal state is cleared.
 
 The next implementation step is a route-by-route reference audit for each table family, including every read/write path and every foreign-key/unique constraint. Only after that can the explicit atomic reset statement list be finalized. No reset SQL has been changed by this addendum.
+
+## Route-level ownership review — 2026-12-22 (partial)
+
+The first route-level pass traced the following API modules on the development base. This is deliberately a partial review; it does not yet authorize a reset deletion list.
+
+### Guild lifecycle
+
+- `v3-guilds-api.js` reads the member's guild through `v3_guild_members.user_id`; it also reads invitations by `invitee_user_id`, and exposes guild-wide duties, workshop contributions, messages, alliances and leadership history.
+- Personal relationship rows include membership, incoming/outgoing invitations, duty assignments (`assigned_to`, `assigned_by`), workshop contributions (`user_id`), and guild message authorship (`sender_user_id`).
+- Guild-wide rows include the guild, workshop state, treasury, alliance state, duty effects, and shared message/leadership history. Do not delete these simply because one member resets.
+- The existing leave route deletes only the member row. A reset needs a dedicated succession/reconciliation path: if the resetting member is Warden/founder, select and promote a valid successor atomically; if there is no eligible successor, define a safe guild disposition before reset can proceed. Remove/reassign active duties, cancel invitations involving the player, and preserve historical authorship/accountability.
+- `v3-guild-treasury-api.js` records personal actors/requesters/approvers in shared guild ledger and approval rows. Do not erase guild gold or treasury history. Pending requests created by the resetting player need an explicit cancellation policy; completed ledger entries should remain.
+
+### Marketplace and crafting
+
+- `v3-crafting-economy-api.js` scopes open listings by `seller_user_id`, purchases by `buyer_user_id`, and transfers materials/resources between buyer and seller. Open seller listings must be cancelled and escrowed materials returned before clearing inventory. A listing with a buyer or completed status is history and must not be rewritten as though it never happened.
+- Refining requests, crafting station visits, profession progress, player-crafted inventory, and gathering materials/tools are player-owned. Request/idempotency rows are also player-owned and must be cleared so a fresh character does not inherit replay protection or old results.
+- Pending purchase requests should be reconciled against listing status and resource transfer before cleanup; do not refund twice or delete another player's completed transaction.
+
+### PvP, tournaments and events
+
+- `v3-competition-api.js` ties queue rows and participants/actions to the player, while match records are shared. Reset should remove queued matchmaking entries and prevent an active participant from continuing with a deleted character. For an active match, define a forfeit/disconnect outcome through the normal match rules; do not delete the match or opponent's participation.
+- Personal rating/cosmetics and tournament entry rows are player-owned progression. Completed tournament matches, champion results, match participants, winner fields and integrity flags are shared competitive history; retain them or apply a separately designed privacy/anonymization policy.
+- `v3-events-api.js` stores per-player reward claims, activity claims, spectacle/invasion contributions and cosmetic unlocks. Preserve event definitions, shared boss/spectacle health and world event state. Personal claim/contribution cleanup must not roll back the shared event's progress or grant duplicate rewards after reset.
+
+### Transport, housing and settlement
+
+- `v3-transport-api.js` stores personal vehicle ownership, crew assignments, travel/operation request history, and personal realm exploration. Clear active travel safely before deleting the vehicle; remove only the resetting user's crew rows.
+- `v3-housing-api.js` and `v3-settlement-api.js` connect player-owned housing plots to farm state, modules, decorations, command posts, settlement services, and request records. Housing module/decoration/farm rows are reached indirectly through `plot_id`, not necessarily by `user_id`; delete only rows whose plot belongs to the resetting user. Confirm whether any farm rows are shared before deleting them.
+- Shared settlement services/catalogues and realm simulation must survive. Personal settlement service claims and housing request/idempotency records should be reset with the character.
+
+### Current result and remaining review
+
+This pass confirms why a broad `DELETE WHERE user_id=?` sweep is unsafe: guild, marketplace, PvP, event, housing and settlement records mix personal rows with shared world/history. Next, inspect every remaining V1/V2/V3 API module, full migration definitions (including ALTER TABLE changes), indirect foreign keys, and reset-related client behavior. Then define transaction ordering and tests for each lifecycle. No reset implementation or migration has been changed.
