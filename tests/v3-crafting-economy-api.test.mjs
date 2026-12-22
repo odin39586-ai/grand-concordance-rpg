@@ -71,8 +71,8 @@ test("market purchase debit atomically checks the request key and seller wallet"
  assert.equal(response.status,201);
  assert.equal(data.listingId,marketListing.id);
  const debit=DB.calls.find(call=>call.sql.startsWith("UPDATE v2_world_resources SET wood=wood-?"));
- assert.match(debit.sql,/NOT EXISTS\\(SELECT 1 FROM v3_market_purchase_requests WHERE buyer_user_id=\\? AND request_id=\\?\\)/);
- assert.match(debit.sql,/EXISTS\\(SELECT 1 FROM v2_world_resources WHERE user_id=\\?\\)/);
+ assert.match(debit.sql,/NOT EXISTS\(SELECT 1 FROM v3_market_purchase_requests WHERE buyer_user_id=\? AND request_id=\?\)/);
+ assert.match(debit.sql,/EXISTS\(SELECT 1 FROM v2_world_resources WHERE user_id=\?\)/);
  assert.deepEqual(debit.args.slice(9),[buyer.id,purchaseBody.requestId,"seller-1"]);
 });
 
