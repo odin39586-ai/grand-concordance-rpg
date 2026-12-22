@@ -253,7 +253,7 @@ Exit criteria:
 
 ## 4. Parallel workstreams and dependencies
 
-After Phase 17 design decisions are approved, independent work may proceed in parallel:
+Development is authorized to proceed on development branches. Independent workstreams may advance in parallel where their requirements are settled:
 - Account security: Phase 18.
 - Character/banner/starter companion: Phase 19.
 - Faction cinematic/co-main character: Phase 20.
@@ -263,29 +263,33 @@ After Phase 17 design decisions are approved, independent work may proceed in pa
 - Existing progression/economy integration: Phase 24.
 - Production art/audio: Phase 25.
 
-Phases 26 and 27 depend on integration of the feature work. Phase 17 is the design gate for all streams. Any database or progression change must preserve existing accounts and existing V3 systems.
+Unresolved design decisions below block only the affected feature details; they do not pause unrelated work. Phases 26 and 27 depend on integration of the feature work. Any database or progression change must preserve existing accounts and existing V3 systems.
 
-## 5. Review decisions required from the user
+## 5. Canon decisions and remaining design questions
 
-Before feature implementation begins, review these specific conflicts and proposals:
-1. Is “Land Defence” the display name for Terrafort Legion, or should Terrafort Legion remain the branch name?
-2. Should the joint specialist/Concordant Vanguard preview unlock at World Rank 30 as in the new opening description, or retain the earlier special-exam/Rank 47 rule?
-3. Are the three commander personalities equally likely (one-third each)? The original “50/50” wording does not define a three-way distribution.
-4. Is the 24-hour support cooldown per support character or account-wide? Proposed: per support character.
-5. Can academy classes be retaken to improve grades? Proposed: yes, with a clear record of best/current grade and no duplicate rewards.
-6. Confirm the +5% starter companion specialty bonus and whether it is additive or multiplicative. Proposed: apply as a single capped modifier in the server stat calculation.
-7. Approve the secure recovery-file model: no passwords/MFA secrets inside; file is not a login credential; any recovery proof is revocable and tightly limited.
-8. Confirm that original neutral fantasy music may play before faction/branch selection, while branch-specific music remains locked until branch selection. This revises the older “no music before branch choice” rule only for neutral onboarding music.
-9. Confirm the six archetypes are the only starter main-character choices while creature lineages remain available in the broader roster/collection/world.
+Confirmed direction to preserve during implementation:
+1. “Terrafort Legion” remains the branch's canonical display name; “Land Defence” describes its operational domain.
+2. Both specialist commissions — Concordant Vanguard Corps and Eclipse Directorate — unlock at World Rank 47 and require their own specialist examination. Do not substitute a Rank 30 unlock.
+3. Eclipse Directorate identity remains The Obsidian Citadel, the black sun with a thin silver eclipse ring, and “Where light ends, our vigilance begins.”
+4. The six starter archetypes are Human Berserker, Human Bowman, Human Sorcerer, Elven Ranger, Elven Mage and Elven Healer. Preserve the wider creature and lineage systems.
+5. Preserve the rule that branch-specific music does not play before branch selection; preserve Sound On/Sound Off and immediate audio/preference reset behavior.
+
+The following details remain unresolved and must be implemented conservatively without inventing a user decision:
+- Commander personality odds and how they relate to the existing commander-generation distribution.
+- Whether the 24-hour story-support cooldown is per support character or account-wide.
+- Whether academy lessons can be retaken for improved grades and how best/current grades are recorded.
+- Whether the starter companion's +5% specialty bonus is additive or multiplicative; any implementation must be a single server-authoritative, capped modifier.
+- The exact secure recovery-file proof/revocation flow. It must never contain passwords or MFA secrets and must never bypass normal authentication.
+- Whether a separate neutral onboarding score is wanted before faction choice. Until clarified, keep the established no-music-before-branch-choice behavior.
+
 
 ## 6. Current state and next action
 
-- This is a planning revision, not a new game version.
-- Existing Version 3 phases 0–16 and merged work are preserved.
-- Latest pre-pause full CI run #50958130200 passed all four jobs.
-- Latest pre-pause isolated development deployment #50958130160 passed both preflight and deployment.
-- PR #181 remains unmerged and must be reconciled, not blindly merged.
-- Production `main`, production Worker/D1 and GitHub Pages remain untouched.
-- No new gameplay code, database migration, production deployment or merge is included in this review branch.
-
-**Next action:** User reviews this design attachment and roadmap, then approves corrections or confirms the plan. Only after that approval should implementation resume on the Version 3 development branch.
+- This is an active Version 3 development program, not a new game version.
+- Existing Version 3 phases 0–16 and merged work remain in scope and must be preserved.
+- The specialist-branch canon and shared World Rank 47 threshold are now formalized in the active development PR; the shared constant is wired into the existing progression logic.
+- The latest verified Worker/D1 integration and gathering checks passed on the current development line. Browser onboarding and procedural 3D checks must be evaluated by their latest commit-specific workflow results; earlier results do not certify later commits.
+- PR #181 remains unmerged and must be reconciled against the current asset generator and PR #184, not blindly merged.
+- Production `main`, production Worker/D1 and GitHub Pages remain untouched. No production deployment is authorized by this roadmap update.
+- Continue implementation and testing on development branches. Resolve remaining questions only when their affected feature is reached.
+- Final production merge/deployment remains gated by complete acceptance, security, performance, backup/rollback checks and explicit user approval.
