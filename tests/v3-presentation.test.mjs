@@ -66,9 +66,10 @@ test("account onboarding keeps the original moving fantasy scene layers", () => 
 
 test("starter character creator exposes 38 playable lineages and family-specific 3D previews", () => {
   const ids = [...sprites.matchAll(/<g id="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(ids.length, 35);
+  assert.equal(ids.length, 38);
   assert.deepEqual(ids.slice(0,5), ["human-hybrid","human-mage","human-knight","human-ranger","human-scholar"]);
-  assert.equal(new Set(ids).size, 35);
+  assert.deepEqual(ids.slice(-3), ["elven-ranger","elven-mage","elven-healer"]);
+  assert.equal(new Set(ids).size, 38);
   assert.match(onboarding, /id: "hybrid".*id: "mage".*id: "knight".*id: "ranger".*id: "scholar"/s);
   assert.match(onboarding, /id: "aetherwing-dragon".*id: "manticore"/s);
   assert.match(onboarding, /kind: "Magical Creature"/);
