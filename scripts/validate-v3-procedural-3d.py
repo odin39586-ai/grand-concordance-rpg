@@ -85,6 +85,26 @@ for item in manifest["lineages"]:
     }.get(item["id"],())
     missing_lineage=[token for token in lineage_landmarks if not any(token in name for name in mesh_nodes)]
     assert not missing_lineage, f"Missing lineage-specific anatomy for {item['id']}: {missing_lineage}"
+    # New tapered curves must export as real smooth geometry, not thin straight cylinders.
+    curved_landmarks={
+        "dragon":("-tail-link-0",),
+        "quadruped":("-tail-base",),
+        "moon-stag":("-antler-main--1","-antler-main-1"),
+        "crystal-elk":("-antler-main--1","-antler-main-1"),
+        "manticore":("-scorpion-tail-0",)
+    }.get(item["id"],())
+    nodes_by_name={node.get("name",""):node for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
+    for token in curved_landmarks:
+        matching=[node for name,node in nodes_by_name.items() if token in name]
+        assert matching, f"Missing curved anatomy mesh {token} for {item['id']}"
+        vertex_counts=[]
+        for node in matching:
+            mesh=gltf["meshes"][node["mesh"]]
+            for primitive in mesh.get("primitives",[]):
+                position=primitive.get("attributes",{}).get("POSITION")
+                if position is not None:
+                    vertex_counts.append(gltf["accessors"][position].get("count",0))
+        assert vertex_counts and max(vertex_counts)>=48, f"Curved anatomy {token} is under-detailed for {item['id']}"
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
 print("Validated 38 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
