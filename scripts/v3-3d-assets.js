@@ -6,15 +6,15 @@ const EQUIPMENT=["weapon","armor","gatheringTool"];
 
 export function validateV3DAssetManifest(manifest,{fileExists=()=>false}={}){
  const errors=[],lineages=Array.isArray(manifest?.lineages)?manifest.lineages:[];
- const ids=new Set(),counts={human:0,creature:0,notProduced:0,concept:0,prototype:0,productionReady:0};
+ const ids=new Set(),counts={human:0,elf:0,creature:0,notProduced:0,concept:0,prototype:0,productionReady:0};
  if(manifest?.schemaVersion!==1)errors.push("Unsupported manifest schema version.");
- if(lineages.length!==35)errors.push("Exactly 35 character lineages are required.");
+ if(lineages.length!==38)errors.push("Exactly 38 character lineages are required.");
  for(const lineage of lineages){
   if(!lineage||typeof lineage!=="object"){errors.push("A lineage entry is invalid.");continue;}
   const id=String(lineage.id||"");
   if(!/^[a-z0-9-]+$/.test(id)||ids.has(id))errors.push("Lineage IDs must be unique lowercase slugs: "+id);
   ids.add(id);
-  if(!["human","creature"].includes(lineage.kind))errors.push(id+": kind must be human or creature.");
+  if(!["human","elf","creature"].includes(lineage.kind))errors.push(id+": kind must be human, elf or creature.");
   else counts[lineage.kind]++;
   if(!["humanoid","dragon","winged","quadruped","serpentine","aquatic","spirit","golem"].includes(lineage.rigFamily))errors.push(id+": rig family is missing or unsupported.");
   if(!["not-produced","concept","prototype","production-ready"].includes(lineage.status))errors.push(id+": asset status is invalid.");
@@ -39,7 +39,8 @@ export function validateV3DAssetManifest(manifest,{fileExists=()=>false}={}){
   if((assets.materials||[]).length<MATERIALS.length)errors.push(id+": incomplete PBR material map set.");
   for(const equipment of EQUIPMENT)if(!assets.equipment?.[equipment])errors.push(id+": missing signature "+equipment+" asset.");
  }
- if(counts.human!==5)errors.push("Exactly five human variants are required.");
+ if(counts.human!==5)errors.push("Exactly five legacy human variants are required.");
+ if(counts.elf!==3)errors.push("Exactly three elven starter archetypes are required.");
  if(counts.creature!==30)errors.push("Exactly thirty magical creature lineages are required.");
  return {ok:errors.length===0,errors,counts,total:lineages.length};
 }
