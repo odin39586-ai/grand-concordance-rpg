@@ -1,0 +1,78 @@
+import {
+  V3_ONBOARDING_STAGES, validateV3StarterCharacter,
+  validateV3AccountBanner, validateV3StarterCompanion
+} from "./v3-onboarding.js";
+
+const json = (data, status, headers) => new Response(JSON.stringify(data), {
+  status, headers: { "Content-Type": "application/json; charset=utf-8", ...headers }
+});
+const parse = value => { try { return JSON.parse(value || "{}"); } catch { return {}; } };
+const STEP_ORDER = Object.freeze(["main-character", "account-banner", "starter-companion"]);
+const nextStage = stage => {
+  const index = STEP_ORDER.indexOf(stage);
+  return index < 0 ? "main-character" : STEP_ORDER[index + 1] || "faction-selection";
+};
+
+export async function handleV3OnboardingProfile(request, env, url, user, headers) {
+  if (url.pathname !== "/api/v3/onboarding/profile") return null;
+  const row = await env.DB.prepare(
+    "SELECT profile_json,stage,created_at,updated_at FROM v3_onboarding_profiles WHERE user_id=?"
+  ).bind(user.id).first();
+  const profile = parse(row?.profile_json);
+  if (request.method === "GET") {
+    return json({
+      profile: row ? {
+        ...profile,
+        stage: row.stage,
+        nextStage: nextStage(row.stage),
+        createdAt: Number(row.created_at),
+        updatedAt: Number(row.updated_at)
+      } : null
+    }, 200, headers);
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, headers);
+
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid onboarding profile." }, 400, headers); }
+  const step = String(body?.step || "");
+  if (!STEP_ORDER.includes(step)) return json({ error: "That opening setup step is not available." }, 400, headers);
+  const currentStage = row?.stage || "main-character";
+  const currentIndex = STEP_ORDER.indexOf(currentStage);
+  const targetIndex = STEP_ORDER.indexOf(step);
+  if (row && targetIndex > currentIndex + 1) {
+    return json({ error: "Complete the previous character setup step first.", profile: { ...profile, stage: currentStage, nextStage: nextStage(currentStage) } }, 409, headers);
+  }
+  if (row && targetIndex < currentIndex) {
+    return json({ error: "Earlier character setup steps are locked after you continue.", profile: { ...profile, stage: currentStage, nextStage: nextStage(currentStage) } }, 409, headers);
+  }
+
+  let validated;
+  if (step === "main-character") validated = validateV3StarterCharacter(body.data);
+  else if (step === "account-banner") {
+    if (!profile.mainCharacter) return json({ error: "Create your main character before designing the account banner." }, 409, headers);
+    validated = validateV3AccountBanner(body.data);
+  } else {
+    if (!profile.mainCharacter || !profile.accountBanner) return json({ error: "Finish your main character and account banner first." }, 409, headers);
+    validated = validateV3StarterCompanion(body.data);
+  }
+  if (!validated.valid) return json({ error: validated.error }, 400, headers);
+
+  const updated = {
+    ...profile,
+    ...(step === "main-character" ? { mainCharacter: validated.character } : {}),
+    ...(step === "account-banner" ? { accountBanner: validated.banner } : {}),
+    ...(step === "starter-companion" ? { starterCompanion: validated.companion } : {})
+  };
+  const stage = nextStage(step);
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO v3_onboarding_profiles(user_id,profile_json,stage,created_at,updated_at) VALUES(?,?,?,?,?) " +
+    "ON CONFLICT(user_id) DO UPDATE SET profile_json=excluded.profile_json,stage=excluded.stage,updated_at=excluded.updated_at"
+  ).bind(user.id, JSON.stringify(updated), stage, Number(row?.created_at || now), now).run();
+
+  return json({
+    ok: true,
+    savedStep: step,
+    profile: { ...updated, stage, nextStage: nextStage(stage), updatedAt: now }
+  }, 200, headers);
+}
