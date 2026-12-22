@@ -96,7 +96,7 @@ export function generateRecoveryCodes(count=10,random=crypto.getRandomValues.bin
  });
 }
 function normalizeRecoveryCode(value){
- const normalized=String(value||"").replace(/[\\s-]/g,"").toUpperCase();
+ const normalized=String(value||"").replace(/[\s-]/g,"").toUpperCase();
  if(!/^[A-F0-9]{32}$/.test(normalized))throw new Error("Invalid recovery code.");
  return normalized;
 }
