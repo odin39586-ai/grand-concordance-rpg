@@ -644,6 +644,19 @@
     if(PREVIEW_ONLY){
       stage.classList.add('gc3d-preview-only');
       interactionEl.hidden=true;dialogueEl.hidden=true;completionEl.hidden=true;
+      canvas.addEventListener('keydown',event=>{
+        if(!camera)return;
+        const step=.12;
+        if(event.key==='ArrowLeft')camera.alpha-=step;
+        else if(event.key==='ArrowRight')camera.alpha+=step;
+        else if(event.key==='ArrowUp')camera.beta=Math.max(camera.lowerBetaLimit,camera.beta-step);
+        else if(event.key==='ArrowDown')camera.beta=Math.min(camera.upperBetaLimit,camera.beta+step);
+        else if(event.key==='+'||event.key==='=')camera.radius=Math.max(camera.lowerRadiusLimit,camera.radius-1);
+        else if(event.key==='-'||event.key==='_')camera.radius=Math.min(camera.upperRadiusLimit,camera.radius+1);
+        else return;
+        event.preventDefault();
+        say('Preview camera adjusted. Use arrow keys to rotate and plus or minus to zoom.');
+      });
     }else{
       interactionEl.addEventListener('click',interact);
       canvas.addEventListener('click',()=>{if(document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});
