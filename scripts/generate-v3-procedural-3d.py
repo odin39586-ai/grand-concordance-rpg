@@ -29,22 +29,28 @@ def hexrgb(value):
     return tuple(int(value[i:i+2],16)/255 for i in (1,3,5))
 
 def image_map(name, rgba, path, noncolor=False):
-    size=128
+    # 256px maps preserve lightweight browser delivery while making material breakup visible at gameplay distance.
+    size=256
     image=bpy.data.images.new(name,width=size,height=size,alpha=True)
     key=name.rsplit("-",1)[-1]
     pixels=[]
     for y in range(size):
         for x in range(size):
-            pattern=.5+.5*math.sin(x*.13+math.sin(y*.075))*math.cos(y*.11+x*.025)
+            broad=.5+.5*math.sin(x*.13+math.sin(y*.075))*math.cos(y*.11+x*.025)
+            grain=.5+.5*math.sin(x*.47+math.cos(y*.31))*math.cos(y*.39+x*.07)
+            scale=.5+.5*math.cos(x*.34+math.cos(y*.16))*math.cos(y*.29)
             if key=="baseColor":
-                variation=.9+.1*pattern
+                # Layer broad mottling with fine grain and a subtle scale/cloth repeat.
+                variation=.76+.13*broad+.07*grain+.04*scale
                 value=(rgba[0]*variation,rgba[1]*variation,rgba[2]*variation,1)
             elif key=="normal":
-                value=(.5+.035*(pattern-.5),.5+.035*(.5-pattern),.995,1)
+                nx=.5+.075*math.sin(x*.34+math.cos(y*.16))
+                ny=.5+.075*math.cos(y*.29+x*.03)
+                value=(nx,ny,.985,1)
             elif key=="roughness":
-                shade=rgba[0]*(.86+.22*pattern);value=(shade,shade,shade,1)
+                shade=max(.12,min(.95,.48+.30*grain+.14*(1-scale)));value=(shade,shade,shade,1)
             elif key=="metallic":
-                shade=rgba[0]*(.92+.16*pattern);value=(shade,shade,shade,1)
+                shade=max(.05,min(.95,.22+.52*scale+.12*broad));value=(shade,shade,shade,1)
             else:value=rgba
             pixels.extend(value)
     image.pixels=pixels
@@ -112,27 +118,27 @@ def add_part(name, location, scale, material, bone, objects, shape="sphere", rot
     if shape=="cube":
         bpy.ops.mesh.primitive_cube_add(size=1, location=location)
     elif shape=="cone":
-        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.22, radius2=0.0, depth=1, location=location)
+        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.22, radius2=0.0, depth=1, location=location)
     elif shape=="cylinder":
-        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.18, depth=1, location=location)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.18, depth=1, location=location)
     elif shape=="torus":
         bpy.ops.mesh.primitive_torus_add(major_segments=24, minor_segments=8, location=location)
     else:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=location)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, location=location)
     obj=bpy.context.object;obj.name=name;obj.scale=scale
     if rotation: obj.rotation_euler=rotation
     obj.data.materials.append(material)
     if shape!="cube":
         for poly in obj.data.polygons: poly.use_smooth=True
     else:
-        bevel=obj.modifiers.new("Soft armor edges","BEVEL");bevel.width=.06;bevel.segments=2
+        bevel=obj.modifiers.new("Soft armor edges","BEVEL");bevel.width=.075;bevel.segments=3
     objects.append((obj,bone))
     return obj
 
 def add_segment(name, start, end, radius, material, bone, objects):
     a,b=Vector(start),Vector(end)
     direction=b-a
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=radius,depth=max(.05,direction.length),location=(a+b)*.5)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=radius,depth=max(.05,direction.length),location=(a+b)*.5)
     obj=bpy.context.object;obj.name=name
     obj.rotation_euler=direction.to_track_quat("Z","Y").to_euler()
     obj.data.materials.append(material)
@@ -479,7 +485,7 @@ def build_lineage(name, kind, index, root):
     world=scene.world or bpy.data.worlds.new("StudioWorld");scene.world=world
     world.color=(.055,.065,.085)
     bpy.ops.object.camera_add(location=(4,-6,2.0));camera=bpy.context.object;camera.name="ReviewCamera"
-    camera.data.type="ORTHO";camera.data.ortho_scale=3.8;scene.camera=camera
+    camera.data.type="ORTHO";camera.data.ortho_scale=3.1;scene.camera=camera
     def aim(obj,point):
         obj.rotation_euler=(Vector(point)-obj.location).to_track_quat("-Z","Y").to_euler()
     aim(camera,(0,0,1.1))
