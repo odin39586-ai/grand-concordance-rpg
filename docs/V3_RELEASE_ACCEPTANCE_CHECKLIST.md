@@ -152,3 +152,14 @@ All these changes remain in development pull requests. Production main, the prod
 - [ ] PR #200 still documents MFA only; the TOTP/recovery-code flow is not implemented or enabled.
 
 All these are development-branch/draft-PR activities. No merge to production `main`, Worker deployment, production D1 migration or Pages update occurred.
+
+
+### Latest CI completion — 2026-12-22
+
+- [x] PR #201 — reset audio timing regression guard: run `51150383079` completed successfully across all four jobs (gathering, Worker/D1 integration, browser onboarding and procedural 3D prototype validation). This verifies the test-only change on that PR head; it does not mean the account-reset implementation is complete.
+- [ ] PR #198 — branch-rank cap migration: run `51148125080` still has its procedural 3D job in progress at the latest poll. The other three jobs passed. The migration remains unmerged pending full CI and schema/migration review.
+- [x] PR #199 — readiness route deduplication: run `51149073035` completed successfully across all four jobs.
+- [ ] PR #196 — reset audit has gained another route-level pass, but remains documentation-only and incomplete. No reset SQL/migration or destructive behavior has been introduced.
+- [ ] PR #200 — MFA remains a design specification, not an implemented security feature.
+
+All PRs remain draft/open and based on `version-3-development`. Production `main`, Cloudflare Worker/D1 and GitHub Pages backup remain unchanged.
