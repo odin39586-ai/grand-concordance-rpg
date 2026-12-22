@@ -53,3 +53,35 @@ This is a migration-level inventory, not a final executable deletion list. Some 
 - MFA is not implemented; do not ship a partial MFA gate. It requires encrypted TOTP secrets, one-time hashed recovery codes, replay/rate-limit protection, enrollment confirmation, challenge-before-session issuance and a safely configured Worker secret.
 - Current procedural lineage GLBs are technical blockouts, not production-ready character art.
 - This audit does not authorize a production migration, merge to `main`, or deployment.
+
+
+## Migration ownership scan addendum — 2026-12-22
+
+A second pass inspected the numbered migrations from 0014 through 0067 on `version-3-development`. This pass is a structural inventory of declared table columns, not yet a route-by-route proof of ownership. Tables introduced or reshaped through `ALTER TABLE`, indirect keys, and runtime JSON ownership still require separate inspection.
+
+### Additional account-scoped tables confirmed
+
+The migration scan confirmed these additional user-keyed families that must be considered by the eventual reset plan:
+
+- **Gathering and crafting:** `v3_gathering_tools`, `v3_gathering_materials`, `v3_gathering_node_claims`, `v3_gathering_harvest_requests`, `v3_gathering_tool_operations`, `v3_gathering_tools_phase7`, `v3_profession_progress`, `v3_crafting_requests`, `v3_crafting_station_visits`, `v3_refining_requests`, `v3_player_crafted_inventory`, `v3_crafting_market_listings`, `v3_market_purchase_requests`.
+- **Progression, skills and character state:** `v3_character_progression`, `v3_character_materials`, `v3_character_stories`, `v3_character_relationships`, `v3_branch_progress`, `v3_specialist_offers`, `v3_codex_discoveries`, `v3_skill_wallets`, `v3_skill_point_claims`, `v3_character_skill_unlocks`, `v3_world_skill_unlocks`, `v3_character_equipment_inventory`, `v3_character_equipment_loadouts`, `v3_character_material_claims`, `v3_character_evolution_claims`, `v3_character_awakening_claims`, `v3_character_relationship_claims`, `v3_battle_reports`.
+- **Academy, quests and rewards:** `v3_academy_progress`, `v3_academy_attempts`, `v3_academy_claims`, `v3_rank_reward_claims`, `v3_branch_exam_attempts`, `v3_campaign_mission_claims`, `v3_endgame_contract_claims`, `v3_realm_action_claims`, `v3_realm_operation_claims`, `v3_event_claims`, `v3_event_activity_claims`.
+- **Economy and collections:** `v3_player_wallets`, `v3_banner_wallet`, `v3_banner_pity`, `v3_banner_rolls`, `v3_collection_items`, `v3_banner_exchange_requests`, `v3_banner_duplicate_compensation`, `v3_companion_collection`, `v3_companion_training_claims`, `v3_mount_collection`.
+- **World activities and property:** `v3_housing_plots`, `v3_housing_project_requests`, `v3_command_posts`, `v3_settlement_services`, `v3_settlement_service_claims`, `v3_vehicle_ownership`, `v3_vehicle_travel_requests`, `v3_vehicle_operation_requests`, `v3_vehicle_crew_assignments`, `v3_archaeology_records`, `v3_field_camps`.
+- **PvP and events:** `v3_pvp_participants`, `v3_pvp_queue`, `v3_pvp_match_actions`, `v3_pvp_ratings`, `v3_pvp_integrity_flags`, `v3_pvp_territory_contributions`, `v3_pvp_cosmetics`, `v3_pvp_tournament_entries`, `v3_event_spectacle_contributions`, `v3_event_cosmetic_unlocks`.
+
+### Shared records and indirect relationships requiring special handling
+
+The schema scan identified ownership columns beyond a simple `user_id`. These must not be swept into a generic deletion list:
+
+- Guilds: `v3_guilds.founder_user_id`; `v3_guild_duties.assigned_to/assigned_by`; `v3_guild_treasury_log.actor_user_id`; `v3_guild_invitations.inviter_user_id/invitee_user_id`; `v3_guild_workshop_contributions.user_id`; `v3_guild_messages.sender_user_id`; `v3_guild_leadership_history.previous_warden_user_id/new_warden_user_id`.
+- Marketplace: `v3_crafting_market_listings.seller_user_id/buyer_user_id` and `v3_market_purchase_requests.buyer_user_id`. Pending transactions need cancellation/refund/release semantics; completed history may need retention.
+- Competitive records: `v3_pvp_tournaments.champion_user_id`, `v3_pvp_tournament_matches.winner_user_id`, and match-linked state/actions. A reset must not delete shared matches or rewrite historical results.
+- Staff/security records: report and staff case tables reference reporter, reported, assigned, target, imposing, resolving or creating staff accounts. Preserve staff accountability and security history; do not erase these as ordinary player progression.
+- Shared banner definitions, event spectacle definitions, realm state, settlement state, guild treasury/workshop state, territory state, tournament definitions and world simulation logs are not personal inventory.
+
+### Important caution
+
+The presence of a user identifier in a shared/history table does not mean the row should be deleted. In particular, guild history, tournament results, completed PvP matches, staff audit history and completed marketplace transactions need an explicit retention/anonymization policy. Active queue entries, pending purchases, open invitations and assigned duties need safe cancellation or reassignment before personal state is cleared.
+
+The next implementation step is a route-by-route reference audit for each table family, including every read/write path and every foreign-key/unique constraint. Only after that can the explicit atomic reset statement list be finalized. No reset SQL has been changed by this addendum.
