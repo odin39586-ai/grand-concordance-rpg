@@ -54,6 +54,16 @@ export class WorldRoom {
       const gear=normalizeCompanionGear(JSON.parse(request.headers.get("X-Player-Gear")||"{}"));
       for(const id of Object.values(gear.equipped)){const bonus=V2_COMPANION_GEAR[id]?.bonus||{};for(const [key,value] of Object.entries(bonus))companionBonuses[key]=(companionBonuses[key]||0)+Number(value||0);}
     } catch {}
+    // This header is injected by the authenticated Worker from the saved onboarding
+    // profile, never accepted directly from the browser.
+    try {
+      const starter=JSON.parse(request.headers.get("X-Player-Starter-Specialty")||"null");
+      if(starter?.percent===5){
+        if(starter.specialty==="Power")companionBonuses.damage=(companionBonuses.damage||0)+0.05;
+        else if(starter.specialty==="Defence")companionBonuses.damageReduction=(companionBonuses.damageReduction||0)+0.05;
+        else if(starter.specialty==="Health")companionBonuses.maxHealth=(companionBonuses.maxHealth||0)+5;
+      }
+    } catch {}
     if (!playerId) return new Response("Unauthorized.", { status: 401 });
     const sockets = this.state.getWebSockets();
     const world = await this.getWorldState();
@@ -86,6 +96,7 @@ export class WorldRoom {
     const savedCombat = world.playerStates?.[playerId] || {};
     const activeCombat = !!world.mission?.id && !world.mission.completed && Number(world.mission.stage)>=2;
     const expiredDowned = activeCombat && !!savedCombat.downed && Date.now()-Number(savedCombat.downedAt||Date.now())>=30000;
+    const maxHp=100+Math.max(0,Math.min(5,Number(companionBonuses.maxHealth)||0));
     const player = {
       playerId,
       username: String(username).slice(0, 24),
@@ -101,8 +112,8 @@ export class WorldRoom {
       movementTelemetry:{missionId:null,steps:0,distance:0,sprintSeconds:0,movingSeconds:0},
       joinedAt: Date.now(),
       lastMessageAt: 0,
-      hp: activeCombat && Number.isFinite(Number(savedCombat.hp)) ? Math.max(0,Math.min(100,Number(savedCombat.hp))) : 100,
-      maxHp: 100,
+      hp: activeCombat && Number.isFinite(Number(savedCombat.hp)) ? Math.max(0,Math.min(maxHp,Number(savedCombat.hp))) : maxHp,
+      maxHp,
       downed: activeCombat && !expiredDowned && !!savedCombat.downed,
       downedAt: activeCombat && !expiredDowned ? Number(savedCombat.downedAt)||0 : 0,
       recoveredAt: expiredDowned ? Date.now() : Number(savedCombat.recoveredAt)||0,
@@ -128,7 +139,7 @@ export class WorldRoom {
     const records=Array.isArray(world.mission.participantCharacters)?world.mission.participantCharacters:[];
     const participants=(world.mission.participants||[]).map(playerId=>records.find(item=>item.playerId===playerId)||{playerId,characterId:playerId+":slot:1",characterSlot:1,name:"Commander",kind:"Human",variant:"Hybrid"});
     world.turnBattle=createV3TurnBattle({missionId:world.mission.id,difficulty:world.mission.difficulty||"medium",participants,enemies:world.enemies||[],boss:world.boss,now});
-    for(const actor of world.turnBattle.actors){if(actor.team==="party"){const saved=world.playerStates?.[actor.playerId];if(saved){actor.hp=Math.max(0,Math.min(100,Number(saved.hp)||0));if(saved.downed)actor.hp=0;}}else{const enemy=world.enemies?.find(item=>item.id===actor.id);if(enemy)actor.hp=Math.max(0,Number(enemy.hp)||0);if(world.boss?.id===actor.id)actor.hp=Math.max(0,Number(world.boss.hp)||0);}}
+    for(const actor of world.turnBattle.actors){if(actor.team==="party"){const saved=world.playerStates?.[actor.playerId];if(saved){actor.maxHp=Math.max(100,Math.min(105,Number(saved.maxHp)||100));actor.hp=Math.max(0,Math.min(actor.maxHp,Number(saved.hp)||0));if(saved.downed)actor.hp=0;}}else{const enemy=world.enemies?.find(item=>item.id===actor.id);if(enemy)actor.hp=Math.max(0,Number(enemy.hp)||0);if(world.boss?.id===actor.id)actor.hp=Math.max(0,Number(world.boss.hp)||0);}}
     const connectedIds=this.state.getWebSockets().map(socket=>socket.deserializeAttachment()?.playerId).filter(Boolean);
     const current=participants.find(item=>connectedIds.includes(item.playerId));
     if(current){const joined=addV3TurnParticipant(world.turnBattle,current,connectedIds,now);if(joined.ok)world.turnBattle=joined.state;}
@@ -393,9 +404,9 @@ export class WorldRoom {
           continue;
         }
         const downed=actor.hp<=0,prior=world.playerStates?.[actor.playerId]||{};
-        world.playerStates[actor.playerId]={...prior,hp:actor.hp,maxHp:100,downed,downedAt:downed?(Number(prior.downedAt)||now):0,recoveredAt:downed?Number(prior.recoveredAt)||0:now,savedAt:now};
+        world.playerStates[actor.playerId]={...prior,hp:actor.hp,maxHp:Math.max(100,Math.min(105,Number(actor.maxHp)||Number(prior.maxHp)||100)),downed,downedAt:downed?(Number(prior.downedAt)||now):0,recoveredAt:downed?Number(prior.recoveredAt)||0:now,savedAt:now};
         const entry=this.state.getWebSockets().find(item=>item.deserializeAttachment()?.playerId===actor.playerId);
-        if(entry){const attached=entry.deserializeAttachment();attached.hp=actor.hp;attached.downed=downed;attached.downedAt=downed?world.playerStates[actor.playerId].downedAt:0;attached.recoveredAt=downed?attached.recoveredAt:now;entry.serializeAttachment(attached);entry.send(JSON.stringify({type:"self_combat_state",playerId:actor.playerId,hp:actor.hp,maxHp:100,downed,source:"tactical-turn"}));}
+        if(entry){const attached=entry.deserializeAttachment();attached.hp=actor.hp;attached.maxHp=actor.maxHp||attached.maxHp||100;attached.downed=downed;attached.downedAt=downed?world.playerStates[actor.playerId].downedAt:0;attached.recoveredAt=downed?attached.recoveredAt:now;entry.serializeAttachment(attached);entry.send(JSON.stringify({type:"self_combat_state",playerId:actor.playerId,hp:actor.hp,maxHp:actor.maxHp||100,downed,source:"tactical-turn"}));}
       }
       if(world.turnBattle.outcome==="victory"){
         world.enemies.forEach(enemy=>{enemy.hp=0;enemy.defeated=true;});
@@ -646,7 +657,7 @@ export class WorldRoom {
       savedAt: Date.now()
     };
     world.playerStates[player.playerId] = {
-      hp:Math.max(0,Math.min(100,Number(player.hp)||0)),maxHp:100,downed:!!player.downed,downedAt:Number(player.downedAt)||0,
+      hp:Math.max(0,Math.min(Number(player.maxHp)||100,Number(player.hp)||0)),maxHp:Math.max(100,Math.min(105,Number(player.maxHp)||100)),downed:!!player.downed,downedAt:Number(player.downedAt)||0,
       recoveredAt:Number(player.recoveredAt)||0,guardUntil:Number(player.guardUntil)||0,guardCooldownUntil:Number(player.guardCooldownUntil)||0,
       evadeUntil:Number(player.evadeUntil)||0,evadeCooldownUntil:Number(player.evadeCooldownUntil)||0,lastReviveAt:Number(player.lastReviveAt)||0,abilityCooldownUntil:Number(player.abilityCooldownUntil)||0,savedAt:Date.now()
     };
@@ -815,7 +826,7 @@ export class WorldRoom {
       }
     }
     if(changed){
-      for(const entry of live){const p=entry.player;world.playerStates[p.playerId]={hp:Math.max(0,Math.min(100,Number(p.hp)||0)),maxHp:100,downed:!!p.downed,downedAt:Number(p.downedAt)||0,recoveredAt:Number(p.recoveredAt)||0,guardUntil:Number(p.guardUntil)||0,guardCooldownUntil:Number(p.guardCooldownUntil)||0,evadeUntil:Number(p.evadeUntil)||0,evadeCooldownUntil:Number(p.evadeCooldownUntil)||0,lastReviveAt:Number(p.lastReviveAt)||0,savedAt:now};}
+      for(const entry of live){const p=entry.player;world.playerStates[p.playerId]={hp:Math.max(0,Math.min(Number(p.maxHp)||100,Number(p.hp)||0)),maxHp:Math.max(100,Math.min(105,Number(p.maxHp)||100)),downed:!!p.downed,downedAt:Number(p.downedAt)||0,recoveredAt:Number(p.recoveredAt)||0,guardUntil:Number(p.guardUntil)||0,guardCooldownUntil:Number(p.guardCooldownUntil)||0,evadeUntil:Number(p.evadeUntil)||0,evadeCooldownUntil:Number(p.evadeCooldownUntil)||0,lastReviveAt:Number(p.lastReviveAt)||0,savedAt:now};}
       world.updatedAt=now;await this.state.storage.put("shared-world",world);this.broadcast({type:"shared_world_state",world});
     }
     await this.state.storage.setAlarm(now+350);
