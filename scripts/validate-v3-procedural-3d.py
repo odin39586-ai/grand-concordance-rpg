@@ -38,6 +38,23 @@ for item in manifest["lineages"]:
     rig=json.loads((root/item["rig"]).read_text())
     assert rig["rigFamily"]==item["rigFamily"]
     assert required_animations.issubset(set(rig["animations"]))
+    # Validate visible anatomy landmarks in the exported skinned mesh nodes,
+    # not merely the presence of a generic armature and animation names.
+    mesh_nodes={node.get("name","") for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
+    required_landmarks={
+      "humanoid":("-head","-torso","-helmet-dome","-chest-armor"),
+      "dragon":("-skull","-wing-membrane-","-tail-link-"),
+      "winged":("-skull","-beak","-feathered-wing-"),
+      "quadruped":("-skull","-paw-","-tail-base"),
+      "serpentine":("-serpent-skull","-coil-","-fin-"),
+      "aquatic":("-aquatic-skull","-gill-","-tail-fluke"),
+      "spirit":("-hood","-floating-crystal-","-flowing-mantle"),
+      "golem":("-stone-face","-stone-core","-rune-armor")
+    }
+    family=rig["rigFamily"]
+    assert family in required_landmarks, f"Unknown rig family {family}: {item['id']}"
+    missing=[token for token in required_landmarks[family] if not any(token in name for name in mesh_nodes)]
+    assert not missing, f"Missing {family} anatomy landmarks for {item['id']}: {missing}"
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
 print("Validated 35 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
