@@ -237,3 +237,9 @@ All work remains on development branches. No production `main` merge, production
 - [ ] PR #196 account-reset ownership audit has an additional permanent-account-deletion route finding. The current deletion route directly removes founder-owned guild rows and duty assignments before deleting the user, without the full shared-lifecycle reconciliation described in the audit. This is documentation-only; neither reset nor permanent deletion behavior has changed.
 - [ ] The 38 lineage GLB outputs remain technical prototype blockouts, with 0/38 production-approved. Successful generator/validation CI is not an art-quality approval.
 - [ ] All work remains on development branches. No production `main` merge, production D1 migration, Worker deployment or GitHub Pages backup update has occurred.
+
+
+### Latest MFA hardening check — 2026-12-22
+
+- PR #202 advanced to head `b8c16d754115b1d9f9d474b85b9c5d7b957273e6`. The Base32 decoder now rejects impossible encoded-length classes in addition to invalid characters and non-zero residual padding bits; regression cases cover impossible 1-, 3- and 6-symbol inputs.
+- CI run `51157671492` (run #1279) is active for this exact head. Gathering tests/syntax have passed; Worker/D1, browser onboarding and Blender/procedural 3D checks were still running at the latest poll. Do not mark the full run green yet.
