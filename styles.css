@@ -898,3 +898,9 @@ body.gc-high-contrast a,body.gc-high-contrast .nav-item{color:#fff}
 .gc-onboarding-3d-canvas[hidden]{display:none}
 #gc-starter-preview[hidden]{display:none}
 @media(max-width:600px){.gc-onboarding-3d-canvas{height:220px;min-height:200px}}
+
+.gc-unlock-panel{margin:16px 0;padding:12px;border:1px solid rgba(205,180,129,.28);border-radius:9px;background:rgba(255,255,255,.025)}
+.gc-unlock-panel summary{cursor:pointer;color:#e7d3a7;font-size:12px;font-weight:700}
+.gc-unlock-panel label{display:block;margin:12px 0 5px;color:#c8d2df;font-size:12px}
+.gc-unlock-panel input,.gc-unlock-panel textarea{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #35465c;border-radius:7px;background:#0c1726;color:white}
+.gc-unlock-panel textarea{resize:vertical;min-height:76px}
