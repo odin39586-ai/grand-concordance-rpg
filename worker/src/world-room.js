@@ -765,13 +765,14 @@ export class WorldRoom {
         const partner=combo.partnerEnemyId?world.enemies.find(enemy=>enemy.id===combo.partnerEnemyId):null;
         const typeMultiplier=player.concordanceTypes?.length?getV3TypeEffectiveness(lead?.concordanceTypes?.[0]||"bastion",player.concordanceTypes).multiplier:1;
         const strike=resolveV3TeamComboStrike({telegraph:combo,player,leadEnemy:lead,partnerEnemy:partner,now,typeMultiplier});
-        if(strike.ok&&strike.damage>0){
-          player.hp=Math.max(0,Number(player.hp??100)-strike.damage);player.downed=player.hp===0;if(player.downed)player.downedAt=now;
+        const reducedDamage=strike.damage>0?Math.max(1,Math.round(strike.damage*(1-Math.min(.2,Number(player.companionBonuses?.damageReduction)||0)))):0;
+        if(strike.ok&&reducedDamage>0){
+          player.hp=Math.max(0,Number(player.hp??100)-reducedDamage);player.downed=player.hp===0;if(player.downed)player.downedAt=now;
           targetEntry.socket.serializeAttachment(player);
-          const combatState={playerId:player.playerId,hp:player.hp,maxHp:player.maxHp||100,downed:player.downed,damage:strike.damage,guarded:strike.guarded,source:"enemy-combo",comboId:combo.comboId};
+          const combatState={playerId:player.playerId,hp:player.hp,maxHp:player.maxHp||100,downed:player.downed,damage:reducedDamage,guarded:strike.guarded,source:"enemy-combo",comboId:combo.comboId};
           targetEntry.socket.send(JSON.stringify({type:"self_combat_state",...combatState}));this.broadcast({type:"player_combat_state",...combatState});
         }
-        this.broadcast({type:"enemy_combo_resolved",comboId:combo.comboId,targetPlayerId:player.playerId,damage:strike.damage||0,escaped:!!strike.escaped,evaded:!!strike.evaded,guarded:!!strike.guarded,warning:strike.damage>0?"The enemy team combo connected.":"You avoided the coordinated attack."});
+        this.broadcast({type:"enemy_combo_resolved",comboId:combo.comboId,targetPlayerId:player.playerId,damage:reducedDamage,escaped:!!strike.escaped,evaded:!!strike.evaded,guarded:!!strike.guarded,warning:reducedDamage>0?"The enemy team combo connected.":"You avoided the coordinated attack."});
       }else this.broadcast({type:"enemy_combo_resolved",comboId:combo.comboId,targetPlayerId:combo.targetPlayerId,damage:0,escaped:true,warning:"The enemy combo lost its target."});
       world.enemyCombo=null;world.nextEnemyComboAt=now+(mission.difficulty==="hard"?4200:mission.difficulty==="easy"?9000:6500);changed=true;
     }else if(!world.enemyCombo&&now>=Number(world.nextEnemyComboAt||0)&&tacticalCombos.length&&activeComboPlayers.length){
