@@ -8,7 +8,7 @@ function bytesToBase64Url(bytes){
 }
 function base64UrlToBytes(value){
  const text=String(value||"");
- if(!/^[A-Za-z0-9_-]+$/.test(text))throw new Error("Invalid base64url value.");
+ if(!/^\d{6}$/.test(code))return {ok:false,step:null};
  const padded=text.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-text.length%4)%4);
  const binary=atob(padded);
  return Uint8Array.from(binary,char=>char.charCodeAt(0));
@@ -46,7 +46,7 @@ export async function generateTotpCode(secret,timestampMs=Date.now(),options={})
 }
 export async function verifyTotpCode(secret,submitted,timestampMs=Date.now(),lastAcceptedStep=-1,options={}){
  const code=String(submitted||"");
- if(!/^\\d{6}$/.test(code))return {ok:false,step:null};
+ if(!/^\d{6}$/.test(code))return {ok:false,step:null};
  const stepSeconds=Number(options.stepSeconds??30),window=Number(options.window??1);
  if(!Number.isInteger(window)||window<0||window>1||!Number.isFinite(stepSeconds)||stepSeconds<1)return {ok:false,step:null};
  const current=Math.floor(Number(timestampMs)/(stepSeconds*1000));
