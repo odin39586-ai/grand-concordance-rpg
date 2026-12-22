@@ -14,7 +14,7 @@ function fakeDb() {
         bind(...values) { args = values; return this; },
         async run() {
           if (sql.startsWith("INSERT INTO v3_mfa_login_challenges")) {
-            const [hash,userId,expiresAt,,ipHash,createdAt] = args;
+            const [hash,userId,expiresAt,ipHash,createdAt] = args;
             if (rows.has(hash)) throw new Error("duplicate challenge");
             rows.set(hash,{user_id:userId,expires_at:expiresAt,attempts:0,last_ip_hash:ipHash,created_at:createdAt,consumed_at:null});
             return {meta:{changes:1}};
