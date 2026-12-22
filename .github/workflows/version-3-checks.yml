@@ -102,7 +102,8 @@ jobs:
           node --check worker/src/v3-affinities.js
           node --check worker/src/v3-tactics.js
           node --check worker/src/v3-turn-battle.js
-          node --check worker/src/v3-identity.js\n          node --check worker/src/v3-mfa-crypto.js
+          node --check worker/src/v3-identity.js
+          node --check worker/src/v3-mfa-crypto.js
           node --check worker/src/v3-onboarding.js
           node --check worker/src/v3-onboarding-api.js
           node --check worker/src/v3-onboarding-api.js
@@ -119,7 +120,8 @@ jobs:
         run: |
           node --test tests/world2d-gamepad.test.mjs tests/v3-turn-battle.test.mjs
           npm run test:v3:gathering
-          node --test tests/v3-mfa-crypto.test.mjs\n          node --test tests/v3-readiness.test.mjs
+          node --test tests/v3-mfa-crypto.test.mjs
+          node --test tests/v3-readiness.test.mjs
           node --test tests/v3-accessibility-budget.test.mjs
           node --test tests/v3-observability-config.test.mjs tests/v3-d1-schema.test.mjs tests/v3-guild-treasury-api.test.mjs
           node --test tests/v3-3d-assets.test.mjs
