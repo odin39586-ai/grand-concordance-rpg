@@ -50,10 +50,12 @@ export async function verifyTotpCode(secret,submitted,timestampMs=Date.now(),las
  const code=String(submitted||"");
  if(!/^\d{6}$/.test(code))return {ok:false,step:null};
  const stepSeconds=Number(options.stepSeconds??30),window=Number(options.window??1);
- if(!Number.isInteger(window)||window<0||window>1||!Number.isFinite(stepSeconds)||stepSeconds<1)return {ok:false,step:null};
+ const acceptedStep=Number(lastAcceptedStep);
+ if(!Number.isInteger(window)||window<0||window>1||!Number.isFinite(stepSeconds)||stepSeconds<1||!Number.isSafeInteger(acceptedStep)||acceptedStep< -1)return {ok:false,step:null};
  const current=Math.floor(Number(timestampMs)/(stepSeconds*1000));
+ if(!Number.isSafeInteger(current)||current<0)return {ok:false,step:null};
  for(let step=current-window;step<=current+window;step++){
-  if(step<0||step<=Number(lastAcceptedStep))continue;
+  if(step<0||step<=acceptedStep)continue;
   const expected=await generateTotpCode(secret,step*stepSeconds*1000,{digits:6,stepSeconds});
   let difference=0;for(let i=0;i<6;i++)difference|=expected.charCodeAt(i)^code.charCodeAt(i);
   if(difference===0)return {ok:true,step};
