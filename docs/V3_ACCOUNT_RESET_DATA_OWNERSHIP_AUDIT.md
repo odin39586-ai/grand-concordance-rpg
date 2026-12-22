@@ -304,3 +304,30 @@ Required additional tests:
 5. Personal event rewards/claims are cleared while shared spectacle/invasion state and other participants' contributions remain unchanged.
 
 This remains an audit and test-plan update only; no marketplace, PvP, event or reset endpoint behavior was changed.
+
+
+## Progression, claims and cross-version write-path review — 2026-12-22
+
+A further source-level pass inspected the character-progression, skills, equipment, academy, campaign, endgame and onboarding API modules on `version-3-development`. These observations refine the reset dependency map; they do not authorize deletion SQL.
+
+### Verified write-path dependencies
+
+- **Character material claims:** `v3-character-progression-api.js` inserts a per-user/per-slot `v3_character_material_claims` receipt before adding evolution seals, realm essence and (for an eligible Rank 7 frost mission) a lineage awakening material. The material inventory is stored separately in `v3_character_materials`. Both receipt and balance must reset together or a new character can inherit old materials or be blocked from legitimately reclaiming them.
+- **Evolution and awakening:** evolution and awakening claim receipts are separate from `v3_character_progression` and `v3_character_materials`. The API uses guarded batch statements to record the claim, consume materials and advance the character. All three record families must be cleared together after any active request has completed; clearing only the progression row can leave spent-material or replay state behind.
+- **Companion evolution mirror:** character progression updates the matching `v3_companion_collection` row's rarity/evolution/awakening/level. Reset must clear the companion collection and its related slot/progression records together, not just the main-character progression table.
+- **Skill unlocks:** `v3-skills-api.js` stores personal and world skill unlocks in distinct tables and spends from `v3_skill_wallets`. A complete reset must include both unlock tables, the wallet, and point-claim receipts; preserve static skill definitions.
+- **Equipment loadouts:** `v3-equipment-api.js` persists per-user/per-slot loadout JSON independently from equipment inventory. Clear both inventory and saved loadouts, including every character slot. Preserve shared equipment catalogues and item definitions.
+- **Academy progression:** `v3-academy-api.js` stores mutable lesson/report-card state in `v3_academy_progress` and uses `v3_academy_claims` as reward receipts. A successful academy claim also increments `v2_world_progress.xp` and the selected `v3_branch_progress.xp` in the same guarded batch. Reset must clear the academy state and claim receipts as well as both progression balances, or academy rewards can be inherited or replayed.
+- **Campaigns:** `v3-campaigns-api.js` derives completed campaign missions from `v3_campaign_mission_claims`; these receipts are the authoritative personal completion state and must be cleared with world/branch progression.
+- **Endgame contracts:** `v3-endgame-api.js` stores claims by user, contract and period. Claiming a contract increments both `v2_world_progress.xp` and `v3_branch_progress.xp`. Clear personal claim receipts with both XP records; preserve shared contract definitions and period schedules.
+- **Onboarding:** `v3-onboarding-api.js` uses optimistic concurrency on the player's onboarding profile. The profile is personal state and should reset only after the reset workflow has resolved active character setup writes. Preserve the global onboarding definitions and static choice catalogues.
+
+### Cross-system reset invariants made explicit
+
+1. Delete all personal reward/claim receipts and their corresponding balances/progression in the same atomic reset transaction. Do not clear only one side of a receipt/balance relationship.
+2. Treat V2 world XP and V3 branch XP as coupled progression outputs: several V3 systems update both. A V3-only cleanup leaves the new character with legacy rank progress.
+3. Treat character slots as a unit across progression, materials, skills, equipment, loadouts, companions and claims. Never assume slot 1 is the only owned character.
+4. Preserve static definitions/catalogues and shared world/contract state; only account-owned progress and receipts are candidates for reset.
+5. Before implementing the reset transaction, continue checking every API route that mutates these rows, and test failed/interrupted reset behavior against a multi-user fixture.
+
+This source review adds no executable SQL, migration, API behavior or production change. The audit remains incomplete until the remaining write paths, schema constraints and lifecycle cleanup rules have been reviewed.
