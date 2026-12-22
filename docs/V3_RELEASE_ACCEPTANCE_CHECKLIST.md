@@ -274,3 +274,16 @@ No merge, production migration, Worker deployment or Pages update was performed.
 - [ ] 3D lineage assets remain 0/38 production-approved. The procedural job validates technical packages, not final art quality.
 
 All of the above remains development-only. No PR was merged by this update; production `main`, D1, Worker and GitHub Pages remain untouched.
+
+### Latest security and branch-audio verification — 2026-12-22
+
+- [x] PR #202 exact head `b8c16d754115b1d9f9d474b85b9c5d7b957273e6`, run [#1279](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51157671492): all four repository CI jobs passed.
+- [x] PR #203 exact head `1fcb78daf3b770b24cd08d9a846de190746d86d0`, run [#1280](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51158694988): all four repository CI jobs passed.
+- [x] PR #204 now hardens base64url decoding against non-canonical encodings and TOTP verification against invalid persisted replay-step state. Regression cases cover malformed keys and invalid replay-state values.
+- [ ] PR #204 exact head `acb6c23cead30ff9c3d426635616a723deb8c034`, run [#1283](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51161105222): gathering and Worker/D1 passed; browser onboarding and procedural 3D checks are still running. Its separate Cloudflare Workers Builds status is failed and needs dashboard investigation before release; no deployment was initiated by this work.
+- [x] PR #201 now includes a test that Terrafort, Naval, Aerial and Vanguard use four distinct eight-chord progressions, in addition to the immediate-reset audio guard.
+- [ ] PR #201's earlier run [#1285](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51161285671) exposed a test-file editing error; the test file was corrected and the new head `6360cd35e8d5dfc170c72c879f32810d26c57677` is running fresh CI [#1286](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51161655480). Do not treat this PR as green until all four jobs pass.
+- [ ] MFA remains disabled and incomplete as an end-to-end account feature. PR #202/#204 cover isolated cryptographic primitives and tests only; schema, enrollment, login challenge/session integration, recovery-code consumption, UI, throttling and enforcement remain.
+- [ ] The 38 lineage GLBs remain technical blockouts, 0/38 production-approved. Automated procedural validation is not final art approval.
+
+No PR was merged by this refresh. Production `main`, production D1, Worker deployment and GitHub Pages backup remain unchanged.
