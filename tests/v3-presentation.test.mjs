@@ -7,6 +7,8 @@ const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const auth = readFileSync(new URL("../auth.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 const sprites = readFileSync(new URL("../assets/sprites/character-roster.svg", import.meta.url), "utf8");
+const onboarding = readFileSync(new URL("../worker/src/v3-onboarding.js", import.meta.url), "utf8");
+const world3d = readFileSync(new URL("../world3d.js", import.meta.url), "utf8");
 
 test("presentation controls live in the dedicated Settings screen", () => {
   assert.match(html, /data-view="settings"/);
@@ -62,16 +64,22 @@ test("account onboarding keeps the original moving fantasy scene layers", () => 
   assert.match(css, /gc-auth-airship/);
 });
 
-test("starter character creator uses the six archetypes and a live 3D preview with a safe fallback", () => {
+test("starter character creator exposes 38 playable lineages and family-specific 3D previews", () => {
   const ids = [...sprites.matchAll(/<g id="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, 35);
   assert.deepEqual(ids.slice(0,5), ["human-hybrid","human-mage","human-knight","human-ranger","human-scholar"]);
   assert.equal(new Set(ids).size, 35);
+  assert.match(onboarding, /id: "hybrid".*id: "mage".*id: "knight".*id: "ranger".*id: "scholar"/s);
+  assert.match(onboarding, /id: "aetherwing-dragon".*id: "manticore"/s);
+  assert.match(onboarding, /kind: "Magical Creature"/);
+  assert.match(game, /archetypes\.length!==38/);
+  assert.match(game, /Magical creature lineages/);
   assert.match(game, /id="gc-onboarding-3d-canvas"/);
   assert.match(game, /gc3dCreateCharacterPreview\(canvas/);
   assert.match(game, /gc-starter-preview/);
-  assert.match(game, /human-berserker.*human-bowman.*human-sorcerer/s);
-  assert.match(game, /elven-ranger.*elven-mage.*elven-healer/s);
+  for (const family of ["createDragonAvatar","createWingedAvatar","createBeastAvatar","createSerpentAvatar","createAquaticAvatar","createSpiritAvatar","createGolemAvatar"]) {
+    assert.ok(world3d.includes(family), "missing 3D preview family " + family);
+  }
 });
 
 test("account banner editor uses the three requested rendered silhouettes", () => {
