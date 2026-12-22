@@ -422,6 +422,13 @@ def animate_rig(arm, names):
                 pb=arm.pose.bones[bone_name];pb.rotation_mode="XYZ"
                 pb.rotation_euler=[v*factor for v in rotation]
                 pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone_name)
+        # Smooth transitions between the authored pose keys. Idle and locomotion
+        # loop seamlessly; one-shot combat actions remain finite for gameplay control.
+        for curve in action.fcurves:
+            for key in curve.keyframe_points:
+                key.interpolation="BEZIER"
+            if action_name in ("idle","move"):
+                curve.modifiers.new(type="CYCLES")
         track=arm.animation_data.nla_tracks.new()
         track.name=action_name
         strip=track.strips.new(action_name,1,action)
