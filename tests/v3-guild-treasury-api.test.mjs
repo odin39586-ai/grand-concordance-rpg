@@ -7,7 +7,7 @@ const member={guild_id:"guild-1",officer_rank:"Guild Warden",name:"Concord",gold
 function request(path,body){return new Request("https://game.test"+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});}
 function db({pending={id:"withdraw-1",requested_by:"requester",amount:5000,required_approvals:2,status:"pending"},approvals=[{user_id:"officer-2"}],insertChanges=1,batchResults=[{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}}]}={}){
  const calls=[];
- return {calls,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){calls.push({sql,args:q.args});if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;if(sql.includes("FROM v3_guild_treasury_requests WHERE id=?"))return pending;return null;},async all(){calls.push({sql,args:q.args});if(sql.includes("FROM v3_guild_treasury_approvals"))return {results:approvals};return {results:[]};},async run(){calls.push({sql,args:q.args});return {meta:{changes:insertChanges}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));return batchResults;}};
+ return {calls,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){calls.push({sql,args:q.args});if(sql.includes("FROM v3_guild_members m JOIN v3_guilds"))return member;if(sql.includes("SELECT approval_count,required_approvals,status FROM v3_guild_treasury_requests"))return {approval_count:approvals.length,required_approvals:Number(pending?.required_approvals)||2,status:pending?.status||"pending"};if(sql.includes("FROM v3_guild_treasury_requests WHERE id=?"))return pending;return null;},async all(){calls.push({sql,args:q.args});return {results:[]};},async run(){calls.push({sql,args:q.args});return {meta:{changes:insertChanges}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));return batchResults;}};
 }
 const user={id:"officer-1",username:"Officer"};
 test("treasury blocks an officer from approving their own withdrawal",async()=>{
@@ -54,6 +54,11 @@ test("treasury withdrawal settlement credits only the original requester after t
  assert.equal(data.status,"approved");
  assert.equal(data.withdrawn,5000);
  assert.equal(data.recipientUserId,"requester");
+ const countUpdate=DB.calls.find(call=>call.sql.includes("SET approval_count=(SELECT COUNT(*) FROM v3_guild_treasury_approvals"));
+ assert.ok(countUpdate);
+ assert.deepEqual(countUpdate.args,["withdraw-1","withdraw-1","guild-1"]);
+ const ledger=DB.calls.find(call=>call.sql.includes("INSERT INTO v3_guild_treasury_log"));
+ assert.match(ledger.sql,/json_group_array\(user_id\)/);
  const credit=DB.calls.find(call=>call.sql.includes("UPDATE v3_player_wallets SET gold=gold+?"));
  assert.equal(credit.args[0],5000);
  assert.equal(credit.args[2],"requester");
