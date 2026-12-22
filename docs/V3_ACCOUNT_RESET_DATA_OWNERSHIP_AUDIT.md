@@ -270,3 +270,37 @@ Required multi-account tests are now more specific:
 4. Completed treasury deposits/withdrawals and their approval/ledger history remain unchanged by a character reset.
 
 This remains a documentation-only audit. The current reset endpoint does not yet implement these lifecycle rules.
+
+
+## Marketplace, PvP and event route semantics verified — 2026-12-22
+
+The current economy/competition/event handlers confirm additional lifecycle rules:
+
+### Marketplace escrow
+
+- Creating a market listing atomically debits the seller's `v3_gathering_materials` and creates an open listing with a seller-scoped idempotency key.
+- Purchasing an open listing atomically debits the buyer's `v2_world_resources`, marks the listing completed with `buyer_user_id`, credits the seller's resources and records the buyer request.
+- The seller cancellation route only accepts an open listing owned by that seller. It marks the listing cancelled and returns the escrowed material to the seller's gathering inventory.
+- During reset, cancel each still-open listing through equivalent guarded logic before clearing the resetter's personal inventory. Completed/cancelled listings and purchase receipts are transaction history and must remain. If purchase and reset race, only one guarded state transition may win; never refund a listing already completed or cancelled.
+
+### PvP participation
+
+- A queued player can cancel their own queued entry. Queue rows distinguish queued, matched, expired and cancelled states.
+- Once a queue entry is matched, the system has created a shared active match and participant state. Reset cannot simply delete the queue row or shared match.
+- Active matches have disconnect/reconnect handling and a bounded grace period; after expiry the match is cancelled without a reward. Reset needs an explicit immediate forfeit/disconnect outcome using the existing match resolution rules, then remove only personal queue/action/ratings-related state according to the retention policy.
+- Preserve shared match records, opponent actions, tournament brackets/results and shared territory state. If a resetting player is a tournament entrant or champion, preserve the historical record and resolve only any currently active bracket participation.
+
+### Seasonal events and world spectacles
+
+- Personal event rewards/activity claims, invasion contribution receipts and mount/cosmetic unlocks are tied to the user. Shared spectacle health/status, invasion phase/state and event definitions are global.
+- Reset removes the player's personal claims, contribution rows, mounts and cosmetic entitlements only after the active contribution/claim lifecycle is reconciled.
+- Preserve defeated guardian status, shared boss health changes, invasion progress and event history. Do not roll back shared progress because one participant resets.
+
+Required additional tests:
+1. Open market listing reset returns escrow exactly once, while completed listings and seller/buyer receipts remain unchanged.
+2. A simultaneous purchase/cancel/reset race cannot duplicate or destroy escrow.
+3. Reset while queued cancels only the player's queue entry; reset during an active match records a valid forfeit and preserves the opponent's result/history.
+4. Reset during an active tournament preserves the bracket and other players' outcomes while resolving only the resetter's entry.
+5. Personal event rewards/claims are cleared while shared spectacle/invasion state and other participants' contributions remain unchanged.
+
+This remains an audit and test-plan update only; no marketplace, PvP, event or reset endpoint behavior was changed.
