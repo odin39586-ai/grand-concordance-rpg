@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   V3_STARTER_ARCHETYPES, V3_ONBOARDING_STAGES, validateV3StarterCharacter,
   validateV3AccountBanner, validateV3StarterCompanion, getV3AcademyGrade,
-  createV3CoMainCharacter, chooseV3CommanderPersonality, validateV3SupportUse
+  createV3CoMainCharacter, chooseV3CommanderPersonality, validateV3SupportUse, getV3StarterCompanionBonus
 } from "../worker/src/v3-onboarding.js";
 
 test("starter roster is exactly the six authored human and elven archetypes", () => {
@@ -47,6 +47,14 @@ test("starter companion validation supports dog, cat, bird and raven but no norm
   }).valid, false);
 });
 
+test("starter companion specialty grants exactly one server-derived five-percent combat bonus",()=>{
+  const base={type:"dog",name:"Pip",primaryColor:"#3475bd",specialtyBonusPercent:5};
+  assert.deepEqual(getV3StarterCompanionBonus({...base,specialty:"Power"}),{damage:0.05,damageReduction:0,maxHealth:0});
+  assert.deepEqual(getV3StarterCompanionBonus({...base,specialty:"Defence"}),{damage:0,damageReduction:0.05,maxHealth:0});
+  assert.deepEqual(getV3StarterCompanionBonus({...base,specialty:"Health"}),{damage:0,damageReduction:0,maxHealth:5});
+  assert.equal(getV3StarterCompanionBonus({...base,specialty:"Power",specialtyBonusPercent:10}),null);
+  assert.equal(getV3StarterCompanionBonus({...base,specialty:"Luck"}),null);
+});
 test("academy grade thresholds match the approved F through S scale", () => {
   assert.deepEqual([0, 50, 51, 60, 61, 70, 71, 80, 81, 95, 96, 100].map(getV3AcademyGrade),
     ["F", "F", "D", "D", "C", "C", "B", "B", "A", "A", "S", "S"]);
