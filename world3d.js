@@ -793,6 +793,7 @@
       }
       if(onboardingPreviewRoot){onboardingPreviewRoot.dispose(false,true);onboardingPreviewRoot=null;}
       const oldScene=scene;scene=onboardingPreviewScene;
+      try{
       const palette={skin:options.gender==='female'?'#d8b7a0':'#bd9478',cloth:String(options.primaryColor||'#3475bd'),trim:'#d7bb82'};
       const archetype=String(options.archetype||'hybrid');
       const variant=String(options.variant||({hybrid:'Hybrid',mage:'Mage',knight:'Knight',ranger:'Ranger',scholar:'Scholar','human-berserker':'Knight','human-bowman':'Ranger','human-sorcerer':'Mage','elven-ranger':'Ranger','elven-mage':'Mage','elven-healer':'Scholar'}[archetype]||'Hybrid'));
@@ -828,7 +829,7 @@
       root.metadata.previewGender=String(options.gender||'male');
       root.metadata.previewColor=String(options.primaryColor||'#3475bd');
       onboardingPreviewRoot=root;
-      scene=oldScene;
+      }finally{scene=oldScene;}
       onboardingPreviewEngine.resize();
       return true;
     }catch(error){
