@@ -448,6 +448,86 @@ def family_for(name, kind):
     if any(x in n for x in ("fox","wolf","stag","elk","unicorn","manticore","kitsune")): return "quadruped"
     return "quadruped"
 
+def equipment_attachments_for(family):
+    """Return anatomy-specific equipment mounts; these are prototype local-space anchors."""
+    mounts={
+        "humanoid":{
+            "weapon.primary":("arm.R",(0,-.12,0),"right-hand-grip"),
+            "weapon.secondary":("arm.L",(0,-.12,0),"left-hand-grip"),
+            "armor.head":("head",(0,0,.24),"head-fit"),
+            "armor.torso":("spine",(0,-.22,.12),"torso-harness"),
+            "armor.back":("spine",(0,.24,.18),"back-harness"),
+            "tool.primary":("arm.R",(0,-.1,-.08),"right-hand-tool-grip")
+        },
+        "dragon":{
+            "weapon.breath-conduit":("head",(0,-.35,.02),"jaw-and-throat-conduit"),
+            "weapon.horn-conductor.L":("head",(-.22,-.08,.28),"horn-root-clamp"),
+            "weapon.horn-conductor.R":("head",(.22,-.08,.28),"horn-root-clamp"),
+            "armor.chest":("spine",(0,-.28,.02),"articulated-scale-mantle"),
+            "armor.wing-edge.L":("wing.L",(-.18,.04,.12),"wing-edge-rail"),
+            "armor.wing-edge.R":("wing.R",(.18,.04,.12),"wing-edge-rail"),
+            "armor.tail":("tail",(0,.32,-.04),"segmented-tail-saddle"),
+            "tool.claw":("foreleg.R",(.08,-.12,-.1),"claw-braced-tool")
+        },
+        "winged":{
+            "weapon.talon.L":("foreleg.L",(-.04,-.12,-.08),"talon-secured-lance"),
+            "weapon.talon.R":("foreleg.R",(.04,-.12,-.08),"talon-secured-lance"),
+            "armor.crest":("head",(0,-.06,.24),"crest-socket"),
+            "armor.wing.L":("wing.L",(-.12,.04,.08),"feather-root-guard"),
+            "armor.wing.R":("wing.R",(.12,.04,.08),"feather-root-guard"),
+            "armor.chest":("spine",(0,-.22,.08),"flight-harness"),
+            "tool.talon":("foreleg.R",(.06,-.1,-.12),"talon-mounted-tool")
+        },
+        "quadruped":{
+            "weapon.fang":("head",(0,-.28,-.02),"jawline-fang-mount"),
+            "armor.neck":("spine",(0,-.22,.12),"neck-barding"),
+            "armor.chest":("spine",(0,-.12,-.12),"chest-barding"),
+            "armor.paw.L":("foreleg.L",(-.04,-.08,-.22),"paw-guard"),
+            "armor.paw.R":("foreleg.R",(.04,-.08,-.22),"paw-guard"),
+            "armor.tail":("tail",(0,.22,-.02),"tail-root-fitting"),
+            "tool.claw":("foreleg.R",(.05,-.12,-.16),"claw-braced-tool")
+        },
+        "serpentine":{
+            "weapon.brow":("head",(0,-.24,.16),"brow-mounted-focus"),
+            "armor.coil":("coil",(0,.12,-.04),"flexible-coil-lattice"),
+            "armor.lower-coil":("coil.01",(0,.12,-.04),"flexible-coil-lattice"),
+            "armor.fin.L":("fin.L",(-.08,.02,.04),"fin-root-guard"),
+            "armor.fin.R":("fin.R",(.08,.02,.04),"fin-root-guard"),
+            "tool.coil":("coil.01",(0,.18,-.06),"coil-braced-tool")
+        },
+        "aquatic":{
+            "weapon.jaw":("head",(0,-.24,-.02),"jawline-conduit"),
+            "armor.gill.L":("spine",(-.28,-.12,.02),"gill-clearance-guard"),
+            "armor.gill.R":("spine",(.28,-.12,.02),"gill-clearance-guard"),
+            "armor.fin.L":("fin.L",(-.1,.02,.04),"fin-root-guard"),
+            "armor.fin.R":("fin.R",(.1,.02,.04),"fin-root-guard"),
+            "armor.tail":("tail",(0,.24,-.02),"tail-fluke-socket"),
+            "tool.fin":("fin.R",(.08,.04,0),"fin-mounted-tool")
+        },
+        "spirit":{
+            "weapon.focus":("arm.R",(.16,-.08,.04),"bound-orbiting-focus"),
+            "relic.orbit.L":("arm.L",(-.16,-.04,.08),"orbiting-relic"),
+            "relic.orbit.R":("arm.R",(.16,-.04,.08),"orbiting-relic"),
+            "armor.aura":("spine",(0,0,.08),"non-contact-aura-field"),
+            "tool.focus":("arm.L",(-.12,-.06,-.04),"bound-gathering-focus")
+        },
+        "golem":{
+            "weapon.arm.L":("arm.L",(-.12,-.08,-.04),"integrated-arm-socket"),
+            "weapon.arm.R":("arm.R",(.12,-.08,-.04),"integrated-arm-socket"),
+            "armor.core":("spine",(0,-.22,.08),"core-plate-lock"),
+            "armor.shoulder.L":("arm.L",(-.12,0,.24),"joint-clearance-plate"),
+            "armor.shoulder.R":("arm.R",(.12,0,.24),"joint-clearance-plate"),
+            "armor.leg.L":("leg.L",(-.08,0,-.12),"construct-joint-guard"),
+            "armor.leg.R":("leg.R",(.08,0,-.12),"construct-joint-guard"),
+            "tool.arm":("arm.R",(.12,-.08,-.08),"integrated-tool-socket")
+        }
+    }
+    return {
+        key:{"bone":value[0],"position":list(value[1]),"mount":value[2],"slot":key.split(".",1)[0]}
+        for key,value in mounts[family].items()
+    }
+
+
 def create_armature(name, family):
     data=bpy.data.armatures.new(name+"-rig")
     arm=bpy.data.objects.new(name+"-Armature",data);bpy.context.collection.objects.link(arm)
@@ -624,6 +704,8 @@ def build_lineage(name, kind, index, root):
     rig={
       "lineage":name,"kind":kind,"rigFamily":family,"bones":bone_names,
       "animations":actions,"equipment":["signature-weapon","signature-armor","signature-gathering-tool"],
+      "equipmentCompatibility":[family],
+      "attachmentPoints":equipment_attachments_for(family),
       "weighting":"rigid per-part vertex groups; procedural prototype"
     }
     (out/"rig.json").write_text(json.dumps(rig,indent=2))
