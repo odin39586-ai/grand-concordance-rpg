@@ -160,3 +160,7 @@ The prototype validator now inspects exported animation clips rather than checki
 ### Winged-lineage flight feather pass
 
 Phoenix, griffin, hippogriff, roc and pegasus-family prototypes now use a subdivided, cambered wing surface with individually tapered trailing-edge flight feathers and a curved leading-edge support. The strict GLB validator requires the feather landmarks, checks their curve density and verifies the wing membrane has sufficient exported vertices. This improves the shared winged rig family without treating the current low-poly forms as final art.
+
+### Quadruped paw and claw anatomy pass
+
+All quadruped prototypes now receive three individually modelled toes and hooked claws on each of their four feet, attached to the corresponding foreleg or hindleg rig bone. The validator requires at least twelve toe meshes and twelve claw meshes per quadruped GLB, preventing the paw detail from silently disappearing during export.
