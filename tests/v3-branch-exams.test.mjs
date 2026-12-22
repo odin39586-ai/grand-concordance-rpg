@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getV3BranchExam,gradeV3BranchExam,getV3BranchExamPublic,getV3SpecialistExam,getV3SpecialistExamPublic,gradeV3SpecialistExam } from "../worker/src/v3-branch-exams.js";
+import { getV3BranchExam,gradeV3BranchExam,getV3BranchExamPublic,getV3SpecialistExam,getV3SpecialistExamPublic,gradeV3SpecialistExam,getV3BranchPromotionReward } from "../worker/src/v3-branch-exams.js";
 
 const branches=["Terrafort Legion","Naval Defence","Aerial Defence","Dreadmarch Covenant","Abyssal Dominion","Ebonwing Host"];
 test("each ordinary Light and Dark branch has a distinct five-question promotion exam",()=>{
@@ -54,4 +54,13 @@ test("both specialist commissions have distinct five-question server-graded exam
   assert.equal(gradeV3SpecialistExam(answers,branch).passed,false);
  }
  assert.equal(getV3SpecialistExamPublic("Unknown branch").length,0);
+});
+
+test("both specialist commissions have defined rank-promotion supplies",()=>{
+ const vanguard=getV3BranchPromotionReward("Concordant Vanguard Corps",2);
+ const eclipse=getV3BranchPromotionReward("Eclipse Directorate",2);
+ assert.deepEqual(vanguard,{wood:6,stone:6,essence:6});
+ assert.deepEqual(eclipse,{wood:4,stone:4,essence:9});
+ assert.deepEqual(getV3BranchPromotionReward("Concordant Vanguard Corps",7),{wood:12,stone:12,essence:12});
+ assert.equal(getV3BranchPromotionReward("Unknown commission",2),null);
 });
