@@ -17,7 +17,7 @@ async function seedStarterKit(env,userId,slot,character,now){
 }
 async function getInventory(env,userId,slot){
   const rows=await env.DB.prepare("SELECT equipment_id,acquired_at,acquisition_source FROM v3_character_equipment_inventory WHERE user_id=? AND slot=? ORDER BY acquired_at,equipment_id").bind(userId,slot).all();
-  return (rows.results||[]).map(row=>({...V3_SPECIES_EQUIPMENT.find(item=>item.id===row.equipment_id),acquiredAt:Number(row.acquired_at),acquisitionSource:row.acquisition_source}));
+  return (rows.results||[]).map(row=>({...V3_SPECIES_EQUIPMENT.find(item=>item.id===row.equipment_id),equipment_id:row.equipment_id,acquiredAt:Number(row.acquired_at),acquisitionSource:row.acquisition_source}));
 }
 
 export async function handleV3Equipment(request,env,url,user,headers){
