@@ -43,7 +43,8 @@ test("MFA secret encryption binds ciphertext to account and purpose",async()=>{
  await assert.rejects(()=>decryptMfaSecret(encrypted,wrongKey,"user-a"));
  const other=await encryptMfaSecret("second",key,"user-a");
  assert.notEqual(encrypted.iv,other.iv);
- await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-a"));
+  const tampered={...encrypted,ciphertext:(encrypted.ciphertext[0]==="A"?"B":"A")+encrypted.ciphertext.slice(1)};
+  await assert.rejects(()=>decryptMfaSecret(tampered,key,"user-a"));
 });
 
 test("TOTP secret generation uses 160 bits of random material",()=>{
