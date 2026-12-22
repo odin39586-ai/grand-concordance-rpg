@@ -57,6 +57,7 @@ test("free Blender pipeline builds explicitly-labelled prototypes without changi
  assert.match(generator,/foreleg\.L/);
  assert.match(validator,/expected_families/);
  assert.match(validator,/required_bones/);
+ assert.match(validator,/item\["id"\]=="faerie"/);
  assert.match(validator,/productionReady/);
  assert.match(validator,/magic==b"glTF"/);
  assert.match(workflow,/sudo apt-get install --yes blender/);
