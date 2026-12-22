@@ -328,3 +328,14 @@ No merge or deployment was performed. Production `main`, D1, Worker and Pages re
 - [ ] PR #207 [preserve account security state during character reset](https://github.com/odin39586-ai/grand-concordance-rpg/pull/207), head `2def5fa5210ac913ef1b32176e9a6fdbe263f175`: Worker/D1 integration job passed, including the regression that a character reset does not clear the failed-login lockout. Browser onboarding and procedural 3D CI were still running at checklist update time. Full PR verification remains pending.
 - PR #207 keeps pending account-deletion requests and account-deletion attempt throttles outside the character-reset deletion batch. This preserves the distinction between resetting a character and cancelling/deleting an account.
 - PR #196's audit document now records this policy decision. The broader account-reset implementation remains incomplete: cross-system ownership cleanup and Durable Object reconciliation are still required.
+
+
+### Latest 3D validation and onboarding roster results — 2026-12-22
+
+- [x] PR #205 [3D geometry, skinning and animation-channel validation](https://github.com/odin39586-ai/grand-concordance-rpg/pull/205), exact head `a77b5f22fa1eddf753f9229bbe828be3db90d8f6`, Version 3 CI run [#1294](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51166166546): all four repository jobs passed, including browser onboarding, gathering, Worker/D1 and procedural 3D validation. The earlier collection-banner visibility failure did not reproduce in this run. Diagnostic output is now emitted only if the button is hidden.
+- PR #205's validator now checks that every required GLB animation is not merely named: each animation must contain channels and samplers, valid time/value accessors, at least two keyframes, valid target nodes/paths, and at least one animated rig joint. The separate prototype-build workflow remains subject to its own final status.
+- [ ] PR #207 [preserve account security during character reset](https://github.com/odin39586-ai/grand-concordance-rpg/pull/207): browser onboarding, Worker/D1 and gathering passed; procedural 3D job was still running. Full CI pending.
+- [ ] PR #209 [restore all 38 playable character lineages in onboarding](https://github.com/odin39586-ai/grand-concordance-rpg/pull/209): full CI queued/running. Scope includes five human, three elven and thirty magical creature choices, family-specific 3D onboarding previews, and legacy archetype compatibility. Not yet verified.
+- [ ] PR #208 corrects the art manifest count and formatting; documentation-only, still open.
+
+The 38 generated GLB packages remain prototypes and the production-approved count remains 0/38 until individual visual, deformation, animation and equipment review is completed.
