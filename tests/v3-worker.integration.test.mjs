@@ -237,6 +237,10 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   const roster = await api("/api/v2/characters");
   assert.equal(roster.status,200);
   assert.ok(roster.data.roster.some(character=>character.slot===1));
+  const openingEquipment=await api("/api/v3/equipment?slot=1");
+  assert.equal(openingEquipment.status,200);
+  assert.equal(openingEquipment.data.lineageId,"elven-healer");
+  assert.ok(openingEquipment.data.inventory.some(item=>item.equipment_id==="elven-healer-signature-weapon"));
   const gathering = await api("/api/v3/gathering/state");
   assert.equal(gathering.status,200);
   const pickaxe = gathering.data.tools.find(item=>item.tool_type==="pickaxe");
