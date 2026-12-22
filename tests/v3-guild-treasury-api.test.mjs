@@ -119,3 +119,17 @@ test("new withdrawal requests persist their idempotency key",async()=>{
  assert.match(statements[0].sql,/request_key/);
  assert.equal(statements[0].args[6],"withdraw_new_001");
 });
+
+
+test("treasury approval atomically rechecks current officer membership and pending request status",async()=>{
+ const DB=db({approvals:[{user_id:"officer-1"},{user_id:"officer-2"}]});
+ const response=await handleV3GuildTreasury(request("/api/v3/guilds/treasury/approve",{requestId:"withdraw-1"}),{DB},new URL("https://game.test/api/v3/guilds/treasury/approve"),user,headers);
+ assert.equal(response.status,200);
+ const approval=DB.calls.find(call=>call.sql.includes("INSERT OR IGNORE INTO v3_guild_treasury_approvals"));
+ assert.ok(approval);
+ assert.match(approval.sql,/INSERT OR IGNORE INTO v3_guild_treasury_approvals\\(request_id,user_id,approved_at\\) SELECT \\?,\\?,\\?/);
+ assert.match(approval.sql,/FROM v3_guild_members WHERE guild_id=\\? AND user_id=\\? AND officer_rank IN/);
+ assert.match(approval.sql,/FROM v3_guild_treasury_requests WHERE id=\\? AND guild_id=\\? AND status='pending' AND requested_by<>\\?/);
+ assert.deepEqual(approval.args.slice(0,2),["withdraw-1","officer-1"]);
+ assert.deepEqual(approval.args.slice(3),["guild-1","officer-1","withdraw-1","guild-1","officer-1"]);
+});
