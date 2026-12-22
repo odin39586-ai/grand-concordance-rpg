@@ -214,7 +214,7 @@ test('all 35 human and magical-creature lineages render animated, balanced creat
 });
 
 test('Character Growth presents lineage evolution, personal campaign and anatomy-compatible loadouts', async ({page}) => {
-  await signInWithMockAccount(page);
+  await signInWithMockAccount(page, {selected:true,campaign:'light',branch:'Terrafort Legion',stage:'academy',selectedAt:Date.now()});
   await page.route('https://gc-rpg.grandconcordance.workers.dev/**', async route => {
     const url=new URL(route.request().url());
     const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type'};
