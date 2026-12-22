@@ -101,8 +101,10 @@ export async function handleV3CraftingEconomy(request,env,url,user,headers){
  if(request.method==="POST"&&path==="/api/v3/crafting/market/buy"){
   const body=await request.json().catch(()=>({})),listingId=String(body.listingId||""),requestId=String(body.requestId||"");
   if(!/^market-[0-9a-f-]{20,60}$/i.test(listingId)||!idPattern.test(requestId))return json({error:"A valid listing and unique purchase request ID are required."},400,headers);
-  const prior=await env.DB.prepare("SELECT result_json FROM v3_market_purchase_requests WHERE buyer_user_id=? AND request_id=?").bind(user.id,requestId).first();
-  if(prior)return new Response(prior.result_json,{status:200,headers});
+  const priorPurchase=async()=>env.DB.prepare("SELECT listing_id,result_json FROM v3_market_purchase_requests WHERE buyer_user_id=? AND request_id=?").bind(user.id,requestId).first();
+  const replayResponse=prior=>!prior?null:prior.listing_id!==listingId?json({error:"This purchase request ID was already used for a different listing."},409,headers):new Response(prior.result_json,{status:200,headers});
+  const prior=replayResponse(await priorPurchase());
+  if(prior)return prior;
   const listing=await env.DB.prepare("SELECT * FROM v3_crafting_market_listings WHERE id=? AND status='open'").bind(listingId).first();
   if(!listing)return json({error:"This listing is no longer available."},404,headers);
   if(listing.seller_user_id===user.id)return json({error:"You cannot purchase your own listing."},403,headers);
@@ -110,15 +112,25 @@ export async function handleV3CraftingEconomy(request,env,url,user,headers){
   const resultJson=JSON.stringify(resultData);
   await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(user.id,now).run();
   await env.DB.prepare("INSERT OR IGNORE INTO v2_world_resources(user_id,wood,stone,essence,updated_at) VALUES(?,0,0,0,?)").bind(listing.seller_user_id,now).run();
-  const batch=await env.DB.batch([
-   env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS(SELECT 1 FROM v3_crafting_market_listings WHERE id=? AND status='open')").bind(listing.price_wood,listing.price_stone,listing.price_essence,now,user.id,listing.price_wood,listing.price_stone,listing.price_essence,listingId),
-   env.DB.prepare("UPDATE v3_crafting_market_listings SET status='completed',buyer_user_id=?,completed_at=? WHERE id=? AND status='open' AND changes()>0").bind(user.id,now,listingId),
-   env.DB.prepare("UPDATE v2_world_resources SET wood=wood+?,stone=stone+?,essence=essence+?,updated_at=? WHERE user_id=? AND changes()>0").bind(listing.price_wood,listing.price_stone,listing.price_essence,now,listing.seller_user_id),
-   env.DB.prepare("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").bind(user.id,listing.material_id,listing.grade,listing.quantity,now),
-   env.DB.prepare("INSERT INTO v3_market_purchase_requests(buyer_user_id,request_id,listing_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,listingId,resultJson,now)
-  ]);
-  if(!batch[0]?.meta?.changes)return json({error:"You do not have enough resources to purchase this listing."},409,headers);
-  if(!batch[1]?.meta?.changes)return json({error:"Another player purchased this listing first."},409,headers);
+  let batch;
+  try{
+   batch=await env.DB.batch([
+    env.DB.prepare("UPDATE v2_world_resources SET wood=wood-?,stone=stone-?,essence=essence-?,updated_at=? WHERE user_id=? AND wood>=? AND stone>=? AND essence>=? AND EXISTS(SELECT 1 FROM v3_crafting_market_listings WHERE id=? AND status='open') AND NOT EXISTS(SELECT 1 FROM v3_market_purchase_requests WHERE buyer_user_id=? AND request_id=?) AND EXISTS(SELECT 1 FROM v2_world_resources WHERE user_id=?)").bind(listing.price_wood,listing.price_stone,listing.price_essence,now,user.id,listing.price_wood,listing.price_stone,listing.price_essence,listingId,user.id,requestId,listing.seller_user_id),
+    env.DB.prepare("UPDATE v3_crafting_market_listings SET status='completed',buyer_user_id=?,completed_at=? WHERE id=? AND status='open' AND changes()>0").bind(user.id,now,listingId),
+    env.DB.prepare("UPDATE v2_world_resources SET wood=wood+?,stone=stone+?,essence=essence+?,updated_at=? WHERE user_id=? AND changes()>0").bind(listing.price_wood,listing.price_stone,listing.price_essence,now,listing.seller_user_id),
+    env.DB.prepare("INSERT INTO v3_gathering_materials(user_id,material_id,grade,quantity,updated_at) SELECT ?,?,?,?,? WHERE changes()=1 ON CONFLICT(user_id,material_id,grade) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=excluded.updated_at").bind(user.id,listing.material_id,listing.grade,listing.quantity,now),
+    env.DB.prepare("INSERT INTO v3_market_purchase_requests(buyer_user_id,request_id,listing_id,result_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.id,requestId,listingId,resultJson,now)
+   ]);
+  }catch(error){
+   const replay=replayResponse(await priorPurchase());
+   if(replay)return replay;
+   throw error;
+  }
+  if(!batch[0]?.meta?.changes||!batch[1]?.meta?.changes){
+   const replay=replayResponse(await priorPurchase());
+   if(replay)return replay;
+   return json({error:!batch[0]?.meta?.changes?"You do not have enough resources to purchase this listing.":"Another player purchased this listing first."},409,headers);
+  }
   return json(resultData,201,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/crafting/market/cancel"){
