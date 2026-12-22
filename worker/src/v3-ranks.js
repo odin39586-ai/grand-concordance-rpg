@@ -1,3 +1,4 @@
+import { V3_SPECIALIST_UNLOCK_WORLD_RANK } from "./v3-specialist-branches.js";
 import { xpRequiredForWorldRank as v2XpRequired } from "./v2-ranks.js";
 
 export const V3_MAX_WORLD_RANK = 100;
@@ -100,7 +101,7 @@ export function getV3RankProgress(totalXp = 0) {
 export function createV3SpecialistOffer({ worldRank, campaign, offeredAt, branch = null }) {
   const rank = Math.floor(Number(worldRank));
   const timestamp = Math.floor(Number(offeredAt));
-  if (rank !== 47 || !["light", "dark"].includes(String(campaign)) || !Number.isFinite(timestamp) || timestamp < 0) return null;
+  if (rank !== V3_SPECIALIST_UNLOCK_WORLD_RANK || !["light", "dark"].includes(String(campaign)) || !Number.isFinite(timestamp) || timestamp < 0) return null;
   const specialist = String(campaign) === "light" ? V3_LIGHT_SPECIALIST_BRANCH : V3_DARK_SPECIALIST_BRANCH;
   if (!specialist) return null;
   return Object.freeze({ campaign, branch: specialist, offeredAt: timestamp, expiresAt: timestamp + V3_SPECIALIST_OFFER_MS, durationHours: V3_SPECIALIST_OFFER_HOURS, status: "offered" });
