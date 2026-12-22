@@ -338,7 +338,7 @@ test('competition screen displays weekly guild territory league standings', asyn
 
 
 test('companion training and evolution controls use server-verified progression', async ({page}) => {
-  await signInWithMockAccount(page, {selected:true,campaign:'dark',branch:'Eclipse Directorate',stage:'academy',selectedAt:Date.now()});
+  await signInWithMockAccount(page, {selected:true,campaign:'dark',branch:'Dreadmarch Covenant',stage:'academy',selectedAt:Date.now()});
   const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'};
   await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/banners**', route => route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,campaign:'dark',worldRank:40,wallet:{classic_gems:0,supreme_gems:0,master_gems:0,diamonds:0},pity:[],banners:[],collection:[]})}));
   await page.route('https://gc-rpg.grandconcordance.workers.dev/api/v3/companions/collection**', route => route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,activeSlot:1,companions:[{companion_id:'umbra-fox',character:{name:'Umbral Fox'},campaign:'dark',stars:5,level:1,xp:0,evolution_stage:0,active_slot:null,trainingMissions:['umbra-guardian']}]})}));
