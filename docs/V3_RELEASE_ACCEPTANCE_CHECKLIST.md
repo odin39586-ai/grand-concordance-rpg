@@ -312,3 +312,12 @@ No PR merged to production. `main`, production D1, the Cloudflare Worker and Git
 - [ ] PR #206 [cross-account reset isolation](https://github.com/odin39586-ai/grand-concordance-rpg/pull/206), run [#1291](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51163127520): all four jobs are running. Adds a second account to the Worker integration scenario and verifies resetting the first account does not remove the second account's save or session.
 - [x] PR #201 branch music/reset regression and PR #204 MFA crypto negative cases both have all four repository CI jobs green.
 - [ ] PR #205 and #206 remain test/validation-only proposals until their full CI runs pass and code review is complete. No merges or production changes.
+
+
+### Follow-up CI results — 2026-12-22
+
+- [x] PR #206 [cross-account reset isolation](https://github.com/odin39586-ai/grand-concordance-rpg/pull/206), exact head `1cb2c8dc82f2025b31818e3001891b362e74b59b`, run [#1291](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51163127520): all four repository CI jobs passed. The integration test confirms resetting one account leaves the second account's saved character and authenticated session intact. This is a focused isolation regression, not proof that the broader reset lifecycle is complete.
+- [ ] PR #205 [3D geometry and rig validation](https://github.com/odin39586-ai/grand-concordance-rpg/pull/205), exact head `5b49c1d8062eb6a73f0a89fb50e4900cc50d9588`, run [#1290](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51162854190): gathering and Worker/D1 passed; browser onboarding failed at the collection-banner test because the expected eligible Light Classic recruit button was present in the DOM but reported hidden. The procedural 3D job was still running at the latest poll. Investigate the rendered visibility state; do not waive the test or claim this PR green.
+- [ ] PR #205's browser failure is not yet classified as a code regression or a test-environment issue. The failure occurred at `tests/browser/v3-onboarding.spec.js:307`; the test expects the Light Classic CTA to be visible after loading a mocked light-campaign profile with World Rank 8 and five Classic Gems. Fourteen earlier browser tests passed.
+
+No merge or deployment was performed. Production `main`, D1, Worker and Pages remain untouched.
