@@ -6,22 +6,30 @@ import {
   createV3CoMainCharacter, chooseV3CommanderPersonality, validateV3SupportUse, getV3StarterCompanionBonus
 } from "../worker/src/v3-onboarding.js";
 
-test("starter roster is exactly the six authored human and elven archetypes", () => {
-  assert.deepEqual(V3_STARTER_ARCHETYPES.map(item => item.id), [
-    "human-berserker", "human-bowman", "human-sorcerer",
-    "elven-ranger", "elven-mage", "elven-healer"
-  ]);
+test("starter roster contains five humans, three elves and thirty magical creature lineages", () => {
+  assert.equal(V3_STARTER_ARCHETYPES.length, 38);
+  assert.equal(new Set(V3_STARTER_ARCHETYPES.map(item => item.id)).size, 38);
+  assert.equal(V3_STARTER_ARCHETYPES.filter(item => item.kind === "Human").length, 5);
+  assert.equal(V3_STARTER_ARCHETYPES.filter(item => item.kind === "Elf").length, 3);
+  assert.equal(V3_STARTER_ARCHETYPES.filter(item => item.kind === "Magical Creature").length, 30);
+  assert.ok(V3_STARTER_ARCHETYPES.filter(item => item.kind === "Magical Creature").every(item => item.rigFamily && item.speciesId));
   assert.equal(V3_ONBOARDING_STAGES.length, 6);
 });
 
-test("main character validation rejects unknown lineages and unsafe values", () => {
+test("main character validation accepts magical creatures and rejects ordinary animals or unsafe values", () => {
   const valid = validateV3StarterCharacter({
     name: "Arielle", archetype: "elven-healer", gender: "female",
     primaryColor: "#39865d", pattern: "leaf"
   });
   assert.equal(valid.valid, true);
   assert.equal(valid.character.lineage, "Elf");
+  const dragon = validateV3StarterCharacter({ name:"Astra", archetype:"aetherwing-dragon", gender:"female", primaryColor:"#3475bd", pattern:"none" });
+  assert.equal(dragon.valid, true);
+  assert.equal(dragon.character.kind, "Magical Creature");
+  assert.equal(dragon.character.speciesId, "dragon");
   assert.equal(validateV3StarterCharacter({ ...valid.character, archetype: "dragon" }).valid, false);
+  for (const animal of ["dog","cat","bird"]) assert.equal(validateV3StarterCharacter({ ...valid.character, archetype:animal }).valid, false);
+  assert.equal(validateV3StarterCharacter({ ...valid.character, archetype:"human-berserker" }).character.archetype, "knight");
   assert.equal(validateV3StarterCharacter({ ...valid.character, gender: "other" }).valid, false);
   assert.equal(validateV3StarterCharacter({ ...valid.character, name: "<script>" }).valid, false);
 });
