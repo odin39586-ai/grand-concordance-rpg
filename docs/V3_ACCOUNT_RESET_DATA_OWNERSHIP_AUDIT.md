@@ -142,3 +142,9 @@ The next pass traced character, banner, progression, exploration and academy end
 5. Add multi-account fixtures: one resetter, one guildmate, one market counterparty, one PvP opponent, and shared world/event records. Assert that only the resetter's personal state changes and that shared records remain coherent.
 
 This remains a partial route audit. No executable reset SQL has been added.
+
+### Mission rooms and active operation state
+
+- `v3-mission-telemetry-api.js` scopes combat-action and movement telemetry by `user_id` and `attempt_id`; clear these personal telemetry rows along with the matching mission attempt.
+- `world-room.js` binds a player's active mission to `world_event_members` and `v2_mission_attempts.room_id`. Reset must remove the player's active room/event membership and release any room ticket or reservation using the actual room lifecycle rules.
+- Do not delete the shared room, event, or other participants. If a reset interrupts an active mission, mark/forfeit that player's attempt through a consistent server-side outcome before removing the character state; avoid leaving the remaining party in a permanently waiting state.
