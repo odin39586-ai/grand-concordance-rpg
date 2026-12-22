@@ -52,3 +52,51 @@ test("a duplicate request key discovered after the atomic batch returns the orig
  assert.equal(data.alreadyListed,true);
  assert.equal(data.listing.id,"market-race");
 });
+
+
+const buyer={id:"buyer-1",username:"Buyer"};
+const marketListing={id:"market-12345678-1234-1234-1234-123456789abc",seller_user_id:"seller-1",material_id:"ore",grade:"rare",quantity:3,price_wood:5,price_stone:2,price_essence:1,status:"open"};
+function purchaseRequest(body){return new Request("https://game.test/api/v3/crafting/market/buy",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});}
+function makePurchaseDb({priorSequence=[null],listing=marketListing,batchChanges=[1,1,1,1,1],batchError=null}={}){
+ const calls=[];let priorReads=0;
+ return {calls,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){calls.push({sql,args:q.args});if(sql.includes("FROM v3_market_purchase_requests WHERE buyer_user_id=? AND request_id=?"))return priorSequence[priorReads++]||null;if(sql.includes("FROM v3_crafting_market_listings WHERE id=? AND status='open'"))return listing;return null;},async run(){calls.push({sql,args:q.args});return {meta:{changes:1}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));if(batchError)throw batchError;return batchChanges.map(changes=>({meta:{changes}}));}};
+}
+const purchaseBody={listingId:marketListing.id,requestId:"marketbuy_retry_001"};
+const priorPurchase={listing_id:marketListing.id,result_json:JSON.stringify({ok:true,listingId:marketListing.id,buyerUserId:buyer.id,materialId:"ore",grade:"rare",quantity:3,purchasedAt:123})};
+
+test("market purchase debit atomically checks the request key and seller wallet",async()=>{
+ const DB=makePurchaseDb();
+ const response=await handleV3CraftingEconomy(purchaseRequest(purchaseBody),{DB},new URL("https://game.test/api/v3/crafting/market/buy"),buyer,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.listingId,marketListing.id);
+ const debit=DB.calls.find(call=>call.sql.startsWith("UPDATE v2_world_resources SET wood=wood-?"));
+ assert.match(debit.sql,/NOT EXISTS\\(SELECT 1 FROM v3_market_purchase_requests WHERE buyer_user_id=\\? AND request_id=\\?\\)/);
+ assert.match(debit.sql,/EXISTS\\(SELECT 1 FROM v2_world_resources WHERE user_id=\\?\\)/);
+ assert.deepEqual(debit.args.slice(9),[buyer.id,purchaseBody.requestId,"seller-1"]);
+});
+
+test("a concurrent retry of the same market purchase returns its stored result without a second debit",async()=>{
+ const DB=makePurchaseDb({priorSequence:[null,priorPurchase],batchChanges:[0,0,0,0,0]});
+ const response=await handleV3CraftingEconomy(purchaseRequest(purchaseBody),{DB},new URL("https://game.test/api/v3/crafting/market/buy"),buyer,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.listingId,marketListing.id);
+ assert.equal(DB.calls.filter(call=>call.sql.startsWith("UPDATE v2_world_resources SET wood=wood-?")).length,1);
+});
+
+test("a market purchase request key cannot be reused for a different listing",async()=>{
+ const other={...priorPurchase,listing_id:"market-abcdefab-cdef-abcd-efab-cdefabcdefab"};
+ const DB=makePurchaseDb({priorSequence:[other]});
+ const response=await handleV3CraftingEconomy(purchaseRequest({...purchaseBody,listingId:marketListing.id}),{DB},new URL("https://game.test/api/v3/crafting/market/buy"),buyer,headers);
+ assert.equal(response.status,409);
+ assert.equal(DB.calls.some(call=>call.sql.startsWith("UPDATE v2_world_resources SET wood=wood-?")),false);
+});
+
+test("a market purchase batch uniqueness race replays the completed request when it exists",async()=>{
+ const DB=makePurchaseDb({priorSequence:[null,priorPurchase],batchError:new Error("UNIQUE constraint failed: v3_market_purchase_requests.buyer_user_id, v3_market_purchase_requests.request_id")});
+ const response=await handleV3CraftingEconomy(purchaseRequest(purchaseBody),{DB},new URL("https://game.test/api/v3/crafting/market/buy"),buyer,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.listingId,marketListing.id);
+});
