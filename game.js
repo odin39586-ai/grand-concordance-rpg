@@ -954,9 +954,10 @@ async function beginCharacterCreation(){
     const art=view.querySelector('#gc-starter-preview'),name=view.querySelector('#gc-starter-preview-name'),description=view.querySelector('#gc-starter-preview-description'),meta=view.querySelector('#gc-starter-preview-meta');
     name.textContent=archetype.label;description.textContent=archetype.description;meta.textContent=(archetype.kind==='Magical Creature'?archetype.variant:archetype.lineage)+' · '+archetype.role;
     const creatureIndex=archetype.kind==='Magical Creature'?CREATURE_SPECIES.findIndex(item=>item.id===archetype.speciesId):-1;
-    const previewIndex=creatureIndex>=0?HUMAN_VARIANTS.length+creatureIndex:Math.max(0,HUMAN_VARIANTS.indexOf(archetype.variant));
+    const elfIndex=archetype.kind==='Elf'?['elven-ranger','elven-mage','elven-healer'].indexOf(archetype.id):-1;
+    const previewIndex=creatureIndex>=0?HUMAN_VARIANTS.length+creatureIndex:elfIndex>=0?35+elfIndex:Math.max(0,HUMAN_VARIANTS.indexOf(archetype.variant));
     const column=previewIndex%7,row=Math.floor(previewIndex/7);
-    art.style.backgroundPosition=(column/6*100)+'% '+(row/4*100)+'%';
+    art.style.backgroundPosition=(column/6*100)+'% '+(row/5*100)+'%';
     art.dataset.kind=archetype.kind;art.dataset.rigFamily=archetype.rigFamily;
     const rawProfile=archetype.stats,profile=gcBalanceLineageProfile(rawProfile);
     const statRoot=view.querySelector('#gc-starter-stats');
