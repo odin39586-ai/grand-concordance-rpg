@@ -30,7 +30,7 @@ jobs:
           sudo apt-get install --yes blender libegl1 libgl1 python3-numpy
       - name: Check generator syntax
         run: python3 -m py_compile scripts/generate-v3-procedural-3d.py scripts/validate-v3-procedural-3d.py
-      - name: Generate all 35 lineage-specific prototype packages
+      - name: Generate all 38 lineage-specific prototype packages
         run: blender --background --factory-startup --python scripts/generate-v3-procedural-3d.py -- build/v3-procedural-prototypes
       - name: Validate GLB, rig, animation, PBR and render outputs
         run: python3 scripts/validate-v3-procedural-3d.py build/v3-procedural-prototypes
