@@ -177,3 +177,11 @@ The initial migration stack (0001–0014) adds important reset boundaries that a
 - Verify all personal legacy and V3 tables are empty after reset, while a second account's records and shared world/event/guild history remain unchanged.
 
 No executable reset SQL was added. This inventory is still subject to a final cross-check against all migration alterations, indirect foreign keys and API lifecycle behavior.
+
+### Shared realm simulation versus personal action receipts
+
+- `v3-world-state-api.js` reads and updates shared `v3_realm_state`, `v3_realm_influence`, `v3_settlement_state` and appends `v3_world_simulation_log` entries after verified player actions.
+- Personal replay/eligibility receipts `v3_realm_action_claims` and `v3_realm_operation_claims` are account-scoped and should be cleared with the player's progression.
+- The shared realm/settlement changes caused by a completed action are already part of the persistent world simulation. Reset must not reverse those metrics or delete the corresponding shared simulation log, because doing so would undo history that may have affected other players.
+- Shared gathering node ecology is likewise not personal inventory; preserve its stock/regeneration state. Remove only the resetting player's node claims, harvest receipts, tools, materials and tool-operation idempotency rows.
+- The same distinction applies to shared event spectacle/boss state and guild treasury/world influence: personal claims may reset, but completed shared effects and historical logs remain.
