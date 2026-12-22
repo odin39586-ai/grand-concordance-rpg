@@ -3,6 +3,9 @@ import { test, expect } from '@playwright/test';
 // Keep the onboarding layout, banner editor and commander welcome usable at phone width.
 test('mobile six-archetype, banner, companion and branch onboarding fit a narrow screen', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
+  page.on('pageerror',error=>console.log('V3_MOBILE_PAGE_ERROR '+error.stack));
+  page.on('console',message=>{if(message.type()==='error')console.log('V3_MOBILE_CONSOLE_ERROR '+message.text());});
+  page.on('response',async response=>{if(response.url().includes('/api/v3/onboarding/profile'))console.log('V3_MOBILE_ONBOARDING_RESPONSE '+response.status()+' '+await response.text().catch(()=>''));});
   let identity={selected:false,campaign:null,branch:null,stage:'campaign-selection',selectedAt:null};
   let openingProfile=null;
   await page.addInitScript(()=>{
