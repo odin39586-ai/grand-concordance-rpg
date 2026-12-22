@@ -107,3 +107,11 @@ Use Blender and other free/open-source software, original procedural work, and v
 - **Updated approval count:** 0/38 production-ready; all individual art, deformation and animation gates remain open.
 
 This follow-up confirms the specialist-canon branch's CI also produces the complete 38-lineage package. It does not change the art-quality decision above.
+
+
+## Additional humanoid silhouette refinement
+
+- Added a ring-loft torso mesh to replace the single ellipsoid torso primitive in the shared humanoid generator. The profile now narrows at the waist, broadens through the chest and shoulders, and tapers into the pelvis.
+- The loft mesh is weighted to the existing spine bone and uses the existing shared mesh/material pipeline, keeping the generator compatible with the current rig export path.
+- This is an intermediate silhouette improvement, not final anatomy or skinning approval. Shoulder/hip deformation, limb transitions, hands/feet, facial identity and animation review remain open.
+- The change is on the development PR and awaits its own complete CI and visual artifact review. Do not increase the production-approved count until the generated outputs are inspected individually.
