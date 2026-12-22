@@ -26,7 +26,9 @@ test('mobile six-archetype, banner, companion and branch onboarding fit a narrow
     else if(url.pathname==='/api/v3/onboarding/profile'&&request.method()==='POST'){
       const fields={'main-character':['mainCharacter','account-banner'],'account-banner':['accountBanner','starter-companion'],'starter-companion':['starterCompanion','faction-selection']};
       const [field,stage]=fields[body.step]||[];
-      openingProfile={...(openingProfile||{}),[field]:body.data,stage,nextStage:stage};
+      const archetypes={'human-berserker':{lineage:'Human',role:'Vanguard'},'human-bowman':{lineage:'Human',role:'Pathfinder'},'human-sorcerer':{lineage:'Human',role:'Arcanist'},'elven-ranger':{lineage:'Elf',role:'Pathfinder'},'elven-mage':{lineage:'Elf',role:'Arcanist'},'elven-healer':{lineage:'Elf',role:'Healer'}};
+      const savedData=body.step==='main-character'?{...body.data,...archetypes[body.data.archetype]}:body.step==='starter-companion'?{...body.data,stars:0,potentialStars:7,specialtyBonusPercent:5}:body.data;
+      openingProfile={...(openingProfile||{}),[field]:savedData,stage,nextStage:stage};
       return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({ok:true,profile:openingProfile})});
     }else if(url.pathname==='/api/v3/identity')data={identity,campaigns:{light:['Terrafort Legion','Naval Defence','Aerial Defence'],dark:['Dreadmarch Covenant','Abyssal Dominion','Ebonwing Host']}};
     else if(url.pathname==='/api/v3/identity/selection'){
