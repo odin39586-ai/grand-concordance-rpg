@@ -7,7 +7,7 @@
   "acceptance": {
     "humanVariants": 5,
     "creatureLineages": 30,
-    "totalLineages": 35,
+    "totalLineages": 38,
     "requiredViews": [
       "front",
       "side",
@@ -37,7 +37,8 @@
       "normal",
       "roughness",
       "metallic"
-    ]
+    ],
+    "elvenArchetypes": 3
   },
   "lineages": [
     {
@@ -188,6 +189,114 @@
       "id": "scholar",
       "name": "Scholar",
       "kind": "human",
+      "rigFamily": "humanoid",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "elven-ranger",
+      "name": "Elven Ranger",
+      "kind": "elf",
+      "rigFamily": "humanoid",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "elven-mage",
+      "name": "Elven Mage",
+      "kind": "elf",
+      "rigFamily": "humanoid",
+      "status": "not-produced",
+      "required": {
+        "views": [
+          "front",
+          "side",
+          "back",
+          "three-quarter"
+        ],
+        "animations": [
+          "idle",
+          "move",
+          "attack",
+          "dodge",
+          "hit",
+          "cast",
+          "gather"
+        ],
+        "signatureEquipment": [
+          "weapon",
+          "armor",
+          "gathering-tool"
+        ]
+      },
+      "assets": {
+        "glb": null,
+        "rig": null,
+        "materials": [],
+        "renders": [],
+        "animations": []
+      }
+    },
+    {
+      "id": "elven-healer",
+      "name": "Elven Healer",
+      "kind": "elf",
       "rigFamily": "humanoid",
       "status": "not-produced",
       "required": {
