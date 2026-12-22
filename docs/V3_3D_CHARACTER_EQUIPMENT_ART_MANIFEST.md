@@ -134,3 +134,8 @@ Because hosted text-to-3D generation is currently blocked by account billing/acc
 - GitHub Actions workflow `.github/workflows/v3-procedural-3d-prototypes.yml` installs open-source Blender on a hosted runner and uploads the generated package as a 30-day build artifact.
 
 **Important:** these are automatically generated low-poly prototypes, not individually sculpted final art. They are not added to the production manifest as completed deliverables, do not change the production-ready count (still 0/38), and must pass artistic review, anatomy/attachment validation, animation clipping checks and quality polish before being promoted.
+
+
+### Procedural anatomy refinement — curved appendages
+
+The free Blender prototype generator now includes a tapered, smooth ring-loft curve primitive for major curved anatomy. The first pass applies it to dragon tails, quadruped tails, stag/elk antlers and the manticore tail. The validator checks that these named landmarks export with sufficient vertex density rather than accepting thin straight-cylinder substitutes. This improves the review blockouts only; it does not change the final-art acceptance status or promote any lineage to production-ready.
