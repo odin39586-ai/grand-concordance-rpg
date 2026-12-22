@@ -19,3 +19,4 @@ test("Worker exposes separate liveness and database-backed readiness probes", ()
 
 test("Worker defines the database readiness route only once", () => {
   assert.equal((worker.match(/url\.pathname === "\/api\/ready"/g) || []).length, 1);
+});
