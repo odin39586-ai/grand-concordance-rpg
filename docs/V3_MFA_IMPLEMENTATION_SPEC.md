@@ -89,3 +89,27 @@ The exact JSON response and error contract must be implemented consistently in W
 ## Release boundary
 
 This specification does not implement MFA and does not authorize a production migration, Worker deployment or account-security setting change. The release checklist remains blocked until the full implementation and secret-backed integration test are complete.
+
+
+## Repository authentication integration review — 2026-12-22
+
+A source-level review of `worker/src/index.js` on `version-3-development` confirms the current authentication boundaries:
+
+- `POST /api/login` performs password verification, failed-login lockout handling, IP-ban checks, account-ban checks, account-restriction checks, login-attempt cleanup and client-IP recording. It then creates a seven-day session by inserting a SHA-256 token hash into `sessions`.
+- `POST /api/register` creates the user, applies the starter Gold grant, records the client IP and immediately creates the initial seven-day session. Registration cannot be allowed to skip MFA for an already enrolled account, although a newly created account cannot already have an enrolled factor.
+- Protected routes rely on the shared `sessionUser()` resolver, which validates the bearer token against `sessions` and rechecks account bans, email bans, active restrictions and the current request IP policy. The MFA challenge must not be represented as a row in `sessions`, because that would grant access before factor verification.
+- The password-login route currently has one direct session-creation point. MFA integration must branch after all existing password and policy checks but before token generation/session insertion. When the account has MFA enabled, return only a hashed-at-rest, short-lived challenge token and do not create a session.
+- The challenge-verification route must repeat account/IP policy checks immediately before session creation. This closes the gap where an account could become banned or restricted while a challenge is outstanding.
+- Password login currently deletes the failed-password throttle row after successful password and policy checks. Keep that behavior, but maintain independent per-challenge/per-account MFA throttles so password and OTP counters cannot overwrite each other.
+- Account reset and security changes must invalidate outstanding MFA challenges. The current character reset preserves the authenticated session, so reset handling must not silently be used to bypass an enabled MFA factor or erase pending MFA security state.
+
+### Required integration order
+
+1. Add and test the D1 migration and repository-level crypto helpers first.
+2. Add enrollment start/confirm and recovery-code issuance behind authenticated, recently re-authenticated sessions. Keep MFA disabled until TOTP confirmation succeeds.
+3. Modify the single password-login session-creation point to issue a challenge for enrolled accounts, while preserving every existing password, IP, ban, restriction and lockout check.
+4. Add challenge verification with one-time atomic consumption, TOTP step replay prevention, recovery-code one-time consumption and a final account-policy recheck before creating the normal session.
+5. Add the account-security UI and explicit recovery-code display/acknowledgement.
+6. Test direct login, registration, session refresh, account reset, staff access and all protected routes for bypasses before enabling enrollment.
+
+This is an implementation planning addendum only. No authentication route, database schema, session behavior or enforcement has changed.
