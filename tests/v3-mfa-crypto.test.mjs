@@ -32,12 +32,16 @@ test("TOTP verification accepts only the configured narrow window and rejects re
 test("MFA secret encryption binds ciphertext to account and purpose",async()=>{
  const keyBytes=crypto.getRandomValues(new Uint8Array(32));
  let binary="";for(const byte of keyBytes)binary+=String.fromCharCode(byte);
- const key=btoa(binary).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+ const key=btoa(binary).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
  const encrypted=await encryptMfaSecret("JBSWY3DPEHPK3PXP",key,"user-a");
  assert.equal(await decryptMfaSecret(encrypted,key,"user-a"),"JBSWY3DPEHPK3PXP");
  await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-b"));
  await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-a","pending-secret"));
- const wrongBytes=crypto.getRandomValues(new Uint8Array(32));\n let wrongBinary="";for(const byte of wrongBytes)wrongBinary+=String.fromCharCode(byte);\n const wrongKey=btoa(wrongBinary).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");\n await assert.rejects(()=>decryptMfaSecret(encrypted,wrongKey,"user-a"));\n const other=await encryptMfaSecret("second",key,"user-a");
+ const wrongBytes=crypto.getRandomValues(new Uint8Array(32));
+ let wrongBinary="";for(const byte of wrongBytes)wrongBinary+=String.fromCharCode(byte);
+ const wrongKey=btoa(wrongBinary).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
+ await assert.rejects(()=>decryptMfaSecret(encrypted,wrongKey,"user-a"));
+ const other=await encryptMfaSecret("second",key,"user-a");
  assert.notEqual(encrypted.iv,other.iv);
  await assert.rejects(()=>decryptMfaSecret(encrypted,key,"user-a"));
 });
