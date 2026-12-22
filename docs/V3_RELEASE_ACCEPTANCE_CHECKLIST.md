@@ -95,3 +95,15 @@ The generator's successful automated validation does not change the visual-art g
 - [x] Found and corrected a specialist progression gap: the Concordant Vanguard Corps had an approved specialist exam and rank ladder but was missing from the branch-promotion reward table. Its promotion endpoint therefore could not issue the required branch supplies.
 - [x] Added a defined Vanguard reward package (6 wood, 6 stone, 6 essence at rank 2) and verified the existing rank-based scaling through a regression test; Eclipse Directorate reward behavior is also covered.
 - [ ] New commit `07a5bc4` requires a fresh full CI run before this fix is considered validated.
+
+## Latest repository reconciliation — 2026-12-22
+
+- [x] PR #193 merged into `version-3-development` as commit `a529beca765878a3ed2d9576c9091ddf41753e8a`. Its latest head-specific full CI run #1261 passed all four jobs: gathering/specialist progression, browser onboarding, Worker/D1 integration, and procedural 3D prototype validation.
+- [x] PR #194 merged into `version-3-development` as commit `991258fccf24b34557df3d45921e69ed0c96f04f`. Its latest head-specific full CI run #1260 and dedicated prototype build #56 passed. This verifies the procedural build and validation pipeline only; the 38 lineage models remain technical blockouts, with 0/38 approved as production art.
+- [ ] PR #195 remains open and draft. Migration 0068 and its migration/schema regression coverage have passed gathering, browser onboarding, and Worker/D1 checks on run #1249; its procedural 3D workflow job was still running at this reconciliation. Do not merge until the full run completes successfully and the PR is reviewed.
+- [ ] The new development-branch merge commits have fresh full CI runs queued/running; verify those runs before treating the updated development branch as green.
+- [ ] PR #192 remains a documentation-only draft based on an earlier development head; reconcile it against the latest development branch before considering it for merge.
+- [ ] The stale anatomy PR #181 remains excluded from the merge path pending a deliberate supersession/closure decision.
+- [ ] Account MFA, recovery codes, and step-up authentication; complete Light/Dark player journeys; production-quality art/audio; cross-system economy/security/load audit; Chromebook performance/accessibility; backup/restore/rollback rehearsal; and final release acceptance remain open.
+
+**Production safety reaffirmed:** `main` remains at `d85914d49ebae05029011b23658c17cdf07373b8`. No production Worker deployment, production D1 migration, or GitHub Pages update was performed. All work above remains on `version-3-development`.
