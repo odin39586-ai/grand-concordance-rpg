@@ -96,3 +96,14 @@ Use Blender and other free/open-source software, original procedural work, and v
 4. Produce motion-review sheets or short turntable/animation previews for each candidate.
 5. Repeat automated validation and record individual human visual approvals.
 6. Integrate only approved assets into the playable build; keep prototypes clearly labelled and excluded from production selection.
+
+
+## Follow-up visual review — PR #193 full run
+
+- **Workflow run:** [51132791735](https://github.com/odin39586-ai/grand-concordance-rpg/actions/runs/51132791735) — all four Version 3 jobs passed.
+- **Artifact:** `grand-concordance-v3-procedural-3d-prototypes`, artifact ID `17579666752`, 29,999,841 bytes.
+- **ZIP SHA-256:** `c620a61c433295e84a66590fc9f3c8831660658dd4ae2afb21a00acc9c982b09`.
+- **Lineage packages:** 38/38. The 38 front renders were reassembled into a new contact sheet and reviewed. The result remains a blockout pass: generic primitive-heavy silhouettes, limited species differentiation, and basic mannequin-like humanoids. No lineage was promoted to production-approved.
+- **Updated approval count:** 0/38 production-ready; all individual art, deformation and animation gates remain open.
+
+This follow-up confirms the specialist-canon branch's CI also produces the complete 38-lineage package. It does not change the art-quality decision above.
