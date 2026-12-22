@@ -122,10 +122,12 @@ for item in manifest["lineages"]:
                     vertex_counts.append(gltf["accessors"][position].get("count",0))
         assert vertex_counts and max(vertex_counts)>=48, f"Curved anatomy {token} is under-detailed for {item['id']}"
     # Subdivided wing membranes must export as genuine surfaces, not single flat quads.
-    surface_landmarks={
-        "dragon":("-wing-membrane-",),
-        "faerie":("-spirit-wing-",)
-    }.get(item["id"],())
+    if family=="dragon":
+        surface_landmarks=("-wing-membrane-",)
+    elif item["id"]=="faerie":
+        surface_landmarks=("-spirit-wing-",)
+    else:
+        surface_landmarks=()
     for token in surface_landmarks:
         matching=[node for name,node in nodes_by_name.items() if token in name]
         assert matching, f"Missing subdivided wing surface {token} for {item['id']}"
