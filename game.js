@@ -873,50 +873,119 @@ function gcBalanceLineageProfile(profile,budget=525){
  for(let index=0;index<remaining;index++)balanced[order[index%order.length].index]++;
  return balanced;
 }
-function beginCharacterCreation(){
+async function beginCharacterCreation(){
  const view=document.getElementById('view-character-creation');
  if(!view){toast('Character creation screen is unavailable.');return}
- view.innerHTML='<div class="gc-character-standalone-shell"><div class="gc-character-standalone-heading"><div class="eyebrow">THE GRAND CONCORDANCE · CHARACTER REGISTRATION</div><h1>Create Your Character</h1><p>Choose your identity, magical lineage, specialty, and personal field banner. Your character will accompany you throughout the Seven Realms.</p></div><form id="gc-character-form" class="gc-character-standalone-form"><section class="gc-character-create-panel"><div class="eyebrow">01 · IDENTITY</div><label class="gc-field">Character name<input name="name" minlength="2" maxlength="24" required autocomplete="off" placeholder="Enter a name"></label><label class="gc-field">Character kind<select id="gc-character-kind" name="kind"><option value="Human">Human</option><option value="Creature">Magical Creature</option></select></label><div id="gc-human-fields"><label class="gc-field">Human variant<select id="gc-human-variant" name="humanVariant">'+HUMAN_VARIANTS.map(x=>'<option>'+x+'</option>').join('')+'</select></label></div><div id="gc-creature-fields" hidden><label class="gc-field">Magical creature<select id="gc-creature-species" name="species">'+CREATURE_SPECIES.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')+'</select></label><p class="gc-exp-note" id="gc-species-description">'+CREATURE_SPECIES[0].desc+'</p></div><label class="gc-field">Character specialty<select name="specialty">'+CHARACTER_SPECIALTIES.map(x=>'<option>'+x[0]+'</option>').join('')+'</select></label><div class="gc-character-preview-card"><div class="gc-character-preview-art" id="gc-character-preview-art" role="img" aria-label="Selected character artwork"></div><div class="gc-character-preview-copy"><strong id="gc-character-preview-name">Hybrid</strong><p id="gc-character-preview-caption">A versatile human adventurer.</p><small>Live character preview</small></div></div><div class="gc-lineage-stat-panel" id="gc-lineage-stat-panel" aria-live="polite"><strong>Lineage attributes</strong><div id="gc-lineage-stats"></div><small>Balanced starting attributes · no lineage is strongest in every role</small></div><p class="gc-exp-note">Five human variants and thirty magical creature lineages are available. Normal animal choices have been removed.</p></section><section class="gc-character-create-panel"><div class="eyebrow">02 · PERSONAL FIELD BANNER</div><p class="muted">Your banner is your personal insignia and will appear on your character during gameplay.</p><div class="gc-banner-preview" id="gc-banner-preview" data-pattern="Chevron" data-shape="Standard" style="--banner:#3475bd" role="img" aria-label="Blue banner with star insignia and chevron pattern"><span>✦</span></div><label class="gc-field">Banner color<select id="gc-banner-color" name="bannerColor">'+BANNER_COLORS.map(x=>'<option value="'+x[0]+'" '+(x[0]==='Blue'?'selected':'')+'>'+x[0]+'</option>').join('')+'</select></label><label class="gc-field">Insignia<select id="gc-banner-insignia" name="bannerInsignia">'+BANNER_INSIGNIA.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="gc-field">Banner pattern<select id="gc-banner-pattern" name="bannerPattern">'+BANNER_PATTERNS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="gc-field">Banner shape<select id="gc-banner-shape" name="bannerShape">'+BANNER_SHAPES.map(x=>'<option>'+x+'</option>').join('')+'</select></label><p class="gc-exp-note">Choose from ten colors, five insignias, five marking patterns, and five banner silhouettes.</p></section><div class="gc-character-standalone-actions"><button class="button button-gold" type="submit">Save character and continue</button></div></form></div>';
  document.body.classList.add('gc-character-creation-active');
  window.showView('character-creation');
- const kind=view.querySelector('#gc-character-kind'),creature=view.querySelector('#gc-creature-fields'),human=view.querySelector('#gc-human-fields'),species=view.querySelector('#gc-creature-species'),desc=view.querySelector('#gc-species-description');
- const bannerColor=view.querySelector('#gc-banner-color'),bannerInsignia=view.querySelector('#gc-banner-insignia'),bannerPattern=view.querySelector('#gc-banner-pattern'),bannerShape=view.querySelector('#gc-banner-shape'),preview=view.querySelector('#gc-banner-preview');
- const bannerHex=()=>BANNER_COLORS.find(x=>x[0]===bannerColor.value)?.[1]||'#3475bd';
- const insigniaGlyph={Dragon:'♜',Star:'✦',Crown:'♛',Oak:'❧',Phoenix:'✺'};
- const refreshBanner=()=>{preview.style.setProperty('--banner',bannerHex());preview.dataset.pattern=bannerPattern.value;preview.dataset.shape=bannerShape.value;preview.setAttribute('aria-label',bannerColor.value+' '+bannerShape.value+' banner with '+bannerInsignia.value+' insignia and '+bannerPattern.value+' pattern');preview.querySelector('span').textContent=insigniaGlyph[bannerInsignia.value]||'✦'};
- const previewArt=view.querySelector('#gc-character-preview-art'),previewName=view.querySelector('#gc-character-preview-name'),previewCaption=view.querySelector('#gc-character-preview-caption'),humanVariantSelect=view.querySelector('#gc-human-variant');
- const updateCharacterPreview=()=>{
-   const isCreature=kind.value==='Creature';
-   const selectedSpecies=CREATURE_SPECIES.find(x=>x.id===species.value);
-   const variant=isCreature?(selectedSpecies?.variant||'Aetherwing Dragon'):humanVariantSelect.value;
-   const spriteIndex=isCreature?5+Math.max(0,CREATURE_SPECIES.findIndex(x=>x.id===species.value)):Math.max(0,HUMAN_VARIANTS.indexOf(humanVariantSelect.value));
-   const column=spriteIndex%7,row=Math.floor(spriteIndex/7);
-   previewArt.style.backgroundPosition=(column/6*100)+'% '+(row/4*100)+'%';
-   previewArt.dataset.spriteId=isCreature?species.value:'human-'+humanVariantSelect.value.toLowerCase();
-   previewArt.setAttribute('aria-label',variant+' character artwork');
-   previewName.textContent=variant;
-   const rawProfile=isCreature?(LINEAGE_STAT_PROFILES.creature[species.value]||LINEAGE_STAT_PROFILES.creature.dragon):(LINEAGE_STAT_PROFILES.human[humanVariantSelect.value]||LINEAGE_STAT_PROFILES.human.Hybrid);
-   const profile=gcBalanceLineageProfile(rawProfile);
-   const statRoot=view.querySelector('#gc-lineage-stats');
-   if(statRoot)statRoot.innerHTML=LINEAGE_STAT_LABELS.map((label,index)=>'<div class="gc-lineage-stat"><span>'+label+'</span><div><i style="width:'+Math.max(0,Math.min(100,profile[index]/140*100))+'%"></i></div><b>'+profile[index]+'</b></div>').join('')+'<div class="gc-lineage-stat-total"><span>Equal starting stat budget</span><b>'+profile.reduce((sum,value)=>sum+value,0)+'</b></div>';
-   previewCaption.textContent=isCreature?(selectedSpecies?.desc||'A magical creature of the Seven Realms.'):(humanVariantSelect.value==='Hybrid'?'A versatile human adventurer.':humanVariantSelect.value==='Mage'?'A spellcaster trained in arcane disciplines.':humanVariantSelect.value==='Knight'?'An armoured defender sworn to protect the realms.':humanVariantSelect.value==='Ranger'?'A swift pathfinder skilled in wilderness travel.':'A learned scholar devoted to ancient lore.');
- };
- kind.addEventListener('change',()=>{creature.hidden=kind.value!=='Creature';human.hidden=kind.value!=='Human';updateCharacterPreview()});
- species.addEventListener('change',()=>{desc.textContent=CREATURE_SPECIES.find(x=>x.id===species.value)?.desc||'';updateCharacterPreview()});
- humanVariantSelect.addEventListener('change',updateCharacterPreview);
- updateCharacterPreview();
- [bannerColor,bannerInsignia,bannerPattern,bannerShape].forEach(el=>el.addEventListener('change',refreshBanner));
- view.querySelector('#gc-character-form').addEventListener('submit',event=>{
+ let savedProfile={};
+ try{savedProfile=(await cloudRequest('/api/v3/onboarding/profile')).profile||{}}
+ catch(error){toast(error.message||'Your saved character setup could not be loaded. Please retry.');return}
+ const archetypes=[
+  {id:'human-berserker',label:'Human Berserker',lineage:'Human',role:'Vanguard',variant:'Knight',desc:'A relentless close-combat fighter who breaks enemy formations.'},
+  {id:'human-bowman',label:'Human Bowman',lineage:'Human',role:'Marksman',variant:'Ranger',desc:'A precise ranged specialist who controls the field from a distance.'},
+  {id:'human-sorcerer',label:'Human Sorcerer',lineage:'Human',role:'Arcanist',variant:'Mage',desc:'A versatile spellcaster who channels elemental forces.'},
+  {id:'elven-ranger',label:'Elven Ranger',lineage:'Elf',role:'Pathfinder',variant:'Ranger',desc:'An agile woodland scout skilled in ranged combat and exploration.'},
+  {id:'elven-mage',label:'Elven Mage',lineage:'Elf',role:'Spellweaver',variant:'Mage',desc:'An elven scholar who shapes precise and powerful magic.'},
+  {id:'elven-healer',label:'Elven Healer',lineage:'Elf',role:'Restorer',variant:'Scholar',desc:'A life-attuned protector who restores allies and counters harmful effects.'}
+ ];
+ const colors=[['Red','#b53c42'],['Blue','#3475bd'],['Green','#39865d'],['Gold','#c39a36'],['Purple','#7754a5'],['Silver','#aeb9c7'],['Black','#303641'],['Ivory','#e6dfc9'],['Rose','#c36e8d'],['Teal','#328f91']];
+ const patterns=['None','Stripe','Rune','Leaf','Chevron'];
+ const shapes=['Shield','Classic','Cut'];
+ const optionList=(items,value)=>items.map(item=>'<option value="'+item[1]+'" '+(item[1]===value?'selected':'')+'>'+item[0]+'</option>').join('');
+ let step=['main-character','account-banner','starter-companion'].includes(savedProfile.stage)?savedProfile.stage:'main-character';
+ const profile={...savedProfile};
+ const character=profile.mainCharacter||{};
+ const banner=profile.accountBanner||{};
+ const companion=profile.starterCompanion||{};
+ const render=()=>{
+  const headings={
+   'main-character':['01 · YOUR MAIN CHARACTER','Create Your Character','Choose the hero whose story you will lead through the Seven Realms.'],
+   'account-banner':['02 · YOUR ACCOUNT BANNER','Design Your Banner','Create the insignia that represents your account.'],
+   'starter-companion':['03 · YOUR FIRST COMPANION','Choose Your Companion','Create a loyal companion who will grow alongside your main character.']
+  };
+  const heading=headings[step];
+  let form='';
+  if(step==='main-character'){
+   const selected=character.archetype||'human-berserker';
+   const selectedArchetype=archetypes.find(x=>x.id===selected)||archetypes[0];
+   form='<section class="gc-character-create-panel"><div class="eyebrow">CHARACTER IDENTITY</div><label class="gc-field">Character name<input name="name" minlength="2" maxlength="24" required value="'+escapeHtml(character.name||'')+'" placeholder="Enter your character name"></label><label class="gc-field">Archetype<select name="archetype">'+archetypes.map(x=>'<option value="'+x.id+'" '+(x.id===selected?'selected':'')+'>'+x.label+'</option>').join('')+'</select></label><label class="gc-field">Character presentation<select name="gender"><option value="male" '+((character.gender||'male')==='male'?'selected':'')+'>Male</option><option value="female" '+(character.gender==='female'?'selected':'')+'>Female</option></select></label><label class="gc-field">Primary colour<select name="primaryColor">'+optionList(colors,character.primaryColor||'#3475bd')+'</select></label><label class="gc-field">Optional pattern<select name="pattern">'+patterns.map(x=>'<option value="'+x.toLowerCase()+'" '+((character.pattern||'none')===x.toLowerCase()?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-character-preview-card"><div class="gc-character-preview-art" id="gc-starter-preview" role="img" aria-label="'+selectedArchetype.label+' preview"></div><div class="gc-character-preview-copy"><strong id="gc-starter-preview-name">'+selectedArchetype.label+'</strong><p id="gc-starter-preview-description">'+selectedArchetype.desc+'</p><small id="gc-starter-preview-meta">'+selectedArchetype.lineage+' · '+selectedArchetype.role+'</small></div></div><p class="gc-exp-note">Six starter archetypes are available. Other magical creature lineages remain part of the wider world and collection systems; they are not removed.</p></section>';
+  }else if(step==='account-banner'){
+   form='<section class="gc-character-create-panel"><div class="eyebrow">ACCOUNT INSIGNIA</div><div class="gc-banner-preview" id="gc-onboarding-banner-preview" data-pattern="Chevron" data-shape="'+(banner.shape||'shield')+'" style="--banner:'+(banner.color||'#3475bd')+'"><span>✦</span></div><label class="gc-field">Banner shape<select name="shape">'+shapes.map(x=>'<option value="'+x.toLowerCase()+'" '+((banner.shape||'shield')===x.toLowerCase()?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label class="gc-field">Main colour<select name="color">'+optionList(colors,banner.color||'#3475bd')+'</select></label><label class="gc-field">Trim colour<select name="trimColor">'+optionList(colors,banner.trimColor||'#e6dfc9')+'</select></label><p class="gc-exp-note">Your banner automatically displays your account identity, faction and World Rank. Editing unlocks again at World Rank 10.</p></section>';
+  }else{
+   form='<section class="gc-character-create-panel"><div class="eyebrow">COMPANION IDENTITY</div><label class="gc-field">Companion type<select name="type"><option value="dog" '+((companion.type||'dog')==='dog'?'selected':'')+'>Dog</option><option value="cat" '+(companion.type==='cat'?'selected':'')+'>Cat</option><option value="bird" '+(companion.type==='bird'?'selected':'')+'>Bird</option></select></label><label class="gc-field">Bird variant<select name="variant"><option value="classic" '+((companion.variant||'classic')==='classic'?'selected':'')+'>Classic bird</option><option value="raven" '+(companion.variant==='raven'?'selected':'')+'>Raven</option></select></label><label class="gc-field">Companion name<input name="name" minlength="1" maxlength="20" required value="'+escapeHtml(companion.name||'')+'" placeholder="Name your companion"></label><label class="gc-field">Specialty<select name="specialty"><option '+((companion.specialty||'Power')==='Power'?'selected':'')+'>Power</option><option '+(companion.specialty==='Defence'?'selected':'')+'>Defence</option><option '+(companion.specialty==='Health'?'selected':'')+'>Health</option></select></label><label class="gc-field">Primary colour<select name="primaryColor">'+optionList(colors,companion.primaryColor||'#39865d')+'</select></label><label class="gc-field">Optional pattern<select name="pattern">'+patterns.map(x=>'<option value="'+x.toLowerCase()+'" '+((companion.pattern||'none')===x.toLowerCase()?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="gc-character-preview-card"><div class="gc-character-preview-art" role="img" aria-label="Starter companion preview">'+(companion.type==='cat'?'🐈':companion.type==='bird'?'🪶':'🐕')+'</div><div class="gc-character-preview-copy"><strong>First Companion</strong><p>Permanent account companion · 7-star potential</p><small>+5% '+escapeHtml(companion.specialty||'Power')+' specialty</small></div></div><p class="gc-exp-note">Companion editing and switching unlock at World Rank 20. The wider banner collection and companion systems remain available later.</p></section>';
+  }
+  view.innerHTML='<div class="gc-character-standalone-shell"><div class="gc-character-standalone-heading"><div class="eyebrow">THE GRAND CONCORDANCE · FIRST JOURNEY</div><h1>'+heading[1]+'</h1><p>'+heading[2]+'</p><div class="gc-onboarding-stepper" aria-label="Character setup progress"><span class="'+(step==='main-character'?'is-active':'is-complete')+'">Character</span><span class="'+(step==='account-banner'?'is-active':step==='starter-companion'?'is-complete':'')+'">Banner</span><span class="'+(step==='starter-companion'?'is-active':'')+'">Companion</span></div></div><form id="gc-opening-step-form" class="gc-character-standalone-form">'+form+'<div class="gc-character-standalone-actions"><button class="button button-gold" type="submit">'+(step==='starter-companion'?'Complete setup and choose your faction':'Save and continue')+'</button></div></form></div>';
+  if(step==='main-character'){
+   const formEl=view.querySelector('#gc-opening-step-form');
+   const updatePreview=()=>{
+    const archetype=archetypes.find(x=>x.id===formEl.elements.archetype.value)||archetypes[0];
+    const art=view.querySelector('#gc-starter-preview'),name=view.querySelector('#gc-starter-preview-name'),description=view.querySelector('#gc-starter-preview-description'),meta=view.querySelector('#gc-starter-preview-meta');
+    name.textContent=archetype.label;description.textContent=archetype.desc;meta.textContent=archetype.lineage+' · '+archetype.role;
+    const index=HUMAN_VARIANTS.indexOf(archetype.variant),column=Math.max(0,index)%7,row=Math.floor(Math.max(0,index)/7);
+    art.style.backgroundPosition=(column/6*100)+'% '+(row/4*100)+'%';
+    art.style.filter='drop-shadow(0 8px 12px #0008) saturate(1.15)';
+    art.style.setProperty('--character-accent',formEl.elements.primaryColor.value);
+    art.style.outline='2px solid '+formEl.elements.primaryColor.value;
+    art.style.outlineOffset='4px';
+    art.setAttribute('aria-label',archetype.label+' '+formEl.elements.gender.value+' preview');
+   };
+   ['archetype','gender','primaryColor'].forEach(name=>formEl.elements[name].addEventListener('change',updatePreview));
+   updatePreview();
+  }
+  if(step==='account-banner'){
+   const formEl=view.querySelector('#gc-opening-step-form'),preview=view.querySelector('#gc-onboarding-banner-preview');
+   const update=()=>{preview.style.setProperty('--banner',formEl.elements.color.value);preview.dataset.shape=formEl.elements.shape.value;preview.style.setProperty('--banner-trim',formEl.elements.trimColor.value)};
+   ['shape','color','trimColor'].forEach(name=>formEl.elements[name].addEventListener('change',update));update();
+  }
+  if(step==='starter-companion'){
+   const formEl=view.querySelector('#gc-opening-step-form'),type=formEl.elements.type,variant=formEl.elements.variant;
+   const sync=()=>{variant.disabled=type.value!=='bird';if(type.value!=='bird')variant.value='classic';};
+   type.addEventListener('change',sync);sync();
+  }
+  view.querySelector('#gc-opening-step-form').addEventListener('submit',async event=>{
    event.preventDefault();
-   const form=event.currentTarget,name=String(form.elements.name.value||'').trim();
-   if(name.length<2||name.length>24){toast('Character names must be 2–24 characters.');return}
-   const isCreature=kind.value==='Creature',chosen=CREATURE_SPECIES.find(x=>x.id===species.value),humanVariant=form.elements.humanVariant.value;
-   const banner={color:bannerColor.value,insignia:bannerInsignia.value,pattern:bannerPattern.value,shape:bannerShape.value};
-   state.character={...state.character,name,race:isCreature?(chosen?.id==='dragon'?'Dragon':chosen?.name||'Aetherwing Dragon'):'Human',species:isCreature?(chosen?.id||'dragon'):'human',kind:isCreature?'Creature':'Human',variant:isCreature?(chosen?.variant||chosen?.name||'Aetherwing Dragon'):humanVariant,humanVariant:isCreature?'':humanVariant,banner,branch:'',branchId:'',specialty:form.elements.specialty.value,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:true,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{banner}};
-   state.discovered=['aether'];state.completed=[];state.accepted=['q1'];state.inventory=[];state.stats={battles:0,wins:0,explored:1};state.activity=['Character '+name+' was created and registered with Grand Military Command.'];
-   document.body.classList.remove('gc-character-creation-active');
-   saveState();window.showView('dashboard');renderAll();beginBranchSelection();
- });
+   const formEl=event.currentTarget,button=formEl.querySelector('button[type="submit"]');
+   button.disabled=true;button.textContent='Saving…';
+   try{
+    let data,request;
+    if(step==='main-character'){
+     data={name:String(formEl.elements.name.value||'').trim(),archetype:formEl.elements.archetype.value,gender:formEl.elements.gender.value,primaryColor:formEl.elements.primaryColor.value,pattern:formEl.elements.pattern.value};
+    }else if(step==='account-banner'){
+     data={shape:formEl.elements.shape.value,color:formEl.elements.color.value,trimColor:formEl.elements.trimColor.value};
+    }else{
+     data={type:formEl.elements.type.value,variant:formEl.elements.variant.value,name:String(formEl.elements.name.value||'').trim(),specialty:formEl.elements.specialty.value,primaryColor:formEl.elements.primaryColor.value,pattern:formEl.elements.pattern.value};
+    }
+    request=await cloudRequest('/api/v3/onboarding/profile',{method:'POST',body:JSON.stringify({step,data})});
+    Object.assign(profile,request.profile||{});
+    if(step==='main-character'){
+     const saved=profile.mainCharacter;
+     const archetype=archetypes.find(x=>x.id===saved.archetype);
+     state.character={...state.character,name:saved.name,race:saved.lineage,species:saved.lineage.toLowerCase(),kind:'Human',variant:archetype.variant,humanVariant:archetype.variant,archetype:saved.archetype,gender:saved.gender,primaryColor:saved.primaryColor,pattern:saved.pattern,branch:'',branchId:'',specialty:archetype.role,rank:50,merit:0,missions:0,successfulMissions:0,characterCreated:true,branchChosen:false,vanguardExamPassed:false,vanguardLocked:false,appearance:{...(state.character.appearance||{}),primaryColor:saved.primaryColor,pattern:saved.pattern}};
+     state.discovered=['aether'];state.completed=[];state.accepted=['q1'];state.inventory=[];state.stats={battles:0,wins:0,explored:1};state.activity=['Character '+saved.name+' was created and registered with Grand Military Command.'];
+     step='account-banner';
+    }else if(step==='account-banner'){
+     state.character.banner={shape:profile.accountBanner.shape,color:profile.accountBanner.color,trimColor:profile.accountBanner.trimColor};
+     state.character.appearance={...(state.character.appearance||{}),banner:state.character.banner};
+     step='starter-companion';
+    }else{
+     state.starterCompanion=profile.starterCompanion;
+     state.character.starterCompanion=profile.starterCompanion;
+     document.body.classList.remove('gc-character-creation-active');
+     saveState();renderAll();beginBranchSelection();return;
+    }
+    saveState();renderAll();render();
+   }catch(error){
+    toast(error.message||'Your setup could not be saved. Please try again.');
+    button.disabled=false;button.textContent=step==='starter-companion'?'Complete setup and choose your faction':'Save and continue';
+   }
+  });
+ };
+ if(step==='faction-selection'||step==='branch-selection'||step==='academy'||step==='complete'){
+  if(state.character.characterCreated){document.body.classList.remove('gc-character-creation-active');beginBranchSelection();return}
+  step='main-character';
+ }
+ render();
 }
 function updateVanguardLockout(){const c=state.character;if(!c.vanguardExamPassed&&Number(c.rank)<=47)c.vanguardLocked=true}
 async function persistV3OnboardingStage(stage){
