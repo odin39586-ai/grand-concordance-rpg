@@ -43,7 +43,7 @@ import { getV3SpeciesFamily } from './v3-equipment.js';
 import { getV3SpeciesTyping } from './v3-affinities.js';
 import { validateV3Username, validateV3CampaignSelection, buildV3IdentityState, validateV3OnboardingTransition } from './v3-identity.js';
 import { handleV3OnboardingProfile } from './v3-onboarding-api.js';
-import { createV3CoMainCharacter, chooseV3CommanderPersonality } from './v3-onboarding.js';
+import { createV3CoMainCharacter, chooseV3CommanderPersonality, getV3StarterCompanionBonus } from './v3-onboarding.js';
 import { routeStaff, isFounderIdentity, staffBadgeStatus } from './staff-system.js';
 export { WorldRoom };
 const corsHeaders = (origin, env) => {
@@ -1234,8 +1234,8 @@ export default {
     if(activeCharacterRole==="main"){
       const openingRow=await env.DB.prepare("SELECT profile_json FROM v3_onboarding_profiles WHERE user_id=?").bind(ticketRow.user_id).first();
       let openingProfile={};try{openingProfile=JSON.parse(openingRow?.profile_json||"{}")}catch{}
-      const specialty=openingProfile.starterCompanion?.specialty;
-      if(["Power","Defence","Health"].includes(specialty))internalHeaders.set("X-Player-Starter-Specialty",JSON.stringify({specialty,percent:5}));
+      const bonus=getV3StarterCompanionBonus(openingProfile.starterCompanion);
+      if(bonus)internalHeaders.set("X-Player-Starter-Specialty",JSON.stringify(bonus));
     }
     internalHeaders.set("X-Player-Id",ticketRow.user_id);
     internalHeaders.set("X-World-Room-Id",ticketRow.room_id);
