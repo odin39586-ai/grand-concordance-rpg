@@ -363,3 +363,16 @@ A further read-only review of the current Worker route implementations confirms 
 ### Reset implementation gate
 
 The account-reset design must include both D1 and Durable Object cleanup in a defined order with recoverable failure behavior. A D1-only transaction is not sufficient while a character can remain connected to a shared mission room. No reset endpoint, migration or SQL behavior has been changed by this review.
+
+
+## Adjacent account-deletion route finding — 2026-12-22
+
+The permanent account-deletion route in `worker/src/index.js` is a separate lifecycle from character reset and also needs a dedicated review before release:
+
+- After password verification, the route currently deletes rows from `v3_guild_duties` where the account is assignee or assigner, deletes any `v3_guilds` row whose `founder_user_id` matches, then deletes the `users` row.
+- This is not a complete guild departure workflow. Deleting a founder-owned guild directly can affect remaining members, guild treasury/workshop state, alliances, active requests, and historical references. Deleting duty rows also removes assignment history rather than reconciling active duties and preserving shared audit context.
+- The route does not visibly perform the marketplace escrow, active PvP/mission-room, vehicle travel, housing, pending treasury, invitation, or other shared-relationship reconciliation identified in the character-reset audit.
+- These findings do not mean permanent deletion should preserve all personal data: account deletion has different privacy/retention requirements from character reset. It needs its own explicit policy for personal data erasure, legal/security audit retention, shared transaction history, guild succession/disposition, and active multiplayer outcomes.
+- Before implementing either lifecycle, separate the two workflows clearly: **character reset retains account/security identity and sanctions**; **permanent account deletion removes or irreversibly anonymizes eligible personal data while preserving only justified shared/history records**. Do not reuse a character-reset deletion list as an account-deletion policy.
+
+Required follow-up tests for permanent deletion include a founder with active guild members and treasury, an ordinary guild member, open marketplace escrow, pending treasury withdrawal, active PvP/mission participation, vehicle travel, a second account's shared records, and preserved security/audit records under the approved retention policy. No permanent-deletion behavior is changed by this audit.
