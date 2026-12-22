@@ -132,3 +132,10 @@ All these changes remain in development pull requests. Production main, the prod
 - [ ] PR #198 branch rank 1–100 schema refresh — head `6eb037651e359c8f150869bb48bdcddec70da7ad`; run `51148125080` has gathering, Worker/D1 integration and browser onboarding passed; procedural 3D validation remains in progress at this check. Keep it unmerged until the final job completes and migration review is complete.
 - [x] PR #199's first test edit had a syntax error; corrected before the successful full run. Its readiness test now asserts exactly one route declaration.
 - [ ] Account reset remains audit-only; no deletion implementation is approved by these checks.
+
+### Additional regression coverage — 2026-12-22
+
+- [ ] PR #201 — account-reset audio timing test: adds an assertion that branch music stops at the start of reset, before the client waits for pending cloud saves. It is test-only and does not alter reset behavior. The PR is open/draft; its workflow run `51150383079` was queued at the latest check.
+- [ ] PR #198 — full check run `51148125080` still has only the procedural 3D prototype job outstanding; the other three jobs remain successful.
+- [x] PR #199 — all four jobs in run `51149073035` completed successfully. The duplicate readiness handler fix and its one-route regression assertion are verified on that PR head.
+- [ ] The expanded account reset audit now also covers the initial V1/V2 migration stack and distinguishes personal world-action receipts from persistent shared realm simulation. The audit is not yet a complete reset implementation.
