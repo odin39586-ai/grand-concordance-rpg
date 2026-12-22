@@ -276,8 +276,8 @@ const bannerApiNow=Date.now();
 const bannerApiId="supreme-light-idempotency-test";
 const bannerApiRow={banner_id:bannerApiId,tier:"Supreme",category:"Characters",campaign:"light",title:"Supreme Light Test",starts_at:bannerApiNow-1000,ends_at:bannerApiNow+60000,published_odds_json:JSON.stringify({"3":5000,"4":3500,"5":1500}),reward_pool_json:JSON.stringify([{id:"light-three",stars:3,campaign:"light"},{id:"light-four",stars:4,campaign:"light"},{id:"light-five",stars:5,campaign:"light"},{id:"light-six",stars:6,campaign:"light"}]),created_at:bannerApiNow};
 function bannerApiRequest(path,body){return new Request("https://game.test"+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});}
-function makeBannerApiDb({rollPrior=[null],exchangePrior=[null],batchError=null}={}){
- const calls=[];let rollReads=0,exchangeReads=0;
+function makeBannerApiDb({rollPrior=[null],exchangePrior=[null],batchError=null,pitySequence=[{pull_count:0}],batchChanges=null}={}){
+ const calls=[];let rollReads=0,exchangeReads=0,pityReads=0;
  return {calls,prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
   calls.push({sql,args:q.args});
   if(sql.includes("FROM v3_banner_rolls WHERE request_id=?"))return rollPrior[rollReads++]||null;
@@ -285,10 +285,10 @@ function makeBannerApiDb({rollPrior=[null],exchangePrior=[null],batchError=null}
   if(sql.includes("FROM v3_player_identity"))return {campaign:"light"};
   if(sql.includes("FROM v2_world_progress"))return {xp:999999999};
   if(sql.includes("FROM v3_banner_definitions"))return bannerApiRow;
-  if(sql.includes("FROM v3_banner_pity"))return {pull_count:0};
+  if(sql.includes("FROM v3_banner_pity"))return pitySequence[pityReads++]||{pull_count:0};
   if(sql.includes("FROM v3_banner_wallet"))return {classic_gems:100,supreme_gems:100,master_gems:100,diamonds:1000,duplicate_shards:0};
   return null;
- },async all(){calls.push({sql,args:q.args});return {results:[]};},async run(){calls.push({sql,args:q.args});return {meta:{changes:1}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));if(batchError)throw batchError;return items.map(()=>({meta:{changes:1}}));}};
+ },async all(){calls.push({sql,args:q.args});return {results:[]};},async run(){calls.push({sql,args:q.args});return {meta:{changes:1}};}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));if(batchError)throw batchError;return (batchChanges||items.map(()=>1)).map(changes=>({meta:{changes}}));}};
 }
 const bannerRollBody={bannerId:bannerApiId,tier:"Supreme",category:"Characters",requestId:"roll_request_context_001"};
 const storedBannerRoll={user_id:bannerApiUser.id,tier:"Supreme",category:"Characters",banner_id:bannerApiId,reward_id:"light-five",stars:5,created_at:123};
@@ -352,4 +352,16 @@ test("a concurrent banner exchange retry replays its stored result after a uniqu
  const debit=DB.calls.find(call=>call.sql.startsWith("UPDATE v3_banner_wallet SET diamonds="));
  assert.match(debit.sql,/NOT EXISTS\(SELECT 1 FROM v3_banner_exchange_requests WHERE request_id=\?\)/);
  assert.equal(debit.args.at(-1),bannerExchangeBody.requestId);
+});
+
+
+test("concurrent banner rolls compare-and-swap pity before charging gems",async()=>{
+ const DB=makeBannerApiDb({pitySequence:[{pull_count:99},{pull_count:0}],batchChanges:[0,0,0,0,0,0,0]});
+ const response=await handleV3Banners(bannerApiRequest("/api/v3/banners/roll",{...bannerRollBody,requestId:"roll_pity_race_001"}),{DB},new URL("https://game.test/api/v3/banners/roll"),bannerApiUser,bannerApiHeaders);
+ const data=await response.json();
+ assert.equal(response.status,409);
+ assert.match(data.error,/pity counter/i);
+ const debit=DB.calls.find(call=>call.sql.startsWith("UPDATE v3_banner_wallet SET supreme_gems="));
+ assert.ok(debit.sql.includes("COALESCE((SELECT pull_count FROM v3_banner_pity"));
+ assert.equal(debit.args.at(-1),99);
 });
