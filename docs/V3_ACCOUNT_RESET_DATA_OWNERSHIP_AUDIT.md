@@ -331,3 +331,35 @@ A further source-level pass inspected the character-progression, skills, equipme
 5. Before implementing the reset transaction, continue checking every API route that mutates these rows, and test failed/interrupted reset behavior against a multi-user fixture.
 
 This source review adds no executable SQL, migration, API behavior or production change. The audit remains incomplete until the remaining write paths, schema constraints and lifecycle cleanup rules have been reviewed.
+
+
+## Live mission-room, companion-mirror and property ownership review — 2026-12-22
+
+A further read-only review of the current Worker route implementations confirms additional reset dependencies and one important shared-state boundary.
+
+### Mission room / Durable Object state
+
+- `WorldRoom` persists a single `shared-world` object containing mission participants, participant character records, player positions, player combat states, enemies, boss state and optional turn-based battle state.
+- On WebSocket join, the room adds the authenticated player ID to an active mission's participant list and writes the updated shared-world object. The player's character slot/name/role are also stored in the mission's participant-character records.
+- Player positions and combat states are keyed by player ID inside the shared object, not stored in ordinary D1 user rows. An account reset therefore cannot be made complete by deleting D1 tables alone.
+- Reset must coordinate with the Durable Object through a purpose-built authenticated internal operation: remove the resetter's live socket/session and personal position/combat/participant-character entries, then resolve their active mission participation using the same authoritative forfeit/disconnect rules as normal gameplay. Preserve the mission, enemies, boss, turn battle and every other participant.
+- Do not delete or reset the entire `shared-world` Durable Object record to remove one player. That would erase other players' active mission state and persistent shared encounter progress.
+- This is a new explicit blocker: the existing reset endpoint's current D1 cleanup does not by itself prove that the live Durable Object state is cleared.
+
+### Companion collection and roster mirrors
+
+- `v3-companions-api.js` reads the companion collection from `v3_companion_collection`, while the active character roster and slot are mirrored in `v2_character_roster` and `v2_character_accounts`.
+- Assigning a companion updates the selected V2 roster slot and resets its equipment/loadout JSON, writes V3 character progression for the slot, and writes companion progress. The API also supports per-companion training receipts and evolution that consumes the shared personal V2 Essence balance.
+- A character reset must clear companion collection, companion training receipts, companion evolution/progression, V2 roster mirrors, active-slot account state, V2 companion progress and per-slot V3 equipment/skills/materials. Clearing only the V3 collection could leave a companion active in the roster; clearing only the roster could leave it collectible and reassignable from stale data.
+- Companion evolution currently uses V2 world resources, so reset must clear the personal resource wallet together with companion progression and any pending/idempotent companion requests.
+
+### Transport and housing confirmation
+
+- Vehicle travel is represented by user-owned travel request rows and vehicle state JSON. A GET of transport state may settle an arrived trip by updating the travel request, the player's current realm, and the vehicle state in a guarded batch. Reset must reconcile any in-flight trip before clearing personal vehicle and exploration rows.
+- Vehicle crew assignments are per-user/per-vehicle character-slot rows; remove only the resetting player's assignments. Mount collections are personal rewards, but the event spectacle and contribution state used to earn them are shared and must remain.
+- Housing plots use a compound plot ID containing the owner identity. Farm state is keyed by that plot ID and therefore must be removed by joining through plots owned by the resetter, not by a direct `user_id` predicate on the farm table.
+- Housing upgrades mutate personal resource balances, plot/farm levels and idempotency receipts. Clear those personal rows together, but preserve shared realm definitions and settlement/world state.
+
+### Reset implementation gate
+
+The account-reset design must include both D1 and Durable Object cleanup in a defined order with recoverable failure behavior. A D1-only transaction is not sufficient while a character can remain connected to a shared mission room. No reset endpoint, migration or SQL behavior has been changed by this review.
