@@ -66,7 +66,7 @@ async function getWorldState(env,userId,headers){
   const [realmId,states,mission,identity,resources]=await Promise.all([
     realmPromise,
     readStates(env),
-    env.DB.prepare("SELECT mission_id FROM v2_mission_claims WHERE user_id=? AND mission_id LIKE ? ORDER BY claimed_at DESC LIMIT 1").bind(userId, realmIdForMission+"-%").first(),
+    env.DB.prepare("SELECT m.mission_id FROM v2_mission_claims m WHERE m.user_id=? AND m.mission_id LIKE ? AND NOT EXISTS(SELECT 1 FROM v3_realm_action_claims a WHERE a.action_id='mission:'||m.user_id||':'||m.mission_id) ORDER BY m.claimed_at DESC LIMIT 1").bind(userId, realmIdForMission+"-%").first(),
     env.DB.prepare("SELECT campaign FROM v3_player_identity WHERE user_id=?").bind(userId).first(),
     env.DB.prepare("SELECT wood,stone,essence FROM v2_world_resources WHERE user_id=?").bind(userId).first()
   ]);
