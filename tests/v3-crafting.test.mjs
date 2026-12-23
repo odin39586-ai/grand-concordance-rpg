@@ -31,7 +31,7 @@ test("masterwork catalogue IDs remain unique and resolve to known lineages",()=>
   }
 });
 
-test("Phase 8 publishes a balanced sixteen-recipe profession catalogue",()=>{
+test("Phase 8 publishes a balanced twenty-recipe profession catalogue",()=>{
   const professions=getV3CraftingProfessions(),recipes=getV3CraftingRecipes();
   assert.equal(professions.length,8);
   assert.equal(recipes.length,20);
