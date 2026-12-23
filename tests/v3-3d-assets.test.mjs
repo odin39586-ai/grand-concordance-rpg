@@ -69,7 +69,7 @@ test("3D preview includes all 38 canonical lineages, including the three elven s
  const source=readFileSync(new URL("../world3d.js",import.meta.url),"utf8");
  const roster=source.match(/const GC3D_PREVIEW_ROSTER=\[([\s\S]*?)\n  \];/);
  assert.ok(roster,"3D preview roster is present");
- assert.equal((roster[1].match(/\\["[^"]+","(?:Human|Elf|Creature)"\\]/g)||[]).length,38);
+ assert.equal((roster[1].match(/\["[^"]+","(?:Human|Elf|Creature)"\]/g)||[]).length,38);
  for(const lineage of ["Elven Ranger","Elven Mage","Elven Healer"])assert.match(roster[1],new RegExp(lineage));
  assert.match(source,/function addElfSignature/);
 });
