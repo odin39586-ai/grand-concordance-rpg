@@ -155,3 +155,17 @@ test('Endgame is preserved as a distinct tactical encounter difficulty',()=>{
  const state=createV3TurnBattle({missionId:'frost-20',difficulty:'endgame',participants:lineup,enemies:[{id:'endgame-sentinel',role:'striker',hp:100,maxHp:100}],now:1000});
  assert.equal(state.difficulty,'endgame');
 });
+
+test('healing and cleansing reject enemy, missing and fallen targets instead of silently redirecting to self',()=>{
+ let state=battle();
+ state.actors.find(actor=>actor.id==='one').hp=50;
+ const invalidHeal=resolveV3TurnAction(state,{actorId:'one',action:'heal',targetId:'sentinel',connectedPlayerIds:['one','two'],now:1100});
+ assert.equal(invalidHeal.ok,false);
+ assert.equal(state.actors.find(actor=>actor.id==='one').hp,50);
+ const missingCleanse=resolveV3TurnAction(state,{actorId:'one',action:'cleanse',targetId:'missing',connectedPlayerIds:['one','two'],now:1100});
+ assert.equal(missingCleanse.ok,false);
+ state.actors.find(actor=>actor.id==='two').hp=0;
+ const fallenHeal=resolveV3TurnAction(state,{actorId:'one',action:'heal',targetId:'two',connectedPlayerIds:['one','two'],now:1100});
+ assert.equal(fallenHeal.ok,false);
+ assert.equal(state.actors.find(actor=>actor.id==='one').hp,50);
+});
