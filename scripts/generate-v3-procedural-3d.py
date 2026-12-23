@@ -287,8 +287,8 @@ def add_quality_details(name,family,base,accent,objects):
         add_segment(name+"-mouth",( -.055,-.29,2.01),(.055,-.29,2.01),.012,dark,"head",objects)
         add_part(name+"-belt",(0,-.01,.98),(.48,.3,.12),accent,"spine",objects,"cube")
         if name.lower() in ("mage","scholar") or name.lower().endswith(" mage") or name.lower().endswith(" healer"):
-            add_segment(name+"-arcane-staff",(.78,-.12,.92),(.78,-.12,2.12),.045,accent,"arm.R",objects)
-            add_part(name+"-staff-crystal",(.78,-.12,2.18),(.13,.13,.22),base,"arm.R",objects,"cone")
+            add_segment(name+"-arcane-staff",(.78,-.12,.92),(.78,-.12,2.12),.045,accent,"hand.R",objects)
+            add_part(name+"-staff-crystal",(.78,-.12,2.18),(.13,.13,.22),base,"hand.R",objects,"cone")
             add_part(name+"-robe-panel",(0,-.18,.72),(.42,.08,.56),base,"spine",objects,"cube")
             if name.lower()=="scholar":
                 add_part(name+"-field-grimoire",(-.48,-.2,1.0),(.24,.1,.3),accent,"arm.L",objects,"cube")
@@ -297,19 +297,19 @@ def add_quality_details(name,family,base,accent,objects):
                 for side in (-1,1):
                     add_part(name+"-focus-orb-"+str(side),(side*.72,-.12,1.68),(.12,.12,.12),accent,"arm."+("L" if side<0 else "R"),objects)
         elif name.lower()=="ranger" or name.lower().endswith(" ranger"):
-            add_segment(name+"-bow-upper",(.84,-.12,.95),(1.08,-.12,1.55),.045,accent,"arm.R",objects)
-            add_segment(name+"-bow-lower",(1.08,-.12,1.55),(.84,-.12,2.12),.045,accent,"arm.R",objects)
-            add_segment(name+"-bowstring",(.84,-.18,.95),(.84,-.18,2.12),.012,base,"arm.R",objects)
+            add_segment(name+"-bow-upper",(.84,-.12,.95),(1.08,-.12,1.55),.045,accent,"hand.R",objects)
+            add_segment(name+"-bow-lower",(1.08,-.12,1.55),(.84,-.12,2.12),.045,accent,"hand.R",objects)
+            add_segment(name+"-bowstring",(.84,-.18,.95),(.84,-.18,2.12),.012,base,"hand.R",objects)
             add_part(name+"-quiver",( -.38,.24,1.42),(.14,.16,.48),accent,"spine",objects,"cylinder")
             for arrow in range(3):
                 x=-.46+arrow*.08
                 add_segment(name+"-arrow-"+str(arrow),(x,.24,1.3),(x,.24,1.95),.012,base,"spine",objects)
         else:
-            add_segment(name+"-sword-blade",(.78,-.16,.95),(1.02,-.16,1.8),.055,accent,"arm.R",objects)
-            add_part(name+"-sword-guard",(.79,-.16,1.04),(.22,.06,.06),base,"arm.R",objects,"cube")
-            add_part(name+"-shield",(-.83,-.08,1.22),(.28,.09,.42),accent,"arm.L",objects,"cube")
+            add_segment(name+"-sword-blade",(.78,-.16,.95),(1.02,-.16,1.8),.055,accent,"hand.R",objects)
+            add_part(name+"-sword-guard",(.79,-.16,1.04),(.22,.06,.06),base,"hand.R",objects,"cube")
+            add_part(name+"-shield",(-.83,-.08,1.22),(.28,.09,.42),accent,"hand.L",objects,"cube")
             if name.lower()=="hybrid":
-                add_part(name+"-arcane-focus",(-.83,-.18,1.25),(.12,.08,.12),base,"arm.L",objects)
+                add_part(name+"-arcane-focus",(-.83,-.18,1.25),(.12,.08,.12),base,"hand.L",objects)
         add_mesh_part(name+"-cape",[( -.32,.2,1.65),(.32,.2,1.65),(.48,.28,.35),(-.48,.28,.35)],[(0,1,2,3)],base,"spine",objects)
     elif family in ("dragon","winged"):
         # A forward-facing head, muzzle, horns/beak, membrane wings, articulated limbs and tail.
