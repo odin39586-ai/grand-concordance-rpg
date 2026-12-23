@@ -687,6 +687,25 @@ def build_lineage(name, kind, index, root):
         add_part(name+"-rune-armor",(0,-.22,1.2),(.58,.12,.38),accent,"spine",objects,"cube")
     add_quality_details(name,family,base,accent,objects)
     arm,bone_names=create_armature(name,family)
+    # Fail generation rather than silently exporting meshes bound to nonexistent bones.
+    missing_mesh_bones=sorted({bone for _,bone in objects}-set(bone_names))
+    if missing_mesh_bones:
+        raise ValueError(f"{name} contains meshes assigned to missing rig bones: {missing_mesh_bones}")
+    attachment_points=equipment_attachments_for(family)
+    missing_mount_bones=sorted({mount["bone"] for mount in attachment_points.values()}-set(bone_names))
+    if missing_mount_bones:
+        raise ValueError(f"{name} contains equipment mounts assigned to missing rig bones: {missing_mount_bones}")
+    if family=="humanoid":
+        expected_grips={
+            "arcane-staff":"hand.R","staff-crystal":"hand.R",
+            "bow-upper":"hand.R","bow-lower":"hand.R","bowstring":"hand.R",
+            "sword-blade":"hand.R","sword-guard":"hand.R","shield":"hand.L",
+            "arcane-focus":"hand.L"
+        }
+        for obj,bone in objects:
+            for landmark,expected_bone in expected_grips.items():
+                if landmark in obj.name and bone!=expected_bone:
+                    raise ValueError(f"{name} {landmark} must follow {expected_bone}, not {bone}")
     for obj,bone in objects:
         group=obj.vertex_groups.new(name=bone)
         group.add(list(range(len(obj.data.vertices))),1.0,"REPLACE")
