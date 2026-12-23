@@ -30,7 +30,8 @@ function makeCharacter(faction, stars, rarity, index, moves) {
     name: "Authored Character " + faction + " " + rarity + " " + index,
     faction, rarity, stars,
     moves: Array.from({ length: moves }, (_, moveIndex) => ({
-      id: "move-" + moveIndex, name: "Move " + moveIndex, effect: { kind: "test-effect" }
+      id: "move-" + moveIndex, name: "Move " + moveIndex, target: "single-enemy", cooldownTurns: 0,
+      effects: [{ type: "damage", potency: 1, durationTurns: 0 }]
     })),
     biography: "A complete biography used only in this validator fixture.",
     combatRole: "support",
@@ -106,7 +107,7 @@ test("a complete 200-character roster validates with the exact rarity and move d
 
 test("character validation rejects a missing move effect and a non-bespoke Supreme design", () => {
   const invalidMove = makeCharacter("light", 1, "common", 1, 2);
-  delete invalidMove.moves[0].effect;
+  invalidMove.moves[0].effects = [];
   assert.equal(validateV3CharacterRecord(invalidMove).valid, false);
   const invalidSupreme = makeCharacter("dark", 7, "supreme", 1, 5);
   invalidSupreme.bespokeVisual = false;
