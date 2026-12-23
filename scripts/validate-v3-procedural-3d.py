@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Validate the generated prototype bundle without calling it production art."""
-import json, struct, sys
+import json, math, struct, sys
 from pathlib import Path
 
 root=Path(sys.argv[1] if len(sys.argv)>1 else "build/v3-procedural-prototypes")
@@ -44,9 +44,69 @@ for item in manifest["lineages"]:
     assert magic==b"glTF" and version==2 and length==glb.stat().st_size, f"Invalid GLB header: {glb}"
     assert chunk_type==0x4E4F534A, f"Missing GLB JSON chunk: {glb}"
     assert gltf.get("meshes"), f"GLB has no mesh geometry: {glb}"
+    # A non-empty GLB can still be a broken placeholder. Check actual exported
+    # vertex accessors, non-degenerate bounds, and skin-weight bindings.
+    accessors=gltf.get("accessors",[])
+    primitive_count=0
+    skinned_primitive_count=0
+    vertex_count=0
+    for mesh in gltf["meshes"]:
+        for primitive in mesh.get("primitives",[]):
+            primitive_count+=1
+            attributes=primitive.get("attributes",{})
+            position_index=attributes.get("POSITION")
+            assert isinstance(position_index,int) and 0<=position_index<len(accessors), f"Mesh primitive has no valid POSITION accessor: {glb}"
+            positions=accessors[position_index]
+            assert positions.get("type")=="VEC3" and int(positions.get("count",0))>0, f"Mesh primitive has no vertices: {glb}"
+            bounds_min=positions.get("min")
+            bounds_max=positions.get("max")
+            assert isinstance(bounds_min,list) and isinstance(bounds_max,list) and len(bounds_min)==3 and len(bounds_max)==3, f"Mesh primitive has no 3D position bounds: {glb}"
+            assert all(isinstance(value,(int,float)) and math.isfinite(value) for value in bounds_min+bounds_max), f"Mesh primitive has non-finite position bounds: {glb}"
+            assert max(high-low for low,high in zip(bounds_min,bounds_max))>0.001, f"Mesh primitive is geometrically degenerate: {glb}"
+            vertex_count+=int(positions["count"])
+            joints_index=attributes.get("JOINTS_0")
+            weights_index=attributes.get("WEIGHTS_0")
+            assert isinstance(joints_index,int) and isinstance(weights_index,int), f"Mesh primitive is not bound to the character rig: {glb}"
+            assert 0<=joints_index<len(accessors) and 0<=weights_index<len(accessors), f"Mesh primitive has invalid skin accessors: {glb}"
+            joints=accessors[joints_index]
+            weights=accessors[weights_index]
+            assert joints.get("count")==positions.get("count") and weights.get("count")==positions.get("count"), f"Skin weights do not cover every vertex: {glb}"
+            assert joints.get("type")=="VEC4" and weights.get("type")=="VEC4", f"Skin attributes must be four-influence vectors: {glb}"
+            skinned_primitive_count+=1
+    assert primitive_count>0 and vertex_count>0 and skinned_primitive_count==primitive_count, f"GLB has no fully skinned mesh geometry: {glb}"
+    mesh_nodes=[node for node in gltf.get("nodes",[]) if node.get("mesh") is not None]
+    assert mesh_nodes and all(isinstance(node.get("skin"),int) for node in mesh_nodes), f"GLB mesh nodes are not attached to a skin: {glb}"
     assert gltf.get("skins") and gltf["skins"][0].get("joints"), f"GLB has no weighted armature: {glb}"
-    glb_animations={entry.get("name") for entry in gltf.get("animations",[])}
-    assert required_animations.issubset(glb_animations), f"GLB is missing animation tracks: {glb}"
+    animation_entries={entry.get("name"):entry for entry in gltf.get("animations",[])}
+    assert required_animations.issubset(animation_entries), f"GLB is missing animation tracks: {glb}"
+    joint_nodes=set(gltf["skins"][0]["joints"])
+    node_count=len(gltf.get("nodes",[]))
+    for animation_name in required_animations:
+        animation=animation_entries[animation_name]
+        samplers=animation.get("samplers",[])
+        channels=animation.get("channels",[])
+        assert samplers and channels, f"Animation {animation_name} is an empty named placeholder: {glb}"
+        animated_joint_count=0
+        for channel in channels:
+            sampler_index=channel.get("sampler")
+            target=channel.get("target",{})
+            node_index=target.get("node")
+            path=target.get("path")
+            assert isinstance(sampler_index,int) and 0<=sampler_index<len(samplers), f"Animation {animation_name} has an invalid sampler: {glb}"
+            assert isinstance(node_index,int) and 0<=node_index<node_count, f"Animation {animation_name} targets an invalid node: {glb}"
+            assert path in {"translation","rotation","scale","weights"}, f"Animation {animation_name} has an invalid target path: {glb}"
+            sampler=samplers[sampler_index]
+            input_index=sampler.get("input")
+            output_index=sampler.get("output")
+            assert isinstance(input_index,int) and 0<=input_index<len(accessors), f"Animation {animation_name} has an invalid time accessor: {glb}"
+            assert isinstance(output_index,int) and 0<=output_index<len(accessors), f"Animation {animation_name} has an invalid value accessor: {glb}"
+            time_accessor=accessors[input_index]
+            value_accessor=accessors[output_index]
+            assert time_accessor.get("type")=="SCALAR" and int(time_accessor.get("count",0))>=2, f"Animation {animation_name} has no usable keyframe times: {glb}"
+            assert int(value_accessor.get("count",0))>=2, f"Animation {animation_name} has no usable animated values: {glb}"
+            if node_index in joint_nodes:
+                animated_joint_count+=1
+        assert animated_joint_count>0, f"Animation {animation_name} does not animate any character rig joint: {glb}"
     mapped_materials=[material for material in gltf.get("materials",[]) if material.get("normalTexture") and material.get("pbrMetallicRoughness",{}).get("baseColorTexture") and material.get("pbrMetallicRoughness",{}).get("metallicRoughnessTexture")]
     assert mapped_materials and len(gltf.get("images",[]))>=3, f"GLB is missing embedded PBR textures: {glb}"
     rig=json.loads((root/item["rig"]).read_text())
@@ -87,5 +147,5 @@ for item in manifest["lineages"]:
     assert not missing_lineage, f"Missing lineage-specific anatomy for {item['id']}: {missing_lineage}"
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
-print("Validated 38 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
+print("Validated 38 distinct procedural GLB prototypes with non-degenerate vertex geometry, complete skin weights, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
 print("These remain prototypes; production-ready lineage count is still 0/38.")
