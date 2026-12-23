@@ -1,0 +1,28 @@
+name: V3 Codex and Campaign Contracts
+on:
+  pull_request:
+    branches: [version-3-development]
+    paths:
+      - "worker/src/v3-codex-system.js"
+      - "tests/v3-codex-system.test.mjs"
+      - ".github/workflows/v3-codex-checks.yml"
+  push:
+    branches: [v3-expansion-foundations]
+    paths:
+      - "worker/src/v3-codex-system.js"
+      - "tests/v3-codex-system.test.mjs"
+      - ".github/workflows/v3-codex-checks.yml"
+permissions:
+  contents: read
+jobs:
+  codex-contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Codex module syntax
+        run: node --check worker/src/v3-codex-system.js
+      - name: Test discovery, recipe experimentation, and five-tier campaign rules
+        run: node --test tests/v3-codex-system.test.mjs
