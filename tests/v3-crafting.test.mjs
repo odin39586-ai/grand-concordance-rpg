@@ -34,12 +34,12 @@ test("masterwork catalogue IDs remain unique and resolve to known lineages",()=>
 test("Phase 8 publishes a balanced sixteen-recipe profession catalogue",()=>{
   const professions=getV3CraftingProfessions(),recipes=getV3CraftingRecipes();
   assert.equal(professions.length,8);
-  assert.equal(recipes.length,16);
-  assert.equal(new Set(recipes.map(recipe=>recipe.id)).size,16);
+  assert.equal(recipes.length,20);
+  assert.equal(new Set(recipes.map(recipe=>recipe.id)).size,20);
   for(const profession of professions)assert.ok(recipes.some(recipe=>recipe.profession===profession),profession+" has no recipe");
   for(const recipe of recipes){
-    assert.ok(["forge","arcane-loom","alembic","workbench","tannery","herbal-table","shipyard","stone-yard"].includes(recipe.station));
-    assert.ok(recipe.rank>=1&&recipe.rank<=3);
+    assert.ok(["forge","arcane-loom","alembic","workbench","tannery","herbal-table","shipyard","stone-yard","pyra-forge","sky-arcane-loom","umbra-tannery","frost-stone-yard"].includes(recipe.station));
+    assert.ok(recipe.rank>=1&&recipe.rank<=5);
     assert.ok(Object.keys(recipe.inputs).length>0);
     assert.ok(recipe.output.quantity>0);
   }
@@ -55,4 +55,10 @@ test("profession recipes require the matching station, rank and exact grade mate
   const missing=validateV3Craft({recipeId:recipe.id,requestId:"phase8craftrequest03",professionRanks:{Blacksmith:3},stations:["forge"],materials:{"ore:rare":1,"wood:uncommon":2}});
   assert.equal(missing.ok,false);
   assert.equal(missing.missing,"ore:rare");
+});
+
+test("frontier crafting recipes cover Pyraxis, Skyrend, Umbral and Frostbound workshops",()=>{
+  const recipes=getV3CraftingRecipes();
+  const expected=new Map([["pyra-forge","crownfire-ingot-blade"],["sky-arcane-loom","stormglass-focus"],["umbra-tannery","gloamwyrd-harness"],["frost-stone-yard","worldroot-architectural-core"]]);
+  for(const [station,id] of expected){const recipe=recipes.find(item=>item.id===id);assert.ok(recipe, "Missing "+id);assert.equal(recipe.station,station);assert.ok(recipe.rank>=4);}
 });
