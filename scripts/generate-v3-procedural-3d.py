@@ -471,12 +471,12 @@ def equipment_attachments_for(family):
     """Return anatomy-specific equipment mounts; these are prototype local-space anchors."""
     mounts={
         "humanoid":{
-            "weapon.primary":("arm.R",(0,-.12,0),"right-hand-grip"),
-            "weapon.secondary":("arm.L",(0,-.12,0),"left-hand-grip"),
+            "weapon.primary":("hand.R",(0,-.12,0),"right-hand-grip"),
+            "weapon.secondary":("hand.L",(0,-.12,0),"left-hand-grip"),
             "armor.head":("head",(0,0,.24),"head-fit"),
             "armor.torso":("spine",(0,-.22,.12),"torso-harness"),
             "armor.back":("spine",(0,.24,.18),"back-harness"),
-            "tool.primary":("arm.R",(0,-.1,-.08),"right-hand-tool-grip")
+            "tool.primary":("hand.R",(0,-.1,-.08),"right-hand-tool-grip")
         },
         "dragon":{
             "weapon.breath-conduit":("head",(0,-.35,.02),"jaw-and-throat-conduit"),
