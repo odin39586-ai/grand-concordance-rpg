@@ -134,7 +134,8 @@ export function resolveV3TurnAction(value,{actorId,action,targetId="",connectedP
     actor.buffs=Array.isArray(actor.buffs)?actor.buffs:[];if(!actor.buffs.includes("rally"))actor.buffs.push("rally");pushEvent(state,{type:"party-rally",actorId:actor.id,text:actor.name+" rallies for a stronger next strike."});
   }else if(action==="heal"){
     if(Number(actor.cooldowns.heal)>0)return fail("Healing is still recharging.");
-    const ally=target&&target.team==="party"&&alive(target)?target:actor;
+    if(targetId&&(!target||target.team!=="party"||!alive(target)))return fail("Choose a living party member to heal.");
+    const ally=targetId?target:actor;
     const restored=Math.min(26,ally.maxHp-ally.hp);if(restored<=0)return fail("That commander does not need healing.");
     ally.hp+=restored;actor.cooldowns.heal=2;pushEvent(state,{type:"party-heal",actorId:actor.id,targetId:ally.id,amount:restored,text:actor.name+" restores "+ally.name+" for "+restored+" vitality."});
   }else if(action==="revive"){
@@ -143,7 +144,8 @@ export function resolveV3TurnAction(value,{actorId,action,targetId="",connectedP
     target.hp=Math.max(30,Math.round(target.maxHp*.35));target.statusEffects=[];actor.cooldowns.revive=3;
     pushEvent(state,{type:"party-revive",actorId:actor.id,targetId:target.id,amount:target.hp,text:actor.name+" revives "+target.name+" and restores "+target.hp+" vitality."});
   }else if(action==="cleanse"){
-    const ally=target&&target.team==="party"&&alive(target)?target:actor;
+    if(targetId&&(!target||target.team!=="party"||!alive(target)))return fail("Choose a living party member to cleanse.");
+    const ally=targetId?target:actor;
     const before=(ally.statusEffects||[]).length;ally.statusEffects=(ally.statusEffects||[]).filter(effect=>!["marked","poison","burning","slowed"].includes(effect.id));
     if(ally.statusEffects.length===before)return fail("There is no removable affliction on that commander.");
     pushEvent(state,{type:"party-cleanse",actorId:actor.id,targetId:ally.id,text:actor.name+" cleanses "+ally.name+" of harmful effects."});
