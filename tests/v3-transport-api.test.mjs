@@ -65,6 +65,10 @@ test("vehicle route graph connects all seven realms with compatible transport mo
  assert.equal(validateV3TravelRoute({routeId:"aether-verdant-road",currentRealm:"aether",vehicleType:"ship"}).ok,false);
  assert.equal(validateV3TravelRoute({routeId:"aether-verdant-road",currentRealm:"verdant",vehicleType:"ground"}).ok,false);
  assert.equal(getV3TravelRoutes("frost").length,3);
+ const all=["aether","verdant","pyra","tide","sky","umbra","frost"];
+ const reached=new Set(["aether"]),queue=["aether"];
+ while(queue.length){const from=queue.shift();for(const route of getV3TravelRoutes(from)){if(!reached.has(route.to)){reached.add(route.to);queue.push(route.to);}}}
+ assert.deepEqual([...reached].sort(),all.sort(),"every realm must be reachable from Aetherion");
 });
 
 test("all eight military branches have branch-specific vehicle options", async () => {
