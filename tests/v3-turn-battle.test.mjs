@@ -155,3 +155,13 @@ test('Endgame is preserved as a distinct tactical encounter difficulty',()=>{
  const state=createV3TurnBattle({missionId:'frost-20',difficulty:'endgame',participants:lineup,enemies:[{id:'endgame-sentinel',role:'striker',hp:100,maxHp:100}],now:1000});
  assert.equal(state.difficulty,'endgame');
 });
+
+test('retreat ends the encounter immediately as a distinct non-victory outcome',()=>{
+ let state=battle();
+ const result=resolveV3TurnAction(state,{actorId:'one',action:'retreat',connectedPlayerIds:['one','two'],now:1100});
+ assert.equal(result.ok,true);
+ assert.equal(result.outcome,'retreat');
+ assert.equal(result.state.outcome,'retreat');
+ assert.ok(result.state.events.some(event=>event.type==='party-retreat'));
+ assert.equal(result.state.activeActorId,null);
+});

@@ -147,6 +147,9 @@ export function resolveV3TurnAction(value,{actorId,action,targetId="",connectedP
     const before=(ally.statusEffects||[]).length;ally.statusEffects=(ally.statusEffects||[]).filter(effect=>!["marked","poison","burning","slowed"].includes(effect.id));
     if(ally.statusEffects.length===before)return fail("There is no removable affliction on that commander.");
     pushEvent(state,{type:"party-cleanse",actorId:actor.id,targetId:ally.id,text:actor.name+" cleanses "+ally.name+" of harmful effects."});
+  }else if(action==="retreat"){
+    state.outcome="retreat";
+    pushEvent(state,{type:"party-retreat",actorId:actor.id,text:actor.name+" orders the squad to withdraw from the encounter."});
   }else if(action!=="end")return fail("Unknown tactical order.");
   state.updatedAt=now;outcome(state);state.turnIndex+=1;
   advance(state,connectedPlayerIds,now);
