@@ -271,6 +271,19 @@ def add_quality_details(name,family,base,accent,objects):
             add_segment(name+"-upper-arm-"+suffix,(side*.34,0,1.55),(side*.62,-.02,1.22),.14,base,"arm."+suffix,objects)
             add_segment(name+"-forearm-"+suffix,(side*.62,-.02,1.22),(side*.73,-.1,.98),.115,accent,"forearm."+suffix,objects)
             add_part(name+"-hand-"+suffix,(side*.75,-.12,.93),(.13,.12,.14),base,"hand."+suffix,objects)
+            # Individually modeled tapered fingers and opposing thumb improve hand readability.
+            # They follow the hand bone as a coherent grip until finger-level rigging is added.
+            palm_x=side*.75
+            for finger in range(4):
+                spread=(finger-1.5)*.052
+                start=(palm_x+spread,-.205,.91)
+                mid=(palm_x+spread*1.18,-.255,.86-(abs(finger-1.5)*.012))
+                end=(palm_x+spread*1.32,-.285,.81-(abs(finger-1.5)*.018))
+                add_tapered_curve(name+"-finger-"+suffix+"-"+str(finger),[start,mid,end],[.031,.024,.012],base,"hand."+suffix,objects,sides=8)
+            thumb_start=(palm_x-side*.09,-.16,.95)
+            thumb_mid=(palm_x-side*.16,-.22,.91)
+            thumb_end=(palm_x-side*.17,-.265,.86)
+            add_tapered_curve(name+"-thumb-"+suffix,[thumb_start,thumb_mid,thumb_end],[.038,.029,.015],base,"hand."+suffix,objects,sides=8)
             add_segment(name+"-thigh-"+suffix,(side*.2,0,.72),(side*.23,-.02,.38),.15,base,"leg."+suffix,objects)
             add_segment(name+"-greave-"+suffix,(side*.23,-.02,.38),(side*.24,-.08,.1),.105,accent,"shin."+suffix,objects)
             add_part(name+"-boot-"+suffix,(side*.24,-.16,.09),(.18,.3,.12),accent,"foot."+suffix,objects,"cube")
