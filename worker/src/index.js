@@ -326,6 +326,12 @@ export default {
     const gatheringResponse = await handleV3Gathering(request,env,url,user,headers);
     if (gatheringResponse) return gatheringResponse;
    }
+   if (url.pathname.startsWith("/api/v3/competition/")) {
+    const user = await sessionUser(request,env);
+    if (!user) return json({error:"Please sign in again."},401,headers);
+    const competitionResponse = await handleV3Competition(request,env,url,user,headers);
+    if (competitionResponse) return competitionResponse;
+   }
    if (url.pathname === "/api/v3/events" || url.pathname === "/api/v3/events/claim") {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
