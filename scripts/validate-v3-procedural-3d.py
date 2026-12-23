@@ -61,6 +61,15 @@ for item in manifest["lineages"]:
     assert vertex_total <= 25000, f"GLB exceeds 25,000-vertex budget: {glb} ({vertex_total})"
     assert triangle_total <= 30000, f"GLB exceeds 30,000-triangle budget: {glb} ({triangle_total})"
     assert gltf.get("skins") and gltf["skins"][0].get("joints"), f"GLB has no weighted armature: {glb}"
+    # Every skinned primitive must export both joint indices and normalized weights.
+    skinned_primitives=[primitive for mesh in gltf["meshes"] for primitive in mesh.get("primitives",[]) if "JOINTS_0" in primitive.get("attributes",{}) or "WEIGHTS_0" in primitive.get("attributes",{})]
+    assert skinned_primitives, f"GLB contains no skinned mesh primitives: {glb}"
+    for primitive in skinned_primitives:
+        attributes=primitive.get("attributes",{})
+        assert "JOINTS_0" in attributes and "WEIGHTS_0" in attributes, f"Incomplete skin attributes: {glb}"
+        joint_accessor=gltf["accessors"][attributes["JOINTS_0"]]
+        weight_accessor=gltf["accessors"][attributes["WEIGHTS_0"]]
+        assert joint_accessor.get("count")==weight_accessor.get("count"), f"Skin joint/weight vertex counts differ: {glb}"
     glb_animations={entry.get("name") for entry in gltf.get("animations",[])}
     assert required_animations.issubset(glb_animations), f"GLB is missing animation tracks: {glb}"
     # A named animation is not enough: verify real channels and valid time/value accessors.
