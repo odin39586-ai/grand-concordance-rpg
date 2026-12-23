@@ -11,7 +11,7 @@ const RECIPES=Object.freeze([
 const materialKey=(id,grade)=>id+":"+grade;
 function rankForXp(xp){return Math.min(100,1+Math.floor(Math.max(0,Number(xp)||0)/100));}
 function recipeFor(id){return RECIPES.find(recipe=>recipe.id===String(id||""))||null;}
-const STATION_REALMS=Object.freeze({"forge":"aether","arcane-loom":"aether","alembic":"verdant","workbench":"aether","tannery":"verdant","herbal-table":"verdant","shipyard":"tide","stone-yard":"aether"});
+const STATION_REALMS=Object.freeze({"forge":"aether","arcane-loom":"aether","alembic":"verdant","workbench":"aether","tannery":"verdant","herbal-table":"verdant","shipyard":"tide","stone-yard":"aether","pyra-forge":"pyra","sky-arcane-loom":"sky","umbra-tannery":"umbra","frost-stone-yard":"frost"});
 const PROFESSION_RECIPES=Object.freeze(getV3CraftingRecipes().map(recipe=>Object.freeze({id:recipe.id,profession:recipe.profession,rank:recipe.rank,realm:STATION_REALMS[recipe.station],station:recipe.station,materials:recipe.inputs,output:recipe.output,xp:Math.max(15,recipe.rank*15)})));
 function recipeForProfession(id){return PROFESSION_RECIPES.find(recipe=>recipe.id===String(id||""))||null;}
 function buildMaterialConsumption(recipe,userId,now){

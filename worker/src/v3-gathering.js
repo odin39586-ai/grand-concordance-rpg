@@ -26,6 +26,7 @@ const NODES = Object.freeze([
   { id: "verdant-silkgrass", realm: "verdant", name: "Silkgrass Meadow", tool: "sickle", material: "fibre", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 90000 },
   { id: "tide-sailweave-reeds", realm: "tide", name: "Sailweave Reeds", tool: "sickle", material: "fibre", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
   { id: "umbra-wyrdscale-molt", realm: "umbra", name: "Wyrdscale Molt", tool: "skinning-knife", material: "hide", grade: "common", minimumRarity: 1, amount: 2, cooldownMs: 180000 },
+  { id: "umbra-gloamwyrd-epic-hide", realm: "umbra", name: "Gloamwyrd Elder Molting Grounds", tool: "skinning-knife", material: "hide", grade: "epic", minimumRarity: 4, amount: 1, cooldownMs: 600000 },
   { id: "pyra-emberglass-crystal", realm: "pyra", name: "Emberglass Crystal Seam", tool: "pickaxe", material: "crystal", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },
   { id: "tide-saltwind-driftwood", realm: "tide", name: "Saltwind Driftwood", tool: "axe", material: "wood", grade: "uncommon", minimumRarity: 2, amount: 2, cooldownMs: 180000 },
   { id: "sky-thunderstep-ore", realm: "sky", name: "Thunderstep Storm-Iron", tool: "pickaxe", material: "ore", grade: "rare", minimumRarity: 3, amount: 1, cooldownMs: 300000 },

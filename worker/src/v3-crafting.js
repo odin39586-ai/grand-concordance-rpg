@@ -18,7 +18,11 @@ const RECIPES = Object.freeze([
   { id: "wyrmhide-breastplate", profession: "Leatherworker", station: "tannery", rank: 3, inputs: { "hide:rare": 2, "fibre:uncommon": 2 }, output: { id: "wyrmhide-breastplate", quantity: 1 } },
   { id: "verdant-restoration-tonic", profession: "Herbalist", station: "herbal-table", rank: 2, inputs: { "herb:uncommon": 2, "root:uncommon": 2 }, output: { id: "verdant-restoration-tonic", quantity: 2 } },
   { id: "abyssal-keel-planks", profession: "Shipwright", station: "shipyard", rank: 3, inputs: { "wood:uncommon": 3, "fibre:uncommon": 2 }, output: { id: "abyssal-keel-plank", quantity: 3 } },
-  { id: "fortress-cut-stone", profession: "Architect", station: "stone-yard", rank: 3, inputs: { "stone:common": 3, "ore:uncommon": 2 }, output: { id: "fortress-cut-stone", quantity: 2 } }
+  { id: "fortress-cut-stone", profession: "Architect", station: "stone-yard", rank: 3, inputs: { "stone:common": 3, "ore:uncommon": 2 }, output: { id: "fortress-cut-stone", quantity: 2 } },
+  { id: "crownfire-ingot-blade", profession: "Blacksmith", station: "pyra-forge", rank: 4, inputs: { "ore:rare": 3, "crystal:rare": 2 }, output: { id: "crownfire-ingot-blade", quantity: 1 } },
+  { id: "stormglass-focus", profession: "Enchanter", station: "sky-arcane-loom", rank: 4, inputs: { "crystal:epic": 2, "ore:epic": 1 }, output: { id: "stormglass-focus", quantity: 1 } },
+  { id: "gloamwyrd-harness", profession: "Leatherworker", station: "umbra-tannery", rank: 4, inputs: { "hide:epic": 2, "wood:epic": 1 }, output: { id: "gloamwyrd-harness", quantity: 1 } },
+  { id: "worldroot-architectural-core", profession: "Architect", station: "frost-stone-yard", rank: 5, inputs: { "wood:special": 1, "crystal:special": 1 }, output: { id: "worldroot-architectural-core", quantity: 1 } }
 ]);
 
 export function getV3CraftingProfessions() { return [...V3_PROFESSIONS]; }

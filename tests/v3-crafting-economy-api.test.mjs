@@ -144,3 +144,27 @@ test("a refining request key cannot be reused for a different recipe",async()=>{
  const response=await handleV3CraftingEconomy(refineRequest(refineBody),{DB},new URL("https://game.test/api/v3/crafting/refine"),refiner,headers);
  assert.equal(response.status,409);
 });
+
+
+test("crafting station catalogue includes all seven realms and four frontier workshops",async()=>{
+ const DB={prepare(sql){return {bind(){return this;},async first(){return {realm_id:"pyra"};},async all(){return {results:[]};}};}};
+ const response=await handleV3CraftingEconomy(new Request("https://game.test/api/v3/crafting/stations"),{DB},new URL("https://game.test/api/v3/crafting/stations"),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.stations.length,12);
+ assert.deepEqual([...new Set(data.stations.map(station=>station.realm))].sort(),["aether","frost","pyra","sky","tide","umbra","verdant"]);
+ assert.ok(data.stations.find(station=>station.id==="pyra-forge"&&station.available));
+ assert.ok(data.refiningRecipes.some(recipe=>recipe.id==="shape-worldroot-plank"&&recipe.realm==="frost"));
+});
+
+test("frontier refining recipes are locked to their matching realm and visited station",async()=>{
+ const calls=[];
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){calls.push({sql,args:q.args});if(sql.includes("FROM v2_realm_exploration"))return {realm_id:"sky"};if(sql.includes("FROM v3_crafting_station_visits"))return {ok:1};if(sql.includes("FROM v3_profession_progress"))return {profession_rank:4,xp:300};return null;}};return q;},async batch(items){calls.push(...items.map(item=>({sql:item.sql,args:item.args})));return [{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}},{meta:{changes:1}}];}};
+ const body={recipeId:"distill-stormglass-essence",requestId:"phase8frontierrefine01"};
+ const response=await handleV3CraftingEconomy(refineRequest(body),{DB},new URL("https://game.test/api/v3/crafting/refine"),refiner,headers);
+ const data=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(data.output.id,"realm-essence");
+ assert.equal(data.output.grade,"epic");
+ assert.ok(calls.some(call=>call.sql.includes("v3_refining_requests")));
+});

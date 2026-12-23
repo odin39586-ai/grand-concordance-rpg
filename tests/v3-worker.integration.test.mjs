@@ -258,7 +258,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   }
   const stationState=await api("/api/v3/crafting/stations");
   assert.equal(stationState.status,200);
-  assert.equal(stationState.data.stations.length,8);
+  assert.equal(stationState.data.stations.length,12);
   const wrongRealmStation=await api("/api/v3/crafting/station/visit",{method:"POST",body:{stationId:"shipyard"}});
   assert.equal(wrongRealmStation.status,403);
   const workbenchVisit=await api("/api/v3/crafting/station/visit",{method:"POST",body:{stationId:"workbench"}});
@@ -267,7 +267,7 @@ test("local Worker supports secure registration, one-time campaign choice, onboa
   assert.equal(forgeVisit.status,201);
   const craftingState=await api("/api/v3/crafting/state?slot=1");
   assert.equal(craftingState.status,200);
-  assert.equal(craftingState.data.recipes.length,19);
+  assert.equal(craftingState.data.recipes.length,23);
   assert.equal(craftingState.data.professions.length,8);
   assert.ok(craftingState.data.recipes.filter(recipe=>recipe.station).every(recipe=>typeof recipe.stationVisited==="boolean"));
   const eventCalendar=await api("/api/v3/events");

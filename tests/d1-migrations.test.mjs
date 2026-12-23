@@ -379,7 +379,8 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
       "0064_v3_market_listing_idempotency.sql",
       "0065_v3_banner_roll_context.sql",
       "0066_v3_onboarding_profiles.sql",
-      "0067_v3_login_unlock_requests.sql"
+      "0067_v3_login_unlock_requests.sql",
+      "0070_v3_umbral_epic_hide_node.sql"
     ]);
     for (const file of files) {
       db.exec(readFileSync(new URL(file, migrationDirectory), "utf8"));
@@ -399,6 +400,7 @@ test("the complete numbered migration stack bootstraps a blank database", () => 
     const gatheringToolType = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='v3_gathering_tools'").get().sql;
     assert.match(gatheringToolType, /skinning-knife/, "Gathering tools must permit the Skinning Knife");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_gathering_node_ecology").get().count >= 40, true, "All authored resource nodes must have shared ecology stock");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM v3_gathering_node_ecology WHERE node_id='umbra-gloamwyrd-epic-hide'").get().count,1,"Umbral epic hide node must be seeded for the rank-four leatherworking recipe");
 
     for (const table of [
       "users", "sessions", "player_saves", "v2_world_progress", "v2_rank_rewards", "v2_world_resources",

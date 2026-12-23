@@ -82,3 +82,11 @@ test("shared node ecology regenerates gradually and never exceeds its capacity",
   assert.equal(getV3NodeEcologyState(node,row,1000000+20*300000).stock,10);
   assert.equal(getV3NodeEcologyState(node,row,1300000).nextRegenAt,1600000);
 });
+
+test("Umbral epic hide has a matching rank-four gathering source for frontier leatherworking",()=>{
+  const node=getV3GatheringNodes("umbra").find(item=>item.id==="umbra-gloamwyrd-epic-hide");
+  assert.ok(node);
+  assert.equal(node.material,"hide");
+  assert.equal(node.grade,"epic");
+  assert.equal(node.minimumRarity,4);
+});
