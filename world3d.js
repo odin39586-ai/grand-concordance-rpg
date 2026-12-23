@@ -15,6 +15,7 @@
   let onboardingPreviewEngine=null,onboardingPreviewScene=null,onboardingPreviewRoot=null,onboardingPreviewCanvas=null,onboardingPreviewResize=null;
   const GC3D_PREVIEW_ROSTER=[
    ["Hybrid","Human"],["Mage","Human"],["Knight","Human"],["Ranger","Human"],["Scholar","Human"],
+   ["Elven Ranger","Elf"],["Elven Mage","Elf"],["Elven Healer","Elf"],
    ["Aetherwing Dragon","Creature"],["Ember Dragon","Creature"],["Frost Dragon","Creature"],["Verdant Dragon","Creature"],["Storm Dragon","Creature"],
    ["Celestial Phoenix","Creature"],["Moon Phoenix","Creature"],["Griffin","Creature"],["Hippogriff","Creature"],["Kitsune","Creature"],
    ["Celestial Fox","Creature"],["Shadow Wolf","Creature"],["Dire Wolf","Creature"],["Moon Stag","Creature"],["Crystal Elk","Creature"],
@@ -206,6 +207,24 @@
     root.metadata={legs:[],arms:[],wings:[],anim:0,avatarType:'golem'};
     attachBanner(root,banner,1.65,-.42);return root;
   }
+  function addElfSignature(root,variant,colors){
+    const earMat=material(variant+'ElvenEar',colors.skin,.82,0),ornament=material(variant+'LivingSilver',colors.trim,.42,.48);
+    for(const side of [-1,1]){
+      const ear=BABYLON.MeshBuilder.CreateCylinder(variant+'ElvenEar',{height:.62,diameterTop:0,diameterBottom:.2,tessellation:10},scene);
+      ear.parent=root;ear.position.set(side*.39,2.22,.015);ear.rotation.z=side*Math.PI/2;ear.material=earMat;
+      const cuff=BABYLON.MeshBuilder.CreateTorus(variant+'EarCuff',{diameter:.22,thickness:.035,tessellation:16},scene);
+      cuff.parent=root;cuff.position.set(side*.48,2.18,.04);cuff.rotation.y=Math.PI/2;cuff.material=ornament;
+    }
+    if(variant==='Elven Ranger'){
+      for(const side of [-1,1]){const leaf=BABYLON.MeshBuilder.CreatePlane('ElvenRangerLeafMantle',{width:.36,height:.72,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);leaf.parent=root;leaf.position.set(side*.34,1.72,-.22);leaf.rotation.z=side*.28;leaf.material=ornament;}
+    }else if(variant==='Elven Mage'){
+      const circlet=BABYLON.MeshBuilder.CreateTorus('ElvenMageCirclet',{diameter:.72,thickness:.055,tessellation:32},scene);circlet.parent=root;circlet.position.set(0,2.49,0);circlet.material=ornament;
+      const gem=BABYLON.MeshBuilder.CreatePolyhedron('ElvenMageFocus',{type:1,size:.16},scene);gem.parent=root;gem.position.set(0,2.52,.34);gem.material=ornament;
+    }else{
+      const halo=BABYLON.MeshBuilder.CreateTorus('ElvenHealerHalo',{diameter:.78,thickness:.045,tessellation:32},scene);halo.parent=root;halo.position.set(0,2.52,-.08);halo.material=ornament;
+      const sigil=BABYLON.MeshBuilder.CreatePolyhedron('ElvenHealerSigil',{type:1,size:.22},scene);sigil.parent=root;sigil.position.set(0,1.38,-.28);sigil.material=ornament;
+    }
+  }
   function addHumanSignature(root,variant,colors){
     const trim=material(variant+'SignatureMetal',colors.trim,.5,.4);
     const add=(mesh,x,y,z)=>{mesh.parent=root;mesh.position.set(x,y,z);mesh.material=trim;return mesh;};
@@ -349,6 +368,7 @@
       avatar=createHumanoid(name,position,colors,1);
       avatar.metadata.avatarType='humanoid';
       if(kind==='Human')addHumanSignature(avatar,variant,colors);
+      else if(kind==='Elf'){family='humanoid';addElfSignature(avatar,variant,colors);}
       else family='mystic-humanoid';
       attachBanner(avatar,banner,1.55,-.42);
     }
@@ -441,6 +461,36 @@
     for(let i=0;i<5;i++)part(BABYLON.MeshBuilder.CreateBox(kind+'KeepWindow',{width:.6,height:1.2,depth:.12},scene),(i-2)*2,6,11.92,glass);
     const crest=part(BABYLON.MeshBuilder.CreatePolyhedron(kind+'Crest',{type:1,size:1.2},scene),0,15,16,trim);crest.rotation.y=Math.PI/4;
     return {kind,light};
+  }
+  function createRealmLandmarks(realmKey,palette){
+    const stone=material('landmark-'+realmKey+'-stone',palette.rock,.88,.12),accent=material('landmark-'+realmKey+'-accent',palette.accent,.38,.38);
+    accent.emissiveColor=BABYLON.Color3.FromHexString(palette.accent);
+    const place=(mesh,x,y,z,mat=stone)=>{mesh.position.set(x,y,z);mesh.material=mat;mesh.receiveShadows=true;shadows?.addShadowCaster(mesh);return mesh;};
+    if(realmKey==='aether'){
+      place(BABYLON.MeshBuilder.CreateCylinder('AetherionRunicSpire',{height:13,diameterTop:.25,diameterBottom:2.2,tessellation:8},scene),-15,6.5,18,accent);
+      for(let i=0;i<3;i++){const ring=place(BABYLON.MeshBuilder.CreateTorus('AetherionOrbitRing',{diameter:5+i*1.5,thickness:.12,tessellation:48},scene),-15,7+i*1.6,18,accent);ring.rotation.x=.35+i*.3;ring.rotation.z=.2+i*.18;}
+    }else if(realmKey==='verdant'){
+      place(BABYLON.MeshBuilder.CreateCylinder('VerdantWorldheartTrunk',{height:17,diameterTop:2.2,diameterBottom:4,tessellation:16},scene),-18,8.5,20);
+      for(let i=0;i<5;i++)place(BABYLON.MeshBuilder.CreateSphere('VerdantWorldheartCanopy',{diameter:1,segments:12},scene),-18+(i%2)*4,15+(i%3)*1.2,20+(i-2)*2,accent);
+      for(let i=0;i<3;i++){const root=BABYLON.MeshBuilder.CreateCylinder('VerdantRootArch',{height:5,diameterTop:.25,diameterBottom:.8,tessellation:8},scene);place(root,-14+i*3,2.5,23);root.rotation.z=.6;}
+    }else if(realmKey==='pyra'){
+      for(let i=0;i<5;i++){const spire=place(BABYLON.MeshBuilder.CreateCylinder('PyraxisBasaltObelisk',{height:7+(i%3)*2,diameterTop:.12,diameterBottom:1.5,tessellation:6},scene),-22+i*3,4+i%2,22,stone);spire.rotation.z=(i-2)*.08;}
+      for(let i=0;i<3;i++){const lava=place(BABYLON.MeshBuilder.CreateBox('PyraxisLavaRunnel',{width:1.1,height:.08,depth:15},scene),-12+i*3,.08,18,accent);lava.rotation.y=.35;}
+    }else if(realmKey==='tide'){
+      for(const side of [-1,1]){const arch=place(BABYLON.MeshBuilder.CreateTorus('TidemarchCoralArch',{diameter:8,thickness:.55,tessellation:32},scene),side*17,5,21,accent);arch.rotation.x=Math.PI/2;place(BABYLON.MeshBuilder.CreateCylinder('TidemarchSeaPillar',{height:9,diameterTop:.4,diameterBottom:1.5,tessellation:12},scene),side*17,4.5,21,stone);}
+      for(let i=0;i<4;i++)place(BABYLON.MeshBuilder.CreateSphere('TidemarchPearl',{diameter:.75,segments:12},scene),-4+i*2,1.1,25,accent);
+    }else if(realmKey==='sky'){
+      for(let i=0;i<4;i++){const island=place(BABYLON.MeshBuilder.CreateSphere('SkyrendFloatingIsle',{diameter:1,segments:12},scene),-22+i*12,10+(i%2)*5,22+(i%2)*7,stone);island.scaling.set(5,1.4,4);const spire=place(BABYLON.MeshBuilder.CreateCylinder('SkyrendCloudspire',{height:7,diameterTop:0,diameterBottom:2,tessellation:8},scene),-22+i*12,15+(i%2)*5,22+(i%2)*7,accent);spire.rotation.z=Math.PI;}
+      const halo=place(BABYLON.MeshBuilder.CreateTorus('SkyrendAerialGate',{diameter:10,thickness:.18,tessellation:48},scene),0,9,29,accent);halo.rotation.x=Math.PI/2;
+    }else if(realmKey==='umbra'){
+      for(const side of [-1,1])place(BABYLON.MeshBuilder.CreateBox('UmbralEclipseMonolith',{width:2,height:12,depth:1.4},scene),side*6,6,23,stone);
+      const sun=place(BABYLON.MeshBuilder.CreateDisc('UmbralBlackSun',{radius:2.2,tessellation:48},scene),0,9,24,material('UmbralBlackSunMaterial','#080b16',.3,.5));sun.rotation.x=Math.PI/2;
+      const ring=place(BABYLON.MeshBuilder.CreateTorus('UmbralSilverEclipseRing',{diameter:5.4,thickness:.16,tessellation:64},scene),0,9,24,accent);ring.rotation.x=Math.PI/2;
+      for(let i=0;i<4;i++)place(BABYLON.MeshBuilder.CreateCylinder('UmbralShard',{height:5+i%2*2,diameterTop:0,diameterBottom:.7,tessellation:5},scene),-14+i*9,2.5,30,accent);
+    }else if(realmKey==='frost'){
+      for(let i=0;i<7;i++){const crystal=place(BABYLON.MeshBuilder.CreateCylinder('FrostboundCrystalPillar',{height:6+(i%3)*2,diameterTop:0,diameterBottom:1.1,tessellation:6},scene),-21+i*7,3+i%2,24,accent);crystal.rotation.z=(i%2?-.12:.12);}
+      for(let i=0;i<3;i++)place(BABYLON.MeshBuilder.CreatePolyhedron('FrostboundIceShard',{type:1,size:1.2},scene),-10+i*5,1.2,29,stone);
+    }
   }
   function buildScene() {
     const realm=activeRealm(),palette=realm?.palette||{sky:'#9ab9a0',fog:'#9ab9a0',ground:'#536c4c',foliage:'#486b46',canopy:'#304f3c',rock:'#657066',water:'#496e70',path:'#8b795c',accent:'#83b77b'};
@@ -718,17 +768,17 @@
   function updatePreviewAnimation(dt){
     if(!PREVIEW_ONLY||!player?.metadata)return;
     const md=player.metadata,reduced=document.body.classList.contains('gc-reduced-motion')||document.body.classList.contains('gc-effects-off'),t=md.previewClock=(Number(md.previewClock)||0)+(reduced?0:Math.min(.05,Math.max(0,dt))),mode=previewAnimation;
-    const rate=mode==='walk'?7.5:mode==='flight'?5.5:mode==='swim'?4.2:mode==='attack'?8.5:mode==='cast'?3.2:mode==='gather'?2.8:1.7;
+    const rate=mode==='walk'?7.5:mode==='flight'?5.5:mode==='swim'?4.2:mode==='attack'?8.5:mode==='dodge'?10:mode==='hit'?5.2:mode==='cast'?3.2:mode==='gather'?2.8:1.7;
     const wave=Math.sin(t*rate),slow=Math.sin(t*1.35),baseY=Number(md.baseY)||0;
-    player.position.y=baseY+(mode==='walk'?Math.abs(wave)*.055:mode==='flight'?.18+Math.sin(t*2.8)*.12:mode==='swim'?.035*Math.sin(t*2.2):.025*slow);
-    player.rotation.x=mode==='attack'?.045*Math.sin(t*rate):mode==='gather'?.075:mode==='cast'?.025:0;
+    player.position.y=baseY+(mode==='walk'?Math.abs(wave)*.055:mode==='flight'?.18+Math.sin(t*2.8)*.12:mode==='swim'?.035*Math.sin(t*2.2):mode==='dodge'?Math.abs(wave)*.12:mode==='hit'?.018*Math.sin(t*rate):.025*slow);
+    player.rotation.x=mode==='attack'?.045*Math.sin(t*rate):mode==='dodge'?.18*Math.sin(t*rate):mode==='hit'?.14*Math.sin(t*rate):mode==='gather'?.075:mode==='cast'?.025:0;
     if(md.legs?.length)md.legs.forEach((mesh,i)=>{
       const offset=i%2?Math.PI:0;
       mesh.rotation.x=mode==='walk'?Math.sin(t*rate+offset)*.48:mode==='attack'?Math.sin(t*rate+offset)*.22:mode==='gather'?-.08:0;
     });
     if(md.arms?.length)md.arms.forEach((mesh,i)=>{
       const side=i===0?-1:1;
-      mesh.rotation.x=mode==='walk'?Math.sin(t*rate+(i?Math.PI:0))*.28:mode==='attack'?Math.sin(t*rate)*.82*side:mode==='cast'?-.85+Math.sin(t*rate)*.12:mode==='gather'?.55+Math.sin(t*rate)*.16:0;
+      mesh.rotation.x=mode==='walk'?Math.sin(t*rate+(i?Math.PI:0))*.28:mode==='attack'?Math.sin(t*rate)*.82*side:mode==='dodge'?-.72+Math.sin(t*rate)*.18*side:mode==='hit'?.42*side+Math.sin(t*rate)*.08:mode==='cast'?-.85+Math.sin(t*rate)*.12:mode==='gather'?.55+Math.sin(t*rate)*.16:0;
       mesh.rotation.z=mode==='cast'?side*.24:0;
     });
     if(md.wings?.length>=2)md.wings.forEach((mesh,i)=>{
@@ -741,7 +791,7 @@
   function setupPreviewControls(){
     const select=$('gc3d-preview-select'),gear=$('gc3d-preview-gear'),stage=document.querySelector('.gc3d-stage');
     if(select){
-      select.innerHTML='<option value="current">My character</option>'+GC3D_PREVIEW_ROSTER.map(([variant,kind])=>'<option value="'+variant.replaceAll('"','&quot;')+'">'+(kind==='Human'?'Human · ':'Creature · ')+variant+'</option>').join('');
+      select.innerHTML='<option value="current">My character</option>'+GC3D_PREVIEW_ROSTER.map(([variant,kind])=>'<option value="'+variant.replaceAll('"','&quot;')+'">'+(kind==='Human'?'Human · ':kind==='Elf'?'Elf · ':'Creature · ')+variant+'</option>').join('');
       select.addEventListener('change',()=>{
         const item=GC3D_PREVIEW_ROSTER.find(row=>row[0]===select.value);
         previewVisual=item?{name:item[0],kind:item[1],variant:item[0],banner:window.gcV2GetPlayerVisual?.().banner||{color:'Blue',insignia:'Star',pattern:'Chevron'}}:null;
