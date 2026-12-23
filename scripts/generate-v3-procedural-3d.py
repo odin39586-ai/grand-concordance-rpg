@@ -707,10 +707,28 @@ def build_lineage(name, kind, index, root):
                 if landmark in obj.name and bone!=expected_bone:
                     raise ValueError(f"{name} {landmark} must follow {expected_bone}, not {bone}")
     for obj,bone in objects:
-        group=obj.vertex_groups.new(name=bone)
-        group.add(list(range(len(obj.data.vertices))),1.0,"REPLACE")
         mod=obj.modifiers.new("Lineage Rig","ARMATURE");mod.object=arm
         obj.parent=arm
+        if family=="humanoid" and obj.name.endswith("-torso"):
+            # Blend the torso across pelvis, spine and upper chest instead of
+            # pinning the entire torso mesh to one rigid bone.
+            root_group=obj.vertex_groups.new(name="root")
+            spine_group=obj.vertex_groups.new(name="spine")
+            head_group=obj.vertex_groups.new(name="head")
+            for vertex in obj.data.vertices:
+                z=vertex.co.z
+                spine_weight=max(0.0,min(1.0,(z-.72)/.42))
+                head_weight=max(0.0,min(.22,(z-1.42)*.55))
+                root_weight=max(0.0,1.0-spine_weight-head_weight)
+                total=root_weight+spine_weight+head_weight
+                if total<=0: root_weight,spine_weight,head_weight=0,1,0
+                else: root_weight,spine_weight,head_weight=(root_weight/total,spine_weight/total,head_weight/total)
+                if root_weight>0: root_group.add([vertex.index],root_weight,"REPLACE")
+                if spine_weight>0: spine_group.add([vertex.index],spine_weight,"REPLACE")
+                if head_weight>0: head_group.add([vertex.index],head_weight,"REPLACE")
+        else:
+            group=obj.vertex_groups.new(name=bone)
+            group.add(list(range(len(obj.data.vertices))),1.0,"REPLACE")
     actions=animate_rig(arm,bone_names)
     bpy.context.scene.frame_start=1;bpy.context.scene.frame_end=24
     # Four neutral review renders. Cameras/lights are excluded from the exported selection.
