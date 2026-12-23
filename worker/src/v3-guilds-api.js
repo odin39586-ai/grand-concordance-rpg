@@ -1,4 +1,4 @@
-import { V3_GUILD_ENLISTED_RANKS, V3_GUILD_OFFICER_RANKS, getV3GuildPositionCaps, validateV3GuildDutyAssignment, getV3GuildInactivitySuccessor, V3_GUILD_WARDEN_INACTIVITY_MS, V3_GUILD_SUCCESSOR_ACTIVITY_MS } from "./v3-guilds.js";
+import { V3_GUILD_ENLISTED_RANKS, V3_GUILD_OFFICER_RANKS, getV3GuildPositionCaps, validateV3GuildRankAssignment, validateV3GuildDutyAssignment, getV3GuildInactivitySuccessor, V3_GUILD_WARDEN_INACTIVITY_MS, V3_GUILD_SUCCESSOR_ACTIVITY_MS } from "./v3-guilds.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const namePattern=/^[A-Za-z0-9][A-Za-z0-9 '-]{1,22}[A-Za-z0-9]$/;
@@ -260,8 +260,8 @@ export async function handleV3Guilds(request,env,url,user,headers){
   if(!targetId||!V3_GUILD_ENLISTED_RANKS.includes(enlistedRank)||(officerRank&&!V3_GUILD_OFFICER_RANKS.includes(officerRank)))return json({error:"Choose valid guild ranks and a guild member."},400,headers);
   const target=await env.DB.prepare("SELECT user_id FROM v3_guild_members WHERE guild_id=? AND user_id=?").bind(mine.guild_id,targetId).first();
   if(!target)return json({error:"That player is not in your guild."},404,headers);
-  if(targetId===mine.founder_user_id&&officerRank!=="Guild Warden")return json({error:"The founder must retain the Guild Warden position."},409,headers);
-  if(officerRank&&mine.officer_rank!=="Guild Warden"&&V3_GUILD_OFFICER_RANKS.indexOf(officerRank)>=V3_GUILD_OFFICER_RANKS.indexOf(mine.officer_rank))return json({error:"You may only appoint an officer below your own leadership rank."},403,headers);
+  const rankValidation=validateV3GuildRankAssignment({actorRank:mine.officer_rank,targetUserId:targetId,founderUserId:mine.founder_user_id,enlistedRank,officerRank});
+  if(!rankValidation.ok)return json({error:rankValidation.error},rankValidation.status,headers);
   const members=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=?").bind(mine.guild_id).first();
   const caps=getV3GuildPositionCaps(mine.level,members?.count||1);
   const enlistedCount=await env.DB.prepare("SELECT COUNT(*) AS count FROM v3_guild_members WHERE guild_id=? AND enlisted_rank=? AND user_id<>?").bind(mine.guild_id,enlistedRank,targetId).first();
