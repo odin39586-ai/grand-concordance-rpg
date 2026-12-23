@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleV3Guilds } from "../worker/src/v3-guilds-api.js";
+import { validateV3GuildRankAssignment } from "../worker/src/v3-guilds.js";
 
 const headers = {};
 const warden = { id:"warden", username:"Warden" };
@@ -93,4 +94,28 @@ test("supplies duty creates a workshop XP effect instead of a guild XP effect",a
  const data=await response.json();
  assert.equal(response.status,200);
  assert.equal(data.effect.type,"workshop_xp_bonus");
+});
+
+test("guild appointments preserve the founder as the only Guild Warden",()=>{
+ const promoted=validateV3GuildRankAssignment({actorRank:"Guild Warden",targetUserId:"founder",founderUserId:"founder",enlistedRank:"Guild's Chief Sentinel",officerRank:"Guild Warden"});
+ assert.equal(promoted.ok,true);
+ const attempted=validateV3GuildRankAssignment({actorRank:"Guild Warden",targetUserId:"member-2",founderUserId:"founder",enlistedRank:"Master Sentinel",officerRank:"Guild Warden"});
+ assert.equal(attempted.ok,false);
+ assert.equal(attempted.status,409);
+ assert.match(attempted.error,/formal leadership-transfer/);
+});
+test("only the four senior leaders can appoint officers and cannot appoint equal or higher ranks",()=>{
+ const unauthorized=validateV3GuildRankAssignment({actorRank:"Company Commander",targetUserId:"member-2",founderUserId:"founder",enlistedRank:"Sentinel",officerRank:"Guild Nobel"});
+ assert.equal(unauthorized.ok,false);
+ assert.equal(unauthorized.status,403);
+ const lateral=validateV3GuildRankAssignment({actorRank:"Guild Archon",targetUserId:"member-2",founderUserId:"founder",enlistedRank:"Sentinel",officerRank:"Guild Archon"});
+ assert.equal(lateral.ok,false);
+ assert.equal(lateral.status,403);
+ const valid=validateV3GuildRankAssignment({actorRank:"Guild Archon",targetUserId:"member-2",founderUserId:"founder",enlistedRank:"Sentinel",officerRank:"Guild Nobel"});
+ assert.equal(valid.ok,true);
+});
+test("guild rank appointment rejects unknown rank names",()=>{
+ const result=validateV3GuildRankAssignment({actorRank:"Guild Warden",targetUserId:"member-2",founderUserId:"founder",enlistedRank:"Supreme Sentinel",officerRank:null});
+ assert.equal(result.ok,false);
+ assert.equal(result.status,400);
 });
