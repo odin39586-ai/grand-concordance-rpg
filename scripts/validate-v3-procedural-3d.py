@@ -32,6 +32,11 @@ required_bones={
     "spirit":{"arm.L","arm.R"},
     "golem":{"arm.L","arm.R","leg.L","leg.R"}
 }
+# Humanoid hands must expose independent deform bones for every finger and thumb.
+required_bones["humanoid"].update(
+    {"finger."+side+"."+str(index) for side in ("L","R") for index in range(4)}
+    | {"thumb."+side for side in ("L","R")}
+)
 required_animations={"idle","move","attack","dodge","hit","cast","gather"}
 for item in manifest["lineages"]:
     assert item["status"]=="procedural-prototype", item["id"]
@@ -118,6 +123,10 @@ for item in manifest["lineages"]:
     mesh_nodes={node.get("name","") for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
     if rig["rigFamily"]=="humanoid":
         for side in ("L","R"):
+        for side in ("L","R"):
+            for finger in range(4):
+                assert "finger."+side+"."+str(finger) in rig["bones"], f"Missing independently deforming finger bone: {item['id']} {side} {finger}"
+            assert "thumb."+side in rig["bones"], f"Missing independently deforming thumb bone: {item['id']} {side}"
             finger_count=sum(("-finger-"+side+"-") in name for name in mesh_nodes)
             thumb_count=sum(("-thumb-"+side) in name for name in mesh_nodes)
             assert finger_count==4 and thumb_count==1, f"Humanoid hand needs four fingers and one thumb on side {side}: {item['id']} ({finger_count} fingers, {thumb_count} thumbs)"
