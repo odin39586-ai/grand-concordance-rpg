@@ -332,7 +332,7 @@ export default {
     const competitionResponse = await handleV3Competition(request,env,url,user,headers);
     if (competitionResponse) return competitionResponse;
    }
-   if (url.pathname === "/api/v3/events" || url.pathname === "/api/v3/events/claim") {
+   if (url.pathname === "/api/v3/events" || url.pathname.startsWith("/api/v3/events/")) {
     const user = await sessionUser(request,env);
     if (!user) return json({error:"Please sign in again."},401,headers);
     const eventsResponse = await handleV3Events(request,env,url,user,headers);
