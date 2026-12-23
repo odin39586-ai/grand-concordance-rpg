@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { handleV3Events } from "../worker/src/v3-events-api.js";
 
 test("seasonal event board exposes three named event support activities",async()=>{
@@ -90,4 +91,13 @@ test("event support activity rejects a missing guardian victory before reward se
  const request=new Request("https://game.test/api/v3/events/activity/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventId:event.event_id,activityId:"scouting",requestId:"event_activity_scout_123"})});
  const response=await handleV3Events(request,{DB:db},new URL(request.url),{id:"activity-player"},{});
  assert.equal(response.status,403);
+});
+
+
+test("seasonal event board renders shared guardian health and exposes the contribution action",async()=>{
+ const game=await readFile(new URL("../game.js",import.meta.url),"utf8");
+ assert.match(game,/Realm guardian spectacle/);
+ assert.match(game,/data-event-spectacle=/);
+ assert.match(game,/\/api\/v3\/events\/spectacle\/contribute/);
+ assert.match(game,/Your contribution:/);
 });
