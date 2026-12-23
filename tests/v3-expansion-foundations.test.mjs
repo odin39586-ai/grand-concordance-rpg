@@ -8,6 +8,11 @@ import {
   V3_DIFFICULTIES,
   V3_REALM_IDS,
   validateV3CharacterRecord,
+  V3_BATTLE_STATUS_EFFECTS,
+  V3_ENCYCLOPEDIA_SECTIONS,
+  validateV3MoveDefinition,
+  validateV3RecipeCatalogue,
+  validateV3Encyclopedia,
   validateV3CharacterRoster,
   validateV3ItemCatalogue,
   validateV3CampaignRoutes,
@@ -191,4 +196,49 @@ test("characters cannot be transferred and an existing playthrough can be promot
   assert.deepEqual(promoteV3MainPlaythrough({
     faction: "dark", currentMainAccountId: "main", nextMainAccountId: "saved", accounts
   }), { valid: true, errors: [], mainAccountId: "saved" });
+});
+
+test("the strategic combat vocabulary includes control, damage, protection and recovery effects", () => {
+  for (const effect of ["burning", "bleeding", "poison", "freeze", "stun", "silence", "attack-down", "defence-down", "vulnerability", "shield", "regeneration", "cleanse", "taunt", "counterattack", "revival"]) {
+    assert.ok(V3_BATTLE_STATUS_EFFECTS.includes(effect), "Missing tactical effect " + effect);
+  }
+  assert.equal(validateV3MoveDefinition({
+    id: "frost-chain", name: "Frost Chain", target: "all-enemies", cooldownTurns: 3,
+    effects: [
+      { type: "damage", potency: 80, durationTurns: 0 },
+      { type: "freeze", potency: 1, durationTurns: 1 }
+    ]
+  }).valid, true);
+  assert.equal(validateV3MoveDefinition({
+    id: "bad-move", name: "Bad Move", target: "everybody", cooldownTurns: -1,
+    effects: [{ type: "unknown", potency: -1, durationTurns: 1 }]
+  }).valid, false);
+});
+
+test("recipe catalogue enforces 400 working recipes with ingredients, stations and realm progression", () => {
+  const recipes = Array.from({ length: 400 }, (_, index) => ({
+    id: "recipe-" + index, name: "Recipe " + index, description: "A tested recipe.",
+    discipline: index % 2 ? "Cooking" : "Blacksmithing",
+    station: index % 2 ? "kitchen" : "forge",
+    realmId: V3_REALM_IDS[index % V3_REALM_IDS.length],
+    professionRank: 1 + (index % 10),
+    inputs: [{ itemId: "material-" + index, quantity: 2 }],
+    output: { itemId: "crafted-" + index, quantity: 1 }
+  }));
+  assert.equal(validateV3RecipeCatalogue(recipes).valid, true);
+  assert.equal(validateV3RecipeCatalogue(recipes.slice(0, 399)).valid, false);
+  recipes[0].inputs = [];
+  assert.equal(validateV3RecipeCatalogue(recipes).valid, false);
+});
+
+test("the encyclopedia requires every major game-system section and discovery-gated entries", () => {
+  const entries = V3_ENCYCLOPEDIA_SECTIONS.map(section => ({
+    id: "entry-" + section, section, title: section,
+    body: "Encyclopedia content for " + section,
+    unlockCondition: { type: "discovery", id: section }
+  }));
+  assert.equal(validateV3Encyclopedia(entries).valid, true);
+  assert.equal(validateV3Encyclopedia(entries.slice(1)).valid, false);
+  entries[0].unlockCondition = null;
+  assert.equal(validateV3Encyclopedia(entries).valid, false);
 });
