@@ -114,3 +114,13 @@ test("weekly guild territory league ranks guilds by verified contribution points
  assert.equal(data.myGuild.position,1);
  assert.ok(data.season.endsAt-data.season.startsAt===7*86400000);
 });
+
+
+import competitionWorker from "../worker/src/index.js";
+test("Worker router exposes competition endpoints behind session authentication", async () => {
+  const DB = { prepare(sql) { const q = { bind() { return q; }, async run() { return { meta: { changes: 0 } }; }, async first() { return null; }, async all() { return { results: [] }; } }; return q; } };
+  for (const path of ["/api/v3/competition/state", "/api/v3/competition/queue", "/api/v3/competition/territories", "/api/v3/competition/tournaments", "/api/v3/competition/guild-league"]) {
+    const response = await competitionWorker.fetch(new Request("https://game.test" + path), { DB });
+    assert.equal(response.status, 401, path + " must be routed through session authentication");
+  }
+});
