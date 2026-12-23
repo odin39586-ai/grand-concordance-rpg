@@ -48,7 +48,8 @@ Every faction/branch/difficulty combination needs authored chapters, required ma
 
 The first code slice provides:
 - Shared rarity, roster, category, route, difficulty, and realm contracts.
-- Validators for authored character rosters, item catalogues, and campaign routes.
+- Validators for authored character rosters, item catalogues, campaign routes, tactical moves, recipes, and discovery-gated encyclopedia entries.
+- A controlled combat-effect vocabulary and supported move-target contract.
 - Rebirth eligibility, faction/account-count validation, aggregate-power calculation, active-battle-power calculation, and main-playthrough promotion helpers.
 - A dedicated Node test suite wired into the Version 3 checks workflow.
 
