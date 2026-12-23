@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleV3Transport } from "../worker/src/v3-transport-api.js";
 import { getV3TravelRoutes, validateV3TravelRoute, getV3TravelEvent } from "../worker/src/v3-transport.js";
+import { xpRequiredForV3Rank } from "../worker/src/v3-ranks.js";
 function makeDb(){
- const DB={prepare(sql){const s={sql,bind(...args){s.args=args;return s;},async first(){if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};if(sql.includes("v2_world_progress"))return {xp:0};if(sql.includes("v3_specialist_offers"))return null;if(sql.includes("v3_vehicle_ownership"))return null;return null;},async all(){if(sql.includes("v3_vehicle_ownership"))return {results:[]};return {results:[]};},async run(){return {meta:{changes:1}};}};return s;}};
+ const DB={prepare(sql){const s={sql,bind(...args){s.args=args;return s;},async first(){if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};if(sql.includes("v2_world_progress"))return {xp:0};if(sql.includes("v3_specialist_offers"))return null;if(sql.includes("v2_realm_exploration"))return {realm_id:"aether"};if(sql.includes("v3_vehicle_ownership"))return null;return null;},async all(){if(sql.includes("v3_vehicle_ownership"))return {results:[]};return {results:[]};},async run(){return {meta:{changes:1}};}};return s;}};
  return DB;
 }
 const user={id:"transport-player"},headers={};
@@ -18,6 +19,33 @@ test("transport state only lists vehicles authorized for the selected branch",as
  assert.deepEqual(data.vehicles.map(item=>item.id),["dreadmarch-war-wagon"]);
  assert.equal(data.mounts.travelSpeedBonus,0);
 });
+test("transport route board exposes server-side realm rank requirements",async()=>{
+ const response=await handleV3Transport(getReq(),{DB:makeDb()},stateUrl,user,headers);
+ const data=await response.json();
+ const verdant=data.routes.find(route=>route.id==="aether-verdant-road");
+ assert.equal(verdant.requiredRank,6);
+ assert.equal(verdant.rankUnlocked,false);
+ assert.equal(verdant.available,false);
+});
+
+test("travel API rejects a destination realm before its minimum world rank",async()=>{
+ const rank=20;
+ const DB={prepare(sql){const q={sql,args:[],bind(...args){q.args=args;return q;},async first(){
+  if(sql.includes("v3_player_identity"))return {campaign:"dark",branch:"Dreadmarch Covenant"};
+  if(sql.includes("v2_world_progress"))return {xp:xpRequiredForV3Rank(rank)};
+  if(sql.includes("v3_specialist_offers"))return null;
+  if(sql.includes("v2_realm_exploration"))return {realm_id:"aether"};
+  if(sql.includes("v3_vehicle_travel_requests"))return null;
+  return null;
+ },async all(){return {results:[]};},async run(){return {meta:{changes:1}};}};return q;},async batch(){throw new Error("A locked route must not create a travel request");}};
+ const request=new Request("https://game.test/api/v3/transport/travel",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({routeId:"aether-pyra-road",vehicleId:"vehicle-1",requestId:"travel_locked_0001"})});
+ const response=await handleV3Transport(request,{DB},new URL(request.url),user,headers);
+ const data=await response.json();
+ assert.equal(response.status,403);
+ assert.equal(data.requiredRank,21);
+ assert.equal(data.realmId,"pyra");
+});
+
 test("vehicle claims enforce branch and world-rank gates",async()=>{
  const db=makeDb();
  const locked=await handleV3Transport(claimReq("dreadmarch-war-wagon"),{DB:db},new URL("https://game.test/api/v3/transport/claim"),user,headers);
