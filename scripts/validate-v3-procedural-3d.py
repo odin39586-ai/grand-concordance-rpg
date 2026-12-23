@@ -123,7 +123,6 @@ for item in manifest["lineages"]:
     mesh_nodes={node.get("name","") for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
     if rig["rigFamily"]=="humanoid":
         for side in ("L","R"):
-        for side in ("L","R"):
             for finger in range(4):
                 assert "finger."+side+"."+str(finger) in rig["bones"], f"Missing independently deforming finger bone: {item['id']} {side} {finger}"
             assert "thumb."+side in rig["bones"], f"Missing independently deforming thumb bone: {item['id']} {side}"
