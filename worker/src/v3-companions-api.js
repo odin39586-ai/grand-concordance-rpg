@@ -6,7 +6,7 @@ const parse=value=>{try{const item=JSON.parse(String(value||"{}"));return item&&
 
 export async function handleV3Companions(request,env,url,user,headers){
  const path=url.pathname;
- if(!["/api/v3/companions/collection","/api/v3/companions/assign","/api/v3/companions/train","/api/v3/companions/evolve"].includes(path))return null;
+ if(!["/api/v3/companions/collection","/api/v3/companions/assign","/api/v3/companions/train","/api/v3/companions/evolve","/api/v3/companions/awaken"].includes(path))return null;
  if(request.method==="GET"&&path==="/api/v3/companions/collection"){
   const [rows,account]=await Promise.all([
    env.DB.prepare("SELECT companion_id,character_json,campaign,stars,quantity,level,xp,gear_json,evolution_stage,awakened,active_slot,obtained_at,updated_at FROM v3_companion_collection WHERE user_id=? ORDER BY stars DESC,obtained_at DESC").bind(user.id).all(),
@@ -57,6 +57,23 @@ export async function handleV3Companions(request,env,url,user,headers){
   ]);
   if(!results?.[0]?.meta?.changes)return json({error:"Evolution could not be completed. Check your Essence, rank and companion stage."},409,headers);
   return json({ok:true,companionId,evolutionStage:next,essenceSpent:cost,requiredRank},200,headers);
+ }
+ if(request.method==="POST"&&path==="/api/v3/companions/awaken"){
+  const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||"");
+  if(!/^[A-Za-z0-9_-]{2,100}$/.test(companionId))return json({error:"Choose a valid collected companion."},400,headers);
+  const companion=await env.DB.prepare("SELECT companion_id,stars,quantity,evolution_stage,awakened,active_slot FROM v3_companion_collection WHERE user_id=? AND companion_id=?").bind(user.id,companionId).first();
+  if(!companion)return json({error:"That companion is not in your collection."},404,headers);
+  if(Number(companion.stars)<3)return json({error:"Only companions of 3 stars or higher can awaken."},403,headers);
+  if(Number(companion.evolution_stage)!==3)return json({error:"Fully evolve this companion before awakening it."},409,headers);
+  if(Number(companion.awakened)===1)return json({error:"This companion is already awakened."},409,headers);
+  if(Number(companion.quantity)<2)return json({error:"Awakening consumes one duplicate copy. Recruit another copy first."},409,headers);
+  const now=Date.now();
+  const results=await env.DB.batch([
+   env.DB.prepare("UPDATE v3_companion_collection SET awakened=1,quantity=quantity-1,updated_at=? WHERE user_id=? AND companion_id=? AND stars>=3 AND evolution_stage=3 AND awakened=0 AND quantity>=2").bind(now,user.id,companionId),
+   env.DB.prepare("UPDATE v3_character_progression SET awakened=1,updated_at=? WHERE user_id=? AND character_role='companion' AND slot=(SELECT active_slot FROM v3_companion_collection WHERE user_id=? AND companion_id=? AND awakened=1)").bind(now,user.id,user.id,companionId)
+  ]);
+  if(!results?.[0]?.meta?.changes)return json({error:"Awakening could not be completed. Refresh the collection and check the companion's copies and evolution stage."},409,headers);
+  return json({ok:true,companionId,awakened:true,quantityRemaining:Math.max(1,Number(companion.quantity)-1),duplicateCopiesConsumed:1,activeSlot:Number(companion.active_slot)||null},200,headers);
  }
  if(request.method==="POST"&&path==="/api/v3/companions/assign"){
   const body=await request.json().catch(()=>({})),companionId=String(body?.companionId||""),slot=Number(body?.slot);
