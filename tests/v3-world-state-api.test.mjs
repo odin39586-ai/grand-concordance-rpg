@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { handleV3WorldState } from "../worker/src/v3-world-state-api.js";
 
 const REALMS=["aether","verdant","pyra","tide","sky","umbra","frost"];
-function fakeDb({realm="aether",claims=[]}={}){
-  const state={realm,claims:new Set(claims),actions:new Set(),logs:[],influence:new Map(REALMS.map(id=>[id,{realm_id:id,light_influence:3,dark_influence:1,updated_at:Date.now()}])),settlements:new Map(REALMS.map(id=>[id,{settlement_id:id+"-capital",realm_id:id,name:id+" settlement",stability:70,supplies:70,defence:70,environment:70,updated_at:Date.now(),version:1}])),realms:new Map(REALMS.map(id=>[id,{realm_id:id,control:"neutral",metrics_json:JSON.stringify({stability:70,militaryReadiness:70,economy:70,supplies:70,morale:70,threat:20,environment:70}),updated_at:Date.now(),version:1}]))};
+function fakeDb({realm="aether",claims=[],ageMs=0}={}){
+  const oldTime=Date.now()-ageMs;
+  const state={realm,claims:new Set(claims),actions:new Set(),logs:[],influence:new Map(REALMS.map(id=>[id,{realm_id:id,light_influence:3,dark_influence:1,updated_at:oldTime}])),settlements:new Map(REALMS.map(id=>[id,{settlement_id:id+"-capital",realm_id:id,name:id+" settlement",stability:70,supplies:70,defence:70,environment:70,updated_at:oldTime,version:1}])),realms:new Map(REALMS.map(id=>[id,{realm_id:id,control:"neutral",metrics_json:JSON.stringify({stability:70,militaryReadiness:70,economy:70,supplies:70,morale:70,threat:20,environment:70}),updated_at:oldTime,version:1}]))};
   const DB={
     prepare(sql){
       let args=[];
@@ -12,18 +13,24 @@ function fakeDb({realm="aether",claims=[]}={}){
         async first(){
           if(sql.includes("SELECT realm_id FROM v2_realm_exploration"))return {realm_id:state.realm};
           if(sql.includes("SELECT mission_id,claimed_at FROM v2_mission_claims"))return state.claims.has(args[1])?{mission_id:args[1],claimed_at:123}:null;
+          if(sql.includes("FROM v3_realm_state WHERE realm_id=?")){const row=state.realms.get(args[0]);return row?{...row}:null;}
+          if(sql.includes("FROM v3_settlement_state WHERE realm_id=?")){const row=state.settlements.get(args[0]);return row?{...row}:null;}
           return null;
         },
         async all(){
-          if(sql.includes("FROM v3_realm_state"))return {results:[...state.realms.values()]};
-          if(sql.includes("FROM v3_realm_influence"))return {results:[...state.influence.values()]};
-          if(sql.includes("FROM v3_settlement_state"))return {results:[...state.settlements.values()]};
+          if(sql.includes("FROM v3_realm_state"))return {results:[...state.realms.values()].map(row=>({...row}))};
+          if(sql.includes("FROM v3_realm_influence"))return {results:[...state.influence.values()].map(row=>({...row}))};
+          if(sql.includes("FROM v3_settlement_state"))return {results:[...state.settlements.values()].map(row=>({...row}))};
           return {results:[]};
         },
         async run(){
           if(sql.startsWith("UPDATE v3_realm_state SET metrics_json")){
             const row=state.realms.get(args[3]);
             if(row&&row.version===args[4]){row.metrics_json=args[0];row.updated_at=args[1];row.version=args[2];return {meta:{changes:1}};}
+          }
+          if(sql.startsWith("UPDATE v3_settlement_state SET stability=")){
+            const row=state.settlements.get(args[6]);
+            if(row&&row.version===args[7]){row.stability=args[0];row.supplies=args[1];row.defence=args[2];row.environment=args[3];row.updated_at=args[4];row.version=args[5];return {meta:{changes:1}};}
           }
           return {meta:{changes:0}};
         }
@@ -85,4 +92,23 @@ test("unclaimed or out-of-realm missions cannot affect shared world state",async
   assert.equal(wrongRealm.status,403);
   const unclaimed=await handleV3WorldState(req("POST",{missionId:"verdant-02"}),{DB},new URL("https://game.test/api/v3/world-state/contribute"),user,headers);
   assert.equal(unclaimed.status,403);
+});
+
+test("concurrent world reads cannot overwrite newer realm or settlement simulation snapshots",async()=>{
+  const {DB,state}=fakeDb({ageMs:2*60*60*1000});
+  const [first,second]=await Promise.all([
+    handleV3WorldState(req(),{DB},url,user,headers),
+    handleV3WorldState(req(),{DB},url,user,headers)
+  ]);
+  assert.equal(first.status,200);
+  assert.equal(second.status,200);
+  const firstData=await first.json(),secondData=await second.json();
+  for(const realm of REALMS){
+    assert.equal(state.realms.get(realm).version,2,realm+" realm version must advance once");
+    assert.equal(state.settlements.get(realm).version,2,realm+" settlement version must advance once");
+    assert.equal(firstData.realms.find(item=>item.realmId===realm).version,2);
+    assert.equal(secondData.realms.find(item=>item.realmId===realm).version,2);
+    assert.equal(firstData.realms.find(item=>item.realmId===realm).settlement.version,2);
+    assert.equal(secondData.realms.find(item=>item.realmId===realm).settlement.version,2);
+  }
 });
