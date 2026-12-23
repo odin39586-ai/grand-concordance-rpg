@@ -94,6 +94,10 @@ for item in manifest["lineages"]:
         assert mount.get("bone") in rig["bones"], f"Equipment mount {mount_name} references missing bone for {item['id']}"
         assert len(mount.get("position",[]))==3, f"Equipment mount {mount_name} has invalid position for {item['id']}"
         assert mount.get("mount") and mount.get("slot") in ("weapon","armor","relic","tool"), f"Equipment mount {mount_name} is incomplete for {item['id']}"
+    if rig["rigFamily"]=="humanoid":
+        assert attachment_points.get("weapon.primary",{}).get("bone")=="hand.R", f"Primary weapon must follow the articulated right hand: {item['id']}"
+        assert attachment_points.get("weapon.secondary",{}).get("bone")=="hand.L", f"Secondary weapon must follow the articulated left hand: {item['id']}"
+        assert attachment_points.get("tool.primary",{}).get("bone")=="hand.R", f"Gathering tool must follow the articulated right hand: {item['id']}"
     if expected_families:
         assert item["rigFamily"]==expected_families[item["id"]], f"Wrong canonical rig family for {item['id']}: {item['rigFamily']}"
     assert required_bones[rig["rigFamily"]].issubset(set(rig["bones"])), f"Anatomy rig is missing family bones: {item['id']}"
