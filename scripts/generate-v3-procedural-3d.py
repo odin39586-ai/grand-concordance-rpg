@@ -279,11 +279,11 @@ def add_quality_details(name,family,base,accent,objects):
                 start=(palm_x+spread,-.205,.91)
                 mid=(palm_x+spread*1.18,-.255,.86-(abs(finger-1.5)*.012))
                 end=(palm_x+spread*1.32,-.285,.81-(abs(finger-1.5)*.018))
-                add_tapered_curve(name+"-finger-"+suffix+"-"+str(finger),[start,mid,end],[.031,.024,.012],base,"hand."+suffix,objects,sides=8)
+                add_tapered_curve(name+"-finger-"+suffix+"-"+str(finger),[start,mid,end],[.031,.024,.012],base,"finger."+suffix+"."+str(finger),objects,sides=8)
             thumb_start=(palm_x-side*.09,-.16,.95)
             thumb_mid=(palm_x-side*.16,-.22,.91)
             thumb_end=(palm_x-side*.17,-.265,.86)
-            add_tapered_curve(name+"-thumb-"+suffix,[thumb_start,thumb_mid,thumb_end],[.038,.029,.015],base,"hand."+suffix,objects,sides=8)
+            add_tapered_curve(name+"-thumb-"+suffix,[thumb_start,thumb_mid,thumb_end],[.038,.029,.015],base,"thumb."+suffix,objects,sides=8)
             add_segment(name+"-thigh-"+suffix,(side*.2,0,.72),(side*.23,-.02,.38),.15,base,"leg."+suffix,objects)
             add_segment(name+"-greave-"+suffix,(side*.23,-.02,.38),(side*.24,-.08,.1),.105,accent,"shin."+suffix,objects)
             add_part(name+"-boot-"+suffix,(side*.24,-.16,.09),(.18,.3,.12),accent,"foot."+suffix,objects,"cube")
@@ -577,6 +577,15 @@ def create_armature(name, family):
             add("arm."+suffix,(side*.3,0,1.55),(side*.62,0,1.22),"spine")
             add("forearm."+suffix,(side*.62,0,1.22),(side*.75,-.1,.98),"arm."+suffix)
             add("hand."+suffix,(side*.75,-.1,.98),(side*.75,-.16,.82),"forearm."+suffix)
+            # Five independently deforming digits per hand, parented to the palm.
+            for finger in range(4):
+                spread=(finger-1.5)*.052
+                start=(side*.75+spread,-.205,.91)
+                end=(side*.75+spread*1.32,-.285,.81-(abs(finger-1.5)*.018))
+                add("finger."+suffix+"."+str(finger),start,end,"hand."+suffix)
+            thumb_start=(side*.75-side*.09,-.16,.95)
+            thumb_end=(side*.75-side*.17,-.265,.86)
+            add("thumb."+suffix,thumb_start,thumb_end,"hand."+suffix)
             add("leg."+suffix,(side*.2,0,.72),(side*.23,-.02,.38),"root")
             add("shin."+suffix,(side*.23,-.02,.38),(side*.24,-.08,.1),"leg."+suffix)
             add("foot."+suffix,(side*.24,-.08,.1),(side*.24,-.34,.08),"shin."+suffix)
@@ -636,6 +645,12 @@ def animate_rig(arm, names):
       "cast":{"arm.L":(-.65,0,-.25),"arm.R":(-.65,0,.25),"forearm.L":(-.3,0,-.12),"forearm.R":(-.3,0,.12),"hand.L":(-.12,0,0),"hand.R":(-.12,0,0),"wing.L":(-.35,0,-.2),"wing.R":(.35,0,.2),"head":(-.08,0,0)},
       "gather":{"spine":(.12,0,0),"arm.R":(-.72,0,.05),"arm.L":(.22,0,0),"forearm.R":(-.25,0,.05),"hand.R":(-.12,0,0),"foreleg.L":(.12,0,0),"foreleg.R":(.12,0,0),"coil":(.12,0,0),"tail":(.12,0,0),"head":(.12,0,0)}
     }
+    # Finger curls are authored per digit so grip and release can be animated.
+    for bone_name in names:
+        if bone_name.startswith("finger.") or bone_name.startswith("thumb."):
+            poses["attack"][bone_name]=(.38,0,0)
+            poses["gather"][bone_name]=(.22,0,0)
+            poses["idle"][bone_name]=(0,0,0)
     for action_name in ANIMATIONS:
         action=bpy.data.actions.new(action_name)
         arm.animation_data.action=action
