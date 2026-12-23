@@ -366,3 +366,39 @@ test("concurrent banner rolls compare-and-swap pity before charging gems",async(
  assert.ok(debit.sql.includes("COALESCE((SELECT pull_count FROM v3_banner_pity"));
  assert.equal(debit.args.at(-1),99);
 });
+
+test("a fully evolved three-star-or-higher companion awakens by consuming one duplicate copy",async()=>{
+ const DB=companionProgressDb({companion:{companion_id:"ember-fox",campaign:"dark",stars:5,level:100,xp:9900,evolution_stage:3,awakened:0,quantity:2,active_slot:2}});
+ const request=new Request("https://game.test/api/v3/companions/awaken",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox"})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ const data=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(data.awakened,true);
+ assert.equal(data.quantityRemaining,1);
+ assert.equal(data.duplicateCopiesConsumed,1);
+ assert.match(DB.calls[0][0].sql,/SET awakened=1,quantity=quantity-1/);
+ assert.match(DB.calls[0][0].sql,/evolution_stage=3 AND awakened=0 AND quantity>=2/);
+ assert.match(DB.calls[0][1].sql,/UPDATE v3_character_progression SET awakened=1/);
+});
+test("companion awakening rejects missing duplicates, incomplete evolution and low rarity",async()=>{
+ const cases=[
+  {stars:5,evolution_stage:3,awakened:0,quantity:1,status:409},
+  {stars:5,evolution_stage:2,awakened:0,quantity:2,status:409},
+  {stars:2,evolution_stage:3,awakened:0,quantity:2,status:403},
+  {stars:5,evolution_stage:3,awakened:1,quantity:2,status:409}
+ ];
+ for(const item of cases){
+  const DB=companionProgressDb({companion:{companion_id:"ember-fox",campaign:"dark",...item}});
+  const request=new Request("https://game.test/api/v3/companions/awaken",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox"})});
+  const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+  assert.equal(response.status,item.status);
+  assert.equal(DB.calls.length,0);
+ }
+});
+test("concurrent companion awakening cannot consume the same duplicate twice",async()=>{
+ const DB=companionProgressDb({companion:{companion_id:"ember-fox",campaign:"dark",stars:5,level:100,xp:9900,evolution_stage:3,awakened:0,quantity:2,active_slot:null},trainingInsertChanges:0});
+ const request=new Request("https://game.test/api/v3/companions/awaken",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companionId:"ember-fox"})});
+ const response=await handleV3Companions(request,{DB},new URL(request.url),{id:"warden"},{});
+ assert.equal(response.status,409);
+ assert.match((await response.json()).error,/could not be completed/i);
+});
