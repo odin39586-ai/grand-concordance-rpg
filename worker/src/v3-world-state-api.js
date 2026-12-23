@@ -33,7 +33,7 @@ async function advanceRealmSnapshot(env,snapshot,now){
   let current={realmId:snapshot.realmId,control:snapshot.control,state:snapshot.state,updatedAt:snapshot.updatedAt,version:snapshot.version};
   for(let attempt=0;attempt<3;attempt++){
     const next=advanceV3OfflineWorldState({...current,...current.state},now);
-    if(next.simulatedMs<3600000)return next;
+    if(next.simulatedMs<3600000)return Object.freeze({...next,state:current.state,updatedAt:current.updatedAt,version:current.version});
     const saved=await env.DB.prepare("UPDATE v3_realm_state SET metrics_json=?,updated_at=?,version=? WHERE realm_id=? AND version=?")
       .bind(JSON.stringify(next.state),next.updatedAt,next.version,next.realmId,current.version).run();
     if(Number(saved?.meta?.changes)===1)return next;
@@ -49,7 +49,7 @@ async function advanceSettlementSnapshot(env,snapshot,now){
   let current=snapshot;
   for(let attempt=0;attempt<3;attempt++){
     const next=advanceV3SettlementState(current,now);
-    if(next.simulatedMs<3600000)return next;
+    if(next.simulatedMs<3600000)return Object.freeze({...next,stability:Number(current.stability)||0,supplies:Number(current.supplies)||0,defence:Number(current.defence)||0,environment:Number(current.environment)||0,updatedAt:Number(current.updated_at??current.updatedAt)||0,version:Number(current.version)||1});
     const saved=await env.DB.prepare("UPDATE v3_settlement_state SET stability=?,supplies=?,defence=?,environment=?,updated_at=?,version=? WHERE realm_id=? AND version=?")
       .bind(next.stability,next.supplies,next.defence,next.environment,next.updatedAt,next.version,next.realmId,current.version).run();
     if(Number(saved?.meta?.changes)===1)return next;
