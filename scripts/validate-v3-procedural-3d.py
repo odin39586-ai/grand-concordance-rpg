@@ -23,15 +23,20 @@ if source_manifest.is_file():
     generated_ids={item["id"] for item in manifest["lineages"]}
     assert generated_ids==expected_ids, f"Generated lineage set differs from canonical manifest: missing={sorted(expected_ids-generated_ids)} extra={sorted(generated_ids-expected_ids)}"
 required_bones={
-    "humanoid":{"arm.L","arm.R","leg.L","leg.R"},
+    "humanoid":{"arm.L","arm.R","forearm.L","forearm.R","hand.L","hand.R","leg.L","leg.R","shin.L","shin.R","foot.L","foot.R"},
     "dragon":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","wing.L","wing.R","tail"},
     "winged":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","wing.L","wing.R"},
     "quadruped":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","tail"},
-    "serpentine":{"coil","coil.01","tail"},
+    "serpentine":{"coil","coil.01","tail","fin.L","fin.R"},
     "aquatic":{"fin.L","fin.R","tail"},
     "spirit":{"arm.L","arm.R"},
     "golem":{"arm.L","arm.R","leg.L","leg.R"}
 }
+# Humanoid hands must expose independent deform bones for every finger and thumb.
+required_bones["humanoid"].update(
+    {"finger."+side+"."+str(index) for side in ("L","R") for index in range(4)}
+    | {"thumb."+side for side in ("L","R")}
+)
 required_animations={"idle","move","attack","dodge","hit","cast","gather"}
 for item in manifest["lineages"]:
     assert item["status"]=="procedural-prototype", item["id"]
@@ -44,13 +49,69 @@ for item in manifest["lineages"]:
     assert magic==b"glTF" and version==2 and length==glb.stat().st_size, f"Invalid GLB header: {glb}"
     assert chunk_type==0x4E4F534A, f"Missing GLB JSON chunk: {glb}"
     assert gltf.get("meshes"), f"GLB has no mesh geometry: {glb}"
+    # Keep each playable lineage within conservative browser/mobile delivery budgets.
+    assert glb.stat().st_size <= 4*1024*1024, f"GLB exceeds 4 MiB delivery budget: {glb}"
+    assert len(gltf.get("nodes",[])) <= 180, f"GLB exceeds 180-node scene budget: {glb}"
+    vertex_total=0
+    triangle_total=0
+    for mesh in gltf["meshes"]:
+        for primitive in mesh.get("primitives",[]):
+            position_index=primitive.get("attributes",{}).get("POSITION")
+            assert position_index is not None, f"Mesh primitive has no POSITION accessor: {glb}"
+            vertex_total += gltf["accessors"][position_index].get("count",0)
+            if primitive.get("mode",4)==4:
+                index=primitive.get("indices")
+                count=gltf["accessors"][index].get("count",0) if index is not None else gltf["accessors"][position_index].get("count",0)
+                triangle_total += count//3
+    assert vertex_total <= 25000, f"GLB exceeds 25,000-vertex budget: {glb} ({vertex_total})"
+    assert triangle_total <= 30000, f"GLB exceeds 30,000-triangle budget: {glb} ({triangle_total})"
     assert gltf.get("skins") and gltf["skins"][0].get("joints"), f"GLB has no weighted armature: {glb}"
+    # Every skinned primitive must export both joint indices and normalized weights.
+    skinned_primitives=[primitive for mesh in gltf["meshes"] for primitive in mesh.get("primitives",[]) if "JOINTS_0" in primitive.get("attributes",{}) or "WEIGHTS_0" in primitive.get("attributes",{})]
+    assert skinned_primitives, f"GLB contains no skinned mesh primitives: {glb}"
+    for primitive in skinned_primitives:
+        attributes=primitive.get("attributes",{})
+        assert "JOINTS_0" in attributes and "WEIGHTS_0" in attributes, f"Incomplete skin attributes: {glb}"
+        joint_accessor=gltf["accessors"][attributes["JOINTS_0"]]
+        weight_accessor=gltf["accessors"][attributes["WEIGHTS_0"]]
+        assert joint_accessor.get("count")==weight_accessor.get("count"), f"Skin joint/weight vertex counts differ: {glb}"
     glb_animations={entry.get("name") for entry in gltf.get("animations",[])}
     assert required_animations.issubset(glb_animations), f"GLB is missing animation tracks: {glb}"
+    # A named animation is not enough: verify real channels and valid time/value accessors.
+    node_count=len(gltf.get("nodes",[]))
+    accessor_count=len(gltf.get("accessors",[]))
+    for animation in gltf.get("animations",[]):
+        samplers=animation.get("samplers",[])
+        channels=animation.get("channels",[])
+        assert samplers and channels, f"Animation has no usable channels: {animation.get('name')} in {glb}"
+        for channel in channels:
+            sampler_index=channel.get("sampler")
+            assert isinstance(sampler_index,int) and 0<=sampler_index<len(samplers), f"Animation references an invalid sampler: {animation.get('name')} in {glb}"
+            target_node=channel.get("target",{}).get("node")
+            assert isinstance(target_node,int) and 0<=target_node<node_count, f"Animation targets an invalid node: {animation.get('name')} in {glb}"
+        for sampler in samplers:
+            input_index=sampler.get("input")
+            output_index=sampler.get("output")
+            assert isinstance(input_index,int) and 0<=input_index<accessor_count, f"Animation has an invalid time accessor: {animation.get('name')} in {glb}"
+            assert isinstance(output_index,int) and 0<=output_index<accessor_count, f"Animation has an invalid pose accessor: {animation.get('name')} in {glb}"
+            assert gltf["accessors"][input_index].get("count",0)>=2, f"Animation lacks distinct time keys: {animation.get('name')} in {glb}"
+            assert gltf["accessors"][output_index].get("count",0)>=2, f"Animation lacks distinct pose keys: {animation.get('name')} in {glb}"
     mapped_materials=[material for material in gltf.get("materials",[]) if material.get("normalTexture") and material.get("pbrMetallicRoughness",{}).get("baseColorTexture") and material.get("pbrMetallicRoughness",{}).get("metallicRoughnessTexture")]
     assert mapped_materials and len(gltf.get("images",[]))>=3, f"GLB is missing embedded PBR textures: {glb}"
     rig=json.loads((root/item["rig"]).read_text())
     assert rig["rigFamily"]==item["rigFamily"]
+    # Every prototype must expose usable mounts that reference bones in its own rig family.
+    assert rig.get("equipmentCompatibility")==[rig["rigFamily"]], f"Equipment family mismatch: {item['id']}"
+    attachment_points=rig.get("attachmentPoints",{})
+    assert attachment_points, f"Missing anatomy-specific equipment mounts: {item['id']}"
+    for mount_name,mount in attachment_points.items():
+        assert mount.get("bone") in rig["bones"], f"Equipment mount {mount_name} references missing bone for {item['id']}"
+        assert len(mount.get("position",[]))==3, f"Equipment mount {mount_name} has invalid position for {item['id']}"
+        assert mount.get("mount") and mount.get("slot") in ("weapon","armor","relic","tool"), f"Equipment mount {mount_name} is incomplete for {item['id']}"
+    if rig["rigFamily"]=="humanoid":
+        assert attachment_points.get("weapon.primary",{}).get("bone")=="hand.R", f"Primary weapon must follow the articulated right hand: {item['id']}"
+        assert attachment_points.get("weapon.secondary",{}).get("bone")=="hand.L", f"Secondary weapon must follow the articulated left hand: {item['id']}"
+        assert attachment_points.get("tool.primary",{}).get("bone")=="hand.R", f"Gathering tool must follow the articulated right hand: {item['id']}"
     if expected_families:
         assert item["rigFamily"]==expected_families[item["id"]], f"Wrong canonical rig family for {item['id']}: {item['rigFamily']}"
     assert required_bones[rig["rigFamily"]].issubset(set(rig["bones"])), f"Anatomy rig is missing family bones: {item['id']}"
@@ -60,11 +121,24 @@ for item in manifest["lineages"]:
     # Confirm that each exported model contains visible lineage-specific anatomy,
     # not only a generic armature, animation list and texture bundle.
     mesh_nodes={node.get("name","") for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
+    if rig["rigFamily"]=="humanoid":
+        for side in ("L","R"):
+            for finger in range(4):
+                assert "finger."+side+"."+str(finger) in rig["bones"], f"Missing independently deforming finger bone: {item['id']} {side} {finger}"
+            assert "thumb."+side in rig["bones"], f"Missing independently deforming thumb bone: {item['id']} {side}"
+            finger_count=sum(("-finger-"+side+"-") in name for name in mesh_nodes)
+            thumb_count=sum(("-thumb-"+side) in name for name in mesh_nodes)
+            assert finger_count==4 and thumb_count==1, f"Humanoid hand needs four fingers and one thumb on side {side}: {item['id']} ({finger_count} fingers, {thumb_count} thumbs)"
+        torso_nodes=[node for node in gltf.get("nodes",[]) if node.get("mesh") is not None and node.get("name","").endswith("-torso")]
+        assert torso_nodes, f"Humanoid rig is missing its blended torso mesh: {item['id']}"
+        for torso_node in torso_nodes:
+            primitives=gltf["meshes"][torso_node["mesh"]].get("primitives",[])
+            assert primitives and all({"JOINTS_0","WEIGHTS_0"}.issubset(set(p.get("attributes",{}))) for p in primitives), f"Humanoid torso must carry skin weights: {item['id']}"
     required_landmarks={
         "humanoid":("-head","-torso","-helmet-dome","-chest-armor"),
-        "dragon":("-skull","-wing-membrane-","-tail-link-"),
-        "winged":("-skull","-beak","-feathered-wing-"),
-        "quadruped":("-skull","-paw-","-tail-base"),
+        "dragon":("-skull","-wing-membrane-","-wing-finger-","-tail-link-"),
+        "winged":("-skull","-beak","-feathered-wing-","-flight-feather-"),
+        "quadruped":("-skull","-paw-","-paw-toe-","-paw-claw-","-tail-base"),
         "serpentine":("-serpent-skull","-coil-","-fin-"),
         "aquatic":("-aquatic-skull","-gill-","-tail-fluke"),
         "spirit":("-hood","-floating-crystal-","-flowing-mantle"),
@@ -74,6 +148,10 @@ for item in manifest["lineages"]:
     assert family in required_landmarks, f"Unknown rig family {family}: {item['id']}"
     missing=[token for token in required_landmarks[family] if not any(token in name for name in mesh_nodes)]
     assert not missing, f"Missing {family} anatomy landmarks for {item['id']}: {missing}"
+    if family=="quadruped":
+        toe_count=sum("-paw-toe-" in name for name in mesh_nodes)
+        claw_count=sum("-paw-claw-" in name for name in mesh_nodes)
+        assert toe_count>=12 and claw_count>=12, f"Quadruped paws need three toes and claws on all four feet: {item['id']} ({toe_count} toes, {claw_count} claws)"
     # Keep named landmark checks per lineage: a valid family rig alone can still hide a generic silhouette.
     lineage_landmarks={
         "kitsune":("-spirit-tail-0-base","-spirit-tail-8-base"),
@@ -85,6 +163,49 @@ for item in manifest["lineages"]:
     }.get(item["id"],())
     missing_lineage=[token for token in lineage_landmarks if not any(token in name for name in mesh_nodes)]
     assert not missing_lineage, f"Missing lineage-specific anatomy for {item['id']}: {missing_lineage}"
+    # New tapered curves must export as real smooth geometry, not thin straight cylinders.
+    if family=="dragon":
+        curved_landmarks=("-tail-link-0","-wing-finger-")
+    elif family=="winged":
+        curved_landmarks=("-flight-feather-","-wing-leading-edge-")
+    elif family=="quadruped" and item["id"]=="manticore":
+        curved_landmarks=("-tail-base","-scorpion-tail-0")
+    elif family=="quadruped":
+        curved_landmarks=("-tail-base",)
+    elif item["id"] in ("moon-stag","crystal-elk"):
+        curved_landmarks=("-antler-main--1","-antler-main-1")
+    else:
+        curved_landmarks=()
+    nodes_by_name={node.get("name",""):node for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
+    for token in curved_landmarks:
+        matching=[node for name,node in nodes_by_name.items() if token in name]
+        assert matching, f"Missing curved anatomy mesh {token} for {item['id']}"
+        vertex_counts=[]
+        for node in matching:
+            mesh=gltf["meshes"][node["mesh"]]
+            for primitive in mesh.get("primitives",[]):
+                position=primitive.get("attributes",{}).get("POSITION")
+                if position is not None:
+                    vertex_counts.append(gltf["accessors"][position].get("count",0))
+        assert vertex_counts and sum(vertex_counts)>=48, f"Curved anatomy {token} is under-detailed for {item['id']}"
+    # Subdivided wing membranes must export as genuine surfaces, not single flat quads.
+    if family=="dragon":
+        surface_landmarks=("-wing-membrane-",)
+    elif item["id"]=="faerie":
+        surface_landmarks=("-spirit-wing-",)
+    else:
+        surface_landmarks=()
+    for token in surface_landmarks:
+        matching=[node for name,node in nodes_by_name.items() if token in name]
+        assert matching, f"Missing subdivided wing surface {token} for {item['id']}"
+        surface_vertices=[]
+        for node in matching:
+            mesh=gltf["meshes"][node["mesh"]]
+            for primitive in mesh.get("primitives",[]):
+                position=primitive.get("attributes",{}).get("POSITION")
+                if position is not None:
+                    surface_vertices.append(gltf["accessors"][position].get("count",0))
+        assert surface_vertices and min(surface_vertices)>=70, f"Wing membrane {token} is under-subdivided for {item['id']}: {surface_vertices}"
     assert len(item["textures"])==4 and all((root/path).is_file() for path in item["textures"])
     assert len(item["renders"])==4 and all((root/path).is_file() for path in item["renders"])
 print("Validated 38 distinct procedural GLB prototypes, rig descriptions, seven animation tracks, PBR maps and four review renders each.")
