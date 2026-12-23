@@ -42,3 +42,14 @@ export function getV3GuildInactivitySuccessor({warden,candidates=[],now=Date.now
  const successor=eligible[0];
  return successor?{previousWardenUserId:warden.userId,newWardenUserId:successor.userId,successorOfficerRank:successor.officerRank,successorEnlistedRank:successor.enlistedRank||"Master Sentinel"}:null;
 }
+
+export function validateV3GuildRankAssignment({actorRank,targetUserId,founderUserId,enlistedRank,officerRank=null}={}) {
+ if(!V3_GUILD_ENLISTED_RANKS.includes(String(enlistedRank||"")))return {ok:false,status:400,error:"Choose a valid enlisted rank."};
+ if(officerRank!==null&&!V3_GUILD_OFFICER_RANKS.includes(String(officerRank||"")))return {ok:false,status:400,error:"Choose a valid officer rank."};
+ if(!leadershipRanksForGuild.has(String(actorRank||"")))return {ok:false,status:403,error:"Only the four highest guild leaders may appoint ranks."};
+ if(targetUserId===founderUserId&&officerRank!=="Guild Warden")return {ok:false,status:409,error:"The founder must retain the Guild Warden position."};
+ if(officerRank==="Guild Warden"&&targetUserId!==founderUserId)return {ok:false,status:409,error:"Guild Warden authority belongs only to the guild founder. Use the formal leadership-transfer action to change the founder."};
+ if(officerRank&&actorRank!=="Guild Warden"&&V3_GUILD_OFFICER_RANKS.indexOf(officerRank)>=V3_GUILD_OFFICER_RANKS.indexOf(actorRank))return {ok:false,status:403,error:"You may only appoint an officer below your own leadership rank."};
+ return {ok:true,enlistedRank,officerRank};
+}
+const leadershipRanksForGuild=new Set(["Guild High Commander","Guild Nobel","Guild Archon","Guild Warden"]);
