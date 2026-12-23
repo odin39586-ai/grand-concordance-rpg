@@ -114,8 +114,11 @@ export function validateV3CharacterRecord(character) {
     errors.push("Character move count does not match its rarity requirements.");
   }
   if (rarity?.stars === 7 && character.bespokeVisual !== true) errors.push("Every 7-star character must have a bespoke visual design approval flag.");
-  if (Array.isArray(character.moves) && character.moves.some(move => !move || typeof move !== "object" || !move.id || !move.name || !move.effect)) {
-    errors.push("Every character move needs an id, name, and defined effect.");
+  if (Array.isArray(character.moves)) {
+    for (const move of character.moves) {
+      const result = validateV3MoveDefinition(move);
+      errors.push(...result.errors.map(error => "Move " + (move?.id || "unknown") + ": " + error));
+    }
   }
   return errors.length ? fail(...errors) : pass();
 }
