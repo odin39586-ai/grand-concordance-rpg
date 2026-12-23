@@ -68,6 +68,7 @@ jobs:
           node --check auth.js
           node --check game.js
           node --check world2d.js
+          node --check world3d.js
           node --check world2d-gamepad.js
           node --check staff-room.js
           node --check worker/src/v3-gathering.js
