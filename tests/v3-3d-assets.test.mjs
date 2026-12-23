@@ -64,3 +64,26 @@ test("free Blender pipeline builds explicitly-labelled prototypes without changi
  assert.match(workflow,/sudo apt-get install --yes blender/);
  assert.match(workflow,/retention-days: 30/);
 });
+
+test("3D preview includes all 38 canonical lineages, including the three elven starters",()=>{
+ const source=readFileSync(new URL("../world3d.js",import.meta.url),"utf8");
+ const roster=source.match(/const GC3D_PREVIEW_ROSTER=\\[([\\s\\S]*?)\\n  \\];/);
+ assert.ok(roster,"3D preview roster is present");
+ assert.equal((roster[1].match(/\\["[^"]+","(?:Human|Elf|Creature)"\\]/g)||[]).length,38);
+ for(const lineage of ["Elven Ranger","Elven Mage","Elven Healer"])assert.match(roster[1],new RegExp(lineage));
+ assert.match(source,/function addElfSignature/);
+});
+test("3D realm preview provides distinct landmark treatments for all seven realms",()=>{
+ const source=readFileSync(new URL("../world3d.js",import.meta.url),"utf8");
+ for(const realm of ["aether","verdant","pyra","tide","sky","umbra","frost"])assert.match(source,new RegExp("realmKey==='"+realm+"'"));
+ assert.match(source,/UmbralSilverEclipseRing/);
+ assert.match(source,/SkyrendFloatingIsle/);
+ assert.match(source,/FrostboundCrystalPillar/);
+});
+test("3D preview exposes all seven core animation actions",()=>{
+ const source=readFileSync(new URL("../world3d.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ for(const action of ["idle","walk","attack","dodge","hit","cast","gather"])assert.match(html,new RegExp('value="'+action+'"'));
+ assert.match(source,/mode==='dodge'/);
+ assert.match(source,/mode==='hit'/);
+});
