@@ -9,7 +9,11 @@ const STATIONS=Object.freeze([
   {id:"alembic",name:"Alchemist's Alembic",realm:"verdant",profession:"Alchemist"},
   {id:"tannery",name:"Leatherworker's Tannery",realm:"verdant",profession:"Leatherworker"},
   {id:"herbal-table",name:"Herbalist's Table",realm:"verdant",profession:"Herbalist"},
-  {id:"shipyard",name:"Concordant Shipyard",realm:"tide",profession:"Shipwright"}
+  {id:"shipyard",name:"Concordant Shipyard",realm:"tide",profession:"Shipwright"},
+  {id:"pyra-forge",name:"Crownfire Crucible",realm:"pyra",profession:"Blacksmith"},
+  {id:"sky-arcane-loom",name:"Stormglass Observatory Loom",realm:"sky",profession:"Enchanter"},
+  {id:"umbra-tannery",name:"Gloamhide Tannery",realm:"umbra",profession:"Leatherworker"},
+  {id:"frost-stone-yard",name:"Worldroot Stonewright Hall",realm:"frost",profession:"Architect"}
 ]);
 const REFINE=Object.freeze([
   {id:"smelt-common-ore",station:"forge",realm:"aether",profession:"Blacksmith",rank:1,inputs:{"ore:common":2},output:{id:"ingot",grade:"common",quantity:1},xp:12},
@@ -19,7 +23,11 @@ const REFINE=Object.freeze([
   {id:"tan-common-hide",station:"tannery",realm:"verdant",profession:"Leatherworker",rank:1,inputs:{"hide:common":3},output:{id:"leather",grade:"common",quantity:2},xp:12},
   {id:"brew-herbal-concentrate",station:"alembic",realm:"verdant",profession:"Alchemist",rank:2,inputs:{"herb:uncommon":2,"root:common":1},output:{id:"herbal-concentrate",grade:"uncommon",quantity:1},xp:18},
   {id:"weave-sailcloth",station:"shipyard",realm:"tide",profession:"Shipwright",rank:2,inputs:{"fibre:uncommon":3,"wood:uncommon":2},output:{id:"sailcloth",grade:"uncommon",quantity:1},xp:20},
-  {id:"cut-architect-stone",station:"stone-yard",realm:"aether",profession:"Architect",rank:2,inputs:{"stone:common":3},output:{id:"cut-stone",grade:"uncommon",quantity:2},xp:18}
+  {id:"cut-architect-stone",station:"stone-yard",realm:"aether",profession:"Architect",rank:2,inputs:{"stone:common":3},output:{id:"cut-stone",grade:"uncommon",quantity:2},xp:18},
+  {id:"temper-crownfire-ingot",station:"pyra-forge",realm:"pyra",profession:"Blacksmith",rank:3,inputs:{"ore:rare":3},output:{id:"ingot",grade:"rare",quantity:1},xp:24},
+  {id:"distill-stormglass-essence",station:"sky-arcane-loom",realm:"sky",profession:"Enchanter",rank:4,inputs:{"crystal:epic":2},output:{id:"realm-essence",grade:"epic",quantity:1},xp:28},
+  {id:"cure-gloamwyrd-hide",station:"umbra-tannery",realm:"umbra",profession:"Leatherworker",rank:4,inputs:{"hide:epic":2},output:{id:"leather",grade:"epic",quantity:1},xp:28},
+  {id:"shape-worldroot-plank",station:"frost-stone-yard",realm:"frost",profession:"Architect",rank:5,inputs:{"wood:special":1},output:{id:"plank",grade:"special",quantity:2},xp:35}
 ]);
 const idPattern=/^[A-Za-z0-9_-]{12,80}$/;
 const integer=(v,min,max)=>Number.isSafeInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
