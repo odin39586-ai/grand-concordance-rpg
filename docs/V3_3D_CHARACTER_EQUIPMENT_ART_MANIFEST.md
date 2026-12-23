@@ -134,3 +134,33 @@ Because hosted text-to-3D generation is currently blocked by account billing/acc
 - GitHub Actions workflow `.github/workflows/v3-procedural-3d-prototypes.yml` installs open-source Blender on a hosted runner and uploads the generated package as a 30-day build artifact.
 
 **Important:** these are automatically generated low-poly prototypes, not individually sculpted final art. They are not added to the production manifest as completed deliverables, do not change the production-ready count (still 0/38), and must pass artistic review, anatomy/attachment validation, animation clipping checks and quality polish before being promoted.
+
+
+### Procedural anatomy refinement — curved appendages
+
+The free Blender prototype generator now includes a tapered, smooth ring-loft curve primitive for major curved anatomy. The first pass applies it to dragon tails, quadruped tails, stag/elk antlers and the manticore tail. The validator checks that these named landmarks export with sufficient vertex density rather than accepting thin straight-cylinder substitutes. This improves the review blockouts only; it does not change the final-art acceptance status or promote any lineage to production-ready.
+
+
+### Browser delivery budgets for prototype packages
+
+The procedural GLB validator now also enforces conservative per-lineage delivery limits: 4 MiB per GLB, 180 scene nodes, 25,000 vertices and 30,000 triangles. These checks are intended to catch oversized prototype exports before they enter browser review. They do not replace runtime profiling, texture/LOD optimization or Chromebook/mobile performance testing.
+
+### Subdivided wing membrane pass
+
+Dragon and faerie wing membranes now use subdivided, gently cambered surface meshes rather than single flat polygons. The grid adds real surface geometry for lighting and future deformation work, while remaining within the prototype's existing wing-bone weighting. CI checks that every dragon wing membrane and both faerie wing surfaces export with the expected minimum vertex density. This is still prototype geometry: articulated multi-bone skinning, feather-level deformation, clipping review and final sculpt quality remain separate acceptance gates.
+
+The dragon wing pass also adds three tapered structural finger ribs per wing, fanning from the leading edge toward the trailing membrane. The validator now checks these named support structures and applies curved-tail validation by rig family rather than by a generic species ID, so every dragon and quadruped is covered.
+
+### Anatomy-specific equipment mount metadata
+
+Each generated rig now includes a family-specific attachment-point map with a compatible rig-family declaration, bone reference, local position and mounting method. Humanoid hand/torso mounts are kept separate from dragon jaw, horn, wing, claw and tail mounts; winged, quadruped, serpentine, aquatic, spirit and golem rigs each receive their own attachment vocabulary. The GLB package validator checks every mount references a bone that exists in that lineage's rig. These are engineering attachment anchors for later authored equipment meshes, not a completed equipment catalogue.
+
+The prototype validator now inspects exported animation clips rather than checking names alone: each clip must contain channels, point to valid rig nodes and sampler accessors, and retain at least three authored time and pose keys. This is structural validation only; it does not replace visual deformation and equipment-clipping review in the actual gameplay animations.
+
+### Winged-lineage flight feather pass
+
+Phoenix, griffin, hippogriff, roc and pegasus-family prototypes now use a subdivided, cambered wing surface with individually tapered trailing-edge flight feathers and a curved leading-edge support. The strict GLB validator requires the feather landmarks, checks their curve density and verifies the wing membrane has sufficient exported vertices. This improves the shared winged rig family without treating the current low-poly forms as final art.
+
+### Quadruped paw and claw anatomy pass
+
+All quadruped prototypes now receive three individually modelled toes and hooked claws on each of their four feet, attached to the corresponding foreleg or hindleg rig bone. The validator requires at least twelve toe meshes and twelve claw meshes per quadruped GLB, preventing the paw detail from silently disappearing during export.
