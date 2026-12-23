@@ -241,6 +241,91 @@ export function getV3ActiveBattlePower(activeAccount) {
   return Math.max(0, Number(activeAccount?.power) || 0);
 }
 
+
+export const V3_BATTLE_STATUS_EFFECTS = Object.freeze([
+  "burning", "bleeding", "poison", "frostbite", "paralysis", "stun", "freeze",
+  "silence", "fear", "confusion", "attack-down", "defence-down", "speed-down",
+  "vulnerability", "shield", "regeneration", "immunity", "resistance-up",
+  "healing-reduction", "energy-drain", "cooldown-manipulation", "taunt",
+  "counterattack", "ally-protection", "revival", "cleanse"
+]);
+
+export const V3_MOVE_TARGETS = Object.freeze([
+  "self", "single-ally", "all-allies", "single-enemy", "all-enemies",
+  "lowest-health-ally", "lowest-health-enemy", "all-units"
+]);
+
+export function validateV3MoveDefinition(move) {
+  const errors = [];
+  if (!move || typeof move !== "object") return fail("Move must be an object.");
+  if (!move.id || !move.name) errors.push("Every move needs an id and name.");
+  if (!V3_MOVE_TARGETS.includes(move.target)) errors.push("Move has an unsupported target selection.");
+  if (!Number.isInteger(move.cooldownTurns) || move.cooldownTurns < 0) errors.push("Move cooldown must be a non-negative whole number.");
+  if (!Array.isArray(move.effects) || move.effects.length === 0) errors.push("Every move must define at least one combat effect.");
+  for (const effect of Array.isArray(move.effects) ? move.effects : []) {
+    if (!V3_BATTLE_STATUS_EFFECTS.includes(effect?.type) && effect?.type !== "damage" && effect?.type !== "healing" && effect?.type !== "summon") {
+      errors.push("Move contains an unknown combat effect: " + String(effect?.type || "missing") + ".");
+    }
+    if (!Number.isFinite(Number(effect?.potency)) || Number(effect.potency) < 0) errors.push("Combat effect potency must be a non-negative number.");
+    if (!Number.isInteger(effect?.durationTurns) || effect.durationTurns < 0) errors.push("Combat effect duration must be a non-negative whole number.");
+  }
+  return errors.length ? fail(...errors) : pass();
+}
+
+export const V3_RECIPE_MINIMUM = 400;
+
+export function validateV3RecipeCatalogue(recipes) {
+  if (!Array.isArray(recipes)) return fail("Recipe catalogue must be an array.");
+  const errors = [];
+  const ids = new Set();
+  if (recipes.length < V3_RECIPE_MINIMUM) errors.push("The game must contain at least 400 authored recipes.");
+  for (const recipe of recipes) {
+    if (!recipe || typeof recipe !== "object") {
+      errors.push("Every recipe must be an object.");
+      continue;
+    }
+    for (const field of ["id", "name", "description", "discipline", "station", "realmId"]) {
+      if (!recipe[field]) errors.push("Recipe is missing " + field + ".");
+    }
+    if (!recipe.id || ids.has(recipe.id)) errors.push("Every recipe must have a unique id.");
+    if (recipe.id) ids.add(recipe.id);
+    if (!Array.isArray(recipe.inputs) || recipe.inputs.length === 0) errors.push("Every recipe must consume at least one ingredient.");
+    for (const input of Array.isArray(recipe.inputs) ? recipe.inputs : []) {
+      if (!input?.itemId || !Number.isInteger(input.quantity) || input.quantity < 1) errors.push("Recipe ingredients need an item id and positive whole-number quantity.");
+    }
+    if (!recipe.output?.itemId || !Number.isInteger(recipe.output.quantity) || recipe.output.quantity < 1) errors.push("Every recipe needs a valid item output and positive quantity.");
+    if (!Number.isInteger(recipe.professionRank) || recipe.professionRank < 1) errors.push("Recipe profession rank must be a positive whole number.");
+    if (!V3_REALM_IDS.includes(recipe.realmId)) errors.push("Recipe must be associated with one of the Seven Realms.");
+  }
+  return errors.length ? fail(...errors) : pass();
+}
+
+export const V3_ENCYCLOPEDIA_SECTIONS = Object.freeze([
+  "world-history", "seven-realms", "factions", "military-branches",
+  "characters", "combat", "status-effects", "equipment", "crafting-cooking",
+  "professions-gathering", "companions", "guilds", "enemies-bosses",
+  "campaigns", "difficulty-modes", "rebirth", "quests-achievements"
+]);
+
+export function validateV3Encyclopedia(entries) {
+  if (!Array.isArray(entries)) return fail("Encyclopedia entries must be an array.");
+  const errors = [];
+  const ids = new Set();
+  for (const section of V3_ENCYCLOPEDIA_SECTIONS) {
+    if (!entries.some(entry => entry?.section === section)) errors.push("Encyclopedia is missing the " + section + " section.");
+  }
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object" || !entry.id || !entry.title || !entry.body || !entry.section || !entry.unlockCondition) {
+      errors.push("Every encyclopedia entry needs an id, section, title, body, and discovery unlock condition.");
+      continue;
+    }
+    if (ids.has(entry.id)) errors.push("Duplicate encyclopedia entry id: " + entry.id + ".");
+    ids.add(entry.id);
+    if (!V3_ENCYCLOPEDIA_SECTIONS.includes(entry.section)) errors.push(entry.id + " uses an unknown encyclopedia section.");
+  }
+  return errors.length ? fail(...errors) : pass();
+}
+
 export function canV3TransferCharacterBetweenPlaythroughs() {
   return false;
 }
