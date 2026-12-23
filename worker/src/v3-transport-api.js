@@ -1,7 +1,9 @@
 import { getV3VehicleBlueprints, validateV3VehicleOperation, getV3TravelRoutes, validateV3TravelRoute, getV3TravelEvent } from "./v3-transport.js";
 import { getV3RankProgress } from "./v3-ranks.js";
+import { V2_REALM_GATES } from "./v2-ranks.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
+const REALM_MIN_RANK=Object.freeze(Object.fromEntries(V2_REALM_GATES.map(realm=>[realm.id,realm.minRank])));
 const COSTS=Object.freeze({
  ground:{rank:10,wood:20,stone:10,essence:5},
  siege:{rank:25,wood:60,stone:60,essence:20},
@@ -60,12 +62,14 @@ export async function handleV3Transport(request,env,url,user,headers){
   const ownedIds=new Set(ownedRows.map(item=>item.blueprint_id));
   const blueprintById=new Map(getV3VehicleBlueprints().map(item=>[item.id,item]));
   const routes=getV3TravelRoutes(realm).map(route=>{
+   const requiredRank=REALM_MIN_RANK[route.to]||1;
+   const rankUnlocked=rank>=requiredRank;
    const compatible=ownedRows.find(item=>{
     const blueprint=blueprintById.get(item.blueprint_id),state=parseState(item.vehicle_state_json);
     const authorized=validateV3VehicleOperation({blueprintId:item.blueprint_id,branch,specialistUnlocked}).ok;
-    return authorized&&blueprint&&route.vehicleTypes.includes(blueprint.type)&&state.status!=="traveling"&&Number(state.durability??100)>0;
+    return rankUnlocked&&authorized&&blueprint&&route.vehicleTypes.includes(blueprint.type)&&state.status!=="traveling"&&Number(state.durability??100)>0;
    });
-   return {...route,available:Boolean(compatible),vehicleId:compatible?.id||null};
+   return {...route,requiredRank,rankUnlocked,available:Boolean(compatible),vehicleId:compatible?.id||null};
   });
   return json({ok:true,branch,worldRank:rank,specialistUnlocked,currentRealm:realm,activeTravel:activeTravel||null,travelHistory:history.results||[],routes,vehicles:blueprints.map(item=>({...item,requiredRank:COSTS[item.type]?.rank||10,cost:COSTS[item.type],owned:ownedIds.has(item.id)})),owned:ownedRows,crew:crewAssignments.results||[],mounts:{appearanceOnly:true,travelSpeedBonus:0,combatBonus:0,progressionBonus:0,collection:(await env.DB.prepare("SELECT mount_id,event_id,realm_id,boss_name,acquired_at FROM v3_mount_collection WHERE user_id=? ORDER BY acquired_at DESC").bind(user.id).all()).results||[],eligible:(await env.DB.prepare("SELECT s.event_id,s.realm_id,s.boss_name,c.damage FROM v3_event_spectacles s JOIN v3_event_spectacle_contributions c ON c.event_id=s.event_id AND c.user_id=? JOIN v3_event_claims r ON r.event_id=s.event_id AND r.user_id=? WHERE s.status='defeated' AND c.damage>=100 AND NOT EXISTS(SELECT 1 FROM v3_mount_collection m WHERE m.user_id=? AND m.event_id=s.event_id)").bind(user.id,user.id,user.id).all()).results||[]}},200,headers);
  }
@@ -165,6 +169,8 @@ export async function handleV3Transport(request,env,url,user,headers){
   const realm=await currentRealm(env,user.id);
   const route=getV3TravelRoutes(realm).find(item=>item.id===routeId);
   if(!route)return json({error:"That route is not available from your current realm."},404,headers);
+  const requiredRank=REALM_MIN_RANK[route.to]||1;
+  if(rank<requiredRank)return json({error:"Your world rank is too low to enter this realm.",requiredRank,realmId:route.to},403,headers);
   const vehicle=await env.DB.prepare("SELECT id,blueprint_id,branch,vehicle_state_json FROM v3_vehicle_ownership WHERE user_id=? AND id=?").bind(user.id,vehicleId).first();
   if(!vehicle)return json({error:"That vehicle is not owned by your account."},404,headers);
   const blueprint=getV3VehicleBlueprints().find(item=>item.id===vehicle.blueprint_id);
