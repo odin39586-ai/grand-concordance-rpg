@@ -2517,3 +2517,60 @@ async function renderCollection(){
 }
 const gcPreviousShowViewCollection=showView;
 showView=function(name){gcPreviousShowViewCollection(name);if(name==='collection')renderCollection()};
+
+
+/* Phase 12: connect the Seven Realms screen to persistent, server-owned world state. */
+async function gcRenderPersistentWorldBoard(){
+ const root=document.getElementById('gc-persistent-world-board');
+ if(!root)return;
+ if(!cloudToken()){
+  root.innerHTML='<div class="eyebrow">LIVE SHARED WORLD · SEVEN REALMS</div><h3>Concordance World State</h3><p class="muted">Sign in to load shared realm conditions, faction influence and settlement status.</p>';
+  return;
+ }
+ root.innerHTML='<div class="eyebrow">LIVE SHARED WORLD · SEVEN REALMS</div><h3>Concordance World State</h3><p class="muted">Synchronizing the persistent realm simulation…</p>';
+ try{
+  const data=await cloudRequest('/api/v3/world-state');
+  const realms=data.realms||[];
+  const current=String(data.currentRealm||'aether');
+  const controlLabel=value=>({light:'Light influence',dark:'Dark influence',contested:'Contested',neutral:'Neutral'})[value]||'Neutral';
+  const metricNames=[['stability','Stability'],['militaryReadiness','Defence'],['economy','Economy'],['supplies','Supplies'],['morale','Morale'],['threat','Threat'],['environment','Environment']];
+  const cards=realms.map(item=>{
+   const meta=realmById(item.realmId)||{name:item.realmId,capital:'Unknown'};
+   const metrics=item.metrics||item.state||{};
+   const settlement=item.settlement||{};
+   const metricsHtml=metricNames.map(([key,label])=>'<div class="gc-world-metric"><small>'+label+'</small><strong>'+Math.max(0,Math.min(100,Number(metrics[key])||0))+'/100</strong></div>').join('');
+   const influence=item.influence||{};
+   return '<article class="gc-world-realm-card '+(item.realmId===current?'is-current':'')+'"><div class="gc-world-realm-heading"><div><h4>'+escapeHtml(meta.name)+'</h4><small>Capital · '+escapeHtml(meta.capital)+'</small></div><span class="gc-world-control '+escapeHtml(item.control||'neutral')+'">'+escapeHtml(controlLabel(item.control))+'</span></div><div class="gc-world-metrics">'+metricsHtml+'</div><div class="gc-world-settlement"><strong>'+escapeHtml(settlement.name||meta.capital)+'</strong><br><span class="muted">Settlement · Stability '+Number(settlement.stability??0)+' · Supplies '+Number(settlement.supplies??0)+' · Defence '+Number(settlement.defence??0)+' · Environment '+Number(settlement.environment??0)+'</span><br><span class="muted">Campaign influence · Light '+Number(influence.light||0)+' / Dark '+Number(influence.dark||0)+'</span></div></article>';
+  }).join('');
+  const resources=data.resources||{};
+  const mission=data.eligibleMissionId;
+  const campaign=String(data.campaign||'').toLowerCase();
+  let actions='';
+  if(mission){
+   actions+='<button class="button button-gold" type="button" data-gc-world-contribute>Contribute completed mission</button>';
+   if(campaign==='light'||campaign==='dark'){
+    const ops=[['supply','Deliver supplies · 2 wood / 1 stone'],['defence','Reinforce defences · 2 stone / 1 essence'],['restoration','Restore the realm · 2 wood / 2 essence'],['reconnaissance','Reconnaissance · 1 essence']];
+    actions+=ops.map(([id,label])=>'<button class="button" type="button" data-gc-world-operation="'+id+'">'+label+'</button>').join('');
+   }
+  }else{
+   actions='<span class="muted">Complete and claim a mission in your current realm to contribute to its shared recovery.</span>';
+  }
+  root.innerHTML='<div class="eyebrow">LIVE SHARED WORLD · SEVEN REALMS</div><h3>Concordance World State</h3><p class="muted">Your current location is <strong>'+escapeHtml((realmById(current)||{name:current}).name)+'</strong>. Offline simulation is bounded; changes from verified missions and operations persist for every player. Your resources: '+Number(resources.wood||0)+' wood · '+Number(resources.stone||0)+' stone · '+Number(resources.essence||0)+' essence.</p><div class="gc-world-state-grid">'+cards+'</div><div class="gc-world-actions">'+actions+'</div><small class="muted">World snapshots are versioned and conflict-checked so simultaneous visits cannot overwrite newer realm conditions.</small>';
+  const contribute=root.querySelector('[data-gc-world-contribute]');
+  if(contribute)contribute.onclick=async()=>{
+   contribute.disabled=true;
+   try{await cloudRequest('/api/v3/world-state/contribute',{method:'POST',body:JSON.stringify({missionId:mission})});toast('Your completed mission strengthened the shared realm.');await gcRenderPersistentWorldBoard()}
+   catch(error){toast(error.message||'The mission contribution could not be recorded.');contribute.disabled=false}
+  };
+  root.querySelectorAll('[data-gc-world-operation]').forEach(button=>button.onclick=async()=>{
+   button.disabled=true;
+   try{await cloudRequest('/api/v3/world-state/operation',{method:'POST',body:JSON.stringify({missionId:mission,operationType:button.dataset.gcWorldOperation})});toast('Your realm operation has been recorded for all players.');await gcRenderPersistentWorldBoard()}
+   catch(error){toast(error.message||'The realm operation could not be completed.');button.disabled=false}
+  });
+ }catch(error){
+  root.innerHTML='<div class="eyebrow">LIVE SHARED WORLD · SEVEN REALMS</div><h3>World state unavailable</h3><p class="muted">'+escapeHtml(error.message||'The persistent world service could not be reached. Try opening the realm screen again.')+'</p><button class="button" type="button" id="gc-world-retry">Retry world state</button>';
+  const retry=root.querySelector('#gc-world-retry');if(retry)retry.onclick=gcRenderPersistentWorldBoard;
+ }
+}
+const gcPreviousShowViewPhase12=showView;
+showView=function(name){gcPreviousShowViewPhase12(name);if(name==='world')gcRenderPersistentWorldBoard()};
