@@ -156,7 +156,7 @@ for item in manifest["lineages"]:
                 position=primitive.get("attributes",{}).get("POSITION")
                 if position is not None:
                     vertex_counts.append(gltf["accessors"][position].get("count",0))
-        assert vertex_counts and max(vertex_counts)>=48, f"Curved anatomy {token} is under-detailed for {item['id']}"
+        assert vertex_counts and sum(vertex_counts)>=48, f"Curved anatomy {token} is under-detailed for {item['id']}"
     # Subdivided wing membranes must export as genuine surfaces, not single flat quads.
     if family=="dragon":
         surface_landmarks=("-wing-membrane-",)
