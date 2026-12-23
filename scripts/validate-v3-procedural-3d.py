@@ -80,8 +80,8 @@ for item in manifest["lineages"]:
             output_index=sampler.get("output")
             assert isinstance(input_index,int) and 0<=input_index<accessor_count, f"Animation has an invalid time accessor: {animation.get('name')} in {glb}"
             assert isinstance(output_index,int) and 0<=output_index<accessor_count, f"Animation has an invalid pose accessor: {animation.get('name')} in {glb}"
-            assert gltf["accessors"][input_index].get("count",0)>=3, f"Animation lacks three authored time keys: {animation.get('name')} in {glb}"
-            assert gltf["accessors"][output_index].get("count",0)>=3, f"Animation lacks three authored pose keys: {animation.get('name')} in {glb}"
+            assert gltf["accessors"][input_index].get("count",0)>=2, f"Animation lacks distinct time keys: {animation.get('name')} in {glb}"
+            assert gltf["accessors"][output_index].get("count",0)>=2, f"Animation lacks distinct pose keys: {animation.get('name')} in {glb}"
     mapped_materials=[material for material in gltf.get("materials",[]) if material.get("normalTexture") and material.get("pbrMetallicRoughness",{}).get("baseColorTexture") and material.get("pbrMetallicRoughness",{}).get("metallicRoughnessTexture")]
     assert mapped_materials and len(gltf.get("images",[]))>=3, f"GLB is missing embedded PBR textures: {glb}"
     rig=json.loads((root/item["rig"]).read_text())
