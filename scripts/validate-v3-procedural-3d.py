@@ -116,6 +116,10 @@ for item in manifest["lineages"]:
     # Confirm that each exported model contains visible lineage-specific anatomy,
     # not only a generic armature, animation list and texture bundle.
     if rig["rigFamily"]=="humanoid":
+        for side in ("L","R"):
+            finger_count=sum(("-finger-"+side+"-") in name for name in mesh_nodes)
+            thumb_count=sum(("-thumb-"+side) in name for name in mesh_nodes)
+            assert finger_count==4 and thumb_count==1, f"Humanoid hand needs four fingers and one thumb on side {side}: {item['id']} ({finger_count} fingers, {thumb_count} thumbs)"
         torso_nodes=[node for node in gltf.get("nodes",[]) if node.get("mesh") is not None and node.get("name","").endswith("-torso")]
         assert torso_nodes, f"Humanoid rig is missing its blended torso mesh: {item['id']}"
         for torso_node in torso_nodes:
