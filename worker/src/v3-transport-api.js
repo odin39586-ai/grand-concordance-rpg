@@ -1,8 +1,9 @@
 import { getV3VehicleBlueprints, validateV3VehicleOperation, getV3TravelRoutes, validateV3TravelRoute, getV3TravelEvent } from "./v3-transport.js";
 import { getV3RankProgress } from "./v3-ranks.js";
+import { V2_REALM_GATES } from "./v2-ranks.js";
 
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
-const REALM_MIN_RANK=Object.freeze({aether:1,verdant:6,pyra:21,tide:26,sky:31,umbra:36,frost:41});
+const REALM_MIN_RANK=Object.freeze(Object.fromEntries(V2_REALM_GATES.map(realm=>[realm.id,realm.minRank])));
 const COSTS=Object.freeze({
  ground:{rank:10,wood:20,stone:10,essence:5},
  siege:{rank:25,wood:60,stone:60,essence:20},
