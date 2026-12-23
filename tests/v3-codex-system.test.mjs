@@ -47,7 +47,7 @@ test("rebirth is available only after the main playthrough completes The Eternal
 
 const itemEntry = {
   id: "verdant-moonleaf", type: "material", title: "Verdant Moonleaf",
-  discoveryTriggers: [{ eventType: "item-gathered", targetId: "verdant-moonleaf" }],
+  discoveryTriggers: [{ eventType: "item-gathered", targetId: "verdant-moonleaf" }, { eventType: "item-used", targetId: "verdant-moonleaf" }],
   knowledge: { identified: "A pale leaf with a cool shimmer.", understood: "It reacts to moonlight and restorative mixtures.", mastered: "When properly refined, it strengthens restorative brews." }
 };
 
