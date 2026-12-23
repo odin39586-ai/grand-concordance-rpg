@@ -617,7 +617,7 @@ def animate_rig(arm, names):
     for action_name in ANIMATIONS:
         action=bpy.data.actions.new(action_name)
         arm.animation_data.action=action
-        for frame,factor in ((1,0),(12,1),(24,0)):
+        for frame,factor in ((1,0),(8,.62),(12,1),(24,0)):
             for bone_name,rotation in poses[action_name].items():
                 if bone_name not in names: continue
                 pb=arm.pose.bones[bone_name];pb.rotation_mode="XYZ"
