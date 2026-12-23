@@ -115,6 +115,12 @@ for item in manifest["lineages"]:
     assert required_animations.issubset(set(rig["animations"]))
     # Confirm that each exported model contains visible lineage-specific anatomy,
     # not only a generic armature, animation list and texture bundle.
+    if rig["rigFamily"]=="humanoid":
+        torso_nodes=[node for node in gltf.get("nodes",[]) if node.get("mesh") is not None and node.get("name","").endswith("-torso")]
+        assert torso_nodes, f"Humanoid rig is missing its blended torso mesh: {item['id']}"
+        for torso_node in torso_nodes:
+            primitives=gltf["meshes"][torso_node["mesh"]].get("primitives",[])
+            assert primitives and all({"JOINTS_0","WEIGHTS_0"}.issubset(set(p.get("attributes",{}))) for p in primitives), f"Humanoid torso must carry skin weights: {item['id']}"
     mesh_nodes={node.get("name","") for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
     required_landmarks={
         "humanoid":("-head","-torso","-helmet-dome","-chest-armor"),
