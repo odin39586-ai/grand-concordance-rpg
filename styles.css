@@ -923,3 +923,23 @@ body.gc-high-contrast a,body.gc-high-contrast .nav-item{color:#fff}
 @keyframes gc-banner-relic-turn{from{transform:rotateX(-12deg) rotateY(0deg)}to{transform:rotateX(-12deg) rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){.gc-banner-3d-rotor{animation:none;transform:rotateX(-12deg) rotateY(24deg)}}
 @media(max-width:560px){.gc-banner-rotation{align-items:flex-start;flex-wrap:wrap}.gc-banner-3d-stage{flex-basis:92px;width:92px;height:108px}}
+
+
+/* Version 3 Phase 12 — persistent Seven Realms world board */
+.gc-persistent-world-board{margin-top:1.25rem;padding:1.25rem}
+.gc-persistent-world-board>h3{margin:.25rem 0 .4rem}
+.gc-world-state-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:1rem}
+.gc-world-realm-card{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px;padding:1rem;background:rgba(8,14,24,.36);min-width:0}
+.gc-world-realm-card.is-current{border-color:var(--gold,#c9a45c);box-shadow:inset 0 0 0 1px rgba(201,164,92,.18)}
+.gc-world-realm-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem}
+.gc-world-realm-heading h4{margin:0;font-size:1rem}
+.gc-world-realm-heading small,.gc-world-metric small{display:block;color:var(--muted,#aeb8c7);font-size:.78rem}
+.gc-world-control{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:.25rem .5rem;background:rgba(255,255,255,.08);white-space:nowrap}
+.gc-world-control.light{color:#f0d58e}.gc-world-control.dark{color:#c2a7f4}.gc-world-control.contested{color:#f0b36d}
+.gc-world-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.8rem}
+.gc-world-metric{padding:.45rem .55rem;border-radius:8px;background:rgba(255,255,255,.035)}
+.gc-world-metric strong{font-variant-numeric:tabular-nums}
+.gc-world-settlement{margin-top:.75rem;padding-top:.65rem;border-top:1px solid var(--line,rgba(255,255,255,.1));font-size:.82rem}
+.gc-world-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}
+.gc-world-actions .button{font-size:.82rem}
+@media(max-width:600px){.gc-world-state-grid{grid-template-columns:1fr}.gc-persistent-world-board{padding:.9rem}}
