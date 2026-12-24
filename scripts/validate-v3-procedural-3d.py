@@ -123,6 +123,10 @@ for item in manifest["lineages"]:
     # Confirm that each exported model contains visible lineage-specific anatomy,
     # not only a generic armature, animation list and texture bundle.
     mesh_nodes={node.get("name","") for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
+    # All 38 faces must export two complete, layered eyes and two expression brows.
+    for detail in ("eye-socket-","eye-sclera-","eye-iris-","eye-pupil-","eye-brow-"):
+        count=sum(detail in name for name in mesh_nodes)
+        assert count==2, f"Face requires two {detail} meshes: {item['id']} (found {count})"
     # Each lineage must export visible, independently skinned signature weapon,
     # armor and gathering-tool geometry, not just descriptive attachment metadata.
     for equipment_class in ("weapon","armor","tool"):
