@@ -379,13 +379,14 @@ def add_quality_details(name,family,base,accent,objects):
             for y in (-.38,.4):
                 limb_bone=("foreleg." if y<0 else "hindleg.")+suffix
                 add_segment(name+"-leg-"+suffix+str(y),(side*.4,y,.82),(side*.43,y-.03,.12),.12,base,limb_bone,objects)
-                add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,limb_bone,objects)
-                # Three distinct toes and hooked claws give every paw a readable silhouette.
+                paw_bone=("forepaw." if y<0 else "hindpaw.")+suffix
+                add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,paw_bone,objects)
+                # Each paw has its own wrist/ankle articulation; toes and claws follow the paw.
                 for toe in range(3):
                     toe_x=side*.43+(toe-1)*.075
                     toe_y=y-.2
-                    add_part(name+"-paw-toe-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y,.075),(.055,.105,.05),base,limb_bone,objects,"sphere")
-                    add_part(name+"-paw-claw-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y-.075,.06),(.025,.09,.025),accent,limb_bone,objects,"cone",(math.pi/2,0,0))
+                    add_part(name+"-paw-toe-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y,.075),(.055,.105,.05),base,paw_bone,objects,"sphere")
+                    add_part(name+"-paw-claw-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y-.075,.06),(.025,.09,.025),accent,paw_bone,objects,"cone",(math.pi/2,0,0))
         add_tapered_curve(name+"-tail-base",[(0,.58,1.02),(0,.82,.96),(.05,1.08,.86),(.12,1.3,.77)],[.14,.115,.075,.018],base,"tail",objects,sides=14)
         add_part(name+"-tail-tip",(.12,1.3,.77),(.07,.1,.07),accent,"tail",objects,"sphere")
         if "kitsune" in name.lower() or "fox" in name.lower():
@@ -598,7 +599,9 @@ def create_armature(name, family):
     elif family=="quadruped":
         for side,suffix in ((-1,"L"),(1,"R")):
             add("foreleg."+suffix,(side*.34,-.38,.82),(side*.43,-.43,.12),"spine")
+            add("forepaw."+suffix,(side*.43,-.43,.12),(side*.43,-.66,.1),"foreleg."+suffix)
             add("hindleg."+suffix,(side*.34,.4,.82),(side*.43,.45,.12),"root")
+            add("hindpaw."+suffix,(side*.43,.45,.12),(side*.43,.22,.1),"hindleg."+suffix)
         add("tail",(0,.62,1.0),(0,1.2,.82),"root")
     elif family=="serpentine":
         add("coil",(0,.0,.72),(0,.48,.62),"root")
@@ -638,9 +641,9 @@ def animate_rig(arm, names):
     arm.animation_data_create()
     poses={
       "idle":{"spine":(0,.025,0),"tail":(.02,0,.04),"head":(0,-.015,0)},
-      "move":{"arm.L":(.42,0,0),"arm.R":(-.42,0,0),"forearm.L":(-.18,0,0),"forearm.R":(.18,0,0),"hand.L":(-.08,0,0),"hand.R":(.08,0,0),"leg.L":(-.5,0,0),"leg.R":(.5,0,0),"shin.L":(-.12,0,0),"shin.R":(.12,0,0),"foot.L":(.06,0,0),"foot.R":(-.06,0,0),"foreleg.L":(-.42,0,0),"foreleg.R":(.42,0,0),"hindleg.L":(.42,0,0),"hindleg.R":(-.42,0,0),"wing.L":(.2,0,-.18),"wing.R":(-.2,0,.18),"fin.L":(.18,0,0),"fin.R":(-.18,0,0),"coil":(.08,0,0),"coil.01":(-.08,0,0),"tail":(.08,0,.1)},
+      "move":{"arm.L":(.42,0,0),"arm.R":(-.42,0,0),"forearm.L":(-.18,0,0),"forearm.R":(.18,0,0),"hand.L":(-.08,0,0),"hand.R":(.08,0,0),"leg.L":(-.5,0,0),"leg.R":(.5,0,0),"shin.L":(-.12,0,0),"shin.R":(.12,0,0),"foot.L":(.06,0,0),"foot.R":(-.06,0,0),"foreleg.L":(-.42,0,0),"foreleg.R":(.42,0,0),"hindleg.L":(.42,0,0),"hindleg.R":(-.42,0,0),"forepaw.L":(.08,0,0),"forepaw.R":(-.08,0,0),"hindpaw.L":(-.06,0,0),"hindpaw.R":(.06,0,0),"wing.L":(.2,0,-.18),"wing.R":(-.2,0,.18),"fin.L":(.18,0,0),"fin.R":(-.18,0,0),"coil":(.08,0,0),"coil.01":(-.08,0,0),"tail":(.08,0,.1)},
       "attack":{"spine":(-.22,0,0),"arm.R":(-.9,0,0),"forearm.R":(-.35,0,0),"hand.R":(-.18,0,0),"foreleg.R":(-.75,0,0),"hindleg.R":(-.45,0,0),"head":(.15,0,0),"tail":(-.22,0,0),"coil":(-.18,0,0),"fin.R":(-.28,0,0)},
-      "dodge":{"root":(0,0,.35),"spine":(0,0,-.28),"leg.L":(.2,0,0),"leg.R":(-.2,0,0),"foreleg.L":(.2,0,0),"foreleg.R":(-.2,0,0),"hindleg.L":(-.2,0,0),"hindleg.R":(.2,0,0),"coil":(.18,0,0),"fin.L":(.2,0,0),"fin.R":(-.2,0,0)},
+      "dodge":{"root":(0,0,.35),"spine":(0,0,-.28),"leg.L":(.2,0,0),"leg.R":(-.2,0,0),"foreleg.L":(.2,0,0),"foreleg.R":(-.2,0,0),"hindleg.L":(-.2,0,0),"hindleg.R":(.2,0,0),"forepaw.L":(.12,0,0),"forepaw.R":(-.12,0,0),"hindpaw.L":(-.08,0,0),"hindpaw.R":(.08,0,0),"coil":(.18,0,0),"fin.L":(.2,0,0),"fin.R":(-.2,0,0)},
       "hit":{"spine":(.32,0,0),"head":(-.2,0,0),"arm.L":(.25,0,0),"arm.R":(-.25,0,0),"forearm.L":(.18,0,0),"forearm.R":(-.18,0,0)},
       "cast":{"arm.L":(-.65,0,-.25),"arm.R":(-.65,0,.25),"forearm.L":(-.3,0,-.12),"forearm.R":(-.3,0,.12),"hand.L":(-.12,0,0),"hand.R":(-.12,0,0),"wing.L":(-.35,0,-.2),"wing.R":(.35,0,.2),"head":(-.08,0,0)},
       "gather":{"spine":(.12,0,0),"arm.R":(-.72,0,.05),"arm.L":(.22,0,0),"forearm.R":(-.25,0,.05),"hand.R":(-.12,0,0),"foreleg.L":(.12,0,0),"foreleg.R":(.12,0,0),"coil":(.12,0,0),"tail":(.12,0,0),"head":(.12,0,0)}
