@@ -2,7 +2,7 @@
 """Generate clearly-labelled, free procedural 3D prototype packages with Blender.
 
 These assets are visual blockouts, not approved final art. Each lineage receives a
-separate GLB, a rigidly weighted anatomy-family armature, seven named NLA actions,
+separate GLB, an articulated anatomy-family armature, seven named NLA actions,
 four PBR texture maps, a rig description and four review renders.
 """
 import bpy, json, math, sys, struct, zlib
@@ -123,6 +123,8 @@ def add_part(name, location, scale, material, bone, objects, shape="sphere", rot
         bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.18, depth=1, location=location)
     elif shape=="torus":
         bpy.ops.mesh.primitive_torus_add(major_segments=24, minor_segments=8, location=location)
+    elif shape=="ico":
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1, location=location)
     else:
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, location=location)
     obj=bpy.context.object;obj.name=name;obj.scale=scale
@@ -181,6 +183,81 @@ def add_loft_part(name, rings, material, bone, objects, segments=16):
     faces.append(tuple(top+i for i in range(segments)))
     return add_mesh_part(name,vertices,faces,material,bone,objects)
 
+def add_tapered_curve(name, points, radii, material, bone, objects, sides=12):
+    """Build a smooth, tapered tube through 3D control points for tails, horns and tendrils."""
+    if len(points)<2 or len(points)!=len(radii):
+        raise ValueError("A tapered curve needs matching point and radius arrays")
+    centers=[Vector(point) for point in points]
+    vertices=[]
+    faces=[]
+    for index,center in enumerate(centers):
+        if index==0:
+            tangent=(centers[1]-center).normalized()
+        elif index==len(centers)-1:
+            tangent=(center-centers[index-1]).normalized()
+        else:
+            tangent=(centers[index+1]-centers[index-1]).normalized()
+        reference=Vector((0,1,0))
+        if abs(tangent.dot(reference))>.92:
+            reference=Vector((1,0,0))
+        axis_a=tangent.cross(reference).normalized()
+        axis_b=tangent.cross(axis_a).normalized()
+        radius=max(.008,float(radii[index]))
+        for side in range(sides):
+            angle=2*math.pi*side/sides
+            offset=axis_a*(math.cos(angle)*radius)+axis_b*(math.sin(angle)*radius)
+            vertices.append(tuple(center+offset))
+    for ring in range(len(centers)-1):
+        start=ring*sides
+        next_start=(ring+1)*sides
+        for side in range(sides):
+            nxt=(side+1)%sides
+            faces.append((start+side,start+nxt,next_start+nxt,next_start+side))
+    faces.append(tuple(range(sides-1,-1,-1)))
+    end=(len(centers)-1)*sides
+    faces.append(tuple(end+side for side in range(sides)))
+    obj=add_mesh_part(name,vertices,faces,material,bone,objects)
+    for polygon in obj.data.polygons:
+        polygon.use_smooth=True
+    return obj
+
+def add_membrane_surface(name, corners, material, bone, objects, span_segments=10, chord_segments=6, camber=.055):
+    """Create a gently cambered, UV-mapped wing membrane as a subdivided surface.
+
+    The span and chord grid gives the wing enough real geometry to hold its shape
+    in browser lighting and makes the surface suitable for later deformation work.
+    It remains rigidly weighted to its current wing bone in this prototype pass.
+    """
+    if len(corners)!=4:
+        raise ValueError("A membrane surface requires four ordered corner points")
+    p0,p1,p2,p3=[Vector(point) for point in corners]
+    vertices=[]
+    faces=[]
+    for span in range(span_segments+1):
+        u=span/span_segments
+        leading=p0.lerp(p1,u)
+        trailing=p3.lerp(p2,u)
+        for chord in range(chord_segments+1):
+            v=chord/chord_segments
+            point=leading.lerp(trailing,v)
+            point.y -= camber*math.sin(math.pi*u)*math.sin(math.pi*v)
+            vertices.append(tuple(point))
+    stride=chord_segments+1
+    # Keep the visible membrane side facing the same direction on mirrored wings.
+    reverse_winding=(p3-p0).cross(p1-p0).y>0
+    for span in range(span_segments):
+        for chord in range(chord_segments):
+            a=span*stride+chord
+            b=a+1
+            d=(span+1)*stride+chord
+            e=d+1
+            faces.append((a,d,e,b) if reverse_winding else (a,b,e,d))
+    obj=add_mesh_part(name,vertices,faces,material,bone,objects)
+    for polygon in obj.data.polygons:
+        polygon.use_smooth=True
+    return obj
+
+
 def add_eye_pair(name, center, material, bone, objects, spacing=.16, y_offset=-.28, z_offset=.05, size=.055):
     for side in (-1,1):
         add_part(name+"-eye-"+("L" if side<0 else "R"),(center[0]+side*spacing,center[1]+y_offset,center[2]+z_offset),(size,size*.55,size),material,bone,objects)
@@ -192,11 +269,24 @@ def add_quality_details(name,family,base,accent,objects):
         for side in (-1,1):
             suffix="L" if side<0 else "R"
             add_segment(name+"-upper-arm-"+suffix,(side*.34,0,1.55),(side*.62,-.02,1.22),.14,base,"arm."+suffix,objects)
-            add_segment(name+"-forearm-"+suffix,(side*.62,-.02,1.22),(side*.73,-.1,.98),.115,accent,"arm."+suffix,objects)
-            add_part(name+"-hand-"+suffix,(side*.75,-.12,.93),(.13,.12,.14),base,"arm."+suffix,objects)
+            add_segment(name+"-forearm-"+suffix,(side*.62,-.02,1.22),(side*.73,-.1,.98),.115,accent,"forearm."+suffix,objects)
+            add_part(name+"-hand-"+suffix,(side*.75,-.12,.93),(.13,.12,.14),base,"hand."+suffix,objects)
+            # Individually modeled tapered fingers and opposing thumb improve hand readability.
+            # They follow the hand bone as a coherent grip until finger-level rigging is added.
+            palm_x=side*.75
+            for finger in range(4):
+                spread=(finger-1.5)*.052
+                start=(palm_x+spread,-.205,.91)
+                mid=(palm_x+spread*1.18,-.255,.86-(abs(finger-1.5)*.012))
+                end=(palm_x+spread*1.32,-.285,.81-(abs(finger-1.5)*.018))
+                add_tapered_curve(name+"-finger-"+suffix+"-"+str(finger),[start,mid,end],[.031,.024,.012],base,"finger."+suffix+"."+str(finger),objects,sides=8)
+            thumb_start=(palm_x-side*.09,-.16,.95)
+            thumb_mid=(palm_x-side*.16,-.22,.91)
+            thumb_end=(palm_x-side*.17,-.265,.86)
+            add_tapered_curve(name+"-thumb-"+suffix,[thumb_start,thumb_mid,thumb_end],[.038,.029,.015],base,"thumb."+suffix,objects,sides=8)
             add_segment(name+"-thigh-"+suffix,(side*.2,0,.72),(side*.23,-.02,.38),.15,base,"leg."+suffix,objects)
-            add_segment(name+"-greave-"+suffix,(side*.23,-.02,.38),(side*.24,-.08,.1),.105,accent,"leg."+suffix,objects)
-            add_part(name+"-boot-"+suffix,(side*.24,-.16,.09),(.18,.3,.12),accent,"leg."+suffix,objects,"cube")
+            add_segment(name+"-greave-"+suffix,(side*.23,-.02,.38),(side*.24,-.08,.1),.105,accent,"shin."+suffix,objects)
+            add_part(name+"-boot-"+suffix,(side*.24,-.16,.09),(.18,.3,.12),accent,"foot."+suffix,objects,"cube")
             add_part(name+"-pauldron-"+suffix,(side*.42,-.02,1.56),(.22,.24,.18),accent,"arm."+suffix,objects)
         add_part(name+"-chest-armor",(0,-.25,1.35),(.4,.09,.42),accent,"spine",objects,"cube")
         add_part(name+"-helmet-dome",(0,-.01,2.29),(.29,.27,.2),accent,"head",objects)
@@ -210,8 +300,8 @@ def add_quality_details(name,family,base,accent,objects):
         add_segment(name+"-mouth",( -.055,-.29,2.01),(.055,-.29,2.01),.012,dark,"head",objects)
         add_part(name+"-belt",(0,-.01,.98),(.48,.3,.12),accent,"spine",objects,"cube")
         if name.lower() in ("mage","scholar") or name.lower().endswith(" mage") or name.lower().endswith(" healer"):
-            add_segment(name+"-arcane-staff",(.78,-.12,.92),(.78,-.12,2.12),.045,accent,"arm.R",objects)
-            add_part(name+"-staff-crystal",(.78,-.12,2.18),(.13,.13,.22),base,"arm.R",objects,"cone")
+            add_segment(name+"-arcane-staff",(.78,-.12,.92),(.78,-.12,2.12),.045,accent,"hand.R",objects)
+            add_part(name+"-staff-crystal",(.78,-.12,2.18),(.13,.13,.22),base,"hand.R",objects,"cone")
             add_part(name+"-robe-panel",(0,-.18,.72),(.42,.08,.56),base,"spine",objects,"cube")
             if name.lower()=="scholar":
                 add_part(name+"-field-grimoire",(-.48,-.2,1.0),(.24,.1,.3),accent,"arm.L",objects,"cube")
@@ -220,19 +310,19 @@ def add_quality_details(name,family,base,accent,objects):
                 for side in (-1,1):
                     add_part(name+"-focus-orb-"+str(side),(side*.72,-.12,1.68),(.12,.12,.12),accent,"arm."+("L" if side<0 else "R"),objects)
         elif name.lower()=="ranger" or name.lower().endswith(" ranger"):
-            add_segment(name+"-bow-upper",(.84,-.12,.95),(1.08,-.12,1.55),.045,accent,"arm.R",objects)
-            add_segment(name+"-bow-lower",(1.08,-.12,1.55),(.84,-.12,2.12),.045,accent,"arm.R",objects)
-            add_segment(name+"-bowstring",(.84,-.18,.95),(.84,-.18,2.12),.012,base,"arm.R",objects)
+            add_segment(name+"-bow-upper",(.84,-.12,.95),(1.08,-.12,1.55),.045,accent,"hand.R",objects)
+            add_segment(name+"-bow-lower",(1.08,-.12,1.55),(.84,-.12,2.12),.045,accent,"hand.R",objects)
+            add_segment(name+"-bowstring",(.84,-.18,.95),(.84,-.18,2.12),.012,base,"hand.R",objects)
             add_part(name+"-quiver",( -.38,.24,1.42),(.14,.16,.48),accent,"spine",objects,"cylinder")
             for arrow in range(3):
                 x=-.46+arrow*.08
                 add_segment(name+"-arrow-"+str(arrow),(x,.24,1.3),(x,.24,1.95),.012,base,"spine",objects)
         else:
-            add_segment(name+"-sword-blade",(.78,-.16,.95),(1.02,-.16,1.8),.055,accent,"arm.R",objects)
-            add_part(name+"-sword-guard",(.79,-.16,1.04),(.22,.06,.06),base,"arm.R",objects,"cube")
-            add_part(name+"-shield",(-.83,-.08,1.22),(.28,.09,.42),accent,"arm.L",objects,"cube")
+            add_segment(name+"-sword-blade",(.78,-.16,.95),(1.02,-.16,1.8),.055,accent,"hand.R",objects)
+            add_part(name+"-sword-guard",(.79,-.16,1.04),(.22,.06,.06),base,"hand.R",objects,"cube")
+            add_part(name+"-shield",(-.83,-.08,1.22),(.28,.09,.42),accent,"hand.L",objects,"cube")
             if name.lower()=="hybrid":
-                add_part(name+"-arcane-focus",(-.83,-.18,1.25),(.12,.08,.12),base,"arm.L",objects)
+                add_part(name+"-arcane-focus",(-.83,-.18,1.25),(.12,.08,.12),base,"hand.L",objects)
         add_mesh_part(name+"-cape",[( -.32,.2,1.65),(.32,.2,1.65),(.48,.28,.35),(-.48,.28,.35)],[(0,1,2,3)],base,"spine",objects)
     elif family in ("dragon","winged"):
         # A forward-facing head, muzzle, horns/beak, membrane wings, articulated limbs and tail.
@@ -245,23 +335,39 @@ def add_quality_details(name,family,base,accent,objects):
                 add_part(name+"-horn-"+str(side),(side*.23,-.55,1.76),(.1,.12,.28),accent,"head",objects,"cone",(0,side*.22,0))
                 add_segment(name+"-wing-strut-"+str(side),(side*.22,.0,1.42),(side*1.42,.08,1.92),.045,accent,"wing."+("L" if side<0 else "R"),objects)
                 add_segment(name+"-wing-claw-"+str(side),(side*1.42,.08,1.92),(side*1.18,.1,.92),.035,accent,"wing."+("L" if side<0 else "R"),objects)
-                add_mesh_part(name+"-wing-membrane-"+str(side),[(side*.22,.08,1.42),(side*1.42,.08,1.92),(side*1.18,.1,.92),(side*.58,.1,1.05)],[(0,1,2,3)],base,"wing."+("L" if side<0 else "R"),objects)
+                add_membrane_surface(name+"-wing-membrane-"+str(side),[(side*.22,.08,1.42),(side*1.42,.08,1.92),(side*1.18,.1,.92),(side*.58,.1,1.05)],base,"wing."+("L" if side<0 else "R"),objects,span_segments=12,chord_segments=8,camber=.075)
+                # Three tapered support fingers fan across each membrane to break up the wing silhouette.
+                for finger in range(3):
+                    start_x=.42+finger*.2
+                    start_z=1.58-finger*.12
+                    mid_x=.58+finger*.2
+                    mid_z=1.48-finger*.16
+                    end_x=.72+finger*.2
+                    end_z=1.28-finger*.17
+                    add_tapered_curve(name+"-wing-finger-"+str(side)+"-"+str(finger),[(side*start_x,.075,start_z),(side*mid_x,.085,mid_z),(side*end_x,.095,end_z)],[.032,.019,.006],accent,"wing."+("L" if side<0 else "R"),objects,sides=16)
                 add_part(name+"-back-spine-"+str(side),(side*.16,.18,1.62),(.08,.22,.17),accent,"spine",objects,"cone")
         else:
             add_part(name+"-beak",(0,-1.0,1.32),(.15,.25,.22),accent,"head",objects,"cone")
             for side in (-1,1):
-                add_mesh_part(name+"-feathered-wing-"+str(side),[(side*.25,.05,1.5),(side*1.5,.08,1.92),(side*1.1,.12,1.05)],[(0,1,2)],accent,"wing."+("L" if side<0 else "R"),objects)
-                for feather in range(3):
-                    x=side*(.65+feather*.2)
-                    add_part(name+"-flight-feather-"+str(side)+"-"+str(feather),(x,.12,1.35-feather*.1),(.12,.08,.38),base,"wing."+("L" if side<0 else "R"),objects,"cube",(0,side*.2,side*.1))
+                suffix="L" if side<0 else "R"
+                add_membrane_surface(name+"-feathered-wing-"+str(side),[(side*.25,.05,1.5),(side*1.5,.08,1.92),(side*1.1,.12,1.05),(side*.42,.08,1.12)],accent,"wing."+suffix,objects,span_segments=10,chord_segments=6,camber=.06)
+                # Layer four individually tapered flight feathers along the trailing edge.
+                for feather in range(4):
+                    start_x=.62+feather*.2
+                    start_z=1.54-feather*.1
+                    mid_x=.82+feather*.2
+                    mid_z=1.38-feather*.1
+                    tip_x=1.02+feather*.16
+                    tip_z=1.18-feather*.09
+                    add_tapered_curve(name+"-flight-feather-"+str(side)+"-"+str(feather),[(side*start_x,.1,start_z),(side*mid_x,.115,mid_z),(side*tip_x,.13,tip_z)],[.055,.035,.004],base,"wing."+suffix,objects,sides=12)
+                add_tapered_curve(name+"-wing-leading-edge-"+str(side),[(side*.25,.045,1.5),(side*.8,.06,1.7),(side*1.5,.08,1.92)],[.055,.04,.012],accent,"wing."+suffix,objects,sides=12)
         for side in (-1,1):
             suffix="L" if side<0 else "R"
             for y in (-.38,.42):
                 limb_bone=("foreleg." if y<0 else "hindleg.")+suffix
                 add_segment(name+"-leg-"+suffix+str(y),(side*.38,y,.7),(side*.45,y-.08,.2),.13,base,limb_bone,objects)
                 add_part(name+"-talon-"+suffix+str(y),(side*.45,y-.15,.12),(.13,.2,.1),accent,limb_bone,objects,"cone")
-        for i in range(3):
-            add_segment(name+"-tail-link-"+str(i),(0,.62+i*.2,.9-i*.08),(0,.82+i*.2,.88-i*.1),.14-i*.025,base,"tail",objects)
+        add_tapered_curve(name+"-tail-link-0",[(0,.56,.94),(0,.82,.88),(.04,1.08,.79),(.12,1.34,.66),(.2,1.52,.52)],[.17,.145,.11,.075,.025],base,"tail",objects,sides=16)
     elif family=="quadruped":
         add_segment(name+"-neck",(0,-.22,1.02),(0,-.62,1.3),.22,base,"spine",objects)
         add_part(name+"-skull",(0,-.68,1.36),(.3,.32,.28),base,"head",objects)
@@ -273,9 +379,17 @@ def add_quality_details(name,family,base,accent,objects):
             for y in (-.38,.4):
                 limb_bone=("foreleg." if y<0 else "hindleg.")+suffix
                 add_segment(name+"-leg-"+suffix+str(y),(side*.4,y,.82),(side*.43,y-.03,.12),.12,base,limb_bone,objects)
-                add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,limb_bone,objects)
-        add_segment(name+"-tail-base",(0,.62,1.02),(0,1.1,.85),.12,base,"tail",objects)
-        add_part(name+"-tail-tip",(0,1.15,.82),(.12,.18,.12),accent,"tail",objects,"cone")
+                paw_bone=("forepaw." if y<0 else "hindpaw.")+suffix
+                add_part(name+"-paw-"+suffix+str(y),(side*.43,y-.08,.1),(.16,.22,.1),accent,paw_bone,objects)
+                # Each paw has its own wrist/ankle articulation; toes and claws follow the paw.
+                for toe in range(3):
+                    toe_x=side*.43+(toe-1)*.075
+                    toe_y=y-.2
+                    toe_bone=("toe.fore." if y<0 else "toe.hind.")+suffix+"."+str(toe)
+                    add_part(name+"-paw-toe-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y,.075),(.055,.105,.05),base,toe_bone,objects,"sphere")
+                    add_part(name+"-paw-claw-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y-.075,.06),(.025,.09,.025),accent,toe_bone,objects,"cone",(math.pi/2,0,0))
+        add_tapered_curve(name+"-tail-base",[(0,.58,1.02),(0,.82,.96),(.05,1.08,.86),(.12,1.3,.77)],[.14,.115,.075,.018],base,"tail",objects,sides=14)
+        add_part(name+"-tail-tip",(.12,1.3,.77),(.07,.1,.07),accent,"tail",objects,"sphere")
         if "kitsune" in name.lower() or "fox" in name.lower():
             # Give spirit foxes distinct, readable tails rather than a single generic tail.
             count=9 if "kitsune" in name.lower() else 3
@@ -284,20 +398,22 @@ def add_quality_details(name,family,base,accent,objects):
                 start=(spread*.25,.58,1.02)
                 mid=(spread*.8,.95,1.08+abs(spread)*.35)
                 end=(spread*1.65,1.3,1.18+abs(spread)*.55)
-                add_segment(name+"-spirit-tail-"+str(tail_index)+"-base",start,mid,.055,accent,"tail",objects)
-                add_segment(name+"-spirit-tail-"+str(tail_index)+"-tip",mid,end,.035,base,"tail",objects)
-                add_part(name+"-spirit-tail-"+str(tail_index)+"-glow",end,(.065,.08,.065),accent,"tail",objects)
+                # A single low-poly tapered sweep preserves each tail's silhouette while
+                # keeping the nine-tail Kitsune safely inside the browser vertex budget.
+                add_tapered_curve(name+"-spirit-tail-"+str(tail_index)+"-base",
+                                  [start,mid,end],[.055,.035,.006],accent,"tail",objects,sides=8)
+                add_part(name+"-spirit-tail-"+str(tail_index)+"-glow",end,
+                         (.065,.08,.065),accent,"tail",objects,"ico")
         if "stag" in name.lower() or "elk" in name.lower():
             for side in (-1,1):
-                add_segment(name+"-antler-main-"+str(side),(side*.12,-.68,1.55),(side*.2,-.62,1.98),.045,accent,"head",objects)
-                add_segment(name+"-antler-tine-"+str(side),(side*.2,-.62,1.82),(side*.38,-.62,1.96),.028,accent,"head",objects)
-                add_segment(name+"-antler-tip-"+str(side),(side*.2,-.62,1.9),(side*.12,-.62,2.08),.024,accent,"head",objects)
+                add_tapered_curve(name+"-antler-main-"+str(side),[(side*.12,-.68,1.55),(side*.17,-.66,1.72),(side*.2,-.62,1.98) ],[.065,.045,.012],accent,"head",objects,sides=16)
+                add_tapered_curve(name+"-antler-tine-"+str(side),[(side*.18,-.64,1.78),(side*.29,-.63,1.86),(side*.38,-.62,1.96) ],[.035,.025,.008],accent,"head",objects,sides=12)
+                add_tapered_curve(name+"-antler-tip-"+str(side),[(side*.2,-.62,1.88),(side*.16,-.62,1.98),(side*.12,-.62,2.08) ],[.03,.02,.006],accent,"head",objects,sides=12)
         if "unicorn" in name.lower():
             add_segment(name+"-spiral-horn",(0,-.72,1.55),(0,-.98,2.05),.065,accent,"head",objects)
         if "manticore" in name.lower():
-            for i in range(4):
-                add_segment(name+"-scorpion-tail-"+str(i),(0,.62+i*.16,.98+i*.1),(0,.78+i*.16,1.08+i*.1),.09-i*.012,base,"tail",objects)
-            add_part(name+"-scorpion-stinger",(0,1.38,1.5),(.1,.18,.12),accent,"tail",objects,"cone")
+            add_tapered_curve(name+"-scorpion-tail-0",[(0,.58,1.0),(0,.82,1.12),(.04,1.02,1.3),(.08,1.16,1.48),(.08,1.28,1.58)],[.13,.11,.085,.055,.025],base,"tail",objects,sides=12)
+            add_part(name+"-scorpion-stinger",(.08,1.28,1.58),(.11,.2,.1),accent,"tail",objects,"cone",(math.pi/2,0,0))
         add_part(name+"-saddle-armor",(0,.12,1.32),(.52,.38,.16),accent,"spine",objects,"cube")
     elif family=="serpentine":
         add_segment(name+"-raised-neck",(0,-.2,.8),(0,-.78,1.25),.2,base,"spine",objects)
@@ -306,7 +422,7 @@ def add_quality_details(name,family,base,accent,objects):
         add_eye_pair(name+"-face",(0,-.84,1.32),dark,"head",objects,spacing=.2,y_offset=-.26,z_offset=.035,size=.04)
         for side in (-1,1):
             add_part(name+"-crown-horn-"+str(side),(side*.22,-.7,1.55),(.09,.12,.24),accent,"head",objects,"cone")
-            add_part(name+"-fin-"+str(side),(side*.42,-.35,1.02),(.28,.08,.24),accent,"spine",objects,"cube")
+            add_part(name+"-fin-"+str(side),(side*.42,-.35,1.02),(.28,.08,.24),accent,"fin."+("L" if side<0 else "R"),objects,"cube")
         for i in range(4):
             add_part(name+"-scale-plate-"+str(i),(0,.0+i*.22,.88-i*.03),(.42,.24,.1),accent,"coil" if i<2 else "coil.01",objects,"cube")
         if name.lower()=="naga":
@@ -339,7 +455,7 @@ def add_quality_details(name,family,base,accent,objects):
             suffix="L" if side<0 else "R"
             add_part(name+"-floating-crystal-"+str(side),(side*.78,-.05,1.15),(.12,.12,.24),accent,"arm."+suffix,objects,"cone")
             if name.lower()=="faerie":
-                add_mesh_part(name+"-spirit-wing-"+suffix,[(side*.18,.08,1.5),(side*1.05,.12,1.9),(side*.82,.16,1.05)],[(0,1,2)],base,"wing."+suffix,objects)
+                add_membrane_surface(name+"-spirit-wing-"+suffix,[(side*.18,.08,1.5),(side*1.05,.12,1.9),(side*.82,.16,1.05),(side*.3,.1,1.15)],base,"wing."+suffix,objects,span_segments=10,chord_segments=6,camber=.045)
         if name.lower()=="dryad":
             for side in (-1,1):
                 add_part(name+"-branch-antler-"+str(side),(side*.24,.02,2.25),(.08,.12,.42),accent,"head",objects,"cone")
@@ -366,6 +482,86 @@ def family_for(name, kind):
     if any(x in n for x in ("fox","wolf","stag","elk","unicorn","manticore","kitsune")): return "quadruped"
     return "quadruped"
 
+def equipment_attachments_for(family):
+    """Return anatomy-specific equipment mounts; these are prototype local-space anchors."""
+    mounts={
+        "humanoid":{
+            "weapon.primary":("hand.R",(0,-.12,0),"right-hand-grip"),
+            "weapon.secondary":("hand.L",(0,-.12,0),"left-hand-grip"),
+            "armor.head":("head",(0,0,.24),"head-fit"),
+            "armor.torso":("spine",(0,-.22,.12),"torso-harness"),
+            "armor.back":("spine",(0,.24,.18),"back-harness"),
+            "tool.primary":("hand.R",(0,-.1,-.08),"right-hand-tool-grip")
+        },
+        "dragon":{
+            "weapon.breath-conduit":("head",(0,-.35,.02),"jaw-and-throat-conduit"),
+            "weapon.horn-conductor.L":("head",(-.22,-.08,.28),"horn-root-clamp"),
+            "weapon.horn-conductor.R":("head",(.22,-.08,.28),"horn-root-clamp"),
+            "armor.chest":("spine",(0,-.28,.02),"articulated-scale-mantle"),
+            "armor.wing-edge.L":("wing.L",(-.18,.04,.12),"wing-edge-rail"),
+            "armor.wing-edge.R":("wing.R",(.18,.04,.12),"wing-edge-rail"),
+            "armor.tail":("tail",(0,.32,-.04),"segmented-tail-saddle"),
+            "tool.claw":("foreleg.R",(.08,-.12,-.1),"claw-braced-tool")
+        },
+        "winged":{
+            "weapon.talon.L":("foreleg.L",(-.04,-.12,-.08),"talon-secured-lance"),
+            "weapon.talon.R":("foreleg.R",(.04,-.12,-.08),"talon-secured-lance"),
+            "armor.crest":("head",(0,-.06,.24),"crest-socket"),
+            "armor.wing.L":("wing.L",(-.12,.04,.08),"feather-root-guard"),
+            "armor.wing.R":("wing.R",(.12,.04,.08),"feather-root-guard"),
+            "armor.chest":("spine",(0,-.22,.08),"flight-harness"),
+            "tool.talon":("foreleg.R",(.06,-.1,-.12),"talon-mounted-tool")
+        },
+        "quadruped":{
+            "weapon.fang":("head",(0,-.28,-.02),"jawline-fang-mount"),
+            "armor.neck":("spine",(0,-.22,.12),"neck-barding"),
+            "armor.chest":("spine",(0,-.12,-.12),"chest-barding"),
+            "armor.paw.L":("foreleg.L",(-.04,-.08,-.22),"paw-guard"),
+            "armor.paw.R":("foreleg.R",(.04,-.08,-.22),"paw-guard"),
+            "armor.tail":("tail",(0,.22,-.02),"tail-root-fitting"),
+            "tool.claw":("foreleg.R",(.05,-.12,-.16),"claw-braced-tool")
+        },
+        "serpentine":{
+            "weapon.brow":("head",(0,-.24,.16),"brow-mounted-focus"),
+            "armor.coil":("coil",(0,.12,-.04),"flexible-coil-lattice"),
+            "armor.lower-coil":("coil.01",(0,.12,-.04),"flexible-coil-lattice"),
+            "armor.fin.L":("fin.L",(-.08,.02,.04),"fin-root-guard"),
+            "armor.fin.R":("fin.R",(.08,.02,.04),"fin-root-guard"),
+            "tool.coil":("coil.01",(0,.18,-.06),"coil-braced-tool")
+        },
+        "aquatic":{
+            "weapon.jaw":("head",(0,-.24,-.02),"jawline-conduit"),
+            "armor.gill.L":("spine",(-.28,-.12,.02),"gill-clearance-guard"),
+            "armor.gill.R":("spine",(.28,-.12,.02),"gill-clearance-guard"),
+            "armor.fin.L":("fin.L",(-.1,.02,.04),"fin-root-guard"),
+            "armor.fin.R":("fin.R",(.1,.02,.04),"fin-root-guard"),
+            "armor.tail":("tail",(0,.24,-.02),"tail-fluke-socket"),
+            "tool.fin":("fin.R",(.08,.04,0),"fin-mounted-tool")
+        },
+        "spirit":{
+            "weapon.focus":("arm.R",(.16,-.08,.04),"bound-orbiting-focus"),
+            "relic.orbit.L":("arm.L",(-.16,-.04,.08),"orbiting-relic"),
+            "relic.orbit.R":("arm.R",(.16,-.04,.08),"orbiting-relic"),
+            "armor.aura":("spine",(0,0,.08),"non-contact-aura-field"),
+            "tool.focus":("arm.L",(-.12,-.06,-.04),"bound-gathering-focus")
+        },
+        "golem":{
+            "weapon.arm.L":("arm.L",(-.12,-.08,-.04),"integrated-arm-socket"),
+            "weapon.arm.R":("arm.R",(.12,-.08,-.04),"integrated-arm-socket"),
+            "armor.core":("spine",(0,-.22,.08),"core-plate-lock"),
+            "armor.shoulder.L":("arm.L",(-.12,0,.24),"joint-clearance-plate"),
+            "armor.shoulder.R":("arm.R",(.12,0,.24),"joint-clearance-plate"),
+            "armor.leg.L":("leg.L",(-.08,0,-.12),"construct-joint-guard"),
+            "armor.leg.R":("leg.R",(.08,0,-.12),"construct-joint-guard"),
+            "tool.arm":("arm.R",(.12,-.08,-.08),"integrated-tool-socket")
+        }
+    }
+    return {
+        key:{"bone":value[0],"position":list(value[1]),"mount":value[2],"slot":key.split(".",1)[0]}
+        for key,value in mounts[family].items()
+    }
+
+
 def create_armature(name, family):
     data=bpy.data.armatures.new(name+"-rig")
     arm=bpy.data.objects.new(name+"-Armature",data);bpy.context.collection.objects.link(arm)
@@ -380,8 +576,21 @@ def create_armature(name, family):
         specs[bone]=(head,tail,parent)
     if family=="humanoid":
         for side,suffix in ((-1,"L"),(1,"R")):
-            add("arm."+suffix,(side*.3,0,1.35),(side*.9,0,1.15),"spine")
-            add("leg."+suffix,(side*.22,0,.7),(side*.25,0,.08),"root")
+            add("arm."+suffix,(side*.3,0,1.55),(side*.62,0,1.22),"spine")
+            add("forearm."+suffix,(side*.62,0,1.22),(side*.75,-.1,.98),"arm."+suffix)
+            add("hand."+suffix,(side*.75,-.1,.98),(side*.75,-.16,.82),"forearm."+suffix)
+            # Five independently deforming digits per hand, parented to the palm.
+            for finger in range(4):
+                spread=(finger-1.5)*.052
+                start=(side*.75+spread,-.205,.91)
+                end=(side*.75+spread*1.32,-.285,.81-(abs(finger-1.5)*.018))
+                add("finger."+suffix+"."+str(finger),start,end,"hand."+suffix)
+            thumb_start=(side*.75-side*.09,-.16,.95)
+            thumb_end=(side*.75-side*.17,-.265,.86)
+            add("thumb."+suffix,thumb_start,thumb_end,"hand."+suffix)
+            add("leg."+suffix,(side*.2,0,.72),(side*.23,-.02,.38),"root")
+            add("shin."+suffix,(side*.23,-.02,.38),(side*.24,-.08,.1),"leg."+suffix)
+            add("foot."+suffix,(side*.24,-.08,.1),(side*.24,-.34,.08),"shin."+suffix)
     elif family in ("dragon","winged"):
         for side,suffix in ((-1,"L"),(1,"R")):
             add("foreleg."+suffix,(side*.34,-.35,1.0),(side*.45,-.42,.2),"spine")
@@ -391,12 +600,20 @@ def create_armature(name, family):
     elif family=="quadruped":
         for side,suffix in ((-1,"L"),(1,"R")):
             add("foreleg."+suffix,(side*.34,-.38,.82),(side*.43,-.43,.12),"spine")
+            add("forepaw."+suffix,(side*.43,-.43,.12),(side*.43,-.66,.1),"foreleg."+suffix)
+            for toe in range(3):
+                add("toe.fore."+suffix+"."+str(toe),(side*.43+(toe-1)*.075,-.66,.1),(side*.43+(toe-1)*.075,-.79,.075),"forepaw."+suffix)
             add("hindleg."+suffix,(side*.34,.4,.82),(side*.43,.45,.12),"root")
+            add("hindpaw."+suffix,(side*.43,.45,.12),(side*.43,.22,.1),"hindleg."+suffix)
+            for toe in range(3):
+                add("toe.hind."+suffix+"."+str(toe),(side*.43+(toe-1)*.075,.22,.1),(side*.43+(toe-1)*.075,.09,.075),"hindpaw."+suffix)
         add("tail",(0,.62,1.0),(0,1.2,.82),"root")
     elif family=="serpentine":
         add("coil",(0,.0,.72),(0,.48,.62),"root")
         add("coil.01",(0,.48,.62),(0,.92,.52),"coil")
         add("tail",(0,.92,.52),(0,1.48,.42),"coil.01")
+        for side,suffix in ((-1,"L"),(1,"R")):
+            add("fin."+suffix,(side*.3,-.3,1.02),(side*.78,-.35,1.15),"spine")
         if name.lower()=="naga":
             for side,suffix in ((-1,"L"),(1,"R")):
                 add("arm."+suffix,(side*.28,0,1.45),(side*.72,-.04,1.12),"spine")
@@ -429,17 +646,26 @@ def animate_rig(arm, names):
     arm.animation_data_create()
     poses={
       "idle":{"spine":(0,.025,0),"tail":(.02,0,.04),"head":(0,-.015,0)},
-      "move":{"arm.L":(.42,0,0),"arm.R":(-.42,0,0),"leg.L":(-.5,0,0),"leg.R":(.5,0,0),"foreleg.L":(-.42,0,0),"foreleg.R":(.42,0,0),"hindleg.L":(.42,0,0),"hindleg.R":(-.42,0,0),"wing.L":(.2,0,-.18),"wing.R":(-.2,0,.18),"fin.L":(.18,0,0),"fin.R":(-.18,0,0),"coil":(.08,0,0),"coil.01":(-.08,0,0),"tail":(.08,0,.1)},
-      "attack":{"spine":(-.22,0,0),"arm.R":(-.9,0,0),"foreleg.R":(-.75,0,0),"hindleg.R":(-.45,0,0),"head":(.15,0,0),"tail":(-.22,0,0),"coil":(-.18,0,0),"fin.R":(-.28,0,0)},
-      "dodge":{"root":(0,0,.35),"spine":(0,0,-.28),"leg.L":(.2,0,0),"leg.R":(-.2,0,0),"foreleg.L":(.2,0,0),"foreleg.R":(-.2,0,0),"hindleg.L":(-.2,0,0),"hindleg.R":(.2,0,0),"coil":(.18,0,0),"fin.L":(.2,0,0),"fin.R":(-.2,0,0)},
-      "hit":{"spine":(.32,0,0),"head":(-.2,0,0),"arm.L":(.25,0,0),"arm.R":(-.25,0,0)},
-      "cast":{"arm.L":(-.65,0,-.25),"arm.R":(-.65,0,.25),"wing.L":(-.35,0,-.2),"wing.R":(.35,0,.2),"head":(-.08,0,0)},
-      "gather":{"spine":(.12,0,0),"arm.R":(-.72,0,.05),"arm.L":(.22,0,0),"foreleg.L":(.12,0,0),"foreleg.R":(.12,0,0),"coil":(.12,0,0),"tail":(.12,0,0),"head":(.12,0,0)}
+      "move":{"arm.L":(.42,0,0),"arm.R":(-.42,0,0),"forearm.L":(-.18,0,0),"forearm.R":(.18,0,0),"hand.L":(-.08,0,0),"hand.R":(.08,0,0),"leg.L":(-.5,0,0),"leg.R":(.5,0,0),"shin.L":(-.12,0,0),"shin.R":(.12,0,0),"foot.L":(.06,0,0),"foot.R":(-.06,0,0),"foreleg.L":(-.42,0,0),"foreleg.R":(.42,0,0),"hindleg.L":(.42,0,0),"hindleg.R":(-.42,0,0),"forepaw.L":(.08,0,0),"forepaw.R":(-.08,0,0),"hindpaw.L":(-.06,0,0),"hindpaw.R":(.06,0,0),"wing.L":(.2,0,-.18),"wing.R":(-.2,0,.18),"fin.L":(.18,0,0),"fin.R":(-.18,0,0),"coil":(.08,0,0),"coil.01":(-.08,0,0),"tail":(.08,0,.1)},
+      "attack":{"spine":(-.22,0,0),"arm.R":(-.9,0,0),"forearm.R":(-.35,0,0),"hand.R":(-.18,0,0),"foreleg.R":(-.75,0,0),"hindleg.R":(-.45,0,0),"head":(.15,0,0),"tail":(-.22,0,0),"coil":(-.18,0,0),"fin.R":(-.28,0,0)},
+      "dodge":{"root":(0,0,.35),"spine":(0,0,-.28),"leg.L":(.2,0,0),"leg.R":(-.2,0,0),"foreleg.L":(.2,0,0),"foreleg.R":(-.2,0,0),"hindleg.L":(-.2,0,0),"hindleg.R":(.2,0,0),"forepaw.L":(.12,0,0),"forepaw.R":(-.12,0,0),"hindpaw.L":(-.08,0,0),"hindpaw.R":(.08,0,0),"coil":(.18,0,0),"fin.L":(.2,0,0),"fin.R":(-.2,0,0)},
+      "hit":{"spine":(.32,0,0),"head":(-.2,0,0),"arm.L":(.25,0,0),"arm.R":(-.25,0,0),"forearm.L":(.18,0,0),"forearm.R":(-.18,0,0)},
+      "cast":{"arm.L":(-.65,0,-.25),"arm.R":(-.65,0,.25),"forearm.L":(-.3,0,-.12),"forearm.R":(-.3,0,.12),"hand.L":(-.12,0,0),"hand.R":(-.12,0,0),"wing.L":(-.35,0,-.2),"wing.R":(.35,0,.2),"head":(-.08,0,0)},
+      "gather":{"spine":(.12,0,0),"arm.R":(-.72,0,.05),"arm.L":(.22,0,0),"forearm.R":(-.25,0,.05),"hand.R":(-.12,0,0),"foreleg.L":(.12,0,0),"foreleg.R":(.12,0,0),"coil":(.12,0,0),"tail":(.12,0,0),"head":(.12,0,0)}
     }
+    # Finger and toe curls are authored per digit so grip and release can be animated.
+    for bone_name in names:
+        if bone_name.startswith("toe."):
+            poses["attack"][bone_name]=(.24,0,0)
+            poses["move"][bone_name]=(.10,0,0)
+        if bone_name.startswith("finger.") or bone_name.startswith("thumb."):
+            poses["attack"][bone_name]=(.38,0,0)
+            poses["gather"][bone_name]=(.22,0,0)
+            poses["idle"][bone_name]=(0,0,0)
     for action_name in ANIMATIONS:
         action=bpy.data.actions.new(action_name)
         arm.animation_data.action=action
-        for frame,factor in ((1,0),(12,1),(24,0)):
+        for frame,factor in ((1,0),(8,.62),(12,1),(24,0)):
             for bone_name,rotation in poses[action_name].items():
                 if bone_name not in names: continue
                 pb=arm.pose.bones[bone_name];pb.rotation_mode="XYZ"
@@ -500,11 +726,48 @@ def build_lineage(name, kind, index, root):
         add_part(name+"-rune-armor",(0,-.22,1.2),(.58,.12,.38),accent,"spine",objects,"cube")
     add_quality_details(name,family,base,accent,objects)
     arm,bone_names=create_armature(name,family)
+    # Fail generation rather than silently exporting meshes bound to nonexistent bones.
+    missing_mesh_bones=sorted({bone for _,bone in objects}-set(bone_names))
+    if missing_mesh_bones:
+        raise ValueError(f"{name} contains meshes assigned to missing rig bones: {missing_mesh_bones}")
+    attachment_points=equipment_attachments_for(family)
+    missing_mount_bones=sorted({mount["bone"] for mount in attachment_points.values()}-set(bone_names))
+    if missing_mount_bones:
+        raise ValueError(f"{name} contains equipment mounts assigned to missing rig bones: {missing_mount_bones}")
+    if family=="humanoid":
+        expected_grips={
+            "arcane-staff":"hand.R","staff-crystal":"hand.R",
+            "bow-upper":"hand.R","bow-lower":"hand.R","bowstring":"hand.R",
+            "sword-blade":"hand.R","sword-guard":"hand.R","shield":"hand.L",
+            "arcane-focus":"hand.L"
+        }
+        for obj,bone in objects:
+            for landmark,expected_bone in expected_grips.items():
+                if landmark in obj.name and bone!=expected_bone:
+                    raise ValueError(f"{name} {landmark} must follow {expected_bone}, not {bone}")
     for obj,bone in objects:
-        group=obj.vertex_groups.new(name=bone)
-        group.add(list(range(len(obj.data.vertices))),1.0,"REPLACE")
         mod=obj.modifiers.new("Lineage Rig","ARMATURE");mod.object=arm
         obj.parent=arm
+        if family=="humanoid" and obj.name.endswith("-torso"):
+            # Blend the torso across pelvis, spine and upper chest instead of
+            # pinning the entire torso mesh to one rigid bone.
+            root_group=obj.vertex_groups.new(name="root")
+            spine_group=obj.vertex_groups.new(name="spine")
+            head_group=obj.vertex_groups.new(name="head")
+            for vertex in obj.data.vertices:
+                z=vertex.co.z
+                spine_weight=max(0.0,min(1.0,(z-.72)/.42))
+                head_weight=max(0.0,min(.22,(z-1.42)*.55))
+                root_weight=max(0.0,1.0-spine_weight-head_weight)
+                total=root_weight+spine_weight+head_weight
+                if total<=0: root_weight,spine_weight,head_weight=0,1,0
+                else: root_weight,spine_weight,head_weight=(root_weight/total,spine_weight/total,head_weight/total)
+                if root_weight>0: root_group.add([vertex.index],root_weight,"REPLACE")
+                if spine_weight>0: spine_group.add([vertex.index],spine_weight,"REPLACE")
+                if head_weight>0: head_group.add([vertex.index],head_weight,"REPLACE")
+        else:
+            group=obj.vertex_groups.new(name=bone)
+            group.add(list(range(len(obj.data.vertices))),1.0,"REPLACE")
     actions=animate_rig(arm,bone_names)
     bpy.context.scene.frame_start=1;bpy.context.scene.frame_end=24
     # Four neutral review renders. Cameras/lights are excluded from the exported selection.
@@ -542,7 +805,9 @@ def build_lineage(name, kind, index, root):
     rig={
       "lineage":name,"kind":kind,"rigFamily":family,"bones":bone_names,
       "animations":actions,"equipment":["signature-weapon","signature-armor","signature-gathering-tool"],
-      "weighting":"rigid per-part vertex groups; procedural prototype"
+      "equipmentCompatibility":[family],
+      "attachmentPoints":equipment_attachments_for(family),
+      "weighting":"segmented articulated bone chains with rigid per-part vertex groups; procedural prototype"
     }
     (out/"rig.json").write_text(json.dumps(rig,indent=2))
     return {"id":slug,"name":name,"kind":kind,"rigFamily":family,"status":"procedural-prototype","glb":str(glb.relative_to(root)),"rig":str((out/"rig.json").relative_to(root)),"textures":[str((tex/(key+".png")).relative_to(root)) for key in ("baseColor","normal","roughness","metallic")],"renders":[str((renders/(view+".png")).relative_to(root)) for view in ("front","side","back","three-quarter")],"animations":actions}
