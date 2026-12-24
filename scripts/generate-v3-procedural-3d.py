@@ -259,8 +259,30 @@ def add_membrane_surface(name, corners, material, bone, objects, span_segments=1
 
 
 def add_eye_pair(name, center, material, bone, objects, spacing=.16, y_offset=-.28, z_offset=.05, size=.055):
+    """Build a readable four-layer fantasy eye using low-poly meshes.
+
+    The socket, sclera, iris and pupil are separate meshes so the eye reads
+    clearly at gameplay distance without adding a high-resolution sphere cost.
+    All layers follow the head bone in this prototype rig.
+    """
+    sclera=accent_material(name+"-eye-sclera-material","#e8e2d2")
+    iris=accent_material(name+"-eye-iris-material","#65c6d8")
+    pupil=accent_material(name+"-eye-pupil-material","#101923")
     for side in (-1,1):
-        add_part(name+"-eye-"+("L" if side<0 else "R"),(center[0]+side*spacing,center[1]+y_offset,center[2]+z_offset),(size,size*.55,size),material,bone,objects)
+        suffix="L" if side<0 else "R"
+        x=center[0]+side*spacing
+        y=center[1]+y_offset
+        z=center[2]+z_offset
+        add_part(name+"-eye-socket-"+suffix,(x,y+.025,z),(size*1.55,size*.58,size*1.28),material,bone,objects,"ico")
+        add_part(name+"-eye-sclera-"+suffix,(x,y,z),(size,size*.52,size*.82),sclera,bone,objects,"ico")
+        add_part(name+"-eye-iris-"+suffix,(x,y-size*.47,z),(size*.53,size*.28,size*.58),iris,bone,objects,"ico")
+        add_part(name+"-eye-pupil-"+suffix,(x,y-size*.72,z),(size*.24,size*.16,size*.37),pupil,bone,objects,"ico")
+        # A tapered brow adds expression and helps frame the eye on both humanoid and creature faces.
+        brow_start=(x-side*size*1.15,y+.005,z+size*1.05)
+        brow_mid=(x,y-size*.025,z+size*1.42)
+        brow_end=(x+side*size*1.15,y+.005,z+size*1.05)
+        add_tapered_curve(name+"-eye-brow-"+suffix,[brow_start,brow_mid,brow_end],
+                          [size*.22,size*.28,size*.12],material,bone,objects,sides=6)
 
 def add_quality_details(name,family,base,accent,objects):
     dark=accent_material(name+"-shadow","#18202a")
