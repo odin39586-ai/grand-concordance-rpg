@@ -37,6 +37,8 @@ required_bones["humanoid"].update(
     {"finger."+side+"."+str(index) for side in ("L","R") for index in range(4)}
     | {"thumb."+side for side in ("L","R")}
 )
+for family_bones in required_bones.values():
+    family_bones.update({"root","spine","head","jaw"})
 required_animations={"idle","move","attack","dodge","hit","cast","gather"}
 for item in manifest["lineages"]:
     assert item["status"]=="procedural-prototype", item["id"]
