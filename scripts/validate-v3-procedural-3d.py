@@ -123,6 +123,14 @@ for item in manifest["lineages"]:
     # Confirm that each exported model contains visible lineage-specific anatomy,
     # not only a generic armature, animation list and texture bundle.
     mesh_nodes={node.get("name","") for node in gltf.get("nodes",[]) if node.get("mesh") is not None}
+    # Each lineage must export visible, independently skinned signature weapon,
+    # armor and gathering-tool geometry, not just descriptive attachment metadata.
+    for equipment_class in ("weapon","armor","tool"):
+        matching=[node for node in gltf.get("nodes",[]) if node.get("mesh") is not None and "-signature-"+equipment_class+"-" in node.get("name","")]
+        assert matching, f"Missing visible signature {equipment_class} mesh: {item['id']}"
+        for equipment_node in matching:
+            primitives=gltf["meshes"][equipment_node["mesh"]].get("primitives",[])
+            assert primitives and all({"JOINTS_0","WEIGHTS_0"}.issubset(set(p.get("attributes",{}))) for p in primitives), f"Signature {equipment_class} must be rig-weighted: {item['id']}"
     if rig["rigFamily"]=="humanoid":
         for side in ("L","R"):
             for finger in range(4):
