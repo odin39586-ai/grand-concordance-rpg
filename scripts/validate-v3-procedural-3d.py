@@ -168,8 +168,9 @@ for item in manifest["lineages"]:
         assert jaw_primitives and all({"JOINTS_0","WEIGHTS_0"}.issubset(set(p.get("attributes",{}))) for p in jaw_primitives), f"Lower jaw must be skinned for articulation: {item['id']}"
     jaw_animation=next((a for a in gltf.get("animations",[]) if a.get("name")=="attack"),None)
     assert jaw_animation is not None, f"Missing attack animation for jaw articulation: {item['id']}"
-    jaw_node_index=gltf["nodes"].index(jaw_nodes[0])
-    assert any(channel.get("target",{}).get("node")==jaw_node_index for channel in jaw_animation.get("channels",[])), f"Attack animation must drive the lower jaw: {item['id']}"
+    jaw_bone_indices={index for index,node in enumerate(gltf.get("nodes",[])) if node.get("name","").endswith("-jaw") or node.get("name")=="jaw"}
+    assert jaw_bone_indices, f"Missing exported jaw bone node: {item['id']}"
+    assert any(channel.get("target",{}).get("node") in jaw_bone_indices for channel in jaw_animation.get("channels",[])), f"Attack animation must drive the jaw bone: {item['id']}"
     # Keep named landmark checks per lineage: a valid family rig alone can still hide a generic silhouette.
     lineage_landmarks={
         "kitsune":("-spirit-tail-0-base","-spirit-tail-8-base"),
