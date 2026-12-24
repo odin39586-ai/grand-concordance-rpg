@@ -570,7 +570,8 @@ def create_armature(name, family):
     specs={
       "root":((0,0,0),(0,0,.7),None),
       "spine":((0,0,.7),(0,0,1.45),"root"),
-      "head":((0,0,1.45),(0,0,2.1),"spine")
+      "head":((0,0,1.45),(0,0,2.1),"spine"),
+      "jaw":((0,-.13,1.91),(0,-.28,1.82),"head")
     }
     def add(bone,head,tail,parent):
         specs[bone]=(head,tail,parent)
@@ -647,7 +648,7 @@ def animate_rig(arm, names):
     poses={
       "idle":{"spine":(0,.025,0),"tail":(.02,0,.04),"head":(0,-.015,0)},
       "move":{"arm.L":(.42,0,0),"arm.R":(-.42,0,0),"forearm.L":(-.18,0,0),"forearm.R":(.18,0,0),"hand.L":(-.08,0,0),"hand.R":(.08,0,0),"leg.L":(-.5,0,0),"leg.R":(.5,0,0),"shin.L":(-.12,0,0),"shin.R":(.12,0,0),"foot.L":(.06,0,0),"foot.R":(-.06,0,0),"foreleg.L":(-.42,0,0),"foreleg.R":(.42,0,0),"hindleg.L":(.42,0,0),"hindleg.R":(-.42,0,0),"forepaw.L":(.08,0,0),"forepaw.R":(-.08,0,0),"hindpaw.L":(-.06,0,0),"hindpaw.R":(.06,0,0),"wing.L":(.2,0,-.18),"wing.R":(-.2,0,.18),"fin.L":(.18,0,0),"fin.R":(-.18,0,0),"coil":(.08,0,0),"coil.01":(-.08,0,0),"tail":(.08,0,.1)},
-      "attack":{"spine":(-.22,0,0),"arm.R":(-.9,0,0),"forearm.R":(-.35,0,0),"hand.R":(-.18,0,0),"foreleg.R":(-.75,0,0),"hindleg.R":(-.45,0,0),"head":(.15,0,0),"tail":(-.22,0,0),"coil":(-.18,0,0),"fin.R":(-.28,0,0)},
+      "attack":{"spine":(-.22,0,0),"arm.R":(-.9,0,0),"forearm.R":(-.35,0,0),"hand.R":(-.18,0,0),"foreleg.R":(-.75,0,0),"hindleg.R":(-.45,0,0),"head":(.15,0,0),"jaw":(.42,0,0),"tail":(-.22,0,0),"coil":(-.18,0,0),"fin.R":(-.28,0,0)},
       "dodge":{"root":(0,0,.35),"spine":(0,0,-.28),"leg.L":(.2,0,0),"leg.R":(-.2,0,0),"foreleg.L":(.2,0,0),"foreleg.R":(-.2,0,0),"hindleg.L":(-.2,0,0),"hindleg.R":(.2,0,0),"forepaw.L":(.12,0,0),"forepaw.R":(-.12,0,0),"hindpaw.L":(-.08,0,0),"hindpaw.R":(.08,0,0),"coil":(.18,0,0),"fin.L":(.2,0,0),"fin.R":(-.2,0,0)},
       "hit":{"spine":(.32,0,0),"head":(-.2,0,0),"arm.L":(.25,0,0),"arm.R":(-.25,0,0),"forearm.L":(.18,0,0),"forearm.R":(-.18,0,0)},
       "cast":{"arm.L":(-.65,0,-.25),"arm.R":(-.65,0,.25),"forearm.L":(-.3,0,-.12),"forearm.R":(-.3,0,.12),"hand.L":(-.12,0,0),"hand.R":(-.12,0,0),"wing.L":(-.35,0,-.2),"wing.R":(.35,0,.2),"head":(-.08,0,0)},
@@ -701,6 +702,7 @@ def build_lineage(name, kind, index, root):
         add_part(name+"-neck",(0,0,1.78),(.16,.16,.18),base,"spine",objects)
         # Keep the head core beneath the helmet and facial features for a connected silhouette.
         add_part(name+"-head",(0,-.015,2.04),(.245,.225,.285),base,"head",objects)
+        add_part(name+"-lower-jaw",(0,-.19,1.91),(.19,.12,.09),accent,"jaw",objects,"sphere")
     elif family in ("dragon","winged"):
         add_part(name+"-body",(0,.12,1.05),(.56,.78,.42),base,"spine",objects)
         add_part(name+"-underbelly",(0,-.02,.78),(.42,.62,.18),accent,"spine",objects)
@@ -724,6 +726,8 @@ def build_lineage(name, kind, index, root):
     else:
         add_part(name+"-stone-core",(0,0,1.18),(.46,.36,.58),base,"spine",objects,"cube")
         add_part(name+"-rune-armor",(0,-.22,1.2),(.58,.12,.38),accent,"spine",objects,"cube")
+    if family!="humanoid":
+        add_part(name+"-lower-jaw",(0,-.2,1.82),(.2,.13,.11),accent,"jaw",objects,"sphere")
     add_quality_details(name,family,base,accent,objects)
     arm,bone_names=create_armature(name,family)
     # Fail generation rather than silently exporting meshes bound to nonexistent bones.
