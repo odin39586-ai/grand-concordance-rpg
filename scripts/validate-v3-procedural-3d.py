@@ -26,7 +26,7 @@ required_bones={
     "humanoid":{"arm.L","arm.R","forearm.L","forearm.R","hand.L","hand.R","leg.L","leg.R","shin.L","shin.R","foot.L","foot.R"},
     "dragon":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","wing.L","wing.R","tail"},
     "winged":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","wing.L","wing.R"},
-    "quadruped":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","forepaw.L","forepaw.R","hindpaw.L","hindpaw.R","tail"},
+    "quadruped":{"foreleg.L","foreleg.R","hindleg.L","hindleg.R","forepaw.L","forepaw.R","hindpaw.L","hindpaw.R","tail"} | {f"toe.{limb}.{side}.{toe}" for limb in ("fore","hind") for side in ("L","R") for toe in range(3)},
     "serpentine":{"coil","coil.01","tail","fin.L","fin.R"},
     "aquatic":{"fin.L","fin.R","tail"},
     "spirit":{"arm.L","arm.R"},
@@ -154,6 +154,9 @@ for item in manifest["lineages"]:
         assert toe_count>=12 and claw_count>=12, f"Quadruped paws need three toes and claws on all four feet: {item['id']} ({toe_count} toes, {claw_count} claws)"
         for side in ("L","R"):
             assert "forepaw."+side in rig["bones"] and "hindpaw."+side in rig["bones"], f"Quadruped requires independently articulated fore/hind paws: {item['id']} {side}"
+            for limb in ("fore","hind"):
+                for toe in range(3):
+                    assert f"toe.{limb}.{side}.{toe}" in rig["bones"], f"Quadruped requires independently articulated {limb} toe {toe}: {item['id']} {side}"
     # Keep named landmark checks per lineage: a valid family rig alone can still hide a generic silhouette.
     lineage_landmarks={
         "kitsune":("-spirit-tail-0-base","-spirit-tail-8-base"),
