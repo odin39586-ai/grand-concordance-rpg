@@ -159,6 +159,17 @@ for item in manifest["lineages"]:
             for limb in ("fore","hind"):
                 for toe in range(3):
                     assert f"toe.{limb}.{side}.{toe}" in rig["bones"], f"Quadruped requires independently articulated {limb} toe {toe}: {item['id']} {side}"
+    # Jaw articulation must be represented by a visible, skinned lower-jaw mesh,
+    # not merely by a named bone in the rig description.
+    jaw_nodes=[node for node in gltf.get("nodes",[]) if node.get("mesh") is not None and node.get("name","").endswith("-lower-jaw")]
+    assert jaw_nodes, f"Missing visible lower-jaw geometry: {item['id']}"
+    for jaw_node in jaw_nodes:
+        jaw_primitives=gltf["meshes"][jaw_node["mesh"]].get("primitives",[])
+        assert jaw_primitives and all({"JOINTS_0","WEIGHTS_0"}.issubset(set(p.get("attributes",{}))) for p in jaw_primitives), f"Lower jaw must be skinned for articulation: {item['id']}"
+    jaw_animation=next((a for a in gltf.get("animations",[]) if a.get("name")=="attack"),None)
+    assert jaw_animation is not None, f"Missing attack animation for jaw articulation: {item['id']}"
+    jaw_node_index=gltf["nodes"].index(jaw_nodes[0])
+    assert any(channel.get("target",{}).get("node")==jaw_node_index for channel in jaw_animation.get("channels",[])), f"Attack animation must drive the lower jaw: {item['id']}"
     # Keep named landmark checks per lineage: a valid family rig alone can still hide a generic silhouette.
     lineage_landmarks={
         "kitsune":("-spirit-tail-0-base","-spirit-tail-8-base"),
