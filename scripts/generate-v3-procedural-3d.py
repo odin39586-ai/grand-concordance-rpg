@@ -411,12 +411,10 @@ def add_quality_details(name,family,base,accent,objects):
                 start=(spread*.25,.58,1.02)
                 mid=(spread*.8,.95,1.08+abs(spread)*.35)
                 end=(spread*1.65,1.3,1.18+abs(spread)*.55)
-                # A single low-poly tapered sweep preserves each tail's silhouette while
-                # keeping the nine-tail Kitsune safely inside the browser vertex budget.
+                # A three-sided tapered sweep keeps each of the nine tails volumetric
+                # while avoiding separate tip meshes that add little to the silhouette.
                 add_tapered_curve(name+"-spirit-tail-"+str(tail_index)+"-base",
-                                  [start,mid,end],[.055,.035,.006],accent,"tail",objects,sides=2)
-                add_part(name+"-spirit-tail-"+str(tail_index)+"-glow",end,
-                         (.065,.08,.065),accent,"tail",objects,"tetra")
+                                  [start,mid,end],[.055,.035,.006],accent,"tail",objects,sides=3)
         if "stag" in name.lower() or "elk" in name.lower():
             for side in (-1,1):
                 add_tapered_curve(name+"-antler-main-"+str(side),[(side*.12,-.68,1.55),(side*.17,-.66,1.72),(side*.2,-.62,1.98) ],[.065,.045,.012],accent,"head",objects,sides=12)
