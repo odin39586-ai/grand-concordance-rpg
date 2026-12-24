@@ -385,8 +385,9 @@ def add_quality_details(name,family,base,accent,objects):
                 for toe in range(3):
                     toe_x=side*.43+(toe-1)*.075
                     toe_y=y-.2
-                    add_part(name+"-paw-toe-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y,.075),(.055,.105,.05),base,paw_bone,objects,"sphere")
-                    add_part(name+"-paw-claw-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y-.075,.06),(.025,.09,.025),accent,paw_bone,objects,"cone",(math.pi/2,0,0))
+                    toe_bone=("toe.fore." if y<0 else "toe.hind.")+suffix+"."+str(toe)
+                    add_part(name+"-paw-toe-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y,.075),(.055,.105,.05),base,toe_bone,objects,"sphere")
+                    add_part(name+"-paw-claw-"+suffix+str(y)+"-"+str(toe),(toe_x,toe_y-.075,.06),(.025,.09,.025),accent,toe_bone,objects,"cone",(math.pi/2,0,0))
         add_tapered_curve(name+"-tail-base",[(0,.58,1.02),(0,.82,.96),(.05,1.08,.86),(.12,1.3,.77)],[.14,.115,.075,.018],base,"tail",objects,sides=14)
         add_part(name+"-tail-tip",(.12,1.3,.77),(.07,.1,.07),accent,"tail",objects,"sphere")
         if "kitsune" in name.lower() or "fox" in name.lower():
@@ -600,8 +601,12 @@ def create_armature(name, family):
         for side,suffix in ((-1,"L"),(1,"R")):
             add("foreleg."+suffix,(side*.34,-.38,.82),(side*.43,-.43,.12),"spine")
             add("forepaw."+suffix,(side*.43,-.43,.12),(side*.43,-.66,.1),"foreleg."+suffix)
+            for toe in range(3):
+                add("toe.fore."+suffix+"."+str(toe),(side*.43+(toe-1)*.075,-.66,.1),(side*.43+(toe-1)*.075,-.79,.075),"forepaw."+suffix)
             add("hindleg."+suffix,(side*.34,.4,.82),(side*.43,.45,.12),"root")
             add("hindpaw."+suffix,(side*.43,.45,.12),(side*.43,.22,.1),"hindleg."+suffix)
+            for toe in range(3):
+                add("toe.hind."+suffix+"."+str(toe),(side*.43+(toe-1)*.075,.22,.1),(side*.43+(toe-1)*.075,.09,.075),"hindpaw."+suffix)
         add("tail",(0,.62,1.0),(0,1.2,.82),"root")
     elif family=="serpentine":
         add("coil",(0,.0,.72),(0,.48,.62),"root")
@@ -648,8 +653,11 @@ def animate_rig(arm, names):
       "cast":{"arm.L":(-.65,0,-.25),"arm.R":(-.65,0,.25),"forearm.L":(-.3,0,-.12),"forearm.R":(-.3,0,.12),"hand.L":(-.12,0,0),"hand.R":(-.12,0,0),"wing.L":(-.35,0,-.2),"wing.R":(.35,0,.2),"head":(-.08,0,0)},
       "gather":{"spine":(.12,0,0),"arm.R":(-.72,0,.05),"arm.L":(.22,0,0),"forearm.R":(-.25,0,.05),"hand.R":(-.12,0,0),"foreleg.L":(.12,0,0),"foreleg.R":(.12,0,0),"coil":(.12,0,0),"tail":(.12,0,0),"head":(.12,0,0)}
     }
-    # Finger curls are authored per digit so grip and release can be animated.
+    # Finger and toe curls are authored per digit so grip and release can be animated.
     for bone_name in names:
+        if bone_name.startswith("toe."):
+            poses["attack"][bone_name]=(.24,0,0)
+            poses["move"][bone_name]=(.10,0,0)
         if bone_name.startswith("finger.") or bone_name.startswith("thumb."):
             poses["attack"][bone_name]=(.38,0,0)
             poses["gather"][bone_name]=(.22,0,0)
