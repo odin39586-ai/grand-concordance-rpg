@@ -115,19 +115,32 @@ def clear_scene():
         except: pass
 
 def add_part(name, location, scale, material, bone, objects, shape="sphere", rotation=None):
-    if shape=="cube":
-        bpy.ops.mesh.primitive_cube_add(size=1, location=location)
-    elif shape=="cone":
-        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.22, radius2=0.0, depth=1, location=location)
-    elif shape=="cylinder":
-        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.18, depth=1, location=location)
-    elif shape=="torus":
-        bpy.ops.mesh.primitive_torus_add(major_segments=24, minor_segments=8, location=location)
-    elif shape=="ico":
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1, location=location)
+    if shape=="tetra":
+        mesh=bpy.data.meshes.new(name+"-mesh")
+        mesh.from_pydata(
+            [(0,0,1),(1,0,-.5),(-.5,.866,-.5),(-.5,-.866,-.5)],
+            [],
+            [(0,1,2),(0,2,3),(0,3,1),(1,3,2)]
+        )
+        mesh.update()
+        obj=bpy.data.objects.new(name,mesh)
+        bpy.context.collection.objects.link(obj)
+        obj.location=location
+        obj.scale=scale
     else:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, location=location)
-    obj=bpy.context.object;obj.name=name;obj.scale=scale
+        if shape=="cube":
+            bpy.ops.mesh.primitive_cube_add(size=1, location=location)
+        elif shape=="cone":
+            bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.22, radius2=0.0, depth=1, location=location)
+        elif shape=="cylinder":
+            bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.18, depth=1, location=location)
+        elif shape=="torus":
+            bpy.ops.mesh.primitive_torus_add(major_segments=24, minor_segments=8, location=location)
+        elif shape=="ico":
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1, location=location)
+        else:
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, location=location)
+        obj=bpy.context.object;obj.name=name;obj.scale=scale
     if rotation: obj.rotation_euler=rotation
     obj.data.materials.append(material)
     if shape!="cube":
@@ -401,9 +414,9 @@ def add_quality_details(name,family,base,accent,objects):
                 # A single low-poly tapered sweep preserves each tail's silhouette while
                 # keeping the nine-tail Kitsune safely inside the browser vertex budget.
                 add_tapered_curve(name+"-spirit-tail-"+str(tail_index)+"-base",
-                                  [start,mid,end],[.055,.035,.006],accent,"tail",objects,sides=5)
+                                  [start,mid,end],[.055,.035,.006],accent,"tail",objects,sides=2)
                 add_part(name+"-spirit-tail-"+str(tail_index)+"-glow",end,
-                         (.065,.08,.065),accent,"tail",objects,"ico")
+                         (.065,.08,.065),accent,"tail",objects,"tetra")
         if "stag" in name.lower() or "elk" in name.lower():
             for side in (-1,1):
                 add_tapered_curve(name+"-antler-main-"+str(side),[(side*.12,-.68,1.55),(side*.17,-.66,1.72),(side*.2,-.62,1.98) ],[.065,.045,.012],accent,"head",objects,sides=12)
