@@ -115,7 +115,7 @@ def clear_scene():
         except: pass
 
 def add_part(name, location, scale, material, bone, objects, shape="sphere", rotation=None):
-    if shape=="cube":
+    if shape in ("cube","lowcube"):
         bpy.ops.mesh.primitive_cube_add(size=1, location=location)
     elif shape=="cone":
         bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.22, radius2=0.0, depth=1, location=location)
@@ -130,9 +130,9 @@ def add_part(name, location, scale, material, bone, objects, shape="sphere", rot
     obj=bpy.context.object;obj.name=name;obj.scale=scale
     if rotation: obj.rotation_euler=rotation
     obj.data.materials.append(material)
-    if shape!="cube":
+    if shape not in ("cube","lowcube"):
         for poly in obj.data.polygons: poly.use_smooth=True
-    else:
+    elif shape=="cube":
         bevel=obj.modifiers.new("Soft armor edges","BEVEL");bevel.width=.075;bevel.segments=3
     objects.append((obj,bone))
     return obj
@@ -404,9 +404,9 @@ def add_quality_details(name,family,base,accent,objects):
                                   [start,mid,end],[.055,.035,.006],accent,"tail",objects,sides=3)
         if "stag" in name.lower() or "elk" in name.lower():
             for side in (-1,1):
-                add_tapered_curve(name+"-antler-main-"+str(side),[(side*.12,-.68,1.55),(side*.17,-.66,1.72),(side*.2,-.62,1.98) ],[.065,.045,.012],accent,"head",objects,sides=12)
-                add_tapered_curve(name+"-antler-tine-"+str(side),[(side*.18,-.64,1.78),(side*.29,-.63,1.86),(side*.38,-.62,1.96) ],[.035,.025,.008],accent,"head",objects,sides=8)
-                add_tapered_curve(name+"-antler-tip-"+str(side),[(side*.2,-.62,1.88),(side*.16,-.62,1.98),(side*.12,-.62,2.08) ],[.03,.02,.006],accent,"head",objects,sides=8)
+                add_tapered_curve(name+"-antler-main-"+str(side),[(side*.12,-.68,1.55),(side*.15,-.67,1.68),(side*.17,-.66,1.82),(side*.2,-.62,1.98) ],[.065,.055,.035,.012],accent,"head",objects,sides=10)
+                add_tapered_curve(name+"-antler-tine-"+str(side),[(side*.18,-.64,1.78),(side*.29,-.63,1.86),(side*.38,-.62,1.96) ],[.035,.025,.008],accent,"head",objects,sides=7)
+                add_tapered_curve(name+"-antler-tip-"+str(side),[(side*.2,-.62,1.88),(side*.16,-.62,1.98),(side*.12,-.62,2.08) ],[.03,.02,.006],accent,"head",objects,sides=7)
         if "unicorn" in name.lower():
             add_segment(name+"-spiral-horn",(0,-.72,1.55),(0,-.98,2.05),.065,accent,"head",objects)
         if "manticore" in name.lower():
@@ -498,7 +498,7 @@ def add_signature_equipment(name,family,base,accent,objects):
         add_tapered_curve(name+"-signature-tool-gathering-hook",[(.42,-.45,.28),(.55,-.56,.2),(.62,-.62,.1)],[.06,.035,.008],dark,"foreleg.R",objects,sides=8)
     elif family=="quadruped":
         add_part(name+"-signature-weapon-fang",(0,-.98,1.23),(.09,.18,.1),accent,"head",objects,"cone")
-        add_part(name+"-signature-armor-neck-barding",(0,-.48,1.1),(.28,.13,.16),base,"spine",objects,"cube")
+        add_part(name+"-signature-armor-neck-barding",(0,-.48,1.1),(.28,.13,.16),base,"spine",objects,"lowcube")
         add_part(name+"-signature-tool-claw",(.44,-.52,.16),(.11,.13,.07),dark,"foreleg.R",objects,"cone")
     elif family=="serpentine":
         add_part(name+"-signature-weapon-brow-focus",(0,-1.12,1.42),(.13,.08,.16),accent,"head",objects,"ico")
