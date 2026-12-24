@@ -673,8 +673,8 @@ def animate_rig(arm, names):
         family = "quadruped"
     if "coil.01" in bone_set:
         family = "serpentine"
-    if "fin.L" in bone_set and "tail" in bone_set:
-        family = "aquatic" if "aquatic" in arm.name.lower() else "serpentine"
+    if "fin.L" in bone_set and "tail" in bone_set and family is None:
+        family = "serpentine" if "coil" in bone_set else "aquatic"
     if "jaw" in bone_set:
         # Subtle breathing and species-specific locomotion keep idle/move alive.
         if family == "winged":
