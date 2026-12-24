@@ -663,6 +663,45 @@ def animate_rig(arm, names):
             poses["attack"][bone_name]=(.38,0,0)
             poses["gather"][bone_name]=(.22,0,0)
             poses["idle"][bone_name]=(0,0,0)
+    # Give each anatomy family a readable motion language instead of relying on
+    # humanoid-only pose defaults. Values are authored as small local bone rotations.
+    family = None
+    bone_set = set(names)
+    if "wing.L" in bone_set and "wing.R" in bone_set:
+        family = "winged"
+    if "forepaw.L" in bone_set:
+        family = "quadruped"
+    if "coil.01" in bone_set:
+        family = "serpentine"
+    if "fin.L" in bone_set and "tail" in bone_set:
+        family = "aquatic" if "aquatic" in arm.name.lower() else "serpentine"
+    if "jaw" in bone_set:
+        # Subtle breathing and species-specific locomotion keep idle/move alive.
+        if family == "winged":
+            poses["idle"].update({"wing.L":(.035,0,-.025),"wing.R":(-.035,0,.025)})
+            poses["move"].update({"wing.L":(.72,0,-.18),"wing.R":(-.72,0,.18)})
+            poses["attack"].update({"wing.L":(-.42,0,-.12),"wing.R":(.42,0,.12)})
+        elif family == "quadruped":
+            poses["idle"].update({"foreleg.L":(.025,0,0),"foreleg.R":(-.025,0,0),"tail":(.025,0,.02)})
+            poses["move"].update({"foreleg.L":(-.48,0,0),"foreleg.R":(.48,0,0),"hindleg.L":(.48,0,0),"hindleg.R":(-.48,0,0),"tail":(.12,0,.08)})
+            poses["attack"].update({"foreleg.L":(-.32,0,0),"foreleg.R":(-.68,0,0),"head":(.22,0,0)})
+            poses["dodge"].update({"foreleg.L":(.38,0,0),"foreleg.R":(-.38,0,0),"hindleg.L":(-.3,0,0),"hindleg.R":(.3,0,0)})
+        elif "coil.01" in bone_set:
+            poses["idle"].update({"coil":(.025,0,.025),"coil.01":(-.025,0,-.025),"tail":(.035,0,.03)})
+            poses["move"].update({"coil":(.22,0,.08),"coil.01":(-.2,0,-.08),"tail":(.18,0,.12)})
+            poses["attack"].update({"coil":(-.28,0,0),"coil.01":(.24,0,0),"tail":(-.32,0,.08)})
+        elif "fin.L" in bone_set:
+            poses["idle"].update({"fin.L":(.025,0,0),"fin.R":(-.025,0,0),"tail":(.035,0,.025)})
+            poses["move"].update({"fin.L":(.32,0,0),"fin.R":(-.32,0,0),"tail":(.26,0,.12)})
+            poses["attack"].update({"fin.L":(-.18,0,0),"fin.R":(.18,0,0),"tail":(-.38,0,.1)})
+        elif "wing.L" not in bone_set and "foreleg.L" not in bone_set and "fin.L" not in bone_set:
+            if "arm.L" in bone_set:
+                poses["idle"].update({"arm.L":(.025,0,-.02),"arm.R":(-.025,0,.02)})
+                poses["move"].update({"arm.L":(.22,0,-.08),"arm.R":(-.22,0,.08)})
+                poses["attack"].update({"arm.L":(-.28,0,0),"arm.R":(-.62,0,0)})
+        if "leg.L" in bone_set and "foreleg.L" not in bone_set:
+            poses["move"].update({"leg.L":(-.32,0,0),"leg.R":(.32,0,0)})
+            poses["dodge"].update({"leg.L":(.24,0,0),"leg.R":(-.24,0,0)})
     for action_name in ANIMATIONS:
         action=bpy.data.actions.new(action_name)
         arm.animation_data.action=action
