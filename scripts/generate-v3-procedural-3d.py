@@ -486,36 +486,37 @@ def add_signature_equipment(name,family,base,accent,objects):
     """Add visible lineage-specific prototype weapon, armor and gathering-tool meshes."""
     dark=accent_material(name+"-equipment-shadow","#202a36")
     if family=="humanoid":
-        add_part(name+"-signature-torso-cuirass",(0,-.315,1.36),(.31,.055,.3),base,"spine",objects,"cube")
+        add_part(name+"-signature-armor-torso-cuirass",(0,-.315,1.36),(.31,.055,.3),base,"spine",objects,"cube")
+        add_segment(name+"-signature-weapon-shortblade",(.78,-.18,1.02),(1.0,-.18,1.58),.045,accent,"hand.R",objects)
         add_part(name+"-signature-tool-head",(.78,-.12,.82),(.19,.08,.09),accent,"hand.R",objects,"cube")
         add_segment(name+"-signature-tool-shaft",(.78,-.12,.76),(.78,-.12,1.15),.025,dark,"hand.R",objects)
     elif family=="dragon":
-        add_part(name+"-signature-breath-conduit",(0,-1.02,1.32),(.12,.12,.2),accent,"head",objects,"ico")
-        add_part(name+"-signature-scale-mantle",(0,-.36,1.1),(.42,.12,.2),accent,"spine",objects,"cube")
-        add_tapered_curve(name+"-signature-claw-tool",[(.43,-.48,.24),(.55,-.58,.2),(.65,-.66,.12)],[.07,.045,.008],dark,"foreleg.R",objects,sides=8)
+        add_part(name+"-signature-weapon-breath-conduit",(0,-1.02,1.32),(.12,.12,.2),accent,"head",objects,"ico")
+        add_part(name+"-signature-armor-scale-mantle",(0,-.36,1.1),(.42,.12,.2),accent,"spine",objects,"cube")
+        add_tapered_curve(name+"-signature-tool-claw",[(.43,-.48,.24),(.55,-.58,.2),(.65,-.66,.12)],[.07,.045,.008],dark,"foreleg.R",objects,sides=8)
     elif family=="winged":
-        add_part(name+"-signature-talon-lance",(0,-.72,.18),(.09,.12,.2),accent,"foreleg.R",objects,"cone")
-        add_part(name+"-signature-flight-harness",(0,-.18,1.13),(.34,.12,.22),base,"spine",objects,"cube")
-        add_tapered_curve(name+"-signature-gathering-hook",[(.42,-.45,.28),(.55,-.56,.2),(.62,-.62,.1)],[.06,.035,.008],dark,"foreleg.R",objects,sides=8)
+        add_part(name+"-signature-weapon-talon-lance",(0,-.72,.18),(.09,.12,.2),accent,"foreleg.R",objects,"cone")
+        add_part(name+"-signature-armor-flight-harness",(0,-.18,1.13),(.34,.12,.22),base,"spine",objects,"cube")
+        add_tapered_curve(name+"-signature-tool-gathering-hook",[(.42,-.45,.28),(.55,-.56,.2),(.62,-.62,.1)],[.06,.035,.008],dark,"foreleg.R",objects,sides=8)
     elif family=="quadruped":
-        add_part(name+"-signature-fang-weapon",(0,-.98,1.23),(.09,.18,.1),accent,"head",objects,"cone")
-        add_part(name+"-signature-neck-barding",(0,-.48,1.1),(.28,.13,.16),base,"spine",objects,"cube")
-        add_part(name+"-signature-claw-tool",(.44,-.52,.16),(.11,.13,.07),dark,"foreleg.R",objects,"cone")
+        add_part(name+"-signature-weapon-fang",(0,-.98,1.23),(.09,.18,.1),accent,"head",objects,"cone")
+        add_part(name+"-signature-armor-neck-barding",(0,-.48,1.1),(.28,.13,.16),base,"spine",objects,"cube")
+        add_part(name+"-signature-tool-claw",(.44,-.52,.16),(.11,.13,.07),dark,"foreleg.R",objects,"cone")
     elif family=="serpentine":
-        add_part(name+"-signature-brow-focus",(0,-1.12,1.42),(.13,.08,.16),accent,"head",objects,"ico")
-        add_part(name+"-signature-coil-armor",(0,.12,.9),(.39,.14,.12),base,"coil",objects,"torus")
-        add_segment(name+"-signature-fin-tool",(.42,-.35,1.02),(.68,-.38,1.12),.045,dark,"fin.R",objects)
+        add_part(name+"-signature-weapon-brow-focus",(0,-1.12,1.42),(.13,.08,.16),accent,"head",objects,"ico")
+        add_part(name+"-signature-armor-coil",(0,.12,.9),(.39,.14,.12),base,"coil",objects,"torus")
+        add_segment(name+"-signature-tool-fin",(.42,-.35,1.02),(.68,-.38,1.12),.045,dark,"fin.R",objects)
     elif family=="aquatic":
-        add_part(name+"-signature-jaw-conduit",(0,-.92,1.18),(.13,.12,.12),accent,"head",objects,"ico")
-        add_part(name+"-signature-gill-guard",(.3,-.18,1.04),(.1,.08,.19),base,"spine",objects,"cube")
-        add_tapered_curve(name+"-signature-fin-tool",[(.42,-.32,1.05),(.62,-.38,1.1),(.76,-.42,1.16)],[.07,.04,.008],dark,"fin.R",objects,sides=8)
+        add_part(name+"-signature-weapon-jaw-conduit",(0,-.92,1.18),(.13,.12,.12),accent,"head",objects,"ico")
+        add_part(name+"-signature-armor-gill-guard",(.3,-.18,1.04),(.1,.08,.19),base,"spine",objects,"cube")
+        add_tapered_curve(name+"-signature-tool-fin",[(.42,-.32,1.05),(.62,-.38,1.1),(.76,-.42,1.16)],[.07,.04,.008],dark,"fin.R",objects,sides=8)
     elif family=="spirit":
-        add_part(name+"-signature-orbit-focus",(.52,-.18,1.25),(.14,.14,.2),accent,"arm.R",objects,"ico")
-        add_part(name+"-signature-aura-ring",(0,.02,1.15),(.47,.08,.47),base,"spine",objects,"torus")
-        add_part(name+"-signature-gathering-crystal",(-.48,-.16,1.0),(.1,.1,.18),dark,"arm.L",objects,"cone")
+        add_part(name+"-signature-weapon-orbit-focus",(.52,-.18,1.25),(.14,.14,.2),accent,"arm.R",objects,"ico")
+        add_part(name+"-signature-armor-aura-ring",(0,.02,1.15),(.47,.08,.47),base,"spine",objects,"torus")
+        add_part(name+"-signature-tool-gathering-crystal",(-.48,-.16,1.0),(.1,.1,.18),dark,"arm.L",objects,"cone")
     elif family=="golem":
-        add_part(name+"-signature-arm-blade",(.78,-.12,.96),(.12,.09,.32),accent,"arm.R",objects,"cube")
-        add_part(name+"-signature-core-plate",(0,-.29,1.2),(.38,.08,.36),base,"spine",objects,"cube")
+        add_part(name+"-signature-weapon-arm-blade",(.78,-.12,.96),(.12,.09,.32),accent,"arm.R",objects,"cube")
+        add_part(name+"-signature-armor-core-plate",(0,-.29,1.2),(.38,.08,.36),base,"spine",objects,"cube")
         add_part(name+"-signature-tool-socket",(.84,-.12,.72),(.16,.12,.12),dark,"arm.R",objects,"cylinder")
 
 
